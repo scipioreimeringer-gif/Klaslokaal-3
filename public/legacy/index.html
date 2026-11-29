@@ -5119,6 +5119,27 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
   ].join("\n");
   document.head.appendChild(st);
 })();
+/* =================================================================== v78: GAMES PANEL VISIBLE AGAIN
+   Cause: the games body (.pbody.gamesbody) is a centred flex row (meant for empty-state messages) and the game mount
+   uses container-type:inline-size (v69, for scaling). An inline-size container has no intrinsic width, so as a flex
+   item it shrank to 0 px: the game menu WAS mounted, but invisible ("empty panel"). The body is now a plain block and
+   the mount always takes the full width/height of the panel. Opening games also closes an EMPTY slides panel (no pdf,
+   no shared screen), so the game gets the workspace; a closed game restores the normal layout (existing logic). */
+(function(){
+  var css = document.createElement("style"); css.setAttribute("data-v78", "");
+  css.textContent = [
+    "#pGames>.gamesbody{display:block!important;flex:1 1 auto;min-height:0;overflow:auto;position:relative}",
+    "#gamesHost{display:block;width:100%;min-height:100%}"
+  ].join("\n");
+  document.head.appendChild(css);
+  function slidesEmpty(){ var msg = $("slMsg"); return !SL.screen && !!msg && !msg.hidden && getComputedStyle(msg).display !== "none"; }
+  /* whenever the games panel becomes visible (dock button, menu or the other side): an empty slides panel closes */
+  var pg = $("pGames");
+  if(pg && window.MutationObserver) new MutationObserver(function(){
+    if(pg.hidden) return; var o = window.__klasOpen ? window.__klasOpen() : {};
+    if(o.games && o.scr && slidesEmpty() && window.__klasToggle) window.__klasToggle("scr", false);
+  }).observe(pg, {attributes:true, attributeFilter:["hidden"]});
+})();
 })();
 </script>
 </body>
