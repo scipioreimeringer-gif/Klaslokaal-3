@@ -4630,3 +4630,16 @@ create policy "daily_runs own update" on public.daily_runs for update to authent
 -- =====================================================================
 alter table public.daily_runs add column if not exists route jsonb;
 
+
+-- ===================== standard API privileges (like older Supabase projects) =====================
+do $g$ declare r text; begin
+  foreach r in array array['anon','authenticated','service_role'] loop
+    if exists (select 1 from pg_roles where rolname = r) then
+      execute format('grant usage on schema public to %I', r);
+      execute format('grant select, insert, update, delete on all tables in schema public to %I', r);
+      execute format('grant usage, select on all sequences in schema public to %I', r);
+      execute format('alter default privileges in schema public grant select, insert, update, delete on tables to %I', r);
+      execute format('alter default privileges in schema public grant usage, select on sequences to %I', r);
+    end if;
+  end loop;
+end $g$;

@@ -1,0 +1,45 @@
+// Teacher: navigation, students, homework (multiple choice with four fields, validation before publishing), agenda.
+// Creates only a fictional homework draft on the TEST project and removes it again.
+import {test, expect} from '@playwright/test';
+import {as, relations} from './db';
+
+test('teacher dashboard and grouped navigation', async ({page}) => {
+  await page.goto('/');
+  await expect(page.getByRole('heading', {name: /Welkom terug/})).toBeVisible();
+  for (const l of ['Dashboard', 'Leerlingen', 'Klaslokaal', 'Agenda']) await expect(page.locator('.navlinks a', {hasText: l}).first()).toBeVisible();
+  for (const g of ['Lesmateriaal', 'Administratie']) await expect(page.locator('.navgroup-head', {hasText: g})).toBeVisible();
+  await expect(page.locator('.navgroup-head', {hasText: 'Beheer'})).toHaveCount(0); // not an admin
+});
+
+test('students list shows the two seeded relations', async ({page}) => {
+  await page.goto('/leerlingen');
+  await expect(page.getByText('Lisa Test').first()).toBeVisible();
+  await expect(page.getByText('João Teste').first()).toBeVisible();
+});
+
+test('homework multiple choice: four fields, blocked when invalid, published when valid', async ({page}) => {
+  const {nl} = await relations(); const teacher = await as('teacher');
+  const title = 'E2E-huiswerk ' + Date.now();
+  const set = {title, items: [{type: 'multiple_choice', prompt: 'Ik ___ gisteren naar huis gegaan.', passage: '', options: ['ben', 'heb', '', ''], answer: '', accept: [], explanation: 'Gaan → zijn.'}]};
+  const ins = await teacher.from('assignments').insert({student_id: nl, title, instructions: 'test', exercises: set, origin: 'teacher'});
+  expect(ins.error, ins.error?.message).toBeNull();
+  try {
+    await page.goto(`/leerlingen?student=${nl}&tab=huiswerk`);
+    const card = page.locator('.hw-card44', {hasText: title});
+    await expect(card.locator('.mc-opt')).toHaveCount(4);
+    await card.getByRole('button', {name: /goedkeuren en publiceren/i}).click();
+    await expect(card.getByText('Vul alle vier de antwoordmogelijkheden in.')).toBeVisible();
+    const fields = card.locator('.mc-opt input.field');
+    await fields.nth(2).fill('is'); await fields.nth(3).fill('was');
+    await card.locator('.mc-opt').nth(0).locator('input[type=radio]').check();
+    await card.getByRole('button', {name: /goedkeuren en publiceren/i}).click();
+    await expect.poll(async () => (await teacher.from('assignments').select('published_at,exercises').eq('title', title).single()).data?.published_at).not.toBeNull();
+    const saved = (await teacher.from('assignments').select('exercises').eq('title', title).single()).data!.exercises as {items: {options: string[]; answer: string}[]};
+    expect(saved.items[0].options).toEqual(['ben', 'heb', 'is', 'was']); expect(saved.items[0].answer).toBe('ben');
+  } finally { await teacher.from('assignments').delete().eq('title', title); }
+});
+
+test('agenda opens (no lesson is created)', async ({page}) => {
+  await page.goto('/agenda');
+  await expect(page.locator('main')).toContainText(/Agenda|Vandaag|Week/);
+});

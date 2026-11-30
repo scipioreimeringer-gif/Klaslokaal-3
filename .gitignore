@@ -5,3 +5,8 @@ node_modules/
 *.tsbuildinfo
 .vercel/
 tests/.build/
+
+# Playwright (local sessions and reports)
+tests/e2e/.auth/
+test-results/
+playwright-report/
