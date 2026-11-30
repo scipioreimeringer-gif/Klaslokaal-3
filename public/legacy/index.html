@@ -4835,10 +4835,15 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
   var zone = document.createElement("div"); zone.className = "v72zone"; zone.hidden = true; ws.appendChild(zone);
   var hint = document.createElement("div"); hint.className = "v72hint"; hint.hidden = true; ws.appendChild(hint);
   function drag(h, k){
-    var on = false, target = null;
-    h.addEventListener("pointerdown", function(e){ if(vis().length < 2 || narrow()){ toast(narrow() ? "Op een smal scherm staan de panelen onder elkaar." : "Open nog een paneel om de indeling te veranderen."); return; }
-      on = true; target = null; h.setPointerCapture(e.pointerId); B.classList.add("v72drag"); EL[k].classList.add("v72src"); e.preventDefault(); });
+    var on = false, target = null, pend = null;
+    /* v79: a drag starts only after the pointer really moves (6 px), so the same button can also be clicked (⋯ menu) */
+    h.addEventListener("pointerdown", function(e){ pend = {x:e.clientX, y:e.clientY, id:e.pointerId}; h.__dragged = false; });
     h.addEventListener("pointermove", function(e){
+      if(!on && pend && Math.abs(e.clientX - pend.x) + Math.abs(e.clientY - pend.y) > 6){
+        var p0 = pend; pend = null;
+        if(vis().length < 2 || narrow()){ toast(narrow() ? "Op een smal scherm staan de panelen onder elkaar." : "Open nog een paneel om de indeling te veranderen."); return; }
+        on = true; h.__dragged = true; target = null; try{ h.setPointerCapture(p0.id); }catch(x){} B.classList.add("v72drag"); EL[k].classList.add("v72src");
+      }
       if(!on) return; target = null; zone.hidden = true; hint.hidden = true;
       var wr = ws.getBoundingClientRect();
       vis().forEach(function(t){
@@ -4854,7 +4859,7 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
         hint.style.left = (box[0] + box[2] / 2) + "px"; hint.style.top = (box[1] + box[3] / 2) + "px"; hint.hidden = false;
       });
     });
-    function up(){ if(!on) return; on = false; B.classList.remove("v72drag"); EL[k].classList.remove("v72src"); zone.hidden = true; hint.hidden = true; if(target) move(k, target.k, target.side); }
+    function up(){ pend = null; if(!on) return; on = false; B.classList.remove("v72drag"); EL[k].classList.remove("v72src"); zone.hidden = true; hint.hidden = true; if(target) move(k, target.k, target.side); }
     h.addEventListener("pointerup", up); h.addEventListener("pointercancel", function(){ target = null; up(); });
   }
   function where(k, rows){ for(var i = 0; i < rows.length; i++){ var j = rows[i].indexOf(k); if(j >= 0) return [i, j]; } return null; }
@@ -4884,6 +4889,8 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
   ws.appendChild(reset);
 
   var _layout = layout; layout = function(){ _layout(); apply(); };
+  /* v79: small API for the panel header (⋯ menu) */
+  window.__lay72 = {max:function(k){ L.max = L.max === k ? null : k; save(); apply(); }, isMax:function(k){ return L.max === k; }, reset:function(){ L = {manual:false, rows:[], rh:[], cw:[], max:null}; save(); apply(); }, manual:function(){ return !!(L.manual || L.max); }, drag:drag, count:function(){ return vis().length; }};
   if(window.ResizeObserver){ var rq = 0; new ResizeObserver(function(){ cancelAnimationFrame(rq); rq = requestAnimationFrame(apply); }).observe(ws); }
 
   /* ---- bottom bar: ONE "Scherm delen" button; slides stay reachable from the ⋯ menu and the panel itself ---- */
@@ -4997,7 +5004,7 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
    extra emoji, own short texts and animations on/off are stored per teacher (klas-react-t; synced to the account). */
 (function(){
   var B = document.body, RK = "klas-react-" + (isT ? "t" : "s");
-  var DEF = [["🎉","Goed gedaan!"],["🎆","Fantastisch!"],["✅","Correct!"],["⚠️","Let even op"],["‼️","Belangrijk"],["✋","Even wachten"],["👏","Compliment!"],["💡","Tip"],["🔄","Probeer opnieuw"],["👍","Goed begrepen"]];
+  var DEF = [["🎉","Goed gedaan!"],["🔥","Fantastisch!"],["✅","Goed zo!"],["⚠️","Let op!"],["👏","Fantastisch!"],["👀","Kijk even"],["💡","Tip"],["🎆","Fantastisch!"],["‼️","Belangrijk"],["✋","Even wachten"],["🔄","Probeer opnieuw"],["👍","Goed begrepen"]]; /* v79: 🔥 fireworks and 👀 */
   var MORE = "😀 😄 😊 🙂 😉 😍 🤩 😎 🤔 😮 😅 😂 🙌 💪 🤝 👌 ✌️ 🙏 ⭐ 🌟 ✨ 🔥 💯 🏆 🥇 🎯 🚀 ❤️ 💚 💙 📚 ✏️ 📝 🗣️ 👂 👀 ⏳ ❓ ❗ 🆗 🎵 ☕ 🌈 🍀".split(" ");
   function prefs(){ var p = store(RK); if(!p || !Array.isArray(p.fav)) p = {fav: DEF.slice(0, 6).map(function(x){ return {e:x[0], txt:x[1]}; }), anim:true}; return p; }
   var lastShown = {};
@@ -5008,18 +5015,20 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
     if(!m || !m.e || typeof m.e !== "string" || m.e.length > 16) return;
     var id = String(m.id || ""); if(id && lastShown[id]) return; if(id) lastShown[id] = Date.now();   /* no double animations */
     if(layer.childElementCount > 6) layer.removeChild(layer.firstChild);                                 /* no pile-up */
-    var anim = m.a !== false && !reduced(), kind = m.e === "🎉" ? "confetti" : m.e === "🎆" ? "fireworks" : m.e === "✅" ? "check" : (m.e === "⚠️" || m.e === "‼️" || m.e === "✋") ? "warn" : "float";
+    var anim = m.a !== false && !reduced(), kind = m.e === "🎉" ? "confetti" : (m.e === "🎆" || m.e === "🔥") ? "fireworks" : m.e === "✅" ? "check" : (m.e === "⚠️" || m.e === "‼️" || m.e === "✋") ? "warn" : "float";
     var el = document.createElement("div"); el.className = "rx rx-" + kind + (anim ? "" : " rx-static");
     var badge = document.createElement("div"); badge.className = "rx-badge";
     var em = document.createElement("span"); em.className = "rx-emoji"; em.textContent = m.e; badge.appendChild(em);
     var txt = String(m.txt || "").slice(0, 60); if(txt){ var s = document.createElement("span"); s.className = "rx-txt"; s.textContent = txt; badge.appendChild(s); }
     el.appendChild(badge);
     if(anim && (kind === "confetti" || kind === "fireworks")){
-      var n = kind === "confetti" ? 36 : 28, colors = ["#7c6ff0","#12a594","#f2b233","#e8664b","#3b82f6","#2f9e5b"];
+      var n = kind === "confetti" ? 70 : 66, bursts = [[50,36],[26,30],[74,28]], colors = ["#7c6ff0","#12a594","#f2b233","#e8664b","#3b82f6","#2f9e5b"];
       for(var i = 0; i < n; i++){ var p = document.createElement("i"); p.className = "rx-p";
         var ang = Math.random() * Math.PI * 2, dist = 90 + Math.random() * 170;
         p.style.setProperty("--x", (kind === "confetti" ? (Math.random() * 100) + "vw" : "50vw")); p.style.setProperty("--dx", Math.round(Math.cos(ang) * dist) + "px"); p.style.setProperty("--dy", Math.round(Math.sin(ang) * dist) + "px");
-        p.style.background = colors[i % colors.length]; p.style.animationDelay = (Math.random() * (kind === "confetti" ? .5 : .25)) + "s"; el.appendChild(p); }
+        p.style.background = colors[i % colors.length]; p.style.color = colors[i % colors.length];
+        if(kind === "fireworks"){ var bu = bursts[i % 3]; p.style.left = bu[0] + "%"; p.style.top = bu[1] + "%"; p.style.animationDelay = ((i % 3) * .35 + Math.random() * .1) + "s"; } else p.style.animationDelay = (Math.random() * .6) + "s";
+        el.appendChild(p); }
     }
     if(anim && kind === "float"){ el.style.setProperty("--fx", (20 + Math.random() * 60) + "vw"); }
     layer.appendChild(el);
@@ -5139,6 +5148,147 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
     if(pg.hidden) return; var o = window.__klasOpen ? window.__klasOpen() : {};
     if(o.games && o.scr && slidesEmpty() && window.__klasToggle) window.__klasToggle("scr", false);
   }).observe(pg, {attributes:true, attributeFilter:["hidden"]});
+})();
+/* =================================================================== v79: PANEL HEADER · LIVE METRICS · BIGGER REACTIONS
+   1. Every panel gets ONE calm header cluster top right: ⋯ (more options; drag it to move the panel) and ✕ (close).
+      The v72 grip at the top centre and the scattered toolbar ✕ / maximise buttons are gone; maximise, move, reset
+      layout and hide live in the ⋯ menu. Local only, nothing is sent.
+   2. Live metrics (small 📊 pill in the top bar): elapsed lesson time, estimated talk time per person (audio activity
+      of the two existing streams, read-only analysers: the call, recording and microphone are untouched), the share in
+      %, finished game rounds, recording on/off, connection. Kept per lesson on this device; nothing extra is sent.
+   3. Reactions: also 🔥 fireworks and 👀; one big animation at a time. */
+(function(){
+  var B = document.body, R = isT ? "t" : "s";
+  /* ---------------- 1. panel header ---------------- */
+  var EL = {cv:$("pCv"), wb:$("pWb"), scr:$("pSl"), games:$("pGames")};
+  var NAME = {cv:"Canvas", wb:"Bord", scr:"Scherm en slides", games:"Spelletjes"};
+  var DOTS = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>';
+  var XX = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+  var menu = document.createElement("div"); menu.className = "v79menu"; menu.hidden = true; menu.setAttribute("role", "menu"); document.body.appendChild(menu);
+  menu.addEventListener("click", function(e){ e.stopPropagation(); });
+  function closeMenu(){ menu.hidden = true; }
+  document.addEventListener("click", closeMenu); document.addEventListener("keydown", function(e){ if(e.key === "Escape") closeMenu(); });
+  function closePanel(k){ if(window.__klasToggle) window.__klasToggle(k, false); }
+  function openMenu(k, btn){
+    var api = window.__lay72 || null; menu.innerHTML = "";
+    var items = [];
+    if(api){ items.push([api.isMax(k) ? "Terug naar de indeling" : "Maximaliseren", function(){ api.max(k); }]);
+      if(api.count() > 1) items.push(["Verplaatsen", function(){ toast("Sleep de ⋯-knop van dit paneel naar een andere plek"); }]);
+      if(api.manual()) items.push(["Indeling herstellen", function(){ api.reset(); }]); }
+    items.push(["Paneel verbergen", function(){ closePanel(k); }]);
+    items.forEach(function(it){ var b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "menuitem"); b.textContent = it[0]; b.addEventListener("click", function(){ closeMenu(); it[1](); }); menu.appendChild(b); });
+    var r = btn.getBoundingClientRect(); menu.style.top = (r.bottom + 4) + "px"; menu.style.left = Math.max(8, Math.min(window.innerWidth - 220, r.right - 210)) + "px"; menu.hidden = false;
+  }
+  Object.keys(EL).forEach(function(k){
+    var p = EL[k]; if(!p) return;
+    var h = document.createElement("div"); h.className = "v79hdr";
+    h.innerHTML = '<button type="button" class="v79dots" title="' + NAME[k] + ': meer opties (sleep om te verplaatsen)" aria-label="' + NAME[k] + ': meer opties" aria-haspopup="menu">' + DOTS + '</button><button type="button" class="v79x" title="' + NAME[k] + ' sluiten" aria-label="' + NAME[k] + ' sluiten">' + XX + '</button>';
+    /* in the panel's own top toolbar (Canvas, Bord) at the right end; floating top right where there is none */
+    var bar = k === "cv" ? p.querySelector(".cvhead") : k === "wb" ? p.querySelector("#ftools") : null;
+    if(bar){ h.classList.add("inline"); bar.appendChild(h); } else p.appendChild(h);
+    var dots = h.querySelector(".v79dots");
+    if(window.__lay72) window.__lay72.drag(dots, k);
+    dots.addEventListener("click", function(e){ e.stopPropagation(); if(dots.__dragged){ dots.__dragged = false; return; } if(!menu.hidden){ closeMenu(); return; } openMenu(k, dots); });
+    h.querySelector(".v79x").addEventListener("click", function(e){ e.stopPropagation(); closePanel(k); });
+  });
+
+  /* ---------------- 2. live metrics ---------------- */
+  var MK = "klas-metrics-" + (ROOM || "x") + "-" + new Date().toLocaleDateString("en-CA");
+  var M = (function(){ var m = store(MK); return m && typeof m === "object" ? m : {me:0, other:0, rounds:0, roundIds:[]}; })();
+  var actx = null, an = {me:null, other:null}, srcFor = {me:null, other:null}, buf = null;
+  function ensureCtx(){ if(actx) return actx; try{ var AC = window.AudioContext || window.webkitAudioContext; actx = new AC(); }catch(e){ actx = null; } return actx; }
+  function hook(who, stream){
+    if(!stream || !stream.getAudioTracks || !stream.getAudioTracks().length || srcFor[who] === stream) return;
+    var c = ensureCtx(); if(!c) return;
+    try{ var s = c.createMediaStreamSource(stream), a = c.createAnalyser(); a.fftSize = 512; s.connect(a); an[who] = a; srcFor[who] = stream; }catch(e){}   /* analyser only: not connected to the speakers */
+  }
+  function level(a){ if(!a) return 0; if(!buf || buf.length !== a.fftSize) buf = new Float32Array(a.fftSize); a.getFloatTimeDomainData(buf); var s = 0; for(var i = 0; i < buf.length; i++) s += buf[i] * buf[i]; return Math.sqrt(s / buf.length); }
+  ["pointerdown", "keydown"].forEach(function(ev){ document.addEventListener(ev, function(){ if(actx && actx.state === "suspended") actx.resume(); }, {passive:true}); });
+  var TH = 0.018, tick = 0;
+  setInterval(function(){
+    if(typeof local !== "undefined" && local) hook("me", local);
+    var rs = typeof remoteStreams !== "undefined" ? remoteStreams : {}; var k = Object.keys(rs)[0]; if(k) hook("other", rs[k]);
+    if(!online() || !actx || actx.state !== "running") return;
+    var mutedMe = typeof mic !== "undefined" && !mic;
+    if(!mutedMe && level(an.me) > TH) M.me += 0.25;
+    if(level(an.other) > TH) M.other += 0.25;
+    if(++tick % 20 === 0) store(MK, M);
+  }, 250);
+  /* finished game rounds (state messages of the existing classroom games, in both directions; each round once) */
+  function seeGame(m){ try{ var s = m && m.k === "state" && m.s; if(!s || s.phase !== "ended") return; var id = String(s.id || "") + ":" + String(s.round || s.roundId || ""); if(M.roundIds.indexOf(id) >= 0) return; M.roundIds.push(id); M.rounds++; store(MK, M); }catch(e){} }
+  var gs = window.__klasGameSend; if(typeof gs === "function") window.__klasGameSend = function(m){ seeGame(m); return gs(m); };
+  try{ var hw = window.parent && window.parent !== window ? window.parent : window; hw.addEventListener("teachy-game", function(e){ seeGame(e.detail); }); }catch(e){}
+
+  var tbl = document.querySelector(".tb-left") || document.querySelector(".top"), pill = document.createElement("button");
+  pill.type = "button"; pill.className = "v79pill"; pill.title = "Lesstatistieken"; pill.setAttribute("aria-label", "Lesstatistieken"); pill.setAttribute("aria-haspopup", "dialog");
+  if(tbl) tbl.appendChild(pill);
+  var pop = document.createElement("div"); pop.className = "v79stats"; pop.hidden = true; pop.setAttribute("role", "dialog"); pop.setAttribute("aria-label", "Lesstatistieken"); document.body.appendChild(pop);
+  pop.addEventListener("click", function(e){ e.stopPropagation(); });
+  pill.addEventListener("click", function(e){ e.stopPropagation(); pop.hidden = !pop.hidden; place(); render(); });
+  document.addEventListener("click", function(){ pop.hidden = true; });
+  function place(){ var r = pill.getBoundingClientRect(); pop.style.top = (r.bottom + 6) + "px"; pop.style.left = Math.max(8, Math.min(window.innerWidth - 290, r.left)) + "px"; }
+  function mmss(s){ s = Math.round(s); var h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? h + " u " + m + " min" : m + " min " + (s % 60) + " s"; }
+  function render(){
+    var tot = M.me + M.other, meP = tot ? Math.round(M.me / tot * 100) : 0, el = joinedAt ? (Date.now() - joinedAt) / 1000 : 0;
+    var tName = isT ? "Jij (docent)" : "Je docent", sName = isT ? "Je leerling" : "Jij";
+    var tSec = isT ? M.me : M.other, sSec = isT ? M.other : M.me, tP = tot ? Math.round(tSec / tot * 100) : 0, sP = tot ? 100 - tP : 0;
+    pill.innerHTML = '<span aria-hidden="true">📊</span> <span class="v79pv">' + (tot >= 10 ? tP + '% · ' + sP + '%' : (el ? mmss(el).replace(/ \d+ s$/, "") : "")) + '</span>';
+    if(pop.hidden) return;
+    pop.innerHTML = '<p class="v79h">Deze les</p>' +
+      '<div class="v79row"><span>Verstreken lestijd</span><b>' + (el ? mmss(el) : "—") + '</b></div>' +
+      '<div class="v79talk"><div class="v79bar"><span class="t" style="width:' + tP + '%"></span><span class="s" style="width:' + sP + '%"></span></div>' +
+      '<div class="v79row"><span><i class="dot t"></i>' + tName + '</span><b>' + mmss(tSec) + ' · ' + tP + '%</b></div>' +
+      '<div class="v79row"><span><i class="dot s"></i>' + sName + '</span><b>' + mmss(sSec) + ' · ' + sP + '%</b></div></div>' +
+      '<div class="v79row"><span>Spelrondes afgerond</span><b>' + M.rounds + '</b></div>' +
+      '<div class="v79row"><span>Opname</span><b>' + (REC.on ? "● aan" : "uit") + '</b></div>' +
+      '<div class="v79row"><span>Verbinding</span><b>' + (online() ? "verbonden" : "niet verbonden") + '</b></div>' +
+      '<p class="v79note">Spreektijd is een schatting op basis van geluid per microfoon (alleen op dit apparaat). Na de les staat de gemeten spreektijd in het AI-lesverslag.</p>';
+  }
+  setInterval(render, 1000); render();
+  window.__klasMetrics = function(){ return {me:M.me, other:M.other, rounds:M.rounds}; };
+
+  /* ---------------- 3. reactions: 🔥 fireworks + 👀, one big animation at a time ---------------- */
+  var RK = "klas-react-" + R, p = store(RK);
+  if(isT && p && Array.isArray(p.fav)){ /* existing favourites stay; nothing to migrate */ }
+  var bigUntil = 0, show0 = window.__reactRemote;
+  /* the overlay itself lives in v77; here only: a big one waits/skips when another big one is still running */
+  var layer = document.querySelector(".rx-layer");
+  if(layer && window.MutationObserver) new MutationObserver(function(list){ list.forEach(function(r){ Array.prototype.forEach.call(r.addedNodes, function(n){
+    if(!n.classList || !n.classList.contains("rx")) return;
+    var big = n.classList.contains("rx-confetti") || n.classList.contains("rx-fireworks");
+    if(big){ if(Date.now() < bigUntil){ n.parentNode && n.parentNode.removeChild(n); return; } bigUntil = Date.now() + 2600; }
+  }); }); }).observe(layer, {childList:true});
+
+  var css = document.createElement("style"); css.setAttribute("data-v79", "");
+  css.textContent = [
+    /* header: only ⋯ and ✕, top right */
+    ".v72grip,.pclose43,.pmax43{display:none!important}",
+    ".v79hdr{position:absolute;top:6px;right:6px;z-index:9;display:flex;gap:2px;padding:2px;border-radius:10px;background:rgba(255,255,255,.92);border:1px solid var(--line,#dfe7e5);box-shadow:0 2px 8px rgba(21,37,51,.08);opacity:.75;transition:opacity .15s}",
+    ".panel:hover>.v79hdr,.v79hdr:focus-within{opacity:1}",
+    ".v79hdr button{display:grid;place-items:center;width:28px;height:26px;border:0;background:none;border-radius:8px;color:#4d6170;cursor:pointer;touch-action:none}",
+    ".v79hdr button:hover{background:#eef4f3;color:#13303c}.v79hdr .v79x:hover{background:#fdecea;color:#b2412b}",
+    ".v79dots{cursor:grab}body.v72drag .v79dots{cursor:grabbing}",
+    "#pCv>.cvhead>:not(.v79hdr){flex:1 1 auto!important;min-width:0!important}#pCv>.cvhead{overflow:hidden!important}",
+    ".v79hdr.inline{position:static;margin-left:auto;flex:none;align-self:center;opacity:1;box-shadow:none;background:transparent;border:0;border-left:1px solid var(--line,#dfe7e5);border-radius:0;padding:0 0 0 4px}",
+    "#pGames .v79hdr{top:auto;bottom:6px}",
+    ".v79menu{position:fixed;z-index:9200;min-width:200px;background:#fff;border:1px solid var(--line,#dfe7e5);border-radius:12px;box-shadow:0 14px 40px rgba(6,47,58,.18);padding:5px;display:grid}",
+    ".v79menu button{border:0;background:none;text-align:left;padding:8px 10px;border-radius:8px;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;color:#13303c}.v79menu button:hover{background:#eef4f3}",
+    /* metrics */
+    ".v79pill{display:inline-flex;align-items:center;gap:4px;margin-left:10px;padding:3px 9px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:inherit;font:600 12px system-ui,sans-serif;cursor:pointer;white-space:nowrap}",
+    ".v79pill:hover{background:rgba(255,255,255,.22)}.v79pv{font-variant-numeric:tabular-nums}",
+    ".v79stats{position:fixed;z-index:9200;width:280px;background:#fff;color:#13303c;border:1px solid var(--line,#dfe7e5);border-radius:14px;box-shadow:0 18px 50px rgba(6,47,58,.2);padding:12px 14px;display:grid;gap:7px;font:13px system-ui,sans-serif}",
+    ".v79h{margin:0;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#56707a}",
+    ".v79row{display:flex;justify-content:space-between;gap:10px}.v79row b{font-variant-numeric:tabular-nums}",
+    ".v79talk{display:grid;gap:5px;padding:8px;border-radius:10px;background:#f4f7f7}",
+    ".v79bar{display:flex;height:9px;border-radius:99px;overflow:hidden;background:#e3e9e8}.v79bar .t{background:#2f74c8}.v79bar .s{background:#12a594}",
+    ".dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}.dot.t{background:#2f74c8}.dot.s{background:#12a594}",
+    ".v79note{margin:2px 0 0;font-size:11.5px;color:#6b7f86;line-height:1.35}",
+    /* bigger, more spectacular confetti and fireworks (still CSS only) */
+    ".rx-confetti .rx-p{width:10px;height:15px}.rx-fireworks .rx-p{width:8px;height:8px;box-shadow:0 0 10px currentColor}",
+    ".rx-confetti .rx-badge,.rx-fireworks .rx-badge{top:34%}.rx-confetti .rx-emoji,.rx-fireworks .rx-emoji{font-size:104px}",
+    "@media(prefers-reduced-motion:reduce){.v79hdr{transition:none}}"
+  ].join("\n");
+  document.head.appendChild(css);
 })();
 })();
 </script>

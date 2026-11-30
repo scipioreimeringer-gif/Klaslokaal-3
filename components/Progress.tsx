@@ -17,7 +17,7 @@ import {MilestoneList} from './Motivation';
 import {subjectOf} from '../lib/learning';
 
 type Raw={lessons:ReturnType<typeof mergeLessons>;practice:PracticeRow[];vocab:VocabRow[];assignments:{id:string;published_at:string|null}[];submitted:string[];reviewed:number;submittedAt:string[];
- progress:{status:string;updated_at?:string|null}[];focus:{key:string;status:string}[]};
+ progress:{status:string;updated_at?:string|null}[];focus:{key:string;status:string}[];/* v79: measured talk time per reported lesson */talk:{date:string;st:number;te:number|null}[]};
 const today=()=>new Date().toLocaleDateString('en-CA');
 /** v74: one load per relation set for a minute — the dashboard sections and Voortgang share it (no duplicate queries). */
 const CACHE=new Map<string,{at:number;d:Raw}>();
@@ -34,6 +34,7 @@ export function useStats(ids:string[]){
    db.from('assignments').select('id,published_at').in('student_id',ids).limit(2000),
    db.from('student_goal_progress').select('status,updated_at,hidden').in('student_id',ids),
    ...ids.map(id=>db.rpc('memory_focus',{sid:id}).then(r=>r.error?[]:(r.data||[]) as {key:string;status:string}[]))]);
+  const talk=(await Promise.all(ids.map(id=>db.rpc('student_lesson_summaries',{sid:id}).then(r=>((r.data||[]) as {lesson_date:string;final:{student_speaking_seconds?:number|null;teacher_speaking_seconds?:number|null}|null}[]).filter(x=>x.final?.student_speaking_seconds!=null).map(x=>({date:x.lesson_date,st:x.final!.student_speaking_seconds as number,te:x.final!.teacher_speaking_seconds??null})),()=>[])))).flat();
   const pub=((as.data||[]) as {id:string;published_at:string|null}[]).filter(a=>a.published_at).map(a=>a.id);
   const sub=pub.length?await db.from('homework_submissions').select('assignment_id,feedback_published_at,submitted_at').in('assignment_id',pub).limit(5000):{data:[]};
   if(off)return;
@@ -41,7 +42,7 @@ export function useStats(ids:string[]){
   const subs=(sub.data||[]) as {assignment_id:string;feedback_published_at:string|null;submitted_at?:string}[];
   const raw:Raw={lessons:mergeLessons((le.data||[]) as LessonLike[],se.error?null:(se.data||[]) as SessionLike[]),practice:(pr.data||[]) as PracticeRow[],vocab:(vo.data||[]) as VocabRow[],
    assignments:(as.data||[]) as Raw['assignments'],submitted:subs.map(s=>s.assignment_id),reviewed:subs.filter(s=>s.feedback_published_at).length,submittedAt:subs.map(s=>s.submitted_at||'').filter(Boolean),
-   progress:((gp.data||[]) as {status:string;updated_at?:string|null;hidden?:boolean}[]).filter(p=>!p.hidden),focus:(fo as {key:string;status:string}[][]).flat()};
+   progress:((gp.data||[]) as {status:string;updated_at?:string|null;hidden?:boolean}[]).filter(p=>!p.hidden),focus:(fo as {key:string;status:string}[][]).flat(),talk};
   CACHE.set(key,{at:Date.now(),d:raw});setD(raw);
  })();return()=>{off=true}},[key]);// eslint-disable-line react-hooks/exhaustive-deps
  return {d,err};
@@ -81,6 +82,7 @@ export function StatsView({ids}:{ids:string[]}){
    <StatTile icon={Clock3} tone="mint" value={s.les.measured?t('{0} u {1} min',Math.floor(s.les.minutes/60),s.les.minutes%60):'—'} label={t('Gemeten lestijd')} hint={s.les.measured<s.les.count?t('{0} van {1} lessen gemeten',s.les.measured,s.les.count):undefined}/>
    <StatTile icon={Clock3} tone="sky" value={s.les.avgMinutes!==null?t('{0} min',s.les.avgMinutes):'—'} label={t('Gemiddelde lesduur')}/>
   </div>
+  <TalkTiles talk={d.talk}/>
   <h4 className="stats-h">{t('Zelfstandig oefenen')}</h4>
   <div className="statgrid compact">
    <StatTile icon={Dumbbell} value={s.pr.sessions} label={t('Oefeningen voltooid')} hint={t('{0} vragen beantwoord',s.pr.answered)}/>
@@ -97,7 +99,7 @@ export function StatsView({ids}:{ids:string[]}){
   </div>
   <h4 className="stats-h">{t('Huiswerk en grammatica')}</h4>
   <div className="statgrid compact">
-   <StatTile icon={ClipboardList} value={`${s.hw.done}/${s.hw.assigned}`} label={t('Huiswerk afgerond')} hint={t('{0} open · {1} met feedback',s.hw.open,d.reviewed)}/>
+   <StatTile icon={ClipboardList} value={s.hw.assigned?Math.round(s.hw.done/s.hw.assigned*100)+'%':'—'} label={t('Huiswerk afgerond')} hint={t('{0} van {1}',s.hw.done,s.hw.assigned)+' · '+t('{0} open · {1} met feedback',s.hw.open,d.reviewed)}/>
    <StatTile icon={Route} tone="mint" value={s.gr.covered} label={t('Onderwerpen behandeld')} hint={t('{0} beheerst · {1} in ontwikkeling',s.gr.mastered,s.gr.developing)}/>
    <StatTile icon={Target} tone="coral" value={s.gr.extra} label={t('Extra oefening nodig')}/>
   </div>
@@ -147,5 +149,18 @@ export function ProgressHub({student,initial}:{student:React.ComponentProps<type
  return <div className="progress-hub">
   <nav className="tabs hub-tabs" role="tablist">{TABS.map(([k,l,I])=><button key={k} role="tab" aria-selected={tab===k} className={tab===k?'active':''} onClick={()=>setTab(k)}><I size={15}/> {t(l)}</button>)}</nav>
   <section className="card">{tab==='stats'?<><MilestoneList studentId={student.id} lang={subjectOf(student as never)}/><StatsView ids={[student.id]}/></>:tab==='leerlijn'?<LearningPath student={student} viewer="student"/>:<Werkpunten studentId={student.id}/>}</section>
+ </div>
+}
+
+/** v79: talk time over several lessons — only lessons whose recording had separate tracks (measured, not estimated). */
+function TalkTiles({talk}:{talk:{date:string;st:number;te:number|null}[]}){
+ if(!talk.length)return <p className="muted small">{t('Spreektijd: nog niet gemeten (alleen bij opnames met AI-verslag en aparte sporen).')}</p>;
+ const avg=Math.round(talk.reduce((a,b)=>a+b.st,0)/talk.length/60);const both=talk.filter(x=>x.te!==null&&x.st+(x.te||0)>0);
+ const share=both.length?Math.round(both.reduce((a,b)=>a+b.st/(b.st+(b.te||0)),0)/both.length*100):null;
+ const last=[...talk].sort((a,b)=>b.date.localeCompare(a.date))[0];
+ return <div className="statgrid compact">
+  <StatTile icon={Clock3} tone="sky" value={t('{0} min',avg)} label={t('Gemiddelde spreektijd leerling')} hint={t('{0} gemeten lessen',talk.length)}/>
+  {share!==null&&<StatTile icon={Clock3} tone="mint" value={share+'%'} label={t('Aandeel spreektijd leerling')} hint={t('gemiddeld, {0} lessen',both.length)}/>}
+  <StatTile icon={Clock3} value={t('{0} min',Math.round(last.st/60))} label={t('Spreektijd laatste les')} hint={last.date}/>
  </div>
 }

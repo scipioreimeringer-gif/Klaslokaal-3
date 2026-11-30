@@ -67,7 +67,7 @@ export async function runAnalysisJob(db: SupabaseClient, analysisId: string, opt
     const setStage = async (stage: Stage, detail: Record<string, unknown>) => { await db.from('lesson_analyses').update({stage, stage_detail: {...keep, ...detail}, ...(rerun ? {} : {status: 'processing'}), updated_at: new Date().toISOString()}).eq('id', analysisId); };
 
     /* transcript (only once; stored) */
-    let transcript = sd0.pending_transcript || (sd0.rerun && (sd0.retranscribe || sd0.import_audio) ? null : a.transcript); let studentSeconds: number | null = null;
+    let transcript = sd0.pending_transcript || (sd0.rerun && (sd0.retranscribe || sd0.import_audio) ? null : a.transcript); let studentSeconds: number | null = null, teacherSeconds: number | null = null;
     const failMsg = async (msg: string) => { await db.from('lesson_analyses').update(rerun ? {stage: 'failed', stage_detail: {hidden: sd0.hidden}, error: msg.slice(0, 500)} : {status: 'failed', stage: 'failed', error: msg.slice(0, 500)}).eq('id', analysisId); };
     if (!transcript && sd0.import_audio?.paths?.length) {
       // v72: imported audio (mp3 / m4a / wav, in pieces of max. 10 minutes): one speaker-unknown dialogue with real times
@@ -90,7 +90,7 @@ export async function runAnalysisJob(db: SupabaseClient, analysisId: string, opt
         const [tb, sb] = await Promise.all([download(db, r.teacher_track_path, r.mime_type), download(db, r.student_track_path, r.mime_type)]);
         if (tb && sb) {
           const [tt, stt] = await Promise.all([transcribe(tb, 'docent.' + ext(r.mime_type), hint, log), transcribe(sb, 'leerling.' + ext(r.mime_type), hint, log)]);
-          if (tt.text !== null && stt.text !== null) { transcript = formatDialogue(mergeSpeakers(tt.segments, stt.segments), 400000); studentSeconds = speakingTime(stt.segments); } else note = tt.reason || stt.reason || '';
+          if (tt.text !== null && stt.text !== null) { transcript = formatDialogue(mergeSpeakers(tt.segments, stt.segments), 400000); studentSeconds = speakingTime(stt.segments); teacherSeconds = speakingTime(tt.segments); } else note = tt.reason || stt.reason || '';
         }
       }
       // v72: a mixed recording becomes timestamped lines with an unknown speaker (was one block of text: not splittable)
@@ -175,7 +175,7 @@ export async function runAnalysisJob(db: SupabaseClient, analysisId: string, opt
       thinNote: studentWords < 60 && !notes && !board ? `Te weinig lesinhoud voor zinvol huiswerk (${studentWords} woorden van de leerling, geen notities of bord).` : undefined,
       deadline: opts.started + 240_000, previous: rerun ? errorsOf(a.final || a.draft) : undefined,
     }, ask, store);
-    if (studentSeconds !== null && res.doc && res.state === 'done') { const d = {...res.doc, student_speaking_seconds: studentSeconds}; await db.from('lesson_analyses').update(test || sd0.hidden ? {draft: d} : {draft: d, final: d}).eq('id', analysisId); }
+    if (studentSeconds !== null && res.doc && res.state === 'done') { const d = {...res.doc, student_speaking_seconds: studentSeconds, ...(teacherSeconds !== null ? {teacher_speaking_seconds: teacherSeconds} : {})}; /* v79: both measured from the separate tracks */ await db.from('lesson_analyses').update(test || sd0.hidden ? {draft: d} : {draft: d, final: d}).eq('id', analysisId); }
     paused = res.state === 'paused';
     // v60: the student's AI memory learns from this report (no extra AI call; idempotent; never fails the analysis)
     if (res.state === 'done' && res.doc && !test && publishable(res.doc)) await applyMemory(db, student.id, analysisId, a.lesson_date, res.doc).catch(() => undefined);

@@ -9,6 +9,7 @@ import type {AnalysisV2} from '../lib/analysis/pipeline';
 import {groupCategories} from '../lib/analysis/groups';
 import {SelfPractice} from './Learning';
 import {ErrorList} from './ErrorReview';
+import {errorsOf} from '../lib/analysis/core';
 
 type Cat=AnalysisV2['categories'][number];
 export type ReportError={original:string;corrected:string;why:string;label:string};
@@ -44,6 +45,19 @@ export function LessonWords({words}:{words:LessonWord[]}){
  return <table className="vocab lr-words"><thead><tr><th>{tt("Woord")}</th><th>{tt("Engels")}</th></tr></thead><tbody>{words.map((v,i)=><tr key={i}><td><b>{v.term}</b>{v.pos&&<small className="muted"> · {v.pos}</small>}</td><td>{v.translation||<span className="muted">—</span>}</td></tr>)}</tbody></table>
 }
 
+/** v79: compact facts of this lesson — only what the report really measured (nothing estimated or invented). */
+export function LessonStats({doc}:{doc:AnalysisV2}){
+ const x=doc as AnalysisV2&{student_speaking_seconds?:number|null;teacher_speaking_seconds?:number|null};
+ const st=x.student_speaking_seconds??null,te=x.teacher_speaking_seconds??null;const share=st!==null&&te!==null&&st+te>0?Math.round(st/(st+te)*100):null;
+ const errs=errorsOf(doc).filter(e=>e.status!=='rejected'&&!e.later).length;const m=(s:number)=>tt('{0} min',Math.round(s/60));
+ const items:[string,string][]=[];
+ if(st!==null)items.push([tt('Spreektijd leerling'),m(st)+(share!==null?' · '+share+'%':'')]);
+ if(te!==null)items.push([tt('Spreektijd docent'),m(te)+(share!==null?' · '+(100-share)+'%':'')]);
+ items.push([tt('Besproken woorden'),String((doc.vocabulary||[]).length)],[tt('Verbeterpunten'),String(errs)]);
+ if(doc.homework?.items)items.push([tt('Huiswerkoefeningen'),String(doc.homework.items)]);
+ return <dl className="lr-stats">{items.map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+}
+
 /** v44 order inside a lesson: 1 Fouten · 2 Grammatica · 3 Woordenlijst van deze les · 4 Verdieping · 5 Samenvatting en opdrachten. */
 export function LessonReport({doc,studentId,level,lessonLang,teacher=false,words,extra}:{doc:AnalysisV2;studentId?:string;level?:string|null;lessonLang?:string;teacher?:boolean;words?:LessonWord[];extra?:React.ReactNode}){
  const r=doc.report;
@@ -52,6 +66,7 @@ export function LessonReport({doc,studentId,level,lessonLang,teacher=false,words
  const list=words&&words.length?words:(doc.vocabulary||[]).filter(v=>v.term);
  const well=[...(r?.went_well||[]),...(doc.positives||[]).map(p=>p.note||p.text).filter(Boolean)].slice(0,6);
  return <div className="lesson-report">
+  <LessonStats doc={doc}/>
   <Section n={1} icon={XCircle} title={tt("Fouten en verbeteringen")} tone="coral">
    {/* v46 phase 2: every registered error, grouped per main category, details on request (teacher-removed errors hidden) */}
    <ErrorList doc={doc}/>

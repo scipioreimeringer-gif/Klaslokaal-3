@@ -1,4 +1,4 @@
-﻿// v77: homework multiple choice (four separate fields, one correct, validated before publishing) and teacher reactions.
+// v77: homework multiple choice (four separate fields, one correct, validated before publishing) and teacher reactions.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -35,7 +35,7 @@ test('homework editors: four fields + radio, publish only after a valid, success
 });
 
 test('reactions: teacher only, tiny events over the existing channel, accepted only by the student, no sound, reduced motion', () => {
-  const h = read('public/legacy/index.html'); const b = h.slice(h.indexOf('v77: TEACHER REACTIONS'));
+  const h = read('public/legacy/index.html'); const b = h.slice(h.indexOf('v77: TEACHER REACTIONS'), h.indexOf('v78: GAMES PANEL')); // only the v77 block (v79 adds read-only audio analysers for metrics)
   assert.match(h, /case "react": if\(!isT && window\.__reactRemote\) window\.__reactRemote\(m\); break;/);
   assert.match(b, /if\(!isT\) return;   \/\* students: no button, nothing to send \*\//);
   assert.match(b, /m = \{t:"react", e:e, txt:String\(txt \|\| ""\)\.slice\(0, 60\), a:p\.anim !== false, id:/);
