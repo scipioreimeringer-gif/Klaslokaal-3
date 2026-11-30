@@ -2,6 +2,19 @@
 
 Online language-teaching platform (Dutch NT2 and Brazilian Portuguese) for one teacher-owner plus students.
 Production: https://teachyrooms4u.vercel.app · repo `scipioreimeringer-gif/Klaslokaal-3` · `main` auto-deploys to Vercel.
+Local repo: `C:\Users\scipi\Documents\TeachyRooms` (Windows; `core.autocrlf=false`, `core.eol=lf` — CRLF breaks unit tests).
+
+## Workflow (always)
+- Develop on `develop` (or `feature/*`), never directly on `main`. Push → Vercel **Preview**, which uses the TEST Supabase
+  project `svexuonumxwejyduuodb`; Preview must never point at the production DB (`node scripts/check-preview-db.mjs`).
+- Test on the Preview first (`npm run test:e2e`), then report and **merge to `main` only after the owner's explicit approval**.
+- Never use real student data for tests: only the fictional accounts docent@ / leerling.nl@ / leerling.pt@teachyrooms.test
+  (seed `supabase/test-project/seed-test-accounts.sql`). Test secrets live only in `.env.test.local` (git-ignored, never read aloud).
+- Before a production migration: the owner makes a backup, runs `supabase/check-migrations.sql` (read-only; regenerate with
+  `node scripts/build-migration-check.mjs <from> <to>`), and only then runs the missing `vNN.sql`. Never re-run migrations blindly.
+- New SQL goes to the test project first. A fresh test project: `supabase/test-project/schema-all.sql`
+  (`node scripts/build-test-schema.mjs`); new Supabase projects need `grants-test-project.sql` (no default API grants).
+- Safe local commands are pre-allowed in `.claude/settings.json`; pushes to `main`, merges, SQL and new packages still ask.
 
 ## Working rules (always)
 - Preserve existing data and behaviour. Migrations are additive + idempotent (`supabase/vNN.sql`); the owner runs SQL
@@ -67,7 +80,9 @@ Production: https://teachyrooms4u.vercel.app · repo `scipioreimeringer-gif/Klas
   · `npx next build`. Add a `tests/unit/vNN.test.mjs` per change; when behaviour moves on purpose, update the old assertion.
 - Browser checks: `.claude/launch.json` dev server; signed-in pages need the owner. The classroom can be checked unsigned via
   `/legacy/index.html` (or a temporary local harness page that is deleted afterwards — never commit it).
-- Deploy: commit to `main` → push → Vercel Production; verify with
+- E2E: `npm run test:e2e` (Playwright, `tests/e2e/`, projects setup/teacher/student-nl/multi) against `TEST_PREVIEW_URL` with
+  the Vercel bypass header; refuses production hosts. Magic link for a test account: `node scripts/test-login-link.mjs`.
+- Deploy: `develop` → Preview tested → owner approves → merge into `main` → push → Vercel Production; verify with
   `https://api.github.com/repos/scipioreimeringer-gif/Klaslokaal-3/commits/<sha>/status` (state `success`).
 - Project skills: `/teachy-test`, `/teachy-deploy`, `/teachy-security`, `/teachy-design`, `/teachy-ai`, `/teachy-optimize`,
   `/teachy-classroom`, `/teachy-homework` (`.claude/skills/`). Subagents in `.claude/agents/` — use only when relevant.

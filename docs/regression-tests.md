@@ -1,6 +1,9 @@
 # TeachyRooms — proposal: compact end-to-end regression set (Playwright)
 
-Status: **proposal only** — nothing installed yet. Existing safety net stays: `npm run test:unit` (≈390 pure/source tests)
+Status (2026-11-30): **implemented** in `tests/e2e/` (privacy, teacher core, student core, two-browser classroom) with the
+fictional accounts `docent@ / leerling.nl@ / leerling.pt@teachyrooms.test` on the test Supabase project; run with
+`npm run test:e2e` against the develop Preview (14 passed, 1 skipped: peer connection). The plan below is the original proposal;
+admin/dual-role/homework specs are still to add. Existing safety net stays: `npm run test:unit` (≈390 pure/source tests)
 and `npm run test:db` (PGlite emulation of Supabase + RLS). This adds a small browser layer on top.
 
 ## Principles

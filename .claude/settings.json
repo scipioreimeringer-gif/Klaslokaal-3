@@ -1,0 +1,69 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(npm run test:unit*)",
+      "PowerShell(npm run test:db*)",
+      "PowerShell(npm run test:e2e*)",
+      "PowerShell(npm run dev*)",
+      "PowerShell(npx tsc --noEmit*)",
+      "PowerShell(npx next build*)",
+      "PowerShell(npx playwright test*)",
+      "PowerShell(node scripts/*)",
+      "PowerShell(git status*)",
+      "PowerShell(git diff*)",
+      "PowerShell(git log*)",
+      "PowerShell(git branch*)",
+      "PowerShell(git fetch*)",
+      "PowerShell(git pull*)",
+      "PowerShell(git add*)",
+      "PowerShell(git commit*)",
+      "PowerShell(git checkout*)",
+      "PowerShell(git switch*)",
+      "PowerShell(git stash list*)",
+      "PowerShell(git push origin develop*)",
+      "PowerShell(git push origin feature/*)",
+      "Bash(npm run test:unit*)",
+      "Bash(npm run test:db*)",
+      "Bash(npm run test:e2e*)",
+      "Bash(npx tsc --noEmit*)",
+      "Bash(npx next build*)",
+      "Bash(npx playwright test*)",
+      "Bash(node scripts/*)",
+      "Bash(git status*)",
+      "Bash(git diff*)",
+      "Bash(git log*)",
+      "Bash(git branch*)",
+      "Bash(git fetch*)",
+      "Bash(git add*)",
+      "Bash(git commit*)",
+      "Bash(git push origin develop*)",
+      "Bash(git push origin feature/*)"
+    ],
+    "ask": [
+      "PowerShell(git push origin main*)",
+      "PowerShell(git push * main*)",
+      "PowerShell(git merge*)",
+      "PowerShell(npm install*)",
+      "PowerShell(npm i *)",
+      "PowerShell(npx supabase*)",
+      "PowerShell(supabase *)",
+      "PowerShell(psql*)",
+      "Bash(git push origin main*)",
+      "Bash(git push * main*)",
+      "Bash(git merge*)",
+      "Bash(npm install*)",
+      "Bash(npm i *)",
+      "Bash(npx supabase*)",
+      "Bash(supabase *)",
+      "Bash(psql*)"
+    ],
+    "deny": [
+      "Read(./.env*.local)",
+      "Read(./.env.local)",
+      "Read(./tests/e2e/.auth/**)"
+    ]
+  },
+  "enabledPlugins": {
+    "frontend-design@claude-plugins-official": true
+  }
+}
