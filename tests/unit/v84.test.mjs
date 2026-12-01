@@ -7,7 +7,7 @@ import {fileURLToPath} from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const html = readFileSync(path.join(root, 'public/legacy/index.html'), 'utf8');
 const i18n = readFileSync(path.join(root, 'public/legacy/i18n.js'), 'utf8');
-const block = html.slice(html.indexOf('v84: RUSTIG EN LICHT KLASLOKAAL'));
+const block = html.slice(html.indexOf('v84: RUSTIG EN LICHT KLASLOKAAL'), html.indexOf('v90: MICROFOON/CAMERA KIEZEN')); // v90: up to the camera/device block (that one is about the camera on purpose)
 
 test('v84 is the last block and only applies the light chrome in light mode', () => {
   assert.ok(html.indexOf('data-v82') < html.indexOf('v84: RUSTIG EN LICHT KLASLOKAAL'));

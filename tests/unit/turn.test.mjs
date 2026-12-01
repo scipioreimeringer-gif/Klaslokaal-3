@@ -55,7 +55,7 @@ test('TURN is only given to the teacher or student of this classroom (route chec
 });
 test('camera ~480p, max 24 fps, capped bitrate; screen sharing not capped; relay test mode and route info', () => {
   const html = readFileSync(path.join(root, 'public/legacy/index.html'), 'utf8');
-  assert.equal((html.match(/width:\{ideal:640, max:640\}, height:\{ideal:480, max:480\}, frameRate:\{ideal:24, max:24\}/g) || []).length, 2, 'call and pre-join check');
+  assert.equal((html.match(/width:\{ideal:640, max:640\}, height:\{ideal:480, max:480\}, frameRate:\{ideal:24, max:24\}/g) || []).length, 3, 'call, pre-join check and v90 camera switch');
   assert.match(html, /maxBitrate = 600000/);
   assert.match(html, /s\.track\.kind !== "video"/, 'only the camera video sender of the call');
   assert.ok(!/shareTo[\s\S]{0,400}capVideo/.test(html), 'screen-share call is not capped');

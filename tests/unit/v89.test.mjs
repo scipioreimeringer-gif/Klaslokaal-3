@@ -19,7 +19,7 @@ test('student cards: one open at a time, accessible, with classroom, Canvas and 
 
 test('the classroom opens the Canvas panel for ?paneel=cv (no call code touched)', () => {
   assert.match(read('app/klaslokaal/live/page.tsx'), /\$\{panel==='cv'\?'&paneel=cv':''\}/);
-  const h = read('public/legacy/index.html'), b = h.slice(h.indexOf('v89: PANEEL OPENEN'));
+  const h = read('public/legacy/index.html'), b = h.slice(h.indexOf('v89: PANEEL OPENEN'), h.indexOf('v90: MICROFOON/CAMERA KIEZEN'));
   assert.match(b, /params\.get\("paneel"\) !== "cv"/);
   assert.match(b, /\.dock \[data-open="cv"\]/);
   assert.doesNotMatch(b, /RTCPeerConnection|getUserMedia|peer\./);

@@ -7,7 +7,7 @@ import {fileURLToPath} from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const read = f => readFileSync(path.join(root, f), 'utf8');
 const html = read('public/legacy/index.html');
-const v69 = html.slice(html.indexOf('v69: AUTOMATIC CLASSROOM LAYOUT'));
+const v69 = html.slice(html.indexOf('v69: AUTOMATIC CLASSROOM LAYOUT'), html.indexOf('v90: MICROFOON/CAMERA KIEZEN')); // v90: up to the camera/device block (that one is about the camera on purpose)
 
 test('one central rule: nothing open → big cameras side by side; material open → right, stacked', () => {
   assert.match(v69, /return !!\(o\.cv \|\| o\.wb \|\| o\.scr \|\| o\.games\);/, 'based on what is open now');

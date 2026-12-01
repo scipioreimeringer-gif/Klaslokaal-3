@@ -7,7 +7,7 @@ import {fileURLToPath} from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const html = readFileSync(path.join(root, 'public/legacy/index.html'), 'utf8');
-const mod = html.slice(html.indexOf('v40: FOUR TOGGLES AND A CALMER TOP BAR'));
+const mod = html.slice(html.indexOf('v40: FOUR TOGGLES AND A CALMER TOP BAR'), html.indexOf('v90: MICROFOON/CAMERA KIEZEN')); // v90: up to the camera/device block (that one is about the camera on purpose)
 
 test('bottom bar middle: exactly Canvas | Bord │ Scherm | Spelletjes; old Video, Slides and Splitsen buttons removed', () => {
   assert.match(mod, /mid\.querySelectorAll\("\.navtab,\.navsplit,\.vsep"\)\.forEach\(function\(x\)\{ x\.remove\(\); \}\)/);
