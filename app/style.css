@@ -1654,8 +1654,9 @@ html body strong,html body b{font-weight:600}
 html body p,html body li{line-height:1.6}
 html body .muted:not(.button):not(button),html body small:not(.button){color:var(--muted)}
 /* calm labels: "Volgende les" instead of "VOLGENDE LES" (works for every interface language) */
-html body .eyebrow,html body .eyebrow-dark,html body .ld-pay h4,html body .ld-links h4,html body .next-after h4,html body .navgroup-head{text-transform:lowercase;letter-spacing:.01em;font-size:12.5px;font-weight:600}
-html body .eyebrow::first-letter,html body .eyebrow-dark::first-letter,html body .ld-pay h4::first-letter,html body .ld-links h4::first-letter,html body .next-after h4::first-letter,html body .navgroup-head::first-letter{text-transform:uppercase}
+html body .eyebrow,html body .eyebrow-dark,html body .ld-pay h4,html body .ld-links h4,html body .next-after h4{text-transform:lowercase;letter-spacing:.01em;font-size:12.5px;font-weight:600}
+html body .eyebrow::first-letter,html body .eyebrow-dark::first-letter,html body .ld-pay h4::first-letter,html body .ld-links h4::first-letter,html body .next-after h4::first-letter{text-transform:uppercase}
+html body .navgroup-head{font-size:11px;letter-spacing:.08em;font-weight:600} /* flex button: ::first-letter does not apply, keep small caps-style */
 html body .eyebrow-dark{color:#0f7a72}
 /* numbers with character: big figures in the display font, all money and times aligned */
 html body .fig b,html body .earn-figs b,html body .next-who,html body .stattile strong,html body .stat-value{font-family:var(--font-display),var(--font-sans),sans-serif;letter-spacing:-.01em}
