@@ -12,6 +12,7 @@ import {authedPost} from '../lib/learning';
 import {useExplainLang, ExplainLangSelect, NoteList} from './ExplainLang';
 import {focusKeysOf} from '../lib/curriculum/focus';
 import {toQuestion,type BankRow} from '../lib/dailyAi';
+import {hintFor,SECOND_CHANCE} from '../lib/feedback';
 import {errorsOf} from '../lib/analysis/core';
 import {practiceDays} from '../lib/motivation';
 import {streaks} from '../lib/progressStats';
@@ -96,6 +97,8 @@ export function DailyPlayer({studentId, level, lang, userId, autoStart = false, 
   const [given, setGiven] = useState(''); const [fb, setFb] = useState<{state: 'correct' | 'accent' | 'wrong'; text?: string; corrected?: string} | null>(null);
   const [flipped, setFlipped] = useState(false); const [busy, setBusy] = useState(false); const [listening, setListening] = useState(false); const [saved, setSaved] = useState(false);
   const [starting, setStarting] = useState(false); const [note, setNote] = useState('');
+  // v86: second chance — after a first wrong answer a hint (the rule without the answer) and one more try
+  const [hint, setHint] = useState<string | null>(null); const [tried, setTried] = useState<string[]>([]);
   const rec = useRef<SR | null>(null);
   useEffect(() => { let off = false;
     void supabase()!.from('daily_runs').select('questions,answers,finished_at').eq('student_id', studentId).eq('day', day).maybeSingle().then(r => {
@@ -127,7 +130,8 @@ export function DailyPlayer({studentId, level, lang, userId, autoStart = false, 
     if (qq.source === 'word') await db.rpc('record_vocab_practice', {item: qq.ref, correct: ok});
     else await db.rpc('record_practice_item', {p_student: studentId, p_key: qq.ref, p_kind: qq.source === 'mistake' ? 'error' : qq.source === 'grammar' ? 'grammar' : 'homework', p_label: qq.label, p_correct: ok});
   }
-  function answer(ok: boolean, info?: {state: 'correct' | 'accent' | 'wrong'; text?: string; corrected?: string}) {
+  /** practiceOk: what the spaced repetition records (right only with the hint = comes back later); defaults to ok */
+  function answer(ok: boolean, info?: {state: 'correct' | 'accent' | 'wrong'; text?: string; corrected?: string}, practiceOk: boolean = ok) {
     if (!q || fb) return;
     setFb(info || {state: ok ? 'correct' : 'wrong'});
     const next = [...res, {q, ok}]; setRes(next);
@@ -137,9 +141,20 @@ export function DailyPlayer({studentId, level, lang, userId, autoStart = false, 
       if (run.server) void supabase()!.from('daily_runs').update({answers: answers.map((a, n) => ({ok: a, ref: run.questions[n]?.ref, bank: run.questions[n]?.bank || null})), updated_at: new Date().toISOString()}).eq('student_id', studentId).eq('day', day);
       setRun({...run, answers});
     }
-    void record(q, ok);
+    void record(q, practiceOk);
   }
-  function check(text = given) { if (!q) return; const r = checkAnswer(q, text); answer(r !== 'wrong', {state: r}); }
+  /** first wrong answer on a closed question → hint + second try (returns true when the hint is shown) */
+  function firstMiss(pick: string): boolean {
+    if (!q || hint !== null || !SECOND_CHANCE.has(q.kind)) return false;
+    setHint(hintFor(q) || t('Kijk nog eens goed naar de zin en de regel.')); setTried([pick]); if (q.kind === 'mc') setGiven('');
+    return true;
+  }
+  const withHint = () => ({state: 'correct' as const, text: t('Goed, met hulp van de hint! Deze vraag komt later nog eens terug.')});
+  function check(text = given) {
+    if (!q) return; const r = checkAnswer(q, text);
+    if (r === 'wrong' && firstMiss(text)) return;
+    if (r !== 'wrong' && hint !== null) answer(true, withHint(), false); else answer(r !== 'wrong', {state: r});
+  }
   async function aiCheck(text: string) {
     if (!q || !text.trim()) return; setBusy(true);
     try { const r = await authedPost<{ok: boolean; corrected: string; feedback: string}>(supabase()!, '/api/practice/check', q.kind === 'answer' ? {studentId, question: q.prompt, grammar: q.topic, sentence: text} : {studentId, word: q.answers[0], grammar: q.topic, sentence: text});
@@ -154,7 +169,7 @@ export function DailyPlayer({studentId, level, lang, userId, autoStart = false, 
     r.onerror = () => setListening(false); r.onend = () => setListening(false);
     setListening(true); r.start();
   }
-  function next() { setI(n => n + 1); setGiven(''); setFb(null); setFlipped(false); }
+  function next() { setI(n => n + 1); setGiven(''); setFb(null); setFlipped(false); setHint(null); setTried([]); }
   const finished = !!d && qs.length > 0 && i >= qs.length;
   useEffect(() => {
     if (!finished || saved || !d || extra || !run) return; setSaved(true);
@@ -201,8 +216,9 @@ export function DailyPlayer({studentId, level, lang, userId, autoStart = false, 
       {q.sub && <p className="dp-sub">{t(q.sub)}</p>}
       {q.prompt && <p className={'dp-prompt' + (q.kind === 'correct' || q.kind === 'speak' ? ' wrong' : q.kind === 'answer' ? ' ask' : '')}>{q.prompt}</p>}
       {q.hint && <p className="dp-hint">{q.kind === 'fill' && q.source === 'mistake' && !q.bank ? <><s>{q.hint}</s></> : q.hint}</p>}
-      {q.kind === 'mc' && <div className="dp-options">{(q.options || []).map(o => { const right = q.answers.includes(o); const cls = fb ? (right ? ' right' : given === o ? ' wrongpick' : '') : '';
-        return <button key={o} type="button" className={'dp-opt' + cls} disabled={!!fb} onClick={() => { setGiven(o); answer(right); }}>{o}</button>; })}</div>}
+      {hint !== null && !fb && <div className="dp-hintbox" role="status"><b>{t('Bijna! Probeer het nog een keer.')}</b>{hint && <p>{hint}</p>}</div>}
+      {q.kind === 'mc' && <div className="dp-options">{(q.options || []).map(o => { const right = q.answers.includes(o), was = tried.includes(o); const cls = fb ? (right ? ' right' : given === o || was ? ' wrongpick' : '') : was ? ' tried' : '';
+        return <button key={o} type="button" className={'dp-opt' + cls} disabled={!!fb || was} aria-disabled={was || undefined} onClick={() => { setGiven(o); if (right) { if (hint !== null) answer(true, withHint(), false); else answer(true); } else if (!firstMiss(o)) answer(false); }}>{o}</button>; })}</div>}
       {q.kind === 'flash' && (!flipped ? <button type="button" className="button dp-flip" onClick={() => setFlipped(true)}><Eye size={15}/> {t('Toon antwoord')}</button>
         : <><p className="dp-flipped">{q.flip}</p>{!fb && <div className="dp-options two"><button type="button" className="dp-opt" onClick={() => answer(false)}>{t('Nog niet')}</button><button type="button" className="dp-opt good" onClick={() => answer(true)}>{t('Ik wist het')}</button></div>}</>)}
       {(q.kind === 'fill' || q.kind === 'correct' || q.kind === 'write' || q.kind === 'speak' || q.kind === 'answer') && !fb && <form className="dp-input" onSubmit={e => { e.preventDefault(); if (q.kind === 'write' || q.kind === 'answer') void aiCheck(given); else check(); }}>

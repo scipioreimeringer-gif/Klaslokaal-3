@@ -32,7 +32,7 @@ export async function POST(req: Request) {
       grammar ? `The sentence should use: ${grammar}. When it does not, ok = false and say so briefly.` : '',
       'Judge grammar and word use only, at the learner\'s level; never comment on pronunciation or spelling of names.',
       `Correct, natural informal language is fine. Feedback language: ${langName(ui)}.`,
-    ].join('\n'), JSON.stringify({sentence}), {maxTokens: 400, effort: 'low', log: {db, userId: user.id, kind: 'exercises', studentId: student.id}});
+    ].join('\n'), JSON.stringify({sentence}), {maxTokens: 400, effort: 'low', log: {db, userId: user.id, kind: 'exercises', studentId: student.id}, names: [student.name]});
     return Response.json({ok: r.ok && (question ? true : r.uses_word), corrected: r.corrected.slice(0, 300), feedback: r.feedback.slice(0, 300), usesWord: r.uses_word});
   } catch (e) { return jsonError(e); }
 }

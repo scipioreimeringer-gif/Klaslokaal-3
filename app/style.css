@@ -1632,3 +1632,11 @@ a.sd-card:hover{box-shadow:0 4px 14px rgba(21,37,51,.09)}
 @media(max-width:900px){.th-grid{grid-template-columns:1fr}.th-home{padding-bottom:120px}}
 @media(max-width:600px){.th-hero .next-lesson .next-body{grid-template-columns:1fr}.th-hero .next-lesson .button{width:100%;justify-content:center}.th-start span{display:none}.th-start{min-width:44px;padding:8px 12px}.th-head .row .button{min-height:44px}}
 @media(prefers-reduced-motion:reduce){.t-goals-slim,.th-start{transition:none}}
+
+/* v86: second-chance feedback in the daily practice + mistake trends on Werkpunten */
+.dp-hintbox{margin:10px 0;padding:12px 14px;border-radius:12px;background:#fff7e6;border:1px solid #f2d39b;color:#6b4a00}
+.dp-hintbox b{display:block;margin-bottom:2px}.dp-hintbox p{margin:4px 0 0;font-size:14px;line-height:1.45}
+.dp-opt.tried{opacity:.45;text-decoration:line-through;cursor:not-allowed}
+.wp .tag.trend-good{background:#e3f6ec;color:#1f7a4d}
+.wp .tag.trend-less{background:#e8f1fc;color:#2f5f9e}
+.wp .tag.trend-still{background:#fdeee8;color:#a1462b}

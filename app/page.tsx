@@ -15,6 +15,7 @@ import {StatusChip} from '../components/Analysis';
 import {NextLessonPanel} from '../components/Agenda';
 import {StudentPayments} from '../components/Payments';
 import {TeacherFigures,StudentHighlights} from '../components/TeacherOverview';
+import {AiQuality} from '../components/AiQuality';
 import {Avatar} from '../components/Avatar';
 import {Flag} from '../components/Flag';
 import {useDashboard} from '../components/DashData';
@@ -52,6 +53,7 @@ function TeacherStats(){
    <ChartCard title={t("Leerdoelen per leerling")} subtitle={t("Behandeld of beheerst · docentbeoordeling")} empty={!goalsPerStudent.length} emptyText={t("Nog geen leerdoelen bijgehouden. Zet ze in het leerlingprofiel, tab Leerdoelen.")} table={goalsPerStudent}><HBars data={goalsPerStudent} color={CHART.ochre}/></ChartCard>
    <ChartCard title={t("Oefenresultaten")} subtitle={t("Gemiddelde score in % · gemeten")} empty={!practiceScore.length} emptyText={t("Nog geen oefenresultaten van leerlingen.")} table={practiceScore}><HBars data={practiceScore} color={CHART.violet} unit="%"/></ChartCard>
    <ChartCard title={t("Meest actieve leerlingen")} subtitle={t("Aantal lessen")} empty={!byStudent.length} emptyText={t("Nog geen lessen.")} table={byStudent}><HBars data={byStudent} color={CHART.coral}/></ChartCard>
+   <AiQuality studentIds={d.students.map(s=>s.id)}/>
   </div></>
 }
 

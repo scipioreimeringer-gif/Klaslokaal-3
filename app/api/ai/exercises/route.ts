@@ -50,7 +50,7 @@ export async function POST(req: Request) {
       const Fb = z.object({feedback: z.array(z.object({index: z.number(), ok: z.boolean(), good: z.string(), improve: z.string(), example: z.string(), rule: z.string()}))});
       const r = await askFast(Fb, `You check open answers of a ${target} learner (level ${student.level || 'A2'}). Accept every correct formulation (the model answer is only one possibility). ` +
         `For each: ok = correct enough; good = what went well; improve = what can be better (empty if nothing); example = a correct sentence; rule = one short grammar rule. Feedback in ${uiName}, examples in ${target}. Be kind and concrete.`,
-        JSON.stringify(items.map((x: object, i: number) => ({index: i, ...x}))), {effort: 'low', maxTokens: 300 + items.length * 220, log: {db, userId: user.id, kind: 'exercises', studentId: student.id}});
+        JSON.stringify(items.map((x: object, i: number) => ({index: i, ...x}))), {effort: 'low', maxTokens: 300 + items.length * 220, log: {db, userId: user.id, kind: 'exercises', studentId: student.id}, names: [student.name]});
       return Response.json(r);
     }
 
@@ -150,7 +150,7 @@ export async function POST(req: Request) {
       let last: unknown = null; const why = [...avoid];
       for (let attempt = 0; attempt < 3; attempt++) {
         try {
-          const r = await askFast(BlockOut, SYSTEM, brief(b, why), {effort: 'low', maxTokens: tokens(b) + attempt * 800, log: {db, userId: user.id, kind: 'exercises', studentId: student.id}});
+          const r = await askFast(BlockOut, SYSTEM, brief(b, why), {effort: 'low', maxTokens: tokens(b) + attempt * 800, log: {db, userId: user.id, kind: 'exercises', studentId: student.id}, names: [student.name]});
           // programmatic checks first: items that break the rules are dropped; too few left → generate again
           const c = cleanItems(r.items, b.open);
           const cleaned = {...r, items: c.kept.slice(0, b.count)}; // asked a few extra, keep the planned amount
@@ -178,7 +178,7 @@ export async function POST(req: Request) {
         // v80: the stronger model reviews (learner feedback showed ambiguous items slipping through)
         const rv = await askStrong(Review, `You are a strict native ${target} teacher reviewing homework items for a ${level} learner. Check EVERY item carefully: is the answer grammatically correct in this sentence (verb form, inversion, word order, article)? Try every other option / natural word in the gap. Flag ONLY items that are: wrong answer, unnatural or odd sentences (forced or slang words), ambiguous (more than one correct answer not in accept), a bracket hint that does not match the answer, not practising the block's topic, with the answer visible in the item, without a clear learning goal, or clearly too easy/hard for ${level}. Reason in ${uiName}, short. Return an empty list when all are fine.`,
           JSON.stringify(flat.map((x, i) => ({index: i, topic: blocks[x.k].topic || 'vocabulary', type: x.it.type, prompt: x.it.prompt, options: x.it.options, answer: x.it.answer, accept: x.it.accept}))),
-          {effort: 'medium', maxTokens: 900 + flat.length * 60, log: {db, userId: user.id, kind: 'exercises', studentId: student.id}});
+          {effort: 'medium', maxTokens: 900 + flat.length * 60, log: {db, userId: user.id, kind: 'exercises', studentId: student.id}, names: [student.name]});
         const bad = new Map<number, string[]>();
         for (const f of rv.bad) { const x = flat[f.index]; if (!x) continue; reviewed.add(`${x.k}:${x.j}`); bad.set(x.k, [...(bad.get(x.k) || []), `${f.reason}: "${x.it.prompt.slice(0, 60)}"`]); }
         const redo: number[] = [];

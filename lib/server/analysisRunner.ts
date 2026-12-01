@@ -119,9 +119,12 @@ export async function runAnalysisJob(db: SupabaseClient, analysisId: string, opt
     const studentWords = utterances.filter(u => u.speaker !== 'teacher').reduce((n, u) => n + wordCount(u.text), 0);
     const ui = langName(opts.ui), target = langName(subject);
 
+    // v86: the names of student and teacher never go to the AI (placeholders; the answer gets the names back)
+    const teacherName = ((await db.from('profiles').select('full_name').eq('id', (student as {teacher_id?: string}).teacher_id || '').maybeSingle().then(r => r.data, () => null)) as {full_name?: string | null} | null)?.full_name || '';
+    const names = [student.name, teacherName];
     const ask: Ask = async (step, schema, system, user, maxTokens) => {
       const call = step === 'synthesis' ? askStrong : askFast;
-      return call(schema, system, user, {maxTokens: Math.max(maxTokens, 6000), effort: 'low', log}) as never;
+      return call(schema, system, user, {maxTokens: Math.max(maxTokens, 6000), effort: 'low', log, names}) as never;
     };
     const store: Store = {
       async parts() {

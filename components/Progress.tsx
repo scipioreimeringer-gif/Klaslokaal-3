@@ -12,6 +12,7 @@ import {lessonStats,practiceStats,streaks,vocabStats,homeworkStats,grammarStats,
 import {BarChart,CHART,ChartCard,LineChart,StatTile} from './Charts';
 import {LearningPath} from './LearningPath';
 import {errorsOf} from '../lib/analysis/core';
+import {errorTrend,type ErrorTrend} from '../lib/errorTrend';
 import {practiceDays} from '../lib/motivation';
 import {MilestoneList} from './Motivation';
 import {subjectOf} from '../lib/learning';
@@ -114,7 +115,7 @@ export function StatsView({ids}:{ids:string[]}){
 }
 
 /** Werkpunten: recurring CERTAIN mistakes from published reports (teacher-removed ones left out), grouped per topic. */
-type Point={key:string;label:string;count:number;lessons:number;original:string;corrected:string;why:string;last:string;status?:string};
+type Point={key:string;label:string;count:number;lessons:number;original:string;corrected:string;why:string;last:string;status?:string;trend?:ErrorTrend};
 export function Werkpunten({studentId}:{studentId:string}){
  const [list,setList]=useState<Point[]|null>(null);const [all,setAll]=useState(false);
  useEffect(()=>{let off=false;const db=supabase()!;void Promise.all([db.rpc('student_lesson_summaries',{sid:studentId}),db.rpc('memory_focus',{sid:studentId})]).then(([s,f])=>{
@@ -125,14 +126,19 @@ export function Werkpunten({studentId}:{studentId:string}){
     x.count+=e.repeats||1;x.days.add(r.lesson_date);
     if(r.lesson_date>=x.last){x.last=r.lesson_date;x.original=e.original;x.corrected=e.corrected;x.why=e.why||doc?.categories?.find(c=>c.key===e.category_key)?.explanation||x.why}
     m.set(e.category_key,x)}}
-  if(!off)setList([...m.values()].map(x=>({...x,lessons:x.days.size})).sort((a,b)=>(b.status==='review'?1:0)-(a.status==='review'?1:0)||b.lessons-a.lessons||b.count-a.count))});return()=>{off=true}},[studentId]);
+  // v86: per point whether it comes back less often (per lesson, over the lessons with a report); improved ones go last
+  const allDays=((s.data||[]) as {lesson_date:string}[]).map(r=>r.lesson_date);
+  if(!off)setList([...m.values()].map(x=>({...x,lessons:x.days.size,trend:errorTrend(x.days,allDays)})).sort((a,b)=>(a.trend==='gone'?1:0)-(b.trend==='gone'?1:0)||(b.status==='review'?1:0)-(a.status==='review'?1:0)||b.lessons-a.lessons||b.count-a.count))});return()=>{off=true}},[studentId]);
  if(!list)return <div className="loader small"/>;
  if(!list.length)return <p className="muted">{t('Nog geen terugkerende werkpunten. Ze verschijnen na lesverslagen met verbeteringen.')}</p>;
  const shown=all?list:list.slice(0,6);
  return <div className="werkpunten">
   <p className="muted small">{t('Alleen zekere verbeteringen uit je gepubliceerde lesverslagen; door je docent verwijderde fouten tellen niet mee.')}</p>
   <ul className="wp-list">{shown.map(x=><li key={x.key} className={'wp'+(x.status==='review'?' review':'')}>
-   <div className="wp-head"><b>{x.label}</b><span className="tag">{t('{0}× in {1} lessen',x.count,x.lessons)}</span>{x.status==='review'&&<span className="tag uncertain">{t('Herhaling nodig')}</span>}</div>
+   <div className="wp-head"><b>{x.label}</b><span className="tag">{t('{0}× in {1} lessen',x.count,x.lessons)}</span>{x.status==='review'&&<span className="tag uncertain">{t('Herhaling nodig')}</span>}
+    {x.trend==='gone'&&<span className="tag trend-good">{t('Verbeterd: niet meer in je laatste 2 lessen')}</span>}
+    {x.trend==='less'&&<span className="tag trend-less">{t('Komt minder vaak voor')}</span>}
+    {x.trend==='still'&&<span className="tag trend-still">{t('Komt nog vaak voor')}</span>}</div>
    <p className="wp-ex"><s>{x.original}</s> → <b>{x.corrected}</b></p>
    {x.why&&<p className="muted small">{x.why}</p>}
    <Link className="button small secondary" href={`/oefenen?student=${studentId}&onderwerp=${encodeURIComponent(x.label)}#zelf`}><Dumbbell size={14}/> {t('Oefenen')}</Link>

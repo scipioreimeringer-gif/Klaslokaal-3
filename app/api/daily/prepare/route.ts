@@ -89,7 +89,7 @@ export async function POST(req: Request) {
         'Sentences must be natural, correct (except the deliberate error in "correct" kind). Valid informal or regional variants are accepted answers (put them in accept).',
         `instruction and explanation in ${ex}; prompt, options, answer and example in ${target}.`,
       ].join('\n');
-      const r = await askFast(GenSchema, system, JSON.stringify({level, T, E, R}), {maxTokens: 7000, log: {db, userId: user.id, kind: 'exercises', studentId: sid}});
+      const r = await askFast(GenSchema, system, JSON.stringify({level, T, E, R}), {maxTokens: 7000, log: {db, userId: user.id, kind: 'exercises', studentId: sid}, names: [student.name]});
       const forbidden = errs.map(e => e.original);
       const valid: (GenQ & {topicLabel: string})[] = [];
       for (const q of r.questions as GenQ[]) {
@@ -102,7 +102,7 @@ export async function POST(req: Request) {
       if (valid.length) {
         try {
           const rv = await askStrong(ReviewSchema, reviewSystem(target, level), JSON.stringify(valid.map((q, i) => ({index: i, topic: q.topicLabel, kind: q.kind, instruction: q.instruction, prompt: q.prompt, options: q.options, answer: q.answer, accept: q.accept}))),
-            {maxTokens: 1500 + valid.length * 120, log: {db, userId: user.id, kind: 'exercises', studentId: sid}});
+            {maxTokens: 1500 + valid.length * 120, log: {db, userId: user.id, kind: 'exercises', studentId: sid}, names: [student.name]});
           const res = applyReview(valid, rv.items); reviewed = res.keep; dropped += res.dropped.length;
         } catch (e) { if (e instanceof HttpError) throw e; dropped += valid.length; }
       }

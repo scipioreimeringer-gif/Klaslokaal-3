@@ -7,6 +7,7 @@ import {createClient, type SupabaseClient, type User} from '@supabase/supabase-j
 import type {z} from 'zod';
 import {AiError, chatJson, modelFast, modelStrong, pricePerMTok} from './openai';
 import {TRANSCRIBE_PROMPT, unclearMark} from '../transcript';
+import {pseudonymizer} from '../pseudonym';
 
 export const MODEL_FAST = modelFast();
 export const MODEL_STRONG = modelStrong();
@@ -30,11 +31,14 @@ export function jsonError(e: unknown) {
   return Response.json({error: message}, {status});
 }
 
-type AskOpts = {maxTokens?: number; effort?: 'low' | 'medium' | 'high'; log?: UsageCtx};
+/** names (v86): people's names are replaced by [NAAM1]… before the call and put back in the answer (privacy). */
+type AskOpts = {maxTokens?: number; effort?: 'low' | 'medium' | 'high'; log?: UsageCtx; names?: (string | null | undefined)[]};
 async function ask<S extends z.ZodType>(model: string, schema: S, system: string, user: string, opts: AskOpts): Promise<z.infer<S>> {
-  const r = await chatJson({schema, name: (opts.log?.kind || 'result') + '_output', system, user, model, fallbackModel: modelFast(), maxTokens: opts.maxTokens, effort: opts.effort});
+  const ps = pseudonymizer(opts.names || []);
+  const sys = ps.active ? ps.hide(system) + '\nPeople\'s names are replaced by placeholders such as [NAAM1]; keep them exactly as they are.' : system;
+  const r = await chatJson({schema, name: (opts.log?.kind || 'result') + '_output', system: sys, user: ps.hide(user), model, fallbackModel: modelFast(), maxTokens: opts.maxTokens, effort: opts.effort});
   if (opts.log) await logUsage(opts.log, r.model, r.inputTokens, r.outputTokens);
-  return r.data;
+  return ps.show(r.data);
 }
 /** Fast tasks: translation, exercises, lesson preparation (OPENAI_MODEL). */
 export const askFast = <S extends z.ZodType>(schema: S, system: string, user: string, opts: AskOpts = {}) => ask(modelFast(), schema, system, user, {effort: 'low', ...opts});
