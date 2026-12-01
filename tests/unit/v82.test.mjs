@@ -1,4 +1,5 @@
-// v82: own TeachyRooms icons (lucide on a colour tile) for the classroom reactions instead of keyboard emoji.
+// v82: own designed TeachyRooms emoji (SVG illustrations) for the classroom reactions instead of keyboard emoji;
+// lucide icons on a colour tile as fallback, plain emoji for anything else.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -6,19 +7,23 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const html = readFileSync(path.join(root, 'public/legacy/index.html'), 'utf8');
-const block = html.slice(html.indexOf('v82: EIGEN TEACHYROOMS-ICONEN'));
+const block = html.slice(html.indexOf('v82: EIGEN TEACHYROOMS-'));
 
-test('v82 is the last block and maps the menu, badge and particle emoji to own icons', () => {
-  assert.ok(html.indexOf('data-v81') < html.indexOf('v82: EIGEN TEACHYROOMS-ICONEN'));
+test('v82 is the last block; every menu and extra-effect emoji has an own design', () => {
+  assert.ok(html.indexOf('data-v81') < html.indexOf('v82: EIGEN TEACHYROOMS-'));
   assert.match(block, /data-v82/);
-  for (const e of ['🎉', '🔥', '✅', '⚠', '👀', '🏆', '💯', '🚀', '🤯', '❤', '😐', '🦗', '🐌', '☕', '👏', '💕']) assert.ok(block.includes(`"${e}`), e);
+  const dm = JSON.parse(block.match(/var DM = (\{.*?\});/)[1]);
+  for (const e of ['🎉', '🔥', '✅', '⚠', '👏', '👀', '🎆', '🏆', '💯', '🚀', '🤯', '❤', '😐', '🦗', '🐌', '☕', '😊', '💕']) assert.ok(dm[e], e);
+  const d = JSON.parse(block.match(/var D = (\{.*?\});\n/)[1]);
+  for (const k of new Set(Object.values(dm))) assert.ok(d[k] && d[k].includes('<'), k);
   assert.match(block, /\.rx-fav \.e, \.rx-erow \.e, \.fx-extra button, \.fx-emoji/);
-  assert.match(block, /window\.__fxIcon = function/);
 });
 
-test('v81 particles use the icon when it is loaded, the emoji otherwise; messages are unchanged', () => {
-  const v81 = html.slice(html.indexOf('v81: FEESTELIJKE REACTIES'), html.indexOf('v82: EIGEN TEACHYROOMS-ICONEN'));
-  assert.match(v81, /var im = window\.__fxIcon && window\.__fxIcon\(e\);/);
+test('copies get unique gradient ids; particles use preloaded images; reduced motion stops the bobbing; messages unchanged', () => {
+  assert.match(block, /function ids\(s\)/);
   assert.match(block, /im\.complete && im\.naturalWidth \? im : null/);
+  assert.match(block, /prefers-reduced-motion:reduce\)\{\.fx-emoji\.i82 svg/);
+  const v81 = html.slice(html.indexOf('v81: FEESTELIJKE REACTIES'), html.indexOf('v82: EIGEN TEACHYROOMS-'));
+  assert.match(v81, /var im = window\.__fxIcon && window\.__fxIcon\(e\);/);
   assert.doesNotMatch(block, /\bsend\(|new Audio/);
 });
