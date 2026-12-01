@@ -3,7 +3,7 @@
 import {useCallback,useEffect,useMemo,useState} from 'react';
 import Link from 'next/link';
 import {LessonTopics} from './LessonTopics';
-import {Check,CalendarDays,CalendarPlus,ChevronLeft,ChevronRight,Clock,Video,X,Repeat,Sparkles,Mic,FileText,ClipboardList,Pencil,Ban,Presentation,GraduationCap,UserRound,Plus,Trash2} from 'lucide-react';
+import {Check,CalendarClock,CalendarDays,CalendarPlus,ChevronLeft,ChevronRight,Clock,Video,X,Repeat,Sparkles,Mic,FileText,ClipboardList,Pencil,Ban,Presentation,GraduationCap,UserRound,Plus,Trash2} from 'lucide-react';
 import {mergeAgenda,applyFilter,readFilter,overlaps,spreadByDay,FILTERS,PERSONAL_COLUMNS,type AgendaItem,type AgendaKind,type AgendaFilter,type PersonalEvent} from '../lib/agenda';
 import {googleTemplateUrl,outlookUrl,icsFile,type ExtraItem} from '../lib/gcal/items';
 import {supabase} from '../lib/supabase';
@@ -366,6 +366,8 @@ function LessonDetail({lesson:l,rel,mode,teacherName,onClose,onEdit,onChanged}:{
   {otherTz&&otherTz!==tz&&<p className="muted small">{mode==='teacher'?t('Voor de leerling: {0} ({1})',clock(l.starts_at,otherTz)+'–'+clock(l.ends_at,otherTz),otherTz.replace(/_/g,' ')):t('Voor je docent: {0} ({1})',clock(l.starts_at,otherTz)+'–'+clock(l.ends_at,otherTz),otherTz.replace(/_/g,' '))}</p>}
   {st==='scheduled'&&<p className="next-count">{countdown(l.starts_at,now)}</p>}
   {st!=='cancelled'&&<div className="row"><Link className="button" href={classroomHref(l,mode)}><Video size={16}/> {t('Naar het klaslokaal')}</Link>
+   {/* v87: move a lesson — also when it has started but did not really take place (no joint presence yet) */}
+   {mode==='teacher'&&(st==='scheduled'||(st==='live'&&!links?.joint))&&<button className="button secondary" onClick={onEdit}><CalendarClock size={16}/> {t('Verplaatsen')}</button>}
    {st==='scheduled'&&<AddToCalendar item={{kind:mode==='teacher'?'teach':'learn',item_id:l.id,student_id:l.student_id,starts_at:l.starts_at,ends_at:l.ends_at,timezone:l.timezone,language:lang||null,teacher_name:teacherName(l.student_id)||null,student_name:rel?.name||null}}/>}</div>}
   <LessonPayment lesson={l} mode={mode} onChanged={onChanged}/>
   {links&&(links.joint||links.recMin)?<p className="muted small ld-times">{t('Gepland {0} min',minutesOf(l))}{links.joint?' · '+t('samen aanwezig {0} min',links.joint):''}{links.recMin?' · '+t('opname {0} min',links.recMin):''}</p>:null}
@@ -380,7 +382,6 @@ function LessonDetail({lesson:l,rel,mode,teacherName,onClose,onEdit,onChanged}:{
   {mode==='teacher'&&<label className="stack"><span className="label">{t('Lesnotities (alleen voor jou)')}</span><textarea className="field" rows={3} value={notes} onChange={e=>setNotes(e.target.value)} placeholder={t('Bijvoorbeeld: herhaal de verleden tijd, neem de tekst over werk mee')}/>{notes!==savedNotes&&<button className="button small secondary" onClick={()=>void saveNotes()}>{t('Opslaan')}</button>}</label>}
   {msg&&<p className="muted" role="status">{msg}</p>}
   {mode==='teacher'&&<div className="row ld-actions">
-   {st==='scheduled'&&<button className="button small secondary" onClick={onEdit}><Pencil size={14}/> {t('Wijzigen')}</button>}
    {(st==='scheduled'||st==='live')&&<button className="button small secondary danger-text" onClick={()=>void cancel(false)}><Ban size={14}/> {t('Les annuleren')}</button>}
    {st==='scheduled'&&l.series_id&&<button className="button small secondary danger-text" onClick={()=>void cancel(true)}>{t('Reeks vanaf hier annuleren')}</button>}
    {st==='cancelled'&&Date.parse(l.starts_at)>now&&<button className="button small secondary" onClick={()=>void restore()}>{t('Toch laten doorgaan')}</button>}

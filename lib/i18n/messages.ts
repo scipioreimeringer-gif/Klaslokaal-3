@@ -196,6 +196,7 @@ export const M: Record<string, [string, string, string, string, string]> = {
  "Verbeterd: niet meer in je laatste 2 lessen": ["Improved: not in your last 2 lessons","Melhorou: não apareceu nas suas últimas 2 aulas","Mejorado: no aparece en tus últimas 2 clases","Amélioré : plus dans vos 2 derniers cours","Verbessert: nicht mehr in deinen letzten 2 Stunden"],
  "Komt minder vaak voor": ["Happens less often","Acontece com menos frequência","Ocurre con menos frecuencia","Arrive moins souvent","Kommt seltener vor"],
  "Komt nog vaak voor": ["Still happens often","Ainda acontece com frequência","Todavía ocurre a menudo","Arrive encore souvent","Kommt noch oft vor"],
+ "Verplaatsen": ["Reschedule","Remarcar","Reprogramar","Déplacer","Verschieben"],
  "Foutmeldingen": ["Error reports","Relatórios de erro","Informes de errores","Rapports d'erreurs","Fehlermeldungen"],
  "Fouten van de laatste 30 dagen in de app en het klaslokaal (alleen voor jou).": ["Errors of the last 30 days in the app and the classroom (only for you).","Erros dos últimos 30 dias no app e na sala de aula (só para você).","Errores de los últimos 30 días en la app y el aula (solo para ti).","Erreurs des 30 derniers jours dans l'app et la salle de classe (pour vous seul).","Fehler der letzten 30 Tage in der App und im Klassenzimmer (nur für dich)."],
  "Lijst leegmaken": ["Clear list","Limpar lista","Vaciar lista","Vider la liste","Liste leeren"],
