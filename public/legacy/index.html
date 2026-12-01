@@ -2947,6 +2947,8 @@ if(isT){
       if(!confirm("De originele versie (van vóór het ordenen) terugzetten?")) return;
       var prev = page.prev; delete page.prev; delete page.prevAt; cvLoad(prev); persistCv(); tidyUndoState(); toast("Originele versie teruggezet");
     });
+    /* v91: small interface for the "AI on the same page + Origineel" block at the end of the file */
+    window.__cvApi = {cur:function(){ return cvDoc ? curPage() : null; }, out:function(){ return cvOut(CV.innerHTML); }, load:cvLoad, persist:persistCv, result:function(){ return tidyResult; }, clear:function(){ tidyResult = null; }, esc:tidyEsc, undoState:tidyUndoState};
   }
 
   /* ---------- whiteboards per leerling ---------- */
@@ -6045,6 +6047,69 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
     ".v90-seg button{border:1px solid var(--line,#dfe7e5);background:#fff;border-radius:9px;padding:7px 8px;font:inherit;font-size:.8rem;font-weight:600;cursor:pointer;color:inherit}",
     ".v90-seg button.on{background:#dff5ee;border-color:#12a594;color:#0b5c52}",
     ".v90-note{margin:6px 0 0;font-size:.72rem;color:var(--muted);line-height:1.35}"
+  ].join("\n");
+  document.head.appendChild(css);
+})();
+
+/* ==================================================================== v91: AI-WOORDENLIJST OP DEZELFDE LESPAGINA + ORIGINEEL
+   De AI-knop in het Canvas zet de woordenlijst voortaan onderaan DEZELFDE lespagina (geen extra pagina's meer in de
+   lijst). De versie van vóór de AI-knop wordt bewaard: met "Origineel" bekijk je hoe de pagina eruitzag en kun je die
+   terugzetten. Nog een keer op de AI-knop vervangt alleen de woordenlijst, je notities blijven. Bestaande losse
+   woordenlijst-pagina's blijven gewoon staan (er wordt niets verwijderd). */
+(function(){
+  var api = window.__cvApi, applyBtn = $("tidyApply"), undo = $("tidyUndo"); if(!api || !applyBtn) return;
+  var HEAD = "Woordenlijst";
+  var note = $("tidyNote"); if(note) note.textContent = "Met Toepassen komt deze lijst onderaan deze pagina. Hoe de pagina eruitzag vóór de AI-knop, zie je altijd via ‘Origineel’.";
+  function listHtml(r){ return '<div class="b" data-t="h">' + api.esc(HEAD) + "</div>" + r.blocks.map(function(b){ return '<div class="b" data-t="' + (b.type === "h" ? "h" : b.type === "li" ? "li" : "p") + '">' + (api.esc(b.text) || "<br>") + "</div>"; }).join(""); }
+  /* the notes without an earlier AI word list (so a second AI run replaces the list and keeps later edits) */
+  function notesOnly(html){ var m = '<div class="b" data-t="h">' + HEAD + "</div>", i = html.lastIndexOf(m); return i >= 0 ? html.slice(0, i) : html; }
+  applyBtn.addEventListener("click", function(e){
+    var r = api.result(), page = api.cur(); if(!r || !page) return;
+    e.stopImmediatePropagation(); e.preventDefault();
+    var now = api.out();
+    if(!page.orig) page.orig = now;                     /* the first time: keep the page as it was before the AI button */
+    page.html = notesOnly(now) + listHtml(r);
+    page.prev = page.orig; page.prevAt = page.aiAt = new Date().toISOString();
+    api.load(page.html); api.persist(); api.clear(); $("tidyOv").hidden = true; api.undoState(); sync();
+    toast("Woordenlijst onderaan deze pagina gezet");
+  }, true);
+
+  /* ---- "Origineel": how the page looked before the AI button (read-only), with restore ---- */
+  var btn = document.createElement("button"); btn.type = "button"; btn.className = "btn sm v91-orig"; btn.id = "v91Orig"; btn.hidden = true;
+  btn.title = "Bekijk hoe deze pagina eruitzag vóór de AI-knop"; btn.textContent = "Origineel";
+  if(undo && undo.parentNode) undo.parentNode.insertBefore(btn, undo); else return;
+  var ov = document.createElement("div"); ov.className = "ov"; ov.hidden = true; ov.setAttribute("data-teacher", "");
+  ov.innerHTML = '<div class="dlg v91-dlg" role="dialog" aria-modal="true" aria-labelledby="v91T"><h2 id="v91T">Vóór de AI-knop</h2>' +
+    '<p class="muted">Zo zag deze pagina eruit voordat de woordenlijst werd toegevoegd.</p><div class="tidyprev v91-prev"></div>' +
+    '<div class="row"><button class="btn ghost" type="button" data-a="restore">Origineel terugzetten</button><button class="btn primary" type="button" data-a="close">Sluiten</button></div></div>';
+  document.body.appendChild(ov);
+  /* own canvas content, shown read-only: no scripts, no event handlers, no frames */
+  function clean(html){
+    var d = new DOMParser().parseFromString("<div>" + String(html || "") + "</div>", "text/html"), root = d.body.firstChild;
+    root.querySelectorAll("script,style,iframe,object,embed,link,meta").forEach(function(n){ n.remove(); });
+    root.querySelectorAll("*").forEach(function(n){ [].slice.call(n.attributes).forEach(function(a){ if(/^on/i.test(a.name) || /javascript:/i.test(a.value)) n.removeAttribute(a.name); }); n.removeAttribute("contenteditable"); });
+    return root.innerHTML;
+  }
+  btn.addEventListener("click", function(){ var p = api.cur(); if(!p || !p.orig) return; ov.querySelector(".v91-prev").innerHTML = clean(p.orig) || "<p class=\"muted\">(leeg)</p>"; ov.hidden = false; ov.querySelector('[data-a="close"]').focus(); });
+  ov.addEventListener("click", function(e){
+    var a = e.target.closest("[data-a]"); if(e.target === ov || (a && a.getAttribute("data-a") === "close")){ ov.hidden = true; return; }
+    if(a && a.getAttribute("data-a") === "restore"){
+      var p = api.cur(); if(!p || !p.orig) return;
+      if(!confirm("De versie van vóór de AI-knop terugzetten? De woordenlijst verdwijnt dan van deze pagina (de woorden blijven in de woordenbank).")) return;
+      p.html = p.orig; delete p.orig; delete p.prev; delete p.prevAt; delete p.aiAt;
+      api.load(p.html); api.persist(); api.undoState(); ov.hidden = true; sync(); toast("Origineel teruggezet");
+    }
+  });
+  document.addEventListener("keydown", function(e){ if(e.key === "Escape" && !ov.hidden) ov.hidden = true; });
+  /* the button only on pages that have an AI version (page switches are cheap to follow) */
+  function sync(){ var p = api.cur(); btn.hidden = !(p && p.orig && p.prev); if(undo && !btn.hidden) undo.hidden = true; }
+  setInterval(sync, 800); sync();
+
+  var css = document.createElement("style"); css.setAttribute("data-v91", "");
+  css.textContent = [
+    ".v91-orig{font-weight:650}",
+    ".v91-dlg{max-width:720px}",
+    ".v91-prev{max-height:60vh}"
   ].join("\n");
   document.head.appendChild(css);
 })();

@@ -1,6 +1,14 @@
 /* TeachyRooms classroom interface translations. Key = Dutch text; row = [en, pt-BR, es, fr, de].
    Generated; checked by tests/unit/i18n.test.mjs. Never applied to lesson content (canvas, notes, names). */
 window.KLAS_I18N = {
+"Met Toepassen komt deze lijst onderaan deze pagina. Hoe de pagina eruitzag vóór de AI-knop, zie je altijd via ‘Origineel’.":["With Apply, this list goes to the bottom of this page. You can always see how the page looked before the AI button via ‘Original’.","Com Aplicar, esta lista vai para o fim desta página. Você sempre vê como a página era antes do botão de IA em ‘Original’.","Con Aplicar, esta lista va al final de esta página. Siempre puedes ver cómo era la página antes del botón de IA en ‘Original’.","Avec Appliquer, cette liste va en bas de cette page. Vous voyez toujours la page d’avant le bouton IA via ‘Original’.","Mit Anwenden kommt diese Liste ans Ende dieser Seite. Wie die Seite vor der KI-Taste aussah, siehst du immer unter ‚Original‘."],
+"Woordenlijst onderaan deze pagina gezet":["Word list added to the bottom of this page","Lista de palavras colocada no fim desta página","Lista de palabras añadida al final de esta página","Liste de mots ajoutée en bas de cette page","Wortliste unten auf dieser Seite eingefügt"],
+"Origineel":["Original","Original","Original","Original","Original"],
+"Bekijk hoe deze pagina eruitzag vóór de AI-knop":["See how this page looked before the AI button","Veja como esta página era antes do botão de IA","Mira cómo era esta página antes del botón de IA","Voir la page telle qu’elle était avant le bouton IA","Sieh dir an, wie diese Seite vor der KI-Taste aussah"],
+"Vóór de AI-knop":["Before the AI button","Antes do botão de IA","Antes del botón de IA","Avant le bouton IA","Vor der KI-Taste"],
+"Zo zag deze pagina eruit voordat de woordenlijst werd toegevoegd.":["This is how the page looked before the word list was added.","Assim era esta página antes de a lista de palavras ser adicionada.","Así era esta página antes de añadir la lista de palabras.","Voici la page avant l’ajout de la liste de mots.","So sah diese Seite aus, bevor die Wortliste hinzugefügt wurde."],
+"Origineel terugzetten":["Restore original","Restaurar original","Restaurar original","Restaurer l’original","Original wiederherstellen"],
+"Origineel teruggezet":["Original restored","Original restaurado","Original restaurado","Original restauré","Original wiederhergestellt"],
 "Apparaten":["Devices","Dispositivos","Dispositivos","Appareils","Geräte"],
 "Achtergrond":["Background","Fundo","Fondo","Arrière-plan","Hintergrund"],
 "Licht vervagen":["Light blur","Desfoque leve","Desenfoque suave","Flou léger","Leicht unscharf"],
