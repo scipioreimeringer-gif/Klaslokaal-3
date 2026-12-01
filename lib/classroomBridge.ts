@@ -25,6 +25,8 @@ export type TeachyBridge = {
   role: 'teacher' | 'student';
   studentId: string;
   studentName: string;
+  /** v85: display name of the teacher (own name for the teacher, the linked teacher's name for a student). */
+  teacherName?: string;
   liveUrl: string;
   get(key: string): Promise<unknown>;
   put(key: string, value: unknown): Promise<void>;

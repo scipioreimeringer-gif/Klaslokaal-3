@@ -44,6 +44,11 @@ The owner wants TeachyRooms developed with minimal technical effort on their sid
   `askStrong` = `OPENAI_MODEL_STRONG`; transcription `OPENAI_TRANSCRIBE_MODEL` (whisper-1). Usage logged in `ai_usage`,
   daily limits per kind via `enforceLimit`.
 
+- Ops (v85): client errors → `public.client_errors` via `components/ErrorReporter.tsx` (admin reads them on /beheer);
+  daily retention cron `/api/cron/retention` (vercel.json; inactive until `CRON_SECRET` + `SUPABASE_SECRET_KEY` are set
+  in Vercel); GitHub Actions `.github/workflows/tests.yml` runs tsc + unit + db tests on develop/main.
+  Legal drafts (not live): `docs/legal/`. The classroom shows the bridge's `teacherName` — never hard-code a person.
+
 ## Roles and access
 - `profiles.role`: admin · teacher · student · pending_teacher · rejected_teacher. One account can be teacher AND student
   (mode switch in `components/Nav.tsx` / `useAuth().mode`). Admin rights never imply access to private lesson content.

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Klas | Learn with Scip</title>
+<title>Klas | TeachyRooms</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap">
@@ -1142,7 +1142,8 @@ html[data-theme="dark"] .v53-views button,html[data-theme="dark"] .v53-seg butto
    TURN: wordt in TeachyRooms door de server geleverd (Vercel-variabele TURN_ICE_SERVERS, alleen voor
    ingelogde gebruikers). Zet hier nooit inloggegevens neer: dit bestand is openbaar.
    ========================================================================== */
-var TEACHER_NAME = "Scip";
+/* v85: the real teacher's name from the app (video label for the student, signature under the lesson report); never a fixed name */
+var TEACHER_NAME = (function(){ try{ var b = window.parent !== window ? window.parent.teachyBridge : null; var n = b && b.teacherName ? String(b.teacherName).trim() : ""; return n ? n.slice(0, 40) : "Docent"; }catch(e){ return "Docent"; } })();
 var TURN_SERVERS = []; /* v38: TURN credentials are NOT stored here any more; in TeachyRooms they come from the server (env TURN_ICE_SERVERS via /api/turn, logged-in users only) */
 var TURN_URL     = "";   // of: de link van metered.ca, zoiets als "https://jouwnaam.metered.live/api/v1/turn/credentials?apiKey=..."
 /* ========================================================================== */
@@ -3100,7 +3101,7 @@ if(isT){
     var txt = "Hoi " + s.name.split(" ")[0] + "! Dit deden we vandaag (" + nice(l.date) + "):\n\n" + (l.notes || "-");
     if(l.words.length) txt += "\n\nNieuwe woorden:\n" + l.words.map(function(w){ return "- " + w.nl + (w.uit ? " = " + w.uit : ""); }).join("\n");
     if(l.hw) txt += "\n\nHuiswerk:\n" + l.hw;
-    copy(txt + "\n\nTot de volgende keer!\nScip", "Lesverslag gekopieerd, plak het in WhatsApp of mail");
+    copy(txt + "\n\nTot de volgende keer!\n" + TEACHER_NAME, "Lesverslag gekopieerd, plak het in WhatsApp of mail");
   });
   $("exportBtn").addEventListener("click", function(){
     persistCv();
@@ -5845,6 +5846,16 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
     "@media(prefers-reduced-motion:reduce){.v84go{transition:none}}"
   ].join("\n");
   document.head.appendChild(css);
+})();
+
+/* ==================================================================== v85: FOUTMELDINGEN NAAR DE APP
+   Onverwachte fouten in het klaslokaal gaan via de app naar public.client_errors (alleen de beheerder leest ze).
+   Geen lesinhoud: alleen foutmelding en stack. Max. 5 per sessie (de app begrenst en dedupliceert ook). */
+(function(){
+  var n = 0;
+  function rep(m, s){ try{ if(n >= 5 || !m) return; var p = window.parent !== window ? window.parent : null; if(p && typeof p.__teachyReportError === "function"){ n++; p.__teachyReportError(String(m).slice(0, 500), String(s || "").slice(0, 2000)); } }catch(e){} }
+  window.addEventListener("error", function(e){ rep(e.message || (e.error && e.error.message), e.error && e.error.stack); });
+  window.addEventListener("unhandledrejection", function(e){ var r = e.reason; rep(r && r.message ? r.message : String(r || ""), r && r.stack); });
 })();
 })();
 </script>

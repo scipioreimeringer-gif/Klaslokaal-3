@@ -1,0 +1,26 @@
+# v85: run the checks on every push to develop/main and on pull requests (no secrets needed: unit tests and the PGlite
+# database emulation run fully offline). The build itself is checked by Vercel's Preview/Production deployment.
+name: tests
+on:
+  push:
+    branches: [develop, main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Typecheck
+        run: npx tsc --noEmit -p .
+      - name: Unit tests
+        run: npm run test:unit
+      - name: Database tests (PGlite + RLS)
+        run: npm run test:db
