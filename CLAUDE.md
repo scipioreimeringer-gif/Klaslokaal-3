@@ -4,6 +4,16 @@ Online language-teaching platform (Dutch NT2 and Brazilian Portuguese) for one t
 Production: https://teachyrooms4u.vercel.app · repo `scipioreimeringer-gif/Klaslokaal-3` · `main` auto-deploys to Vercel.
 Local repo: `C:\Users\scipi\Documents\TeachyRooms` (Windows; `core.autocrlf=false`, `core.eol=lf` — CRLF breaks unit tests).
 
+## Autonomy (owner's standing instruction)
+The owner wants TeachyRooms developed with minimal technical effort on their side and maximal quality and reliability.
+- Own end-to-end: implementation and architecture, professional frontend design (/teachy-design), choosing relevant
+  plugins/skills/subagents, automated testing and fixing the bugs found, security and privacy (/teachy-security),
+  token/API efficiency, and preparing + verifying deployments.
+- Make small, safe, reversible technical decisions yourself; mention them briefly in the report instead of asking.
+- Ask the owner ONLY when it truly matters: personal preference, an important product decision, security, cost
+  (new paid service, higher AI spend), or anything irreversible (data deletion, destructive SQL, production migrations).
+- Always ask approval before anything goes to Production (merge/push to `main`, production SQL).
+
 ## Workflow (always)
 - Develop on `develop` (or `feature/*`), never directly on `main`. Push → Vercel **Preview**, which uses the TEST Supabase
   project `svexuonumxwejyduuodb`; Preview must never point at the production DB (`node scripts/check-preview-db.mjs`).
