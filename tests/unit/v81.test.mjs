@@ -6,7 +6,8 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const html = readFileSync(path.join(root, 'public/legacy/index.html'), 'utf8');
-const block = html.slice(html.indexOf('v81: FEESTELIJKE REACTIES'));
+const end82 = html.indexOf('v82: EIGEN TEACHYROOMS-ICONEN'); // v82: only the v81 block itself
+const block = html.slice(html.indexOf('v81: FEESTELIJKE REACTIES'), end82 > 0 ? end82 : undefined);
 
 test('v81 block is appended last, inside the outer IIFE, and v77 exposes the teacher send function only', () => {
   assert.ok(html.indexOf('data-v79') < html.indexOf('v81: FEESTELIJKE REACTIES'));
