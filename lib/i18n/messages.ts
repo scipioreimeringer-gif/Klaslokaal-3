@@ -210,6 +210,8 @@ export const M: Record<string, [string, string, string, string, string]> = {
  "{0} gegeven les(sen) deze maand zonder prijs tellen niet mee.": ["{0} lesson(s) given this month without a price are not counted.","{0} aula(s) dada(s) este mês sem preço não contam.","{0} clase(s) dada(s) este mes sin precio no cuentan.","{0} cours donné(s) ce mois-ci sans prix ne compte(nt) pas.","{0} gegebene Stunde(n) ohne Preis zählen diesen Monat nicht mit."],
  "Verdiend op deze dag": ["Earned on this day","Ganho neste dia","Ganado este día","Gagné ce jour-là","An diesem Tag verdient"],
  "Gepland op deze dag": ["Planned on this day","Planejado neste dia","Planificado este día","Prévu ce jour-là","An diesem Tag geplant"],
+ "Profiel openen": ["Open profile","Abrir perfil","Abrir perfil","Ouvrir le profil","Profil öffnen"],
+ "Nog geen les gepland": ["No lesson planned yet","Nenhuma aula planejada ainda","Aún no hay clase planificada","Aucun cours prévu pour l'instant","Noch keine Stunde geplant"],
  "Verplaatsen": ["Reschedule","Remarcar","Reprogramar","Déplacer","Verschieben"],
  "Foutmeldingen": ["Error reports","Relatórios de erro","Informes de errores","Rapports d'erreurs","Fehlermeldungen"],
  "Fouten van de laatste 30 dagen in de app en het klaslokaal (alleen voor jou).": ["Errors of the last 30 days in the app and the classroom (only for you).","Erros dos últimos 30 dias no app e na sala de aula (só para você).","Errores de los últimos 30 días en la app y el aula (solo para ti).","Erreurs des 30 derniers jours dans l'app et la salle de classe (pour vous seul).","Fehler der letzten 30 Tage in der App und im Klassenzimmer (nur für dich)."],

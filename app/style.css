@@ -1688,3 +1688,22 @@ html body .fig b,html body .earn-figs b,html body .ag-money,html body .ai-price,
 /* lesson price in the lesson details */
 .ld-price p{gap:8px;margin:0 0 6px}.ld-price b{font-size:15px}
 .ld-price-form{display:grid;gap:6px;margin-bottom:6px}.ld-price-form .field.inline{max-width:110px}.ld-price-form .field.cur{max-width:70px;text-transform:uppercase}
+
+/* v89: student cards fold open with quick actions (classroom, Canvas, profile) */
+.profile-grid{align-items:start}
+.profile-student.sc{display:block;padding:0;overflow:hidden;transition:border-color .15s,box-shadow .2s}
+.profile-student.sc:hover{transform:none}
+.sc-head{display:flex;align-items:center;gap:12px;width:100%;padding:14px 16px;min-height:64px;background:none;border:0;text-align:left;cursor:pointer;font:inherit;color:inherit;border-radius:inherit}
+.sc-head:focus-visible{outline:2px solid var(--teal-400);outline-offset:-2px}
+.sc-head strong{font-size:15px}
+.sc-chev{flex:none;color:var(--muted);transition:transform .2s}
+.profile-student.sc.open{grid-column:1/-1;border-color:var(--teal-400);box-shadow:0 12px 30px rgba(12,72,83,.12)}
+.profile-student.sc.open .sc-chev{transform:rotate(180deg);color:var(--teal-500)}
+.sc-body{padding:0 16px 16px 68px;display:grid;gap:12px;animation:scIn .18s ease}
+.sc-next{display:flex;align-items:center;gap:7px;margin:0;font-size:14px}
+.sc-next svg{color:var(--teal-500)}
+.sc-actions{display:flex;flex-wrap:wrap;gap:8px}
+.sc-actions .button{min-height:44px}
+@keyframes scIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+@media(max-width:600px){.sc-body{padding:0 14px 14px}.sc-actions .button{flex:1 1 140px;justify-content:center}}
+@media(prefers-reduced-motion:reduce){.sc-body{animation:none}.sc-chev,.profile-student.sc{transition:none}}

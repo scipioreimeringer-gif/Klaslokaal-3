@@ -2,7 +2,7 @@
 import {useCallback,useEffect,useRef,useState,Suspense} from 'react';
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
-import {Video,Link2,ArrowLeft,Plus,Copy,FileText,UserCheck,UserX,Info,X,Languages as LangIcon} from 'lucide-react';
+import {Video,Link2,ArrowLeft,Plus,Copy,FileText,UserCheck,UserX,Info,X,ChevronDown,CalendarDays,UserRound,Languages as LangIcon} from 'lucide-react';
 import Nav from '../../components/Nav';
 import {useAuth} from '../../components/Auth';
 import {StudentWorkspace} from '../../components/StudentData';
@@ -13,7 +13,7 @@ import {Avatar} from '../../components/Avatar';
 import {Flag} from '../../components/Flag';
 import {LANGUAGES,languageName} from '../../lib/languages';
 import {subjectOf} from '../../lib/learning';
-import {t} from '../../lib/i18n';
+import {t,locale} from '../../lib/i18n';
 
 type Field='notes'|'goals'|'homework'|'history';
 const FIELDS:[Field,string,string][]=[['goals','Leerdoelen','Wat wil deze leerling bereiken?'],['notes','Algemene notities en feedback','Zichtbaar voor de leerling'],['homework','Algemeen huiswerk','Zichtbaar voor de leerling'],['history','Lesgeschiedenis (vrije tekst)','Oudere aantekeningen; nieuwe lessen worden automatisch per datum bewaard']];
@@ -47,6 +47,10 @@ function Page(){
  const {user,mode,canTeach}=useAuth();const router=useRouter();const selected=useQueryParam('student')||'';const wantNew=useQueryParam('nieuw')==='1';const tab=useQueryParam('tab');
  const [items,setItems]=useState<StudentRecord[]>([]);const [name,setName]=useState('');const [email,setEmail]=useState('');const [subject,setSubject]=useState('');const [lang,setLangRaw]=useState('nl');const setLang=(v:string)=>setLangRaw(v);const [message,setMessage]=useState('');const [busy,setBusy]=useState(false);const [inviteLink,setInviteLink]=useState('');const [saveState,setSaveState]=useState('');
  const timers=useRef<Record<string,ReturnType<typeof setTimeout>>>({});const nameRef=useRef<HTMLInputElement>(null);const [showArchived,setShowArchived]=useState(false);
+ // v89: one open card at a time; next planned lesson per student (one query); add form folded away until needed
+ const [openId,setOpenId]=useState('');const [nextLessons,setNextLessons]=useState<Map<string,string>>(new Map());const [adding,setAdding]=useState(false);
+ useEffect(()=>{if(!user)return;let off=false;void supabase()!.from('lessons').select('student_id,starts_at').eq('teacher_id',user.id).eq('status','scheduled').gte('starts_at',new Date().toISOString()).order('starts_at').limit(300)
+  .then(r=>{if(off||r.error)return;const m=new Map<string,string>();for(const x of (r.data||[]) as {student_id:string;starts_at:string}[])if(!m.has(x.student_id))m.set(x.student_id,x.starts_at);setNextLessons(m)});return()=>{off=true}},[user?.id]);// eslint-disable-line react-hooks/exhaustive-deps
  async function setArchived(s:StudentRecord,archive:boolean){const {error}=await supabase()!.from('students').update({archived_at:archive?new Date().toISOString():null}).eq('id',s.id);if(error){setMessage(/archived_at/.test(error.message)?t("Database-update v28 ontbreekt: voer supabase/v28.sql uit."):error.message);return}setMessage(archive?t("{0} is gearchiveerd. Alle gegevens blijven bewaard.", s.name):t("{0} is weer actief.", s.name));await load();if(archive)select('')}
  async function unlink(s:StudentRecord){if(!confirm(t("Weet je zeker dat je deze leerling wilt ontkoppelen?")+'\n\n'+s.name+'\n'+t("Er wordt niets verwijderd: lessen, verslagen, woorden en huiswerk blijven bewaard. De leerling ziet dit profiel niet meer en kan niet meer in jouw klaslokaal. Je kunt later opnieuw koppelen door opnieuw uit te nodigen.")))return;const {error}=await supabase()!.rpc('teacher_unlink_student',{target:s.id});setMessage(error?error.message:t("Koppeling beëindigd."));await load()}
  async function hardDelete(s:StudentRecord){const typed=prompt(t("DEFINITIEF VERWIJDEREN\n\nDit verwijdert bij jou: lesnotities, bord en canvas, woordenlijst, leerdoelen, huiswerk, oefenresultaten, analyses en opnames van {0}. Dit kan niet ongedaan worden gemaakt.\nHet Google-account van de leerling en gegevens bij andere docenten blijven bestaan.\n\nTyp de naam \"{1}\" om te bevestigen:", s.name, s.name));if(typed===null)return;if(typed.trim()!==s.name.trim()){setMessage(t("Naam kwam niet overeen; niets verwijderd."));return}
@@ -85,12 +89,24 @@ function Page(){
  </>;
  const active=items.filter(s=>!s.archived_at),archived=items.filter(s=>s.archived_at),listed=showArchived?archived:active;
  return <>
-  <div className="page-head"><div><h1>{t("Mijn leerlingen")}</h1><p className="muted">{t("Elke leerling heeft een eigen klaslokaal met bord, notities, woorden, huiswerk en opnames.")}</p></div></div>
+  <div className="page-head"><div><h1>{t("Mijn leerlingen")}</h1><p className="muted">{t("Elke leerling heeft een eigen klaslokaal met bord, notities, woorden, huiswerk en opnames.")}</p></div>
+   {!(adding||wantNew)&&<button className="button" onClick={()=>{setAdding(true);setTimeout(()=>nameRef.current?.focus(),0)}}><Plus size={16}/> {t("Leerling toevoegen")}</button>}</div>
   {message&&<p className="muted" role="status">{message}</p>}
-  <section className="card"><h3><Plus size={17}/> {t("Leerling toevoegen")}</h3><p className="muted">{t("Gebruik het e-mailadres waarmee de leerling inlogt (bijvoorbeeld Google). Iemand die zelf docent is, kan zo ook bij jou leerling zijn met hetzelfde account.")}</p>
-   <form className="row" onSubmit={e=>{e.preventDefault();void add()}}><input ref={nameRef} className="field" placeholder={t("Naam")} value={name} onChange={e=>setName(e.target.value)} required/><input className="field" type="email" placeholder={t("E-mailadres")} value={email} onChange={e=>setEmail(e.target.value)} required/><select className="field" aria-label={t("Taal")} value={lang} onChange={e=>setLang(e.target.value)}><option value="">{t("Taal kiezen…")}</option>{LANGUAGES.map(l=><option key={l.code} value={l.code}>{l.name}</option>)}<option value="-">{t("Ander vak (geen taal)")}</option></select><input className="field" placeholder={t("Vak / niveau (optioneel), bijv. B1")} value={subject} onChange={e=>setSubject(e.target.value)}/><button className="button" disabled={busy} type="submit">{t("Toevoegen")}</button></form></section>
+  {(adding||wantNew)&&<section className="card"><div className="row between"><h3><Plus size={17}/> {t("Leerling toevoegen")}</h3><button className="iconbtn" aria-label={t("Sluiten")} onClick={()=>{setAdding(false);if(wantNew)router.push('/leerlingen')}}><X size={16}/></button></div><p className="muted">{t("Gebruik het e-mailadres waarmee de leerling inlogt (bijvoorbeeld Google). Iemand die zelf docent is, kan zo ook bij jou leerling zijn met hetzelfde account.")}</p>
+   <form className="row" onSubmit={e=>{e.preventDefault();void add()}}><input ref={nameRef} className="field" placeholder={t("Naam")} value={name} onChange={e=>setName(e.target.value)} required/><input className="field" type="email" placeholder={t("E-mailadres")} value={email} onChange={e=>setEmail(e.target.value)} required/><select className="field" aria-label={t("Taal")} value={lang} onChange={e=>setLang(e.target.value)}><option value="">{t("Taal kiezen…")}</option>{LANGUAGES.map(l=><option key={l.code} value={l.code}>{l.name}</option>)}<option value="-">{t("Ander vak (geen taal)")}</option></select><input className="field" placeholder={t("Vak / niveau (optioneel), bijv. B1")} value={subject} onChange={e=>setSubject(e.target.value)}/><button className="button" disabled={busy} type="submit">{t("Toevoegen")}</button></form></section>}
   <div className="chipbar list-toggle"><button aria-pressed={!showArchived} onClick={()=>setShowArchived(false)}>{t("Actief ({0})", active.length)}</button><button aria-pressed={showArchived} onClick={()=>setShowArchived(true)}>{t("Gearchiveerd ({0})", archived.length)}</button></div>
-  <div className="profile-grid">{listed.map(s=><button className={'profile-student'+(s.archived_at?' archived':'')} key={s.id} onClick={()=>select(s.id)}><Avatar className="avatar" userId={s.user_id} name={s.name} size={40}/><span className="grow"><strong>{s.name}</strong><small><Flag code={subjectOf(s)} size={16}/> {languageName(subjectOf(s))}{!s.curriculum_subject&&<em className="lang-unset"> · {t('taal niet vastgezet')}</em>} · {s.user_id?t("gekoppeld"):t("niet gekoppeld")}</small></span><span aria-hidden>›</span></button>)}</div>
+  {/* v89: a card folds open (full width) with quick actions: classroom, Canvas, profile + the next lesson */}
+  <div className="profile-grid">{listed.map(s=>{const isOpen=openId===s.id,nl=nextLessons.get(s.id);return <div key={s.id} className={'profile-student sc'+(s.archived_at?' archived':'')+(isOpen?' open':'')}>
+   <button className="sc-head" aria-expanded={isOpen} aria-controls={'sc-'+s.id} onClick={()=>setOpenId(isOpen?'':s.id)}><Avatar className="avatar" userId={s.user_id} name={s.name} size={40}/><span className="grow"><strong>{s.name}</strong><small><Flag code={subjectOf(s)} size={16}/> {languageName(subjectOf(s))}{s.level?' · '+s.level:''}{!s.curriculum_subject&&<em className="lang-unset"> · {t('taal niet vastgezet')}</em>} · {s.user_id?t("gekoppeld"):t("niet gekoppeld")}</small></span><ChevronDown size={18} className="sc-chev" aria-hidden/></button>
+   {isOpen&&<div className="sc-body" id={'sc-'+s.id}>
+    <p className="sc-next"><CalendarDays size={15} aria-hidden/> {nl?<>{t('Volgende les')}: <b>{new Date(nl).toLocaleString(locale(),{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}</b></>:<span className="muted">{t('Nog geen les gepland')}</span>}</p>
+    <div className="sc-actions">
+     <Link className="button" href={'/klaslokaal/live?student='+encodeURIComponent(s.id)}><Video size={16}/> {t("Klaslokaal")}</Link>
+     <Link className="button secondary" href={'/klaslokaal/live?student='+encodeURIComponent(s.id)+'&paneel=cv'}><FileText size={16}/> {t("Canvas")}</Link>
+     <button className="button secondary" onClick={()=>select(s.id)}><UserRound size={16}/> {t("Profiel openen")}</button>
+    </div>
+   </div>}
+  </div>})}</div>
   {!listed.length&&<p className="muted">{showArchived?t("Geen gearchiveerde leerlingen."):t("Nog geen actieve leerlingen.")}</p>}
  </>
 }

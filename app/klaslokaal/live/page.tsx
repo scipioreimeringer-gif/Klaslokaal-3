@@ -80,7 +80,7 @@ function Picker(){
   <p className="muted small-print">{t("Het oude klaslokaal zonder leerlingkoppeling staat nog op")} <a href="/legacy/index.html">{'/legacy/index.html'}</a> {t("(lokale opslag op dit apparaat).")}</p></Nav>
 }
 
-function LiveRoom({studentId,lessonParam,asParam}:{studentId:string;lessonParam:string|null;asParam?:string|null}){
+function LiveRoom({studentId,lessonParam,asParam,panel}:{studentId:string;lessonParam:string|null;asParam?:string|null;panel?:string|null}){
  const {user,canTeach,mode,studentLinks}=useAuth();const router=useRouter();const [room,setRoom]=useState<Room|null>(null);const [error,setError]=useState('');const [ready,setReady]=useState(false);const [privOpen,setPrivOpen]=useState(false);
  const [lessonRef,setLessonRef]=useState<{id:string;day:string}|null>(null);
  const [assistOpen,setAssistOpen]=useState(false);const [gamesOpen,setGamesOpen]=useState(false);const [gamesHost,setGamesHost]=useState<Element|null>(null);const [frameLoads,setFrameLoads]=useState(0);
@@ -129,7 +129,7 @@ function LiveRoom({studentId,lessonParam,asParam}:{studentId:string;lessonParam:
  // ?relay=1 on the classroom URL: TURN test mode (connection only via the TURN server)
  const relay=typeof window!=='undefined'&&new URLSearchParams(window.location.search).get('relay')==='1'?'&relay=1':'';
  const src=room.as==='teacher'
-  ?`/legacy/index.html?sb=1&b=${build}&kamer=${encodeURIComponent(s.room_code!)}&student=${encodeURIComponent(s.id)}${relay}`
+  ?`/legacy/index.html?sb=1&b=${build}&kamer=${encodeURIComponent(s.room_code!)}&student=${encodeURIComponent(s.id)}${relay}${panel==='cv'?'&paneel=cv':''}`
   :`/legacy/index.html?sb=1&b=${build}&rol=leerling&kamer=${encodeURIComponent(s.room_code!)}&naam=${encodeURIComponent(myName)}${relay}`;
  return <main className="live-page bar-hidden">
   <div className="live-body">
@@ -143,5 +143,5 @@ function LiveRoom({studentId,lessonParam,asParam}:{studentId:string;lessonParam:
  </main>;
 }
 
-function Live(){const studentId=useQueryParam('student');const lesson=useQueryParam('lesson');const als=useQueryParam('als');return studentId?<LiveRoom studentId={studentId} lessonParam={lesson} asParam={als}/>:<Picker/>}
+function Live(){const studentId=useQueryParam('student');const lesson=useQueryParam('lesson');const als=useQueryParam('als');const panel=useQueryParam('paneel');return studentId?<LiveRoom studentId={studentId} lessonParam={lesson} asParam={als} panel={panel}/>:<Picker/>}
 export default function LivePage(){return <Suspense fallback={<div className="live-page"><div className="loader"/></div>}><Live/></Suspense>}

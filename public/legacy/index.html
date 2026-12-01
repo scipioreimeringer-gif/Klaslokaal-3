@@ -5857,6 +5857,19 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
   window.addEventListener("error", function(e){ rep(e.message || (e.error && e.error.message), e.error && e.error.stack); });
   window.addEventListener("unhandledrejection", function(e){ var r = e.reason; rep(r && r.message ? r.message : String(r || ""), r && r.stack); });
 })();
+
+/* ==================================================================== v89: PANEEL OPENEN VIA DE LINK
+   ?paneel=cv (vanaf de leerlingenlijst: "Canvas") opent bij het laden het Canvas-paneel, net alsof je op Canvas in de
+   onderbalk klikt. Alleen uiterlijk; verbinding, camera en opname blijven onaangeroerd. */
+(function(){
+  if(params.get("paneel") !== "cv") return;
+  var tries = 0;
+  (function open(){
+    var b = document.querySelector('.dock [data-open="cv"]');
+    if(!b){ if(++tries < 40) setTimeout(open, 150); return; }
+    if(b.getAttribute("aria-pressed") !== "true") b.click();
+  })();
+})();
 })();
 </script>
 </body>
