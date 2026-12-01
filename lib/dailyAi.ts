@@ -19,7 +19,58 @@ export const GenSchema = z.object({
   })),
 });
 export type GenQ = z.infer<typeof GenSchema>['questions'][number];
-export type BankPayload = {kind: GenQ['kind']; prompt: string; instruction: string; options: string[]; answer: string; accept: string[]; explanation: string; example: string};
+export type BankPayload = {kind: GenQ['kind']; prompt: string; instruction: string; options: string[]; answer: string; accept: string[]; explanation: string; example: string; qv?: number};
+
+/* v80: bank quality version. Questions from before v80 (not grounded in the lessons, no review pass) are no longer
+   served — they stay in the table (nothing is deleted), the bank simply refills with reviewed questions. */
+export const BANK_QV = 2;
+export const currentBank = <T extends {payload: BankPayload}>(rows: T[]) => rows.filter(r => (Number(r.payload?.qv) || 0) >= BANK_QV);
+
+/* v80: the grammar treated in the latest lessons comes FIRST. Labels (lesson topics chosen by the teacher + topics the
+   analysis saw covered) are matched to learning-line goals by title; unmatched labels become free lesson targets. */
+export type Target = {id: string | null; code: string | null; title: string; level: string; lesson?: boolean};
+export function lessonTargets(labels: string[], goals: {id: string; code: string | null; title: string; level: string}[], level: string, max = 4): Target[] {
+  const out: Target[] = [], seen = new Set<string>();
+  for (const raw of labels) {
+    const label = String(raw || '').trim(), key = n(label.replace(/\s*\([^)]*\)\s*$/, ''));
+    if (key.length < 3) continue;
+    const g = goals.find(x => n(x.title) === key) || goals.find(x => key.length >= 6 && n(x.title).length >= 6 && (n(x.title).includes(key) || key.includes(n(x.title))));
+    const t: Target = g ? {id: g.id, code: g.code, title: g.title, level: g.level, lesson: true} : {id: null, code: ('les:' + key).slice(0, 64), title: label.slice(0, 80), level, lesson: true};
+    const k = t.code || t.id || key; if (seen.has(k)) continue; seen.add(k); out.push(t);
+    if (out.length >= max) break;
+  }
+  return out;
+}
+
+/* v80: one batched review of all new questions by the stronger model (only when new questions are generated). */
+export const ReviewSchema = z.object({items: z.array(z.object({
+  index: z.number(),
+  ok: z.boolean().describe('false when the question must not be shown'),
+  also_correct: z.array(z.string()).describe('other answers that are ALSO fully correct in this exact sentence (empty when none)'),
+  reason: z.string().describe('short reason when not ok, else empty'),
+}))});
+export function reviewSystem(target: string, level: string) {
+  return `You are a strict native ${target} teacher checking practice questions for a CEFR ${level} learner before a learner sees them. ` +
+    'For EVERY question decide ok=false when: the answer is not correct; another option or another natural word gives an equally correct sentence ' +
+    '(mc: then it is invalid; fill/correct: list those words in also_correct and keep ok=true unless the question becomes pointless); ' +
+    'the options are not all the same kind of word; a hint in the instruction (e.g. a verb in brackets) does not match the answer; ' +
+    'the question does not practise its given topic; the sentence is unnatural; or it is clearly below/above the level. Be strict but fair.';
+}
+/** Drops rejected questions, adds the alternatives the reviewer found to `accept` (mc with a second correct option is dropped). */
+export function applyReview<T extends GenQ>(qs: T[], items: {index: number; ok: boolean; also_correct: string[]; reason: string}[]): {keep: T[]; dropped: {q: T; reason: string}[]} {
+  const byIdx = new Map(items.map(x => [x.index, x]));
+  const keep: T[] = [], dropped: {q: T; reason: string}[] = [];
+  qs.forEach((q, i) => {
+    const r = byIdx.get(i);
+    if (!r) { keep.push(q); return; }
+    if (!r.ok) { dropped.push({q, reason: r.reason || 'rejected'}); return; }
+    const alt = (r.also_correct || []).map(x => String(x).trim()).filter(x => x && n(x) !== n(q.answer));
+    if (!alt.length) { keep.push(q); return; }
+    if (q.kind === 'mc') { dropped.push({q, reason: 'two correct options'}); return; }
+    keep.push({...q, accept: [...new Set([...(q.accept || []), ...alt])]});
+  });
+  return {keep, dropped};
+}
 export type BankRow = {id: string; topic: string; topic_key: string | null; source: 'topic' | 'error' | 'review'; payload: BankPayload; used_on?: string | null; times_used?: number};
 
 const n = (s: string) => String(s || '').toLowerCase().replace(/[.,!?;:"“”'’¿¡]/g, '').replace(/\s+/g, ' ').trim();
@@ -60,12 +111,13 @@ export function toQuestion(r: BankRow, i: number): Question {
 
 /** Which bank questions to use today: per source the targets in priority order, at most one question per target,
  *  nothing used in the last 3 days. */
-export function pickBank(rows: BankRow[], want: {topic: number; error: number; review: number}, today: string): BankRow[] {
+export function pickBank(rows: BankRow[], want: {topic: number; error: number; review: number}, today: string, prefer: Set<string> = new Set()): BankRow[] {
   const fresh = rows.filter(r => !r.used_on || (Date.parse(today) - Date.parse(r.used_on)) / 86400e3 >= 3);
   const out: BankRow[] = [], usedTopic = new Set<string>();
+  const pri = (r: BankRow) => (prefer.has(r.topic_key || r.topic) ? 0 : 1); // v80: topics of the latest lessons first
   for (const src of ['error', 'topic', 'review'] as const) {
     let k = 0;
-    for (const r of fresh.filter(x => x.source === src).sort((a, b) => (a.times_used || 0) - (b.times_used || 0))) {
+    for (const r of fresh.filter(x => x.source === src).sort((a, b) => pri(a) - pri(b) || (a.times_used || 0) - (b.times_used || 0))) {
       if (k >= want[src]) break; const t = (r.topic_key || r.topic) + '|' + src;
       if (usedTopic.has(t) && fresh.filter(x => x.source === src).length > want[src]) continue;
       usedTopic.add(t); out.push(r); k++;

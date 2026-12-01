@@ -43,6 +43,9 @@ export const QUALITY_RULES = [
   'Learner words are optional: use one ONLY where it fits the sentence naturally; never force words into a sentence; skip slang, vulgar or very informal words.',
   'The worked example shows the task itself (input → answer) and differs from the items; it is never trivial (input identical to the answer).',
   'Double-check every answer against the sentence (e.g. Dutch inversion: "Morgen werk jij" — no -t after jij/je when the verb comes first).',
+  // v80 (learner feedback): two correct answers and hint/answer mismatches
+  'Try every other option and every other natural word in the gap: if it also gives a correct sentence (e.g. "door/naar het park", "de/een appel"), add context that excludes it or put it in accept (multiple_choice: rewrite the item).',
+  'An infinitive in brackets must be EXACTLY the verb whose form is the answer ("(gaan)" → "ga", never "(zijn)" → "ga").',
 ];
 /** How demanding the language is per level — basic grammar at a high level is practised in richer sentences. */
 export function levelStyle(level: string): string {

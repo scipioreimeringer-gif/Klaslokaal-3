@@ -1,5 +1,5 @@
 import {z} from 'zod';
-import {askFast, authUser, enforceLimit, HttpError, jsonError, langName, uiLanguage} from '../../../../lib/server/ai';
+import {askFast, askStrong, authUser, enforceLimit, HttpError, jsonError, langName, uiLanguage} from '../../../../lib/server/ai';
 import {studentAccess, subjectCode} from '../../../../lib/server/context';
 import {lessonMaterial} from '../../../../lib/analysis/material';
 import {planBlocks, assignTopics, applyTemplates, cleanItems, textLength, validBlock, type Block, type Focus} from '../../../../lib/homework/plan';
@@ -175,7 +175,8 @@ export async function POST(req: Request) {
     try {
       const flat = results.flatMap((r, k) => blocks[k].type === 'reading' || blocks[k].type === 'write' ? [] : r.items.map((it, j) => ({k, j, it})));
       if (flat.length) {
-        const rv = await askFast(Review, `You are a strict ${target} teacher reviewing homework items for a ${level} learner. Check EVERY item carefully: is the answer grammatically correct in this sentence (verb form, inversion, word order, article)? Flag ONLY items that are: wrong answer, unnatural or odd sentences (forced or slang words), ambiguous (more than one correct answer not in accept), with a wrong answer, with the answer visible in the item, without a clear learning goal, or clearly too easy/hard for ${level}. Reason in ${uiName}, short. Return an empty list when all are fine.`,
+        // v80: the stronger model reviews (learner feedback showed ambiguous items slipping through)
+        const rv = await askStrong(Review, `You are a strict native ${target} teacher reviewing homework items for a ${level} learner. Check EVERY item carefully: is the answer grammatically correct in this sentence (verb form, inversion, word order, article)? Try every other option / natural word in the gap. Flag ONLY items that are: wrong answer, unnatural or odd sentences (forced or slang words), ambiguous (more than one correct answer not in accept), a bracket hint that does not match the answer, not practising the block's topic, with the answer visible in the item, without a clear learning goal, or clearly too easy/hard for ${level}. Reason in ${uiName}, short. Return an empty list when all are fine.`,
           JSON.stringify(flat.map((x, i) => ({index: i, topic: blocks[x.k].topic || 'vocabulary', type: x.it.type, prompt: x.it.prompt, options: x.it.options, answer: x.it.answer, accept: x.it.accept}))),
           {effort: 'medium', maxTokens: 900 + flat.length * 60, log: {db, userId: user.id, kind: 'exercises', studentId: student.id}});
         const bad = new Map<number, string[]>();
