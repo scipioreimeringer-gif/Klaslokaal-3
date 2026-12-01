@@ -25,7 +25,7 @@ test('live metrics: read-only analysers, nothing sent, honest estimate', () => {
 });
 
 test('reactions: 🔥 fireworks and 👀, three bursts, one big animation at a time', () => {
-  assert.match(h, /\["🔥","Fantastisch!"\],\["✅","Goed zo!"\],\["⚠️","Let op!"\],\["👏","Fantastisch!"\],\["👀","Kijk even"\],\["💡","Tip"\]/);
+  assert.match(h, /\["🔥","Fantastisch!"\],\["✅","Goed zo!"\],\["⚠️","Let op!"\],\["👏","Applaus!"\],\["👀","Kijk even"\],\["💡","Tip"\]/); // v84: 👏 no longer a second "Fantastisch!"
   assert.match(h, /\(m\.e === "🎆" \|\| m\.e === "🔥"\) \? "fireworks"/);
   assert.match(b, /if\(Date\.now\(\) < bigUntil\)\{ n\.parentNode && n\.parentNode\.removeChild\(n\); return; \}/);
 });

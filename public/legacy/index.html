@@ -5004,7 +5004,7 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
    extra emoji, own short texts and animations on/off are stored per teacher (klas-react-t; synced to the account). */
 (function(){
   var B = document.body, RK = "klas-react-" + (isT ? "t" : "s");
-  var DEF = [["🎉","Goed gedaan!"],["🔥","Fantastisch!"],["✅","Goed zo!"],["⚠️","Let op!"],["👏","Fantastisch!"],["👀","Kijk even"],["💡","Tip"],["🎆","Fantastisch!"],["‼️","Belangrijk"],["✋","Even wachten"],["🔄","Probeer opnieuw"],["👍","Goed begrepen"]]; /* v79: 🔥 fireworks and 👀 */
+  var DEF = [["🎉","Goed gedaan!"],["🔥","Fantastisch!"],["✅","Goed zo!"],["⚠️","Let op!"],["👏","Applaus!"],["👀","Kijk even"],["💡","Tip"],["🎆","Vuurwerk!"],["‼️","Belangrijk"],["✋","Even wachten"],["🔄","Probeer opnieuw"],["👍","Goed begrepen"]]; /* v79: 🔥 fireworks and 👀 */
   var MORE = "😀 😄 😊 🙂 😉 😍 🤩 😎 🤔 😮 😅 😂 🙌 💪 🤝 👌 ✌️ 🙏 ⭐ 🌟 ✨ 🔥 💯 🏆 🥇 🎯 🚀 ❤️ 💚 💙 📚 ✏️ 📝 🗣️ 👂 👀 ⏳ ❓ ❗ 🆗 🎵 ☕ 🌈 🍀".split(" ");
   function prefs(){ var p = store(RK); if(!p || !Array.isArray(p.fav)) p = {fav: DEF.slice(0, 6).map(function(x){ return {e:x[0], txt:x[1]}; }), anim:true}; return p; }
   var lastShown = {};
@@ -5729,6 +5729,120 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
     ".fx-emoji.i82 svg{width:clamp(120px,22vmin,210px);height:clamp(120px,22vmin,210px);filter:drop-shadow(0 14px 28px rgba(6,47,58,.3));animation:i82bob 1.5s ease-in-out .7s infinite alternate}",
     "@keyframes i82bob{from{transform:translateY(0) rotate(0)}to{transform:translateY(-8px) rotate(-4deg)}}",
     "@media(prefers-reduced-motion:reduce){.fx-emoji.i82 svg,.rx-fav .e.i82 svg,.fx-extra button.i82{animation:none;transition:none}.rx-fav:hover .e.i82 svg,.fx-extra button.i82:hover{transform:none}}"
+  ].join("\n");
+  document.head.appendChild(css);
+})();
+
+/* ==================================================================== v84: RUSTIG EN LICHT KLASLOKAAL (ontwerppanel)
+   Alleen uiterlijk en volgorde; verbinding, camera, microfoon en opname blijven onaangeroerd.
+   - Licht thema: boven- en onderbalk wit met petrol tekst, mint voor wat actief is (donkere modus blijft zoals hij was).
+   - Status als tekst naast het bolletje ("Niet verbonden" / "Verbonden"), naam van de leerling naast "Klas".
+   - Video vóór de les: vriendelijke kaart met een eigen "Start de les"-knop (klikt gewoon op de bestaande knop).
+   - Paneelkop: grip-icoon i.p.v. een tweede ⋯ naast het ⋯ van de werkbalk; 📊-emoji wordt een icoon.
+   - Bewaarde reactiefavorieten: 👏 "Fantastisch!" → "Applaus!" (twee keer hetzelfde label was verwarrend). */
+(function(){
+  var B = document.body, root = document.documentElement;
+  /* light chrome only in light mode */
+  function theme(){
+    var t = root.getAttribute("data-theme"), dark = t === "dark" || (!t && window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches);
+    B.classList.toggle("v84l", !dark);
+  }
+  theme();
+  try{ matchMedia("(prefers-color-scheme: dark)").addEventListener("change", theme); }catch(e){}
+  new MutationObserver(theme).observe(root, {attributes:true, attributeFilter:["data-theme"]});
+
+  /* connection status as text */
+  var conn = document.getElementById("conn");
+  if(conn){
+    var lab = document.createElement("span"); lab.className = "v84status"; lab.setAttribute("aria-live", "polite");
+    conn.parentNode.insertBefore(lab, conn.nextSibling);
+    var TXT = {ok:"Verbonden", reconnect:"Opnieuw verbinden…", error:"Verbinding mislukt", idle:"Niet verbonden"};
+    var upd = function(){ var s = conn.getAttribute("data-state") || (conn.classList.contains("ok") ? "ok" : "idle"); lab.textContent = T(TXT[s] || TXT.idle); lab.setAttribute("data-state", s); };
+    new MutationObserver(upd).observe(conn, {attributes:true, attributeFilter:["class", "data-state"]}); upd();
+  }
+
+  /* student name next to "Klas" (teacher) */
+  var brand = document.querySelector(".top .brand"), sel = document.getElementById("topStudent");
+  if(brand && sel && isT){
+    var who = document.createElement("span"); who.className = "v84who"; brand.appendChild(who);
+    var name = function(){ var o = sel.options[sel.selectedIndex]; var n = o && o.value ? String(o.textContent || "").trim() : ""; who.textContent = n ? n : ""; brand.classList.toggle("v84named", !!n); };
+    sel.addEventListener("change", name); new MutationObserver(name).observe(sel, {childList:true, subtree:true, attributes:true}); name();
+  }
+
+  /* pre-lesson card: icon + own Start button (teacher) */
+  var vph = document.getElementById("vph"), join = document.getElementById("joinBtn");
+  if(vph){
+    var ico = document.createElement("span"); ico.className = "v84vico"; ico.setAttribute("aria-hidden", "true");
+    ico.innerHTML = '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2.5"/><path d="M16 10.5l5-3v9l-5-3"/></svg>';
+    vph.insertBefore(ico, vph.firstChild);
+    if(isT && join){
+      var go = document.createElement("button"); go.type = "button"; go.className = "v84go"; go.textContent = T("Start de les");
+      go.addEventListener("click", function(){ if(!join.hidden && !join.disabled) join.click(); });
+      vph.appendChild(go);
+      var vis = function(){ go.hidden = !!(join.hidden || join.disabled || join.offsetParent === null && getComputedStyle(join).display === "none"); };
+      new MutationObserver(vis).observe(join, {attributes:true, childList:true, characterData:true, subtree:true}); vis();
+      /* the default hint pointed to the top bar; with the button right here it says what to do instead */
+      var msg = document.getElementById("vMsg"), OLD = 'Klik bovenaan op "Start de les".';
+      var hint = function(){ if(msg && !go.hidden && (msg.textContent === OLD || msg.textContent === T(OLD))) msg.textContent = T("Stuur je leerling de link en start de les."); };
+      if(msg) new MutationObserver(hint).observe(msg, {childList:true, characterData:true, subtree:true}); hint();
+    }
+  }
+
+  /* panel header: grip icon (drag + layout menu) instead of a second ⋯ */
+  var GRIP = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>';
+  function grip(el){ if(el.getAttribute("data-v84")) return; el.setAttribute("data-v84", "1"); el.innerHTML = GRIP; el.title = T("Paneel verplaatsen of indeling kiezen"); el.setAttribute("aria-label", T("Paneel verplaatsen of indeling kiezen")); }
+  /* metrics pill: icon instead of the 📊 emoji */
+  var CHART = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>';
+  function pill(el){ var s = el.querySelector('span[aria-hidden="true"]'); if(s && s.textContent.indexOf("📊") >= 0) s.outerHTML = '<span class="v84ico">' + CHART + '</span>'; }
+  function scan(r){ if(!r || !r.querySelectorAll) return; r.querySelectorAll(".v79dots").forEach(grip); r.querySelectorAll(".v79pill").forEach(pill); }
+  new MutationObserver(function(l){ l.forEach(function(m){ if(m.type === "childList"){ Array.prototype.forEach.call(m.addedNodes, function(n){ if(n.nodeType !== 1) return; if(n.matches(".v79dots")) grip(n); if(n.matches(".v79pill")) pill(n); scan(n); }); if(m.target.classList && m.target.classList.contains("v79pill")) pill(m.target); } }); })
+    .observe(B, {childList:true, subtree:true});
+  scan(B);
+
+  /* saved reaction favourites: one-time label fix */
+  try{ if(typeof store === "function" && typeof R !== "undefined"){ var RK84 = "klas-react-" + R, p = store(RK84), ch = false;
+    if(p && Array.isArray(p.fav)) p.fav.forEach(function(f){ if(f && f.e === "👏" && f.txt === "Fantastisch!"){ f.txt = "Applaus!"; ch = true; } if(f && f.e === "🎆" && f.txt === "Fantastisch!"){ f.txt = "Vuurwerk!"; ch = true; } });
+    if(ch) store(RK84, p); } }catch(e){}
+
+  var P = "body.v84l";
+  var css = document.createElement("style"); css.setAttribute("data-v84", "");
+  css.textContent = [
+    P + "{--dock:#ffffff;--dock-ink:#13303c}",
+    /* top bar */
+    P + " .top{background:#fff!important;color:#13303c!important;border-bottom:1px solid #e1ebe9!important;box-shadow:0 1px 0 rgba(12,72,83,.03)!important}",
+    P + " .top .brand{color:#13303c;font-weight:750}",
+    P + " .top .brand small{color:#56707a}",
+    P + " .top .brand.v84named #roleLabel{display:none}",
+    ".v84who{margin-left:6px;padding-left:8px;border-left:1px solid #d7e3e0;font-weight:650;color:#0f6e6e;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
+    ".v84who:empty{display:none}",
+    P + " .top .barbtn," + P + " .top .btn.ghost," + P + " .top .v79pill{background:#f2f6f5!important;border:1px solid #e1ebe9!important;color:#13303c!important}",
+    P + " .top .barbtn:hover," + P + " .top .btn.ghost:hover," + P + " .top .v79pill:hover{background:#e6efed!important}",
+    P + " .top .timer{color:#13303c;background:#f2f6f5;border-radius:999px;padding:3px 10px;font-variant-numeric:tabular-nums}",
+    ".v84status{font-size:12.5px;font-weight:650;color:#56707a;white-space:nowrap;margin-right:4px}",
+    ".v84status[data-state=ok]{color:#1f8a57}.v84status[data-state=reconnect]{color:#b7791f}.v84status[data-state=error]{color:#c2412d}",
+    P + " .top .conn.conn-dot{border-color:#fff!important;box-shadow:0 0 0 1px #d7e3e0!important}",
+    ".v84ico{display:inline-flex;vertical-align:-2px}",
+    /* bottom bar */
+    P + " .dock{background:#fff!important;border:1px solid #e1ebe9!important;box-shadow:0 10px 30px rgba(12,72,83,.12)!important}",
+    P + " .dock .db," + P + " .dock .navtab," + P + " .dock .barbtn{color:#13303c!important;background:transparent;border-color:transparent}",
+    P + " .dock .db:hover," + P + " .dock .navtab:hover," + P + " .dock .barbtn:hover{background:#eef5f3!important}",
+    P + " .dock [aria-pressed=\"true\"]{background:#dff5ee!important;color:#0b5c52!important;box-shadow:inset 0 -2px 0 #12a594!important}",
+    P + " .dock .v40sep," + P + " .dock .vsep{background:#e1ebe9!important}",
+    P + " .dock .db.leave{color:#fff!important}",
+    /* video panel */
+    P + " .vhead{background:#fff!important;color:#13303c!important;border-bottom:1px solid #e1ebe9}",
+    P + " .vhead .ib{color:#4d6170!important}",
+    P + " .vbody{background:radial-gradient(circle at 50% 38%,#17505a 0%,#0e3139 70%)!important}",
+    ".vph{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:16px}",
+    ".v84vico{display:grid;place-items:center;width:64px;height:64px;border-radius:20px;background:rgba(159,225,203,.16);color:#9fe1cb;margin-bottom:4px}",
+    ".vph .v84vico svg{width:30px!important;height:30px!important}",
+    P + " .vwin{border-color:#e1ebe9!important;background:#fff}",
+    ".vph #vHead{font-size:18px}.vph #vMsg{color:rgba(255,255,255,.75);max-width:340px}",
+    ".v84go{margin-top:8px;min-height:44px;padding:10px 22px;border:0;border-radius:12px;background:#12a594;color:#fff;font:inherit;font-weight:700;font-size:15px;cursor:pointer;box-shadow:0 8px 20px rgba(0,0,0,.2)}",
+    ".v84go:hover{background:#0f8f86}.v84go[hidden]{display:none}",
+    /* mobile: 44px touch targets */
+    "@media(max-width:600px){" + P + " .dock .db," + P + " .dock .navtab{min-width:44px!important;height:44px!important}.v84status{display:none}.v84who{max-width:110px}}",
+    "@media(prefers-reduced-motion:reduce){.v84go{transition:none}}"
   ].join("\n");
   document.head.appendChild(css);
 })();

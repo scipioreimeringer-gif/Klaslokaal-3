@@ -1,6 +1,13 @@
 /* TeachyRooms classroom interface translations. Key = Dutch text; row = [en, pt-BR, es, fr, de].
    Generated; checked by tests/unit/i18n.test.mjs. Never applied to lesson content (canvas, notes, names). */
 window.KLAS_I18N = {
+"Stuur je leerling de link en start de les.":["Send your student the link and start the lesson.","Envie o link para seu aluno e inicie a aula.","Envía el enlace a tu alumno e inicia la clase.","Envoyez le lien à votre élève et commencez le cours.","Schicke deinem Schüler den Link und starte die Stunde."],
+"Niet verbonden":["Not connected","Não conectado","No conectado","Non connecté","Nicht verbunden"],
+"Opnieuw verbinden…":["Reconnecting…","Reconectando…","Reconectando…","Reconnexion…","Verbindung wird wiederhergestellt…"],
+"Verbinding mislukt":["Connection failed","Falha na conexão","Conexión fallida","Échec de la connexion","Verbindung fehlgeschlagen"],
+"Applaus!":["Applause!","Aplausos!","¡Aplausos!","Bravo !","Applaus!"],
+"Vuurwerk!":["Fireworks!","Fogos de artifício!","¡Fuegos artificiales!","Feu d'artifice !","Feuerwerk!"],
+"Paneel verplaatsen of indeling kiezen":["Move panel or choose layout","Mover o painel ou escolher o layout","Mover el panel o elegir el diseño","Déplacer le panneau ou choisir la disposition","Bereich verschieben oder Layout wählen"],
 "Eigen camerabeeld tonen of verbergen (alleen voor jou; de ander blijft je zien)":["Show or hide your own camera picture (only for you; the other person still sees you)","Mostrar ou ocultar sua própria imagem (só para você; a outra pessoa continua vendo você)","Mostrar u ocultar tu propia imagen (solo para ti; la otra persona te sigue viendo)","Afficher ou masquer votre propre image (pour vous seul ; l’autre vous voit toujours)","Eigenes Kamerabild ein- oder ausblenden (nur für dich; die andere Person sieht dich weiterhin)"],
 "Eigen camerabeeld tonen of verbergen":["Show or hide your own camera picture","Mostrar ou ocultar sua própria imagem","Mostrar u ocultar tu propia imagen","Afficher ou masquer votre propre image","Eigenes Kamerabild ein- oder ausblenden"],
 "Camerapaneel sluiten (gesprek, geluid en opname lopen door)":["Close the camera panel (call, sound and recording continue)","Fechar o painel da câmera (chamada, som e gravação continuam)","Cerrar el panel de cámara (la llamada, el sonido y la grabación continúan)","Fermer le panneau caméra (l’appel, le son et l’enregistrement continuent)","Kamerabereich schließen (Anruf, Ton und Aufnahme laufen weiter)"],
