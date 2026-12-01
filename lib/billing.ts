@@ -28,3 +28,35 @@ export function fmtMoney(m: Money, locale = 'nl-NL') {
 }
 export const fmtPrice = (cents: number | null | undefined, cur: string | null | undefined, locale = 'nl-NL') => cents == null || !cur ? '' : fmtMoney({[cur]: cents}, locale);
 export const PAY_LABEL: Record<PayStatus, string> = {open: 'Openstaand', reported: 'Betaling gemeld', paid: 'Betaald', na: 'Niet van toepassing'};
+
+/* v88: what the teacher EARNED (value of lessons given, at the lesson's own price) per local day — "today", "this week"
+   (Monday start), "this month", the last 7 days and what is still planned this month. Cancelled lessons and lessons the
+   teacher missed never count; a student no-show counts (as in the billing summary). Per currency, never added across. */
+const localDay = (ms: number) => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+export function earnings(lessons: BillLesson[], now = Date.now()) {
+  const today = localDay(now), d = new Date(now), month = today.slice(0, 7);
+  const monday = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7)).getTime();
+  const days = Array.from({length: 7}, (_, i) => localDay(now - (6 - i) * 86400e3));
+  const out = {today: {} as Money, week: {} as Money, month: {} as Money, planned: {} as Money, perDay: days.map(day => ({day, money: {} as Money, lessons: 0})), priced: 0, unpriced: 0};
+  for (const l of lessons) {
+    if (l.status === 'cancelled' || l.status === 'no_show_teacher') continue;
+    const start = Date.parse(l.starts_at), day = localDay(start);
+    if (l.price_cents == null) { if (given(l, now) && day.slice(0, 7) === month) out.unpriced++; continue; }
+    out.priced++;
+    if (!given(l, now)) { if (day.slice(0, 7) === month) add(out.planned, l.currency, l.price_cents); continue; }
+    if (day === today) add(out.today, l.currency, l.price_cents);
+    if (start >= monday) add(out.week, l.currency, l.price_cents);
+    if (day.slice(0, 7) === month) add(out.month, l.currency, l.price_cents);
+    const pd = out.perDay.find(x => x.day === day); if (pd) { add(pd.money, l.currency, l.price_cents); pd.lessons++; }
+  }
+  return out;
+}
+/** The value of a group of lessons (the agenda passes one day's lessons): earned when given, otherwise planned. */
+export function dayValue(lessons: BillLesson[], now = Date.now()) {
+  const earned: Money = {}, planned: Money = {};
+  for (const l of lessons) {
+    if (l.status === 'cancelled' || l.status === 'no_show_teacher' || l.price_cents == null) continue;
+    add(given(l, now) ? earned : planned, l.currency, l.price_cents);
+  }
+  return {earned, planned};
+}

@@ -16,6 +16,7 @@ import {NextLessonPanel} from '../components/Agenda';
 import {StudentPayments} from '../components/Payments';
 import {TeacherFigures,StudentHighlights} from '../components/TeacherOverview';
 import {AiQuality} from '../components/AiQuality';
+import {Earnings} from '../components/Earnings';
 import {Avatar} from '../components/Avatar';
 import {Flag} from '../components/Flag';
 import {useDashboard} from '../components/DashData';
@@ -73,6 +74,7 @@ function TeacherHome(){
   {role==='admin'&&<div className="hint">{t("Je bent beheerder. Docentaanvragen beoordeel je via")} <Link href="/beheer">{t("Docenten beheren")}</Link>.</div>}
   <div className="th-hero"><NextLessonPanel mode="teacher"/></div>
   {students&&<TeacherFigures ids={active.map(s=>s.id)}/>}
+  {students&&active.length>0&&<Earnings/>}
   <div className="th-grid">
    <section className="panel th-students"><div className="panelheader"><div><h2>{t("Leerlingen")}</h2></div><Link className="textlink" href="/leerlingen">{t("Alles beheren")} <ChevronRight size={15}/></Link></div>
     {students&&!students.length?<div className="emptystate"><UsersRound size={30}/><strong>{t("Nog geen leerlingen")}</strong><p>{t("Voeg je eerste leerling toe met het e-mailadres van de leerling.")}</p><Link className="button" href="/leerlingen?nieuw=1"><Plus size={16}/> {t("Leerling toevoegen")}</Link></div>:

@@ -8,6 +8,7 @@ import {mergeAgenda,applyFilter,readFilter,overlaps,spreadByDay,FILTERS,PERSONAL
 import {googleTemplateUrl,outlookUrl,icsFile,type ExtraItem} from '../lib/gcal/items';
 import {supabase} from '../lib/supabase';
 import {t,locale} from '../lib/i18n';
+import {dayValue,fmtMoney,fmtPrice,type BillLesson} from '../lib/billing';
 import {useAuth} from './Auth';
 import {Avatar} from './Avatar';
 import {Flag} from './Flag';
@@ -180,11 +181,16 @@ export function AgendaView({openNew,openId,openBooking}:{openNew?:boolean;openId
   {!loaded?<div className="loader small"/>:<div className={'agenda-grid '+view}>
    {view==='month'&&[1,2,3,4,5,6,7].map(i=><div key={i} className="agenda-dow">{fmtDay(days[i-1],{weekday:'short'})}</div>)}
    {days.map(d=>{const list=groups.get(d)||[];const out=view==='month'&&d.slice(0,7)!==anchor.slice(0,7);return <div key={d} className={'agenda-day'+(d===today?' today':'')+(out?' out':'')}>
-    <div className="agenda-dhead"><span>{view==='month'?Number(d.slice(8)):fmtDay(d,{weekday:'short',day:'numeric',month:'short'})}</span>{canTeach&&ready&&<button className="iconbtn tiny" title={t('Les inplannen')} aria-label={t('Les inplannen')} onClick={()=>setForm({day:d})}>+</button>}</div>
+    <div className="agenda-dhead"><span>{view==='month'?Number(d.slice(8)):fmtDay(d,{weekday:'short',day:'numeric',month:'short'})}</span>
+     {/* v88 teacher: what this day is worth — earned (lessons given) or planned */}
+     {canTeach&&(()=>{const v=dayValue(list.filter(i=>i.kind==='teach').map(i=>(i as {lesson:BillLesson}).lesson),now);const e=Object.keys(v.earned).length,p=Object.keys(v.planned).length;
+      return e||p?<span className={'ag-money'+(e?' earned':'')} title={e?t('Verdiend op deze dag'):t('Gepland op deze dag')}>{fmtMoney(e?v.earned:v.planned,locale())}{e&&p?' +':''}</span>:null})()}
+     {canTeach&&ready&&<button className="iconbtn tiny" title={t('Les inplannen')} aria-label={t('Les inplannen')} onClick={()=>setForm({day:d})}>+</button>}</div>
     {list.map(i=>{const blk=i.kind==='personal'&&i.event.kind==='block';const I=blk?Ban:KIND_ICON[i.kind];const lbl=blk?t('Geblokkeerd'):kindLabel(i.kind);const rel=i.kind==='personal'?undefined:relations.get(i.lesson.student_id);const st=i.kind==='personal'?(Date.parse(i.ends_at)<=now?'completed':'scheduled'):lessonState(i.lesson,now);const lang=i.kind==='personal'?'':langOf(i.lesson,rel);const text=itemText(i,rel,teacherName);
      return <button key={i.key} className={'agenda-item k-'+i.kind+(blk?' k-block':'')+(i.kind==='teach'?' pay-'+(i.lesson.payment_status==='paid'?'paid':i.lesson.payment_status==='open'||i.lesson.payment_status==='reported'?'open':'unknown'):'')+(i.kind!=='personal'&&i.lesson.status==='completed'?' is-done':'')+' '+st} onClick={()=>setOpen(i)} title={lbl+' · '+text} aria-label={lbl+' · '+text+' · '+clock(i.starts_at,tz)}>
      <span className="ai-time">{blk&&(dayKey(i.starts_at,tz)<d||clock(i.starts_at,tz)==='00:00')&&(dayKey(Date.parse(i.ends_at)-1,tz)>d||clock(i.ends_at,tz)==='00:00')?t('Hele dag'):<>{clock(i.starts_at,tz)}{view!=='month'&&'–'+clock(i.ends_at,tz)}</>}</span>
      <span className="ai-who"><I size={13} aria-hidden className="ai-kind"/>{view!=='month'&&<span className="ai-role">{lbl} ·</span>} {lang&&<Flag code={lang} size={14}/>} {text}</span>
+     {i.kind==='teach'&&view!=='month'&&i.lesson.price_cents!=null&&i.lesson.status!=='cancelled'&&<span className="ai-price">{fmtPrice(i.lesson.price_cents,i.lesson.currency,locale())}</span>}
      {i.kind!=='personal'&&i.lesson.series_id&&view!=='month'&&<Repeat size={12} aria-label={t('Wekelijks')}/>}{i.kind!=='personal'&&i.lesson.payment_status==='reported'&&<PayIcon status="reported"/>}{i.kind!=='personal'&&i.lesson.status==='completed'&&<span className="done-check" title={t('Les afgerond')} aria-label={t('Les afgerond')}><Check size={16} strokeWidth={3.4}/></span>}</button>})}
     {!list.length&&view!=='month'&&<p className="agenda-none">{t('Geen afspraken')}</p>}
    </div>})}

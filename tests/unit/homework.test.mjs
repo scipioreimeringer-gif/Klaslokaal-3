@@ -81,6 +81,6 @@ test('dropdown: one reusable component with keyboard, screen-reader and position
   assert.match(s, /document\.addEventListener\('mousedown',off\)/, 'closes on outside click');
   const pkg = JSON.parse(read('package.json'));
   assert.ok(!Object.keys({...pkg.dependencies, ...pkg.devDependencies}).some(d => /select|headless|radix|downshift/i.test(d)));
-  assert.match(read('app/layout.tsx'), /Plus_Jakarta_Sans/);
-  assert.ok(!/next\/font\/google';[\s\S]*Inter\(/.test(read('app/layout.tsx')), 'one font family (Inter replaced, not added)');
+  assert.match(read('app/layout.tsx'), /Lexend\(/); // v88: Lexend (text) + Bricolage Grotesque (titles), both self-hosted
+  assert.ok(!/next\/font\/google';[\s\S]*Inter\(/.test(read('app/layout.tsx')), 'Inter stays replaced');
 });
