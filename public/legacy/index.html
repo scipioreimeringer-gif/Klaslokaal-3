@@ -5870,6 +5870,184 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
     if(b.getAttribute("aria-pressed") !== "true") b.click();
   })();
 })();
+
+/* ==================================================================== v90: MICROFOON/CAMERA KIEZEN + ACHTERGROND
+   Camera-instellingen krijgen "Apparaten" (welke microfoon en camera) en "Achtergrond" (uit, licht of sterk vervagen,
+   eigen foto). Werkt via één plek: elke camera-aanvraag krijgt het gekozen apparaat, en bij wisselen tijdens de les
+   wordt alleen het spoor vervangen in de lopende verbindingen (replaceTrack): de verbinding zelf blijft staan.
+   De achtergrond wordt op het eigen apparaat bewerkt (MediaPipe, pas geladen als je het aanzet) en kost dus geen extra
+   internet of TURN; op oudere apparaten kan het beeld haperen. In een ander tabblad gaat tijdelijk het gewone beeld mee
+   (browsers vertragen achtergrondtabbladen). Tijdens een opname kun je niet van microfoon wisselen. */
+(function(){
+  var md = navigator.mediaDevices; if(!md || !md.getUserMedia || !md.enumerateDevices) return;
+  var KEY = "klas-dev-" + (isT ? "t" : "s");
+  var S = (function(){ var v = store(KEY); return v && typeof v === "object" ? v : {}; })();
+  function save(){ try{ store(KEY, S); }catch(e){ toast("Kon de instelling niet bewaren (te weinig opslag)."); } }
+  var raw = md.getUserMedia.bind(md);
+  function withDev(c){
+    c = Object.assign({}, c || {});
+    if(c.audio && S.mic) c.audio = Object.assign({}, c.audio === true ? {} : c.audio, {deviceId:{ideal:S.mic}});
+    if(c.video && S.cam){ var v = Object.assign({}, c.video === true ? {} : c.video, {deviceId:{ideal:S.cam}}); delete v.facingMode; c.video = v; }
+    return c;
+  }
+  /* every camera request in the classroom (check before joining, joining) gets the chosen devices + background */
+  md.getUserMedia = function(c){ return raw(withDev(c)).then(function(st){ startBg(st); return st; }); };
+
+  /* ---- replace a track in a stream AND in every running connection (the call itself is not touched) ---- */
+  function pcs(){ var out = []; try{ Object.keys(calls || {}).forEach(function(k){ var x = calls[k]; if(x && x.peerConnection) out.push(x.peerConnection); }); }catch(e){} try{ if(tCall && tCall.peerConnection) out.push(tCall.peerConnection); }catch(e){} return out; }
+  function target(){ return local || window.__preMedia || null; }
+  function swap(st, kind, nt){
+    if(!st || !nt) return [];
+    var old = st.getTracks().filter(function(t){ return t.kind === kind && t !== nt; });
+    old.forEach(function(t){ nt.enabled = t.enabled; st.removeTrack(t); });
+    if(st.getTracks().indexOf(nt) < 0) st.addTrack(nt);
+    pcs().forEach(function(pc){ try{ pc.getSenders().forEach(function(s){ if(s.track && s.track.kind === kind && s.track !== nt){ var r = s.replaceTrack(nt); if(r && r.catch) r.catch(function(){}); } }); if(kind === "video") capVideo(pc); }catch(e){} });
+    ["selfV", "preV"].forEach(function(id){ var v = $(id); if(v && v.srcObject === st){ v.srcObject = null; v.srcObject = st; } });
+    return old;
+  }
+
+  /* ---- background: MediaPipe selfie segmentation, loaded only when switched on ---- */
+  var VISION = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+  var MODEL = "https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite";
+  var segP = null;
+  function segmenter(){
+    if(!segP) segP = import(VISION + "/vision_bundle.mjs").then(function(v){
+      return v.FilesetResolver.forVisionTasks(VISION + "/wasm").then(function(fs){
+        var opt = function(delegate){ return {baseOptions:{modelAssetPath:MODEL, delegate:delegate}, runningMode:"VIDEO", outputCategoryMask:false, outputConfidenceMasks:true}; };
+        return v.ImageSegmenter.createFromOptions(fs, opt("GPU")).catch(function(){ return v.ImageSegmenter.createFromOptions(fs, opt("CPU")); });
+      });
+    }).catch(function(e){ segP = null; throw e; });
+    return segP;
+  }
+  var P = null;   /* the running processor: {st, raw, out, stop} */
+  function stopBg(keepRaw){ if(P){ P.stop(keepRaw); P = null; } }
+  function startBg(st){
+    var rawV = st && st.getVideoTracks()[0];
+    if(!rawV || !S.bg || S.bg === "off") return;
+    stopBg();
+    var set = rawV.getSettings ? rawV.getSettings() : {}, W = set.width || 640, H = set.height || 480;
+    var v = document.createElement("video"); v.muted = true; v.playsInline = true; v.setAttribute("playsinline", ""); v.srcObject = new MediaStream([rawV]); var pl = v.play(); if(pl && pl.catch) pl.catch(function(){});
+    var out = document.createElement("canvas"); out.width = W; out.height = H; var o = out.getContext("2d");
+    var mask = document.createElement("canvas"), m = mask.getContext("2d");
+    var person = document.createElement("canvas"); person.width = W; person.height = H; var pc = person.getContext("2d");
+    var img = null; if(S.bg === "image" && S.img){ img = new Image(); img.src = S.img; }
+    var seg = null, stopped = false, timer = 0, swapped = false, track = out.captureStream(24).getVideoTracks()[0];
+    var me = {st:st, raw:rawV, out:track, stop:function(keepRaw){ stopped = true; clearTimeout(timer); try{ track.stop(); }catch(e){} v.srcObject = null; if(!keepRaw){ try{ rawV.stop(); }catch(e){} } }};
+    P = me;
+    function cover(g, im){ var r = Math.max(W / im.naturalWidth, H / im.naturalHeight), w = im.naturalWidth * r, h = im.naturalHeight * r; g.drawImage(im, (W - w) / 2, (H - h) / 2, w, h); }
+    function frame(){
+      if(stopped) return;
+      /* the processed image was stopped (leaving, joining without camera): stop the camera too */
+      if(track.readyState === "ended"){ me.stop(); if(P === me) P = null; return; }
+      rawV.enabled = track.enabled;   /* camera button off = camera off */
+      timer = setTimeout(frame, 42);
+      if(!seg || v.readyState < 2 || document.hidden) return;
+      try{
+        var res = seg.segmentForVideo(v, performance.now()), cm = res && res.confidenceMasks && res.confidenceMasks[0];
+        if(cm){
+          var mw = cm.width, mh = cm.height, d = cm.getAsFloat32Array();
+          if(mask.width !== mw || mask.height !== mh){ mask.width = mw; mask.height = mh; }
+          var id = m.createImageData(mw, mh);
+          for(var i = 0; i < d.length; i++){ var a = d[i]; id.data[i * 4 + 3] = a >= .7 ? 255 : a <= .35 ? 0 : Math.round((a - .35) / .35 * 255); }
+          m.putImageData(id, 0, 0);
+        }
+        if(res && res.close) res.close();
+        if(img && img.complete && img.naturalWidth) cover(o, img);
+        else { o.filter = "blur(" + (S.bg === "strong" ? 16 : 7) + "px)"; o.drawImage(v, 0, 0, W, H); o.filter = "none"; }
+        pc.globalCompositeOperation = "source-over"; pc.clearRect(0, 0, W, H); pc.drawImage(v, 0, 0, W, H);
+        pc.globalCompositeOperation = "destination-in"; pc.filter = "blur(1.5px)"; pc.drawImage(mask, 0, 0, W, H); pc.filter = "none"; pc.globalCompositeOperation = "source-over";
+        o.drawImage(person, 0, 0);
+        if(!swapped){ swapped = true; swap(st, "video", track); }
+      }catch(e){ fail(); }
+    }
+    function fail(){ if(stopped) return; me.stop(true); if(P === me) P = null; swap(st, "video", rawV); toast("De achtergrond lukt niet op dit apparaat; je gewone beeld wordt gebruikt."); }
+    segmenter().then(function(s){ seg = s; }, fail);
+    frame();
+  }
+  /* hidden tab: browsers slow timers down, so the normal camera goes out until the tab is visible again */
+  document.addEventListener("visibilitychange", function(){ if(!P) return; swap(P.st, "video", document.hidden ? P.raw : P.out); });
+
+  /* ---- switching devices during the lesson ---- */
+  function switchMic(id){
+    if(typeof REC !== "undefined" && REC && REC.on){ toast("Stop eerst de opname om van microfoon te wisselen."); render(); return; }
+    S.mic = id; save(); var st = target(); if(!st) return;
+    raw({audio:{echoCancellation:true, noiseSuppression:true, deviceId:{exact:id}}}).then(function(ns){ swap(st, "audio", ns.getAudioTracks()[0]).forEach(function(t){ t.stop(); }); toast("Microfoon gewisseld"); })
+      .catch(function(){ toast("Deze microfoon kan niet worden gestart."); });
+  }
+  function switchCam(id){
+    S.cam = id; save(); var st = target(); if(!st || !st.getVideoTracks().length) return;
+    raw({video:{width:{ideal:640, max:640}, height:{ideal:480, max:480}, frameRate:{ideal:24, max:24}, deviceId:{exact:id}}}).then(function(ns){
+      var nv = ns.getVideoTracks()[0]; stopBg();
+      swap(st, "video", nv).forEach(function(t){ t.stop(); });
+      startBg(st); toast("Camera gewisseld");
+    }).catch(function(){ toast("Deze camera kan niet worden gestart."); });
+  }
+  function setBg(mode){
+    S.bg = mode; save(); render();
+    var st = target(); if(!st || !st.getVideoTracks().length) return;
+    var rawV = P ? P.raw : st.getVideoTracks()[0];
+    stopBg(true); swap(st, "video", rawV);
+    if(mode !== "off") startBg(st);
+  }
+  function pickImage(file){
+    if(!file || !/^image\//.test(file.type)) return;
+    var r = new FileReader(); r.onload = function(){ var im = new Image(); im.onload = function(){
+      var c = document.createElement("canvas"), k = Math.min(1, 960 / Math.max(im.width, im.height)); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+      c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); S.img = c.toDataURL("image/jpeg", .8); setBg("image"); }; im.src = r.result; }; r.readAsDataURL(file);
+  }
+
+  /* ---- UI: two sections at the top of the camera settings ---- */
+  var box = document.querySelector(".v53-cam"); if(!box) return;
+  var sec = document.createElement("div");
+  sec.innerHTML = '<section class="v53-sec v90-dev"><h3>Apparaten</h3>' +
+    '<label class="v90-row"><span>Microfoon</span><select id="v90Mic" class="pgsel" aria-label="Microfoon"></select></label>' +
+    '<label class="v90-row"><span>Camera</span><select id="v90Cam" class="pgsel" aria-label="Camera"></select></label></section>' +
+    '<section class="v53-sec v90-bg"><h3>Achtergrond</h3><div class="v90-seg" role="radiogroup" aria-label="Achtergrond">' +
+    '<button type="button" role="radio" data-bg="off">Uit</button><button type="button" role="radio" data-bg="light">Licht vervagen</button>' +
+    '<button type="button" role="radio" data-bg="strong">Sterk vervagen</button><button type="button" role="radio" data-bg="image">Eigen foto</button></div>' +
+    '<input type="file" id="v90Img" accept="image/*" hidden>' +
+    '<p class="v90-note">Wordt op je eigen apparaat bewerkt en kost geen extra internet. Op oudere apparaten kan het beeld wat haperen.</p></section>';
+  var h = box.querySelector(".v53-h"); var anchor = h ? h.nextSibling : box.firstChild;
+  while(sec.firstChild) box.insertBefore(sec.firstChild, anchor);
+  var selMic = $("v90Mic"), selCam = $("v90Cam"), file = $("v90Img");
+  function fill(sel, list, cur, none){
+    sel.innerHTML = "";
+    if(!list.length){ var o0 = document.createElement("option"); o0.value = ""; o0.textContent = none; sel.appendChild(o0); sel.disabled = true; return; }
+    sel.disabled = false;
+    list.forEach(function(d, i){ var o = document.createElement("option"); o.value = d.deviceId; o.textContent = d.label || (none.split(" ")[0] + " " + (i + 1)); sel.appendChild(o); });
+    var live = (target() && target().getTracks().filter(function(t){ return t.kind === list[0].kind.replace("input", ""); })[0]) || null;
+    var liveId = live && live.getSettings ? live.getSettings().deviceId : "";
+    sel.value = list.some(function(d){ return d.deviceId === cur; }) ? cur : (liveId && list.some(function(d){ return d.deviceId === liveId; }) ? liveId : list[0].deviceId);
+  }
+  function render(){
+    md.enumerateDevices().then(function(ds){
+      fill(selMic, ds.filter(function(d){ return d.kind === "audioinput" && d.deviceId !== "communications"; }), S.mic, "Geen microfoon gevonden");
+      fill(selCam, ds.filter(function(d){ return d.kind === "videoinput"; }), S.cam, "Geen camera gevonden");
+    }).catch(function(){});
+    box.querySelectorAll("[data-bg]").forEach(function(b){ var on = b.getAttribute("data-bg") === (S.bg || "off"); b.classList.toggle("on", on); b.setAttribute("aria-checked", on ? "true" : "false"); });
+  }
+  selMic.addEventListener("change", function(){ if(selMic.value) switchMic(selMic.value); });
+  selCam.addEventListener("change", function(){ if(selCam.value) switchCam(selCam.value); });
+  box.querySelectorAll("[data-bg]").forEach(function(b){ b.addEventListener("click", function(){ var m = b.getAttribute("data-bg"); if(m === "image" && !S.img){ file.click(); return; } setBg(m); }); });
+  box.querySelector('[data-bg="image"]').addEventListener("dblclick", function(){ file.click(); });
+  file.addEventListener("change", function(){ pickImage(file.files && file.files[0]); file.value = ""; });
+  md.addEventListener && md.addEventListener("devicechange", render);
+  var camSet = $("camSet"); if(camSet) camSet.addEventListener("click", function(){ setTimeout(render, 30); });
+  render();
+  window.__v90state = function(){ var st = target(), vt = st && st.getVideoTracks()[0]; return {bg:S.bg || "off", processing:!!P, sending:vt ? (P && vt === P.out ? "processed" : "camera") : "none", mic:S.mic || "", cam:S.cam || ""}; };
+  var img = box.querySelector('[data-bg="image"]'); img.title = "Klik om een foto te kiezen; dubbelklik om een andere foto te kiezen";
+
+  var css = document.createElement("style"); css.setAttribute("data-v90", "");
+  css.textContent = [
+    ".v90-row{display:grid;grid-template-columns:78px 1fr;align-items:center;gap:8px;margin:0 0 6px;font-size:.82rem;font-weight:600}",
+    ".v90-row select{width:100%;min-width:0;max-width:none}",
+    ".v90-seg{display:grid;grid-template-columns:1fr 1fr;gap:5px}",
+    ".v90-seg button{border:1px solid var(--line,#dfe7e5);background:#fff;border-radius:9px;padding:7px 8px;font:inherit;font-size:.8rem;font-weight:600;cursor:pointer;color:inherit}",
+    ".v90-seg button.on{background:#dff5ee;border-color:#12a594;color:#0b5c52}",
+    ".v90-note{margin:6px 0 0;font-size:.72rem;color:var(--muted);line-height:1.35}"
+  ].join("\n");
+  document.head.appendChild(css);
+})();
 })();
 </script>
 </body>

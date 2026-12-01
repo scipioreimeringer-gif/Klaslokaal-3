@@ -1,6 +1,21 @@
 /* TeachyRooms classroom interface translations. Key = Dutch text; row = [en, pt-BR, es, fr, de].
    Generated; checked by tests/unit/i18n.test.mjs. Never applied to lesson content (canvas, notes, names). */
 window.KLAS_I18N = {
+"Apparaten":["Devices","Dispositivos","Dispositivos","Appareils","Geräte"],
+"Achtergrond":["Background","Fundo","Fondo","Arrière-plan","Hintergrund"],
+"Licht vervagen":["Light blur","Desfoque leve","Desenfoque suave","Flou léger","Leicht unscharf"],
+"Sterk vervagen":["Strong blur","Desfoque forte","Desenfoque fuerte","Flou fort","Stark unscharf"],
+"Eigen foto":["Own photo","Foto própria","Foto propia","Photo personnelle","Eigenes Foto"],
+"Wordt op je eigen apparaat bewerkt en kost geen extra internet. Op oudere apparaten kan het beeld wat haperen.":["Processed on your own device and uses no extra internet. On older devices the picture may stutter a little.","Processado no seu próprio dispositivo, sem usar internet extra. Em aparelhos mais antigos a imagem pode travar um pouco.","Se procesa en tu propio dispositivo y no usa internet adicional. En dispositivos antiguos la imagen puede ir un poco a saltos.","Traité sur votre propre appareil, sans internet supplémentaire. Sur les appareils plus anciens, l'image peut saccader un peu.","Wird auf deinem eigenen Gerät bearbeitet und braucht kein zusätzliches Internet. Auf älteren Geräten kann das Bild etwas ruckeln."],
+"Geen microfoon gevonden":["No microphone found","Nenhum microfone encontrado","No se encontró micrófono","Aucun microphone trouvé","Kein Mikrofon gefunden"],
+"Geen camera gevonden":["No camera found","Nenhuma câmera encontrada","No se encontró cámara","Aucune caméra trouvée","Keine Kamera gefunden"],
+"Stop eerst de opname om van microfoon te wisselen.":["Stop the recording first to switch microphone.","Pare a gravação primeiro para trocar de microfone.","Detén primero la grabación para cambiar de micrófono.","Arrêtez d'abord l'enregistrement pour changer de microphone.","Beende zuerst die Aufnahme, um das Mikrofon zu wechseln."],
+"Microfoon gewisseld":["Microphone switched","Microfone trocado","Micrófono cambiado","Microphone changé","Mikrofon gewechselt"],
+"Camera gewisseld":["Camera switched","Câmera trocada","Cámara cambiada","Caméra changée","Kamera gewechselt"],
+"Deze microfoon kan niet worden gestart.":["This microphone cannot be started.","Este microfone não pode ser iniciado.","No se puede iniciar este micrófono.","Ce microphone ne peut pas être démarré.","Dieses Mikrofon kann nicht gestartet werden."],
+"Deze camera kan niet worden gestart.":["This camera cannot be started.","Esta câmera não pode ser iniciada.","No se puede iniciar esta cámara.","Cette caméra ne peut pas être démarrée.","Diese Kamera kann nicht gestartet werden."],
+"De achtergrond lukt niet op dit apparaat; je gewone beeld wordt gebruikt.":["The background does not work on this device; your normal picture is used.","O fundo não funciona neste dispositivo; sua imagem normal é usada.","El fondo no funciona en este dispositivo; se usa tu imagen normal.","L'arrière-plan ne fonctionne pas sur cet appareil ; votre image normale est utilisée.","Der Hintergrund funktioniert auf diesem Gerät nicht; dein normales Bild wird verwendet."],
+"Klik om een foto te kiezen; dubbelklik om een andere foto te kiezen":["Click to choose a photo; double-click to choose another photo","Clique para escolher uma foto; clique duas vezes para escolher outra","Haz clic para elegir una foto; doble clic para elegir otra","Cliquez pour choisir une photo ; double-cliquez pour en choisir une autre","Klicke, um ein Foto zu wählen; Doppelklick für ein anderes Foto"],
 "Stuur je leerling de link en start de les.":["Send your student the link and start the lesson.","Envie o link para seu aluno e inicie a aula.","Envía el enlace a tu alumno e inicia la clase.","Envoyez le lien à votre élève et commencez le cours.","Schicke deinem Schüler den Link und starte die Stunde."],
 "Niet verbonden":["Not connected","Não conectado","No conectado","Non connecté","Nicht verbunden"],
 "Opnieuw verbinden…":["Reconnecting…","Reconectando…","Reconectando…","Reconnexion…","Verbindung wird wiederhergestellt…"],
