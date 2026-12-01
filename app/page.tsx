@@ -62,27 +62,29 @@ function TeacherHome(){
   return()=>{off=true}},[user?.id]);// eslint-disable-line react-hooks/exhaustive-deps
  useEffect(()=>{try{if(sessionStorage.getItem('teachy-purged'))return;sessionStorage.setItem('teachy-purged','1')}catch{}void purgeExpired(supabase()!).catch(()=>{})},[]);
  const names=useMemo(()=>new Map((students||[]).map(s=>[s.id,s.name])),[students]);const active=(students||[]).filter(s=>!s.archived_at);
- return <div className="home compact-home">
-  <div className="page-head"><div><p className="eyebrow-dark">{t("DOCENTDASHBOARD")}</p><h1>{t("Welkom terug 👋")}</h1></div>
-   <div className="row"><Link className="button" href="/klaslokaal/live"><Video size={16}/> {t("Les starten")}</Link><Link className="button secondary" href="/leerlingen?nieuw=1"><Plus size={16}/> {t("Leerling toevoegen")}</Link></div></div>
+ // v83 "Vandaag-cockpit": next lesson as the hero (one primary action), slim figures, students as the main block with a
+ // quick start per student (spontaneous lessons), open tasks next to it; statistics stay folded away
+ return <div className="home compact-home th-home">
+  <div className="page-head th-head"><div><p className="eyebrow-dark">{t("DOCENTDASHBOARD")}</p><h1>{t("Welkom terug")}</h1></div>
+   <div className="row"><Link className="button secondary" href="/leerlingen?nieuw=1"><Plus size={16}/> {t("Leerling toevoegen")}</Link></div></div>
   <PendingLinks/>
   {role==='admin'&&<div className="hint">{t("Je bent beheerder. Docentaanvragen beoordeel je via")} <Link href="/beheer">{t("Docenten beheren")}</Link>.</div>}
+  <div className="th-hero"><NextLessonPanel mode="teacher"/></div>
   {students&&<TeacherFigures ids={active.map(s=>s.id)}/>}
-  <NextLessonPanel mode="teacher"/>
-  <div className="home-grid">
-   <TasksMini role="teacher" max={5} title={t('Openstaande taken')}/>
+  <div className="th-grid">
+   <section className="panel th-students"><div className="panelheader"><div><h2>{t("Leerlingen")}</h2></div><Link className="textlink" href="/leerlingen">{t("Alles beheren")} <ChevronRight size={15}/></Link></div>
+    {students&&!students.length?<div className="emptystate"><UsersRound size={30}/><strong>{t("Nog geen leerlingen")}</strong><p>{t("Voeg je eerste leerling toe met het e-mailadres van de leerling.")}</p><Link className="button" href="/leerlingen?nieuw=1"><Plus size={16}/> {t("Leerling toevoegen")}</Link></div>:
+    <div className="studentrows">{active.slice(0,8).map(s=><div className="studentrow" key={s.id}><div className="avatar">{s.name[0]?.toUpperCase()}</div><Link href={'/leerlingen?student='+s.id} className="studentrow-main"><strong>{s.name}</strong><small>{/^(nl|pt)$/.test(langOf(s)||'')?<Flag code={langOf(s)!} size={14}/>:null}{[s.subject,s.level].filter(Boolean).join(' · ')||t("Geen vak")}</small></Link><Link className="button th-start" href={'/klaslokaal/live?student='+s.id} aria-label={t("Les starten")+': '+s.name}><Video size={16}/> <span>{t("Les starten")}</span></Link></div>)}
+     {active.length>8&&<Link className="textlink" href="/leerlingen">{t("Alle {0} leerlingen",active.length)} →</Link>}</div>}
+   </section>
    <div className="stack-col">
+    <TasksMini role="teacher" max={5} title={t('Openstaande taken')}/>
     <TopicRequestsMini names={names}/>
     {review.length>0&&<section className="card mini-tasks"><div className="mini-head"><h3><Sparkles size={16}/> {t("AI-lesverslagen")}</h3></div><ul className="mini-list">{review.map(a=><li key={a.id}>
      <Link className="mini-main" href={'/leerlingen?student='+a.student_id+'&tab=analyses'}><b>{names.get(a.student_id)}</b><small className="muted">{t("Les van")} {new Date(a.lesson_date+'T12:00:00').toLocaleDateString(locale(),{day:'numeric',month:'long'})}</small></Link>{a.is_test&&<span className="test-badge">{'TEST'}</span>}<StatusChip status={a.status as AnalysisStatus}/></li>)}</ul></section>}
     <StudentHighlights names={names}/>
    </div>
   </div>
-  <section className="panel"><div className="panelheader"><div><h2>{t("Leerlingen")}</h2></div><Link className="textlink" href="/leerlingen">{t("Alles beheren")} <ChevronRight size={15}/></Link></div>
-   {students&&!students.length?<div className="emptystate"><UsersRound size={30}/><strong>{t("Nog geen leerlingen")}</strong><p>{t("Voeg je eerste leerling toe met het e-mailadres van de leerling.")}</p><Link className="button" href="/leerlingen?nieuw=1"><Plus size={16}/> {t("Leerling toevoegen")}</Link></div>:
-   <div className="studentrows">{active.slice(0,8).map(s=><div className="studentrow" key={s.id}><div className="avatar">{s.name[0]?.toUpperCase()}</div><Link href={'/leerlingen?student='+s.id} className="studentrow-main"><strong>{s.name}</strong><small>{[s.subject,s.level].filter(Boolean).join(' · ')||t("Geen vak")}</small></Link><Link className="button small" href={'/klaslokaal/live?student='+s.id}><Video size={15}/> {t("Les starten")}</Link></div>)}
-    {active.length>8&&<Link className="textlink" href="/leerlingen">{t("Alle {0} leerlingen",active.length)} →</Link>}</div>}
-  </section>
   <details className="fold-stats" onToggle={e=>setStats((e.currentTarget as HTMLDetailsElement).open)}><summary><BarChart3 size={16}/> {t("Statistieken van al je lessen")}</summary>{stats&&<TeacherStats/>}</details>
  </div>
 }

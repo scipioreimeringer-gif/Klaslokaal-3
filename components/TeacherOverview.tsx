@@ -34,18 +34,22 @@ export function TeacherFigures({ids}:{ids:string[]}){
  const save=(g:typeof goals)=>{setGoals(g);setEdit(false);void supabase()?.auth.updateUser({data:{teacher_goals:g}}).catch(()=>{})};
  const tiles:[typeof Wallet,string,string,string][]=[];
  if(fin){tiles.push([Wallet,fmtMoney(fin.received,loc),t('Ontvangen deze maand'),'tone-green']);tiles.push([Hourglass,fmtMoney(fin.outstanding,loc),t('Openstaande betalingen'),'tone-gold'])}
- tiles.push([Clock3,f?hm(f.minutes):'…',t('Lesuren deze maand'),'tone-blue'],[UsersRound,f?String(f.active):'…',t('Actieve leerlingen (30 dagen)'),'tone-teal'],[CalendarClock,f?String(f.planned):'…',t('Geplande lessen (14 dagen)'),'tone-violet']);
+ // v83: empty figures (0) are not shown — no big zeros on the start screen; the row disappears when nothing is left
+ if(!f||f.minutes)tiles.push([Clock3,f?hm(f.minutes):'…',t('Lesuren deze maand'),'tone-blue']);
+ if(!f||f.active)tiles.push([UsersRound,f?String(f.active):'…',t('Actieve leerlingen (30 dagen)'),'tone-teal']);
+ if(!f||f.planned)tiles.push([CalendarClock,f?String(f.planned):'…',t('Geplande lessen (14 dagen)'),'tone-violet']);
  const cur=goals.currency||Object.keys(fin?.received||{})[0]||'EUR';const rec=(fin?.received as Money|undefined)?.[cur]||0;
  const bars:[string,number,number,string][]=[];
  if(f&&goals.hours)bars.push([t('Lesuren'),f.minutes/60,goals.hours,hm(f.minutes)+' / '+goals.hours+' u']);
  if(f&&goals.lessons)bars.push([t('Gegeven lessen'),f.lessons,goals.lessons,f.lessons+' / '+goals.lessons]);
  if(fin&&goals.revenue)bars.push([t('Omzet (bevestigd)'),rec/100,goals.revenue,fmtMoney({[cur]:rec},loc)+' / '+fmtMoney({[cur]:goals.revenue*100},loc)]);
  return <section className="t-figs">
-  <div className="fig-row">{tiles.map(([I,v,l,tone])=><div key={l} className={'fig '+tone}><I size={16}/><b>{v}</b><span>{l}</span></div>)}</div>
+  {tiles.length>0&&<div className="fig-row">{tiles.map(([I,v,l,tone])=><div key={l} className={'fig '+tone}><I size={16}/><b>{v}</b><span>{l}</span></div>)}</div>}
+  {!edit&&!bars.length?<button className="t-goals-slim" onClick={()=>setEdit(true)}><Target size={15}/> {t('Mijn maanddoelen')} <small className="muted">{t('(alleen voor jou)')}</small> <Pencil size={13}/></button>:
   <div className="card t-goals"><div className="row between"><h3><Target size={15}/> {t('Mijn maanddoelen')} <small className="muted">{t('(alleen voor jou)')}</small></h3><button className="iconbtn" title={t('Doelen instellen')} aria-label={t('Doelen instellen')} onClick={()=>setEdit(e=>!e)}><Pencil size={14}/></button></div>
    {edit?<GoalForm g={goals} currency={cur} onSave={save}/>:bars.length?<div className="goal-bars">{bars.map(([l,v,goal,txt])=><div key={l} className="gbar"><div className="row between"><span>{l}</span><small className="muted">{txt}</small></div><div className="bar"><span style={{width:Math.min(100,v/goal*100)+'%'}}/></div></div>)}</div>
    :<p className="muted small">{t('Stel optioneel een doel in voor lesuren, lessen of omzet deze maand.')}</p>}
-   {fin&&goals.revenue&&Object.keys(fin.received).length>1?<p className="muted small">{t('Omzet in andere valuta telt niet mee voor dit doel.')}</p>:null}</div>
+   {fin&&goals.revenue&&Object.keys(fin.received).length>1?<p className="muted small">{t('Omzet in andere valuta telt niet mee voor dit doel.')}</p>:null}</div>}
  </section>
 }
 function GoalForm({g,currency,onSave}:{g:{hours?:number;lessons?:number;revenue?:number;currency?:string};currency:string;onSave:(g:{hours?:number;lessons?:number;revenue?:number;currency?:string})=>void}){
