@@ -87,6 +87,8 @@ export async function POST(req: Request) {
         'Before you finalise each question, try every other option and every other natural word in the gap: if it also gives a correct sentence (e.g. "door/naar het park", "de/een appel"), add context that excludes it or write another sentence; for fill you may instead put it in accept.',
         'A hint in the instruction (e.g. a base form in brackets) must be EXACTLY the word whose form is the answer ("(gaan)" → "ga", never "(zijn)" → "ga").',
         'Sentences must be natural, correct (except the deliberate error in "correct" kind). Valid informal or regional variants are accepted answers (put them in accept).',
+        // v94: natural sentences whose context leaves exactly one tense
+        "The sentence must sound like something a native speaker would really say, and its context must make the target form the ONLY natural choice: use a clear time or situation cue that fits that tense (habitual present: \"normalmente\", \"todos os dias\", \"altijd\"; past: \"ontem\", \"na semana passada\", \"gisteren\"). Never use vague or odd cues (e.g. \"Hoje em dia, eu ___ a verdade\") where a native would expect another tense.",
         `instruction and explanation in ${ex}; prompt, options, answer and example in ${target}.`,
       ].join('\n');
       const r = await askFast(GenSchema, system, JSON.stringify({level, T, E, R}), {maxTokens: 7000, log: {db, userId: user.id, kind: 'exercises', studentId: sid}, names: [student.name]});

@@ -8,7 +8,7 @@ import Link from 'next/link';
 import {Flame,Play,CheckCircle2,XCircle,ArrowRight,Mic,MicOff,RotateCcw,Sparkles,Clock3,PartyPopper,Eye} from 'lucide-react';
 import {supabase} from '../lib/supabase';
 import {t,locale} from '../lib/i18n';
-import {authedPost} from '../lib/learning';
+import {authedPost,loadGlosses,withMeaning} from '../lib/learning';
 import {useExplainLang, ExplainLangSelect, NoteList} from './ExplainLang';
 import {focusKeysOf} from '../lib/curriculum/focus';
 import {toQuestion,type BankRow} from '../lib/dailyAi';
@@ -20,12 +20,16 @@ import {buildDaily,checkAnswer,streakOf,summaryOf,type DailySet,type HwItem,type
 
 const today = () => new Date().toLocaleDateString('en-CA');
 type Session = {created_at: string; score: number; total: number; details: {day?: string; words?: string[]; grammar?: string[]} | null};
+/** v94: how long the start button waits for the personal (AI) questions before starting with the built-in ones. */
+const PREPARE_WAIT = 40_000;
+
 export type DailyData = {set: DailySet; sessions: Session[]; streak: number; doneToday: Session | null; hasMaterial: boolean; migration: boolean;
   /** v75: build today's set with the personal bank questions (same inputs as set) */ withAi: (ai: {topic: Question[]; error: Question[]; review: Question[]}) => DailySet};
 
 /** Loads only this student's material (RLS) and builds today's set. */
 export function useDaily(studentId: string, level?: string | null, lang?: string) {
   const [d, setD] = useState<DailyData | null>(null);
+  const [ex] = useExplainLang(lang || 'nl', studentId); // v95: translation language of word meanings
   const load = useCallback(async () => {
     const db = supabase()!, day = today();
     const [v, s, a, st, ps, mf, fk, allP] = await Promise.all([
@@ -40,6 +44,7 @@ export function useDaily(studentId: string, level?: string | null, lang?: string
       // definition as Voortgang and the dashboard (lib/motivation practiceDays + lib/progressStats streaks)
       db.from('practice_sessions').select('created_at,total,kind,details').eq('student_id', studentId).order('created_at', {ascending: false}).limit(1500),
     ]);
+    const gl = await loadGlosses(db, studentId, ex); // v95
     // v60: AI memory — mistakes of points that need practice across lessons come first; mastered points less often
     const focus = new Map(((mf.error ? [] : mf.data || []) as {key: string; status: string}[]).map(f => [f.key, f.status]));
     const weight = (k: string, r: number) => { const f = focus.get(k); return f === 'review' || f === 'learning' ? r + 3 : f === 'mastered' ? Math.max(1, r - 1) : r; };
@@ -51,7 +56,7 @@ export function useDaily(studentId: string, level?: string | null, lang?: string
       .flatMap(x => (x.exercises?.items || []).map((it, i) => ({it, i, x})))
       .filter(({it}) => ['multiple_choice', 'fill_in', 'conjugate', 'translate'].includes(it.type) && (it.answer || '').trim() && it.prompt)
       .map(({it, i, x}) => ({key: `hw:${x.id}:${i}`, type: it.type, prompt: it.prompt, options: it.options || [], answer: it.answer!.trim(), accept: it.accept || [], explanation: it.explanation || '', label: x.title.slice(0, 60)}));
-    const words = (v.data || []) as Word[];
+    const words = withMeaning(((v.data || []) as Word[]).filter(w => w.translation || gl.glosses[w.id]), gl, level); // v95: A1 translation, from A2 meaning
     const sessions = (ps.error ? [] : ps.data || []) as Session[];
     const days = sessions.map(x => x.details?.day || x.created_at.slice(0, 10));
     const inp = {studentId, day, level, lang, words, mistakes, homework, state: (st.error ? [] : st.data || []) as ItemState[], topics: fk.known, focusTopics: fk.focus};
@@ -59,7 +64,7 @@ export function useDaily(studentId: string, level?: string | null, lang?: string
     const allDays = practiceDays(((allP.error ? [] : allP.data || []) as {created_at: string; total: number; kind: string; details: {day?: string} | null}[]));
     setD({set, sessions, streak: streaks(allDays.length ? allDays : days, day).current, doneToday: sessions.find(x => (x.details?.day || x.created_at.slice(0, 10)) === day) || null,
       hasMaterial: !set.empty, migration: !st.error && !ps.error, withAi: ai => buildDaily({...inp, ai})});
-  }, [studentId, level, lang]);
+  }, [studentId, level, lang, ex]);
   useEffect(() => { void load(); }, [load]);
   return {d, reload: load};
 }
@@ -111,16 +116,25 @@ export function DailyPlayer({studentId, level, lang, userId, autoStart = false, 
   const allRes = useMemo(() => extra ? res : (run?.answers || []).map((ok, n) => ({q: qs[n], ok})).filter(x => x.q), [run, res, qs, extra]);
   const q = qs[i];
   async function start() {
-    if (!d) return; setStarting(true); setNote('');
-    let ai = {topic: [] as Question[], error: [] as Question[], review: [] as Question[]};
-    try { const r = await authedPost<{questions: BankRow[]}>(supabase()!, '/api/daily/prepare', {studentId, explain: ex, day});
-      const list = r.questions.map((x, n) => toQuestion(x, n)); r.questions.forEach((x, n) => ai[x.source].push(list[n])); }
-    catch (e) { setNote(e instanceof Error ? e.message : String(e)); /* the built-in material still makes a full day */ }
-    const set = d.withAi(ai);
-    const row = {student_id: studentId, day, questions: set.questions, answers: []};
-    const w = await supabase()!.from('daily_runs').insert(row);
-    try { localStorage.setItem(key, JSON.stringify({questions: set.questions, ok: []})); } catch { /* private mode */ }
-    setRun({questions: set.questions, answers: [], finished: false, server: !w.error}); setI(0); setRes([]); setStarting(false);
+    if (!d || starting) return; setStarting(true); setNote('');
+    // v94: the personal (AI) questions get at most PREPARE_WAIT ms; after that — or on any error — the day starts with the
+    // built-in questions, and the button is always released (before v94 a slow or failed step left it disabled for good)
+    try {
+      let ai = {topic: [] as Question[], error: [] as Question[], review: [] as Question[]};
+      try {
+        const r = await Promise.race([authedPost<{questions: BankRow[]}>(supabase()!, '/api/daily/prepare', {studentId, explain: ex, day}),
+          new Promise<never>((_, no) => setTimeout(() => no(new Error(t('Je persoonlijke vragen zijn nog niet klaar; je begint met de standaardvragen.'))), PREPARE_WAIT))]);
+        const got = {topic: [] as Question[], error: [] as Question[], review: [] as Question[]};
+        (r.questions || []).forEach((x, n) => { const q = toQuestion(x, n); (got[x.source] || got.topic).push(q); });
+        ai = got;
+      } catch (e) { setNote(e instanceof Error ? e.message : String(e)); /* the built-in material still makes a full day */ }
+      const set = d.withAi(ai);
+      const row = {student_id: studentId, day, questions: set.questions, answers: []};
+      const w = await supabase()!.from('daily_runs').insert(row);
+      try { localStorage.setItem(key, JSON.stringify({questions: set.questions, ok: []})); } catch { /* private mode */ }
+      setRun({questions: set.questions, answers: [], finished: false, server: !w.error}); setI(0); setRes([]);
+    } catch (e) { setNote(e instanceof Error ? e.message : String(e)); }
+    finally { setStarting(false); }
   }
   // the dashboard's "Nu beginnen" is the student's own click: start right away (only when today's set does not exist yet)
   const auto = useRef(false);
@@ -188,6 +202,7 @@ export function DailyPlayer({studentId, level, lang, userId, autoStart = false, 
     <p className="muted">{t('Tien persoonlijke vragen: grammatica uit jouw leerlijn, jouw eigen woorden en de regels achter fouten uit je lessen.')}</p>
     <div className="dp-facts"><span>{t('{0} vragen', 10)}</span><span><Clock3 size={13} aria-hidden/> {t('± {0} min', 6)}</span><span>⚡ {t('+{0} XP', 20)}</span></div>
     <div className="row"><ExplainLangSelect value={ex} onChange={setEx}/><button className="button" disabled={starting} onClick={() => void start()}><Play size={15}/> {starting ? t('Vragen klaarzetten…') : t('Nu beginnen')}</button></div>
+    {starting && <p className="muted small" role="status">{t('Je persoonlijke vragen worden gemaakt. Dit kan tot een halve minuut duren.')}</p>}
   </div>;
   if (finished && onRoundDone && !extra) return <RoundDone d={d} res={allRes} done={onRoundDone}/>;
   if (finished) {

@@ -36,6 +36,8 @@ export function templateFor(topic: string | null | undefined): Template {
 export const QUALITY_RULES = [
   'Every item practises the block\'s learning goal in a natural, everyday situation (no random or odd sentences, no random lists of words from the word list).',
   'The expected answer must follow unambiguously from the item; give enough context (time words, subject, situation) for the tense/construction.',
+  // v94
+  "The sentence must sound like something a native speaker would really say, and its context must make the target form the ONLY natural choice: use a clear time or situation cue that fits that tense (habitual present: \"normalmente\", \"todos os dias\", \"altijd\"; past: \"ontem\", \"na semana passada\", \"gisteren\"). Never use vague or odd cues (e.g. \"Hoje em dia, eu ___ a verdade\") where a native would expect another tense.",
   'Never put the answer (or the requested conjugated form) in the prompt or in brackets; for verbs only the infinitive may be in brackets.',
   'multiple_choice: EXACTLY FOUR options (separate strings, never several in one string), exactly one correct, all plausible, the same kind of word/form and different.',
   'Match the CEFR level: not too easy, not beyond the level.',

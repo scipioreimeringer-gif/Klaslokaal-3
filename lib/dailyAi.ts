@@ -23,7 +23,7 @@ export type BankPayload = {kind: GenQ['kind']; prompt: string; instruction: stri
 
 /* v80: bank quality version. Questions from before v80 (not grounded in the lessons, no review pass) are no longer
    served — they stay in the table (nothing is deleted), the bank simply refills with reviewed questions. */
-export const BANK_QV = 2;
+export const BANK_QV = 3; // v94: stricter naturalness/tense-context rules — older bank questions are no longer used
 export const currentBank = <T extends {payload: BankPayload}>(rows: T[]) => rows.filter(r => (Number(r.payload?.qv) || 0) >= BANK_QV);
 
 /* v80: the grammar treated in the latest lessons comes FIRST. Labels (lesson topics chosen by the teacher + topics the
@@ -54,7 +54,9 @@ export function reviewSystem(target: string, level: string) {
     'For EVERY question decide ok=false when: the answer is not correct; another option or another natural word gives an equally correct sentence ' +
     '(mc: then it is invalid; fill/correct: list those words in also_correct and keep ok=true unless the question becomes pointless); ' +
     'the options are not all the same kind of word; a hint in the instruction (e.g. a verb in brackets) does not match the answer; ' +
-    'the question does not practise its given topic; the sentence is unnatural; or it is clearly below/above the level. Be strict but fair.';
+    'the question does not practise its given topic; the sentence is unnatural; or it is clearly below/above the level. ' +
+    // v94: odd or ambiguous context (e.g. "Hoje em dia, eu ___ a verdade") — a native would hesitate or choose another tense
+    'Also ok=false when a native speaker would find the sentence odd, or when its time/situation cue does not clearly call for the expected tense or form. Be strict but fair.';
 }
 /** Drops rejected questions, adds the alternatives the reviewer found to `accept` (mc with a second correct option is dropped). */
 export function applyReview<T extends GenQ>(qs: T[], items: {index: number; ok: boolean; also_correct: string[]; reason: string}[]): {keep: T[]; dropped: {q: T; reason: string}[]} {

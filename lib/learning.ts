@@ -4,6 +4,7 @@ import type {AnalysisDoc, AnalysisStatus} from './analysisTypes';
 import {relationLanguage} from './languages';
 import {t, translated, getLang} from './i18n';
 import {authFetch} from './authFetch';
+import {shownMeaning, type Gloss} from './gloss';
 
 export type VocabItem = {id: string; student_id: string; term: string; translation: string; example: string; kind: 'word' | 'expression'; status: 'new' | 'practicing' | 'mastered'; source: 'teacher' | 'lesson' | 'ai' | 'student' | 'canvas';
   /* v35 */ lang?: string | null; pos?: string | null; /* v44 */ level?: string | null; lesson_id?: string | null; source_page?: string | null; difficult?: boolean; created_at: string; lesson_date: string | null; correct_count: number; wrong_count: number; streak: number; due_at: string; last_practiced_at: string | null};
@@ -33,6 +34,16 @@ export async function authedPost<T>(db: SupabaseClient, path: string, body: unkn
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(t((j as {error?: string}).error || '') || t('Fout {0}', r.status));
   return j as T;
+}
+
+/** v95: word meanings for practice (stored ones + the missing ones filled once by AI). Never throws: {} when unavailable. */
+export async function loadGlosses(db: SupabaseClient, studentId: string, ex: string): Promise<{glosses: Record<string, Gloss>; tl: string}> {
+  try { const r = await authedPost<{glosses?: Record<string, Gloss>; tl?: string}>(db, '/api/vocab/gloss', {studentId, lang: ex}); return {glosses: r.glosses || {}, tl: r.tl || ex}; }
+  catch { return {glosses: {}, tl: ex}; }
+}
+/** v95: what the learner sees as meaning (A1: translation; from A2: meaning in the new language) + the translation as help. */
+export function withMeaning<T extends {id: string; translation: string}>(items: T[], g: {glosses: Record<string, Gloss>; tl: string}, level: string | null | undefined): (T & {help: string})[] {
+  return items.map(i => { const m = shownMeaning({translation: i.translation, gloss: g.glosses[i.id]}, level, g.tl); return {...i, translation: m.meaning, help: m.help}; });
 }
 
 export async function loadVocab(db: SupabaseClient, studentId: string) {

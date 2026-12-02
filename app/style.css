@@ -1817,3 +1817,7 @@ html.has-session .lp-wait{display:grid;min-height:100vh;place-items:center;backg
  .lp-mock-body{grid-template-columns:1fr}.lp-mock-videos{grid-template-columns:1fr 1fr}}
 html:has(.pub){scroll-behavior:smooth}
 @media (prefers-reduced-motion:reduce){html:has(.pub){scroll-behavior:auto}}
+
+/* === v95: translation as help in the word-match game === */
+.match-helpbtn{margin:0 0 10px}
+.match-item .match-help{display:block;margin-top:3px;font-size:12px;font-weight:500;color:var(--muted)}

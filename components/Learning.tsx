@@ -4,7 +4,7 @@ import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {Plus,Trash2,Search,Check,X,RotateCcw,Shuffle,Eye,Sparkles,Layers,ListChecks,Keyboard,Puzzle,Trophy,Flag} from 'lucide-react';
 import {niceDate} from '../lib/data';
 import {supabase} from '../lib/supabase';
-import {addVocab,authedPost,loadVocab,LEVELS,VOCAB_STATUS_LABEL,type VocabItem} from '../lib/learning';
+import {addVocab,authedPost,loadVocab,loadGlosses,withMeaning,LEVELS,VOCAB_STATUS_LABEL,type VocabItem} from '../lib/learning';
 import {checkText,mcOptions,practiceOrder} from '../lib/answers';
 import {wordDeck,quizOptions,quizAnswer,grammarQuiz,matchDeck,flashFace,sentenceSet,conjugationSet,correctionSet,progressOf,levelNum,rng,shuffle,DECK,MATCH,type Lvl,type OwnWord,type Card,type TItem,type SessionRow,ownConjugations} from '../lib/practice';
 import {answerVariants} from '../lib/quiz';
@@ -145,21 +145,24 @@ const BankTag=({on}:{on:boolean})=>on?<span className="tag pr-bank" title={tt('N
 
 /** v76: the ONE source of all game decks (own words first, learning-line grammar, own kept mistakes) — used by the game
  *  grid, the daily route and the mixed practice, so there is never a second version of a game. */
-export function useGameSets(studentId:string|null,lang:string,level:Lvl,seed:number){
+export function useGameSets(studentId:string|null,lang:string,level:Lvl,seed:number,exIn?:string){
+ const [exDef]=useExplainLang(lang,studentId||undefined);const ex=exIn||exDef; // v95: translation language of word meanings
  const [focusKeys,setFocusKeys]=useState<string[]>([]);
  const [own,setOwn]=useState<OwnWord[]|null>(null);const [bank,setBank]=useState<BankItem[]>([]);const [errs,setErrs]=useState<{key:string;original:string;corrected:string;why?:string}[]>([]);
  const [sessions,setSessions]=useState<SessionRow[]>([]);const [due,setDue]=useState(0);
  const load=useCallback(async()=>{const db=supabase()!;
   setBank(await loadBank(lang));
   if(!studentId){setOwn([]);setErrs([]);setSessions([]);return}
-  const r=await loadVocab(db,studentId);setDue(r.items.filter(i=>i.translation&&new Date(i.due_at).getTime()<=Date.now()).length);setOwn(practiceOrder(r.items.filter(i=>i.translation)).map(i=>({id:i.id,term:i.term,translation:i.translation,example:i.example,pos:i.pos,level:i.level,grammar:(i as {grammar?:unknown}).grammar as never})));
+  const r=await loadVocab(db,studentId);setDue(r.items.filter(i=>i.translation&&new Date(i.due_at).getTime()<=Date.now()).length);
+  const gl=await loadGlosses(db,studentId,ex);const shown=withMeaning(r.items.filter(i=>i.translation||gl.glosses[i.id]),gl,level); // v95: A1 translation, from A2 meaning + translation as help
+  setOwn(practiceOrder(shown).map(i=>({id:i.id,term:i.term,translation:i.translation,help:i.help,example:i.example,pos:i.pos,level:i.level,grammar:(i as {grammar?:unknown}).grammar as never})));
   // own mistakes: only those the teacher approved (never "for later" material), each unique mistake once
   const s=await db.rpc('student_lesson_summaries',{sid:studentId});const seen=new Set<string>();
   setErrs(((s.data||[]) as {id:string;final:unknown}[]).flatMap(x=>errorsOf(x.final as never).filter(e=>e.status!=='rejected'&&!e.later&&e.original&&e.corrected).map(e=>({key:`err:${x.id}:${e.id}`.slice(0,200),original:e.original,corrected:e.corrected,why:e.why})))
    .filter(e=>{const k=(e.original+'|'+e.corrected).toLowerCase();if(seen.has(k))return false;seen.add(k);return true}));
   setFocusKeys((await focusKeysOf(db,studentId)).focus); // v68: learning-line topics in development / recent lesson topics first
   const p=await db.from('practice_sessions').select('kind,score,total,created_at,details').eq('student_id',studentId).in('kind',GAME_KINDS).order('created_at',{ascending:false}).limit(300);
-  setSessions(p.error?[]:(p.data||[]) as SessionRow[])},[studentId,lang]);
+  setSessions(p.error?[]:(p.data||[]) as SessionRow[])},[studentId,lang,ex,level]);
  useEffect(()=>{setOwn(null);void load()},[load]);
  // all sets for the chosen language and level; a new seed per round = different questions each time
  const sets=useMemo(()=>{if(!own)return null;const n=DECK[level];
@@ -176,7 +179,7 @@ export function VocabGames({studentId,lang,level,start}:{studentId:string|null;l
  const [ex,setEx]=useExplainLang(lang);
  const ctx:Ctx={studentId,lang,level,ex};
  const [game,setGame]=useState<GameKind|null>(null);const [seed,setSeed]=useState(()=>Date.now()%2147483647);const [result,setResult]=useState('');
- const {sets,own,errs,sessions,due,load}=useGameSets(studentId,lang,level,seed);
+ const {sets,own,errs,sessions,due,load}=useGameSets(studentId,lang,level,seed,ex);
  const autoStarted=useRef(false);
  // v76: a recommendation can open any game directly (?spel=flashcards|quiz|typing|match|sentence|conjugate|errors)
  useEffect(()=>{if(start&&(GAME_KINDS as string[]).includes(start)&&sets&&sets.words.cards.length>=2&&!autoStarted.current){autoStarted.current=true;setGame(start as GameKind)}},[start,sets]);
@@ -298,9 +301,12 @@ export function Match({deck,ctx,onDone}:{deck:Card[];ctx:Ctx;onDone:(s:string)=>
  const [sel,setSel]=useState<string|null>(null);const [matched,setMatched]=useState<string[]>([]);const [flash,setFlash]=useState('');const mistakes=useRef(0);const started=useRef(Date.now());const wrongs=useRef<string[]>([]);
  function pickRight(t:string){if(!sel)return;const v=deck.find(d=>d.key===sel)!;const ok=v.meaning===t;recordItem(ctx,v,ok);if(ok){const m=[...matched,v.key];setMatched(m);setSel(null);if(m.length===deck.length){void saveGameSession(ctx,'match',Math.max(0,deck.length-mistakes.current),deck.length,started.current,{mistakes:mistakes.current,wrong:wrongs.current}).then(()=>onDone(tt('Woorden koppelen klaar met {0} fout(en)',mistakes.current)))}}else{mistakes.current++;wrongs.current.push(v.term);setFlash(t);setTimeout(()=>setFlash(''),500)}}
  const doneMeanings=deck.filter(d=>matched.includes(d.key)).map(d=>d.meaning);
+ // v95: from A2 the meaning is a short explanation in the new language; the translation is there as help when really needed
+ const helpOf=useMemo(()=>new Map(deck.filter(d=>d.help).map(d=>[d.meaning,d.help!])),[deck]);const [showHelp,setShowHelp]=useState(false);
  return <GameShell title={tt("Woorden koppelen")} i={matched.length} n={deck.length} onQuit={()=>onDone('')} intro={tt("Kies links een woord en daarna rechts de betekenis.")}>
+  {helpOf.size>0&&<button type="button" className="button secondary small match-helpbtn" aria-pressed={showHelp} onClick={()=>setShowHelp(x=>!x)}>{showHelp?tt("Vertaling verbergen"):tt("Vertaling tonen")}</button>}
   <div className="match"><div>{deck.map(d=><button key={d.key} disabled={matched.includes(d.key)} aria-pressed={sel===d.key} className={'match-item'+(sel===d.key?' sel':'')+(matched.includes(d.key)?' done':'')} onClick={()=>setSel(d.key)}>{d.term}</button>)}</div>
-   <div>{right.map(t=><button key={t} disabled={doneMeanings.includes(t)} className={'match-item'+(flash===t?' wrong':'')+(doneMeanings.includes(t)?' done':'')} onClick={()=>pickRight(t)}>{t}</button>)}</div></div>
+   <div>{right.map(t=><button key={t} disabled={doneMeanings.includes(t)} className={'match-item'+(flash===t?' wrong':'')+(doneMeanings.includes(t)?' done':'')} onClick={()=>pickRight(t)}>{t}{showHelp&&helpOf.get(t)?<small className="match-help">{helpOf.get(t)}</small>:null}</button>)}</div></div>
  </GameShell>
 }
 
