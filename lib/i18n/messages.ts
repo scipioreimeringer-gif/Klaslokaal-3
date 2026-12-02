@@ -2126,4 +2126,7 @@ export const M: Record<string, [string, string, string, string, string]> = {
  // v94 daily challenge start
  "Je persoonlijke vragen zijn nog niet klaar; je begint met de standaardvragen.": ["Your personal questions are not ready yet; you start with the standard questions.", "Suas perguntas pessoais ainda não estão prontas; você começa com as perguntas padrão.", "Tus preguntas personales aún no están listas; empiezas con las preguntas estándar.", "Tes questions personnelles ne sont pas encore prêtes ; tu commences avec les questions standard.", "Deine persönlichen Fragen sind noch nicht fertig; du beginnst mit den Standardfragen."],
  "Je persoonlijke vragen worden gemaakt. Dit kan tot een halve minuut duren.": ["Your personal questions are being created. This can take up to half a minute.", "Suas perguntas pessoais estão sendo criadas. Isso pode levar até meio minuto.", "Se están creando tus preguntas personales. Puede tardar hasta medio minuto.", "Tes questions personnelles sont en cours de création. Cela peut prendre jusqu’à une demi-minute.", "Deine persönlichen Fragen werden erstellt. Das kann bis zu einer halben Minute dauern."],
+ // v95 word meanings
+ "Vertaling tonen": ["Show translation", "Mostrar tradução", "Mostrar traducción", "Afficher la traduction", "Übersetzung zeigen"],
+ "Vertaling verbergen": ["Hide translation", "Ocultar tradução", "Ocultar traducción", "Masquer la traduction", "Übersetzung ausblenden"],
 };

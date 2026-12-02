@@ -8,7 +8,7 @@ import Link from 'next/link';
 import {Flame,Play,CheckCircle2,XCircle,ArrowRight,Mic,MicOff,RotateCcw,Sparkles,Clock3,PartyPopper,Eye} from 'lucide-react';
 import {supabase} from '../lib/supabase';
 import {t,locale} from '../lib/i18n';
-import {authedPost} from '../lib/learning';
+import {authedPost,loadGlosses,withMeaning} from '../lib/learning';
 import {useExplainLang, ExplainLangSelect, NoteList} from './ExplainLang';
 import {focusKeysOf} from '../lib/curriculum/focus';
 import {toQuestion,type BankRow} from '../lib/dailyAi';
@@ -29,6 +29,7 @@ export type DailyData = {set: DailySet; sessions: Session[]; streak: number; don
 /** Loads only this student's material (RLS) and builds today's set. */
 export function useDaily(studentId: string, level?: string | null, lang?: string) {
   const [d, setD] = useState<DailyData | null>(null);
+  const [ex] = useExplainLang(lang || 'nl', studentId); // v95: translation language of word meanings
   const load = useCallback(async () => {
     const db = supabase()!, day = today();
     const [v, s, a, st, ps, mf, fk, allP] = await Promise.all([
@@ -43,6 +44,7 @@ export function useDaily(studentId: string, level?: string | null, lang?: string
       // definition as Voortgang and the dashboard (lib/motivation practiceDays + lib/progressStats streaks)
       db.from('practice_sessions').select('created_at,total,kind,details').eq('student_id', studentId).order('created_at', {ascending: false}).limit(1500),
     ]);
+    const gl = await loadGlosses(db, studentId, ex); // v95
     // v60: AI memory — mistakes of points that need practice across lessons come first; mastered points less often
     const focus = new Map(((mf.error ? [] : mf.data || []) as {key: string; status: string}[]).map(f => [f.key, f.status]));
     const weight = (k: string, r: number) => { const f = focus.get(k); return f === 'review' || f === 'learning' ? r + 3 : f === 'mastered' ? Math.max(1, r - 1) : r; };
@@ -54,7 +56,7 @@ export function useDaily(studentId: string, level?: string | null, lang?: string
       .flatMap(x => (x.exercises?.items || []).map((it, i) => ({it, i, x})))
       .filter(({it}) => ['multiple_choice', 'fill_in', 'conjugate', 'translate'].includes(it.type) && (it.answer || '').trim() && it.prompt)
       .map(({it, i, x}) => ({key: `hw:${x.id}:${i}`, type: it.type, prompt: it.prompt, options: it.options || [], answer: it.answer!.trim(), accept: it.accept || [], explanation: it.explanation || '', label: x.title.slice(0, 60)}));
-    const words = (v.data || []) as Word[];
+    const words = withMeaning(((v.data || []) as Word[]).filter(w => w.translation || gl.glosses[w.id]), gl, level); // v95: A1 translation, from A2 meaning
     const sessions = (ps.error ? [] : ps.data || []) as Session[];
     const days = sessions.map(x => x.details?.day || x.created_at.slice(0, 10));
     const inp = {studentId, day, level, lang, words, mistakes, homework, state: (st.error ? [] : st.data || []) as ItemState[], topics: fk.known, focusTopics: fk.focus};
@@ -62,7 +64,7 @@ export function useDaily(studentId: string, level?: string | null, lang?: string
     const allDays = practiceDays(((allP.error ? [] : allP.data || []) as {created_at: string; total: number; kind: string; details: {day?: string} | null}[]));
     setD({set, sessions, streak: streaks(allDays.length ? allDays : days, day).current, doneToday: sessions.find(x => (x.details?.day || x.created_at.slice(0, 10)) === day) || null,
       hasMaterial: !set.empty, migration: !st.error && !ps.error, withAi: ai => buildDaily({...inp, ai})});
-  }, [studentId, level, lang]);
+  }, [studentId, level, lang, ex]);
   useEffect(() => { void load(); }, [load]);
   return {d, reload: load};
 }

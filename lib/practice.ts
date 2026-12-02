@@ -18,8 +18,8 @@ export const asLvl = (l: string | null | undefined): Lvl => LVLS[levelNum(l) - 1
 export const isLvl = (x: unknown): x is Lvl => (LVLS as unknown[]).includes(x);
 
 export type Gram = {pos?: string; article?: string; plural?: string; past_sg?: string; past_pl?: string; participle?: string; aux?: string; separable?: string; conj_present?: string[]; conj_past?: string[]};
-export type OwnWord = {id: string; term: string; translation: string; example?: string | null; pos?: string | null; level?: string | null; grammar?: Gram | null};
-export type Card = {key: string; vocabId?: string; term: string; meaning: string; example?: string; pos?: string; source: 'own' | 'bank'; gram?: Gram | null};
+export type OwnWord = {id: string; term: string; translation: string; help?: string; example?: string | null; pos?: string | null; level?: string | null; grammar?: Gram | null};
+export type Card = {key: string; vocabId?: string; term: string; meaning: string; /** v95: translation as help when meaning is a definition */ help?: string; example?: string; pos?: string; source: 'own' | 'bank'; gram?: Gram | null};
 export type TItem = {key: string; vocabId?: string; itemKey?: string; prompt: string; hint: string; answers: string[]; notes: Note[]; explain?: string; source: 'own' | 'bank'; label: string};
 
 export const DECK: Record<Lvl, number> = {A1: 8, A2: 10, B1: 12, B2: 12, C1: 12};
@@ -39,7 +39,7 @@ export function wordDeck(own: OwnWord[], bank: BankItem[], level: Lvl, n: number
   const L = levelNum(level), r = rng(seed);
   // v67: records with several unrelated concepts ("Receita Federal / está aberta / …") are not practised as one word
   const mine = own.filter(w => (!w.level || levelNum(w.level) <= L) && singleConcept(w.term, /expr|uitdr/i.test(w.pos || '') ? 'expression' : null))
-    .map(w => ({key: 'v:' + w.id, vocabId: w.id, term: w.term.trim(), meaning: (w.translation || '').trim(), example: w.example || undefined, pos: w.pos || undefined, source: 'own' as const, gram: w.grammar || null}))
+    .map(w => ({key: 'v:' + w.id, vocabId: w.id, term: w.term.trim(), meaning: (w.translation || '').trim(), help: w.help || undefined, example: w.example || undefined, pos: w.pos || undefined, source: 'own' as const, gram: w.grammar || null}))
     .filter(validCard);
   // the most urgent own words first (the list arrives in practice order), a little variety among them
   const head = shuffle(mine.slice(0, n * 2), r).slice(0, n);
@@ -107,7 +107,7 @@ export function matchDeck(cards: Card[], n: number, seed: number): Card[] {
  *  infinitive → past tense / participle + hebben or zijn, noun → article / plural. */
 export type FlashFace = {front: string; back: string; ask: string};
 export function flashFace(c: Card, level: Lvl, seed: number, rev: boolean): FlashFace {
-  const g = c.gram, L = levelNum(level), base: FlashFace = rev ? {front: c.meaning, back: c.term, ask: 'Vertaling → woord'} : {front: c.term, back: c.meaning, ask: 'Woord → vertaling'};
+  const g = c.gram, L = levelNum(level), base: FlashFace = rev ? {front: c.meaning, back: c.term, ask: 'Vertaling → woord'} : {front: c.term, back: c.help ? `${c.meaning} (${c.help})` : c.meaning, ask: 'Woord → vertaling'} /* v95: meaning + translation on the back */;
   if (!g || seed % 3 !== 0) return base;
   const inf = c.term.trim(), opts: FlashFace[] = [];
   if (g.pos === 'verb' && L >= 2) {
