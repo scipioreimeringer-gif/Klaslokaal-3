@@ -25,8 +25,13 @@ zodra je het domein hebt gekocht. Plak nooit wachtwoorden of geheime sleutels in
    "Lingavio".
 
 ## 4. Google Cloud Console (zelfde project als het Google-inloggen / de agenda-koppeling)
-1. APIs & Services → **OAuth consent screen**: app-naam → `Lingavio`; startpagina, privacy- en voorwaarden-URL's naar
-   `https://lingavio.com/...` (zodra die pagina's online staan); geautoriseerde domeinen: `lingavio.com`.
+1. Google Auth Platform → **Branding** (vroeger *OAuth consent screen*): app-naam `Lingavio`; geautoriseerd domein
+   `lingavio.com`; en sinds v93 (openbaar, zonder inloggen):
+   - Application home page: `https://www.lingavio.com`
+   - Privacy policy: `https://www.lingavio.com/privacy`
+   - Terms of service: `https://www.lingavio.com/terms`
+   Daarna opnieuw verificatie aanvragen; in de toelichting: de homepage is openbaar, het privacybeleid beschrijft
+   Google-inloggen en Google Agenda apart (hoofdstuk 3, met Limited Use).
 2. APIs & Services → Credentials → de OAuth-client van de **agenda-koppeling**:
    - Authorized JavaScript origins: `https://www.lingavio.com` (en `https://lingavio.com`) toevoegen.
    - Authorized redirect URIs: `https://www.lingavio.com/agenda/google` toevoegen (de oude laten staan).

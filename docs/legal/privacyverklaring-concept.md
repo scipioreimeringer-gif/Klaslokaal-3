@@ -1,3 +1,5 @@
+> **Vervangen door v93:** de geldende teksten staan in `lib/legal/privacy.ts` en `lib/legal/terms.ts` (live op /privacy en /terms).
+
 # Privacyverklaring TeachyRooms — CONCEPT
 
 > **Concept, nog niet gepubliceerd en geen juridisch advies.** Opgesteld op basis van hoe de app nu technisch werkt
