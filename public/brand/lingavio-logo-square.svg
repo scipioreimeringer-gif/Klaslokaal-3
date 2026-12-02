@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512"><defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7c6ff0"/>
+      <stop offset="1" stop-color="#12a594"/>
+    </linearGradient>
+    <linearGradient id="ink" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6a5ce8"/>
+      <stop offset="1" stop-color="#0f8f80"/>
+    </linearGradient>
+  </defs><rect width="512" height="512" fill="url(#bg)"/><g transform="translate(256 256) scale(0.86) translate(-256 -256)"><!-- speech bubble -->
+  <path d="M256 104c-88 0-156 62-156 142 0 44 21 83 55 109l-14 55c-2 8 7 14 14 9l64-40c12 3 24 4 37 4 88 0 156-62 156-137S344 104 256 104z" fill="#fff"/>
+  <!-- L -->
+  <path d="M206 168h44v122h80v40H206z" fill="url(#ink)"/>
+  <!-- spark -->
+  <circle cx="338" cy="176" r="20" fill="#f2b233"/>
+  <circle cx="300" cy="150" r="8" fill="#e8664b"/>
+</g></svg>

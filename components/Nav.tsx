@@ -1,8 +1,9 @@
 'use client';
+import {Logo} from './Logo';
 import Link from 'next/link';
 import {usePathname,useRouter} from 'next/navigation';
 import {useEffect,useState} from 'react';
-import {LayoutDashboard,UsersRound,Video,CalendarDays,Sparkles,Library,GraduationCap,ShieldCheck,BookOpen,Menu,LogOut,Presentation,Home,Route,Gamepad2,ListTodo,Wallet,TrendingUp,ChevronDown,PanelLeftClose,PanelLeftOpen} from 'lucide-react';
+import {LayoutDashboard,UsersRound,Video,CalendarDays,Sparkles,Library,ShieldCheck,BookOpen,Menu,LogOut,Presentation,Home,Route,Gamepad2,ListTodo,Wallet,TrendingUp,ChevronDown,PanelLeftClose,PanelLeftOpen} from 'lucide-react';
 import {TaskBadge} from './Tasks';
 import {LanguagePicker} from './I18n';
 import {useAuth} from './Auth';
@@ -46,7 +47,7 @@ function Frame({children}:{children:React.ReactNode}){
  function switchTo(m:'teacher'|'student'){setMode(m);setOpen(false);router.push('/')}
  return <div className={'shell'+(collapsed?' side-collapsed':'')}>
   <aside className={'side'+(open?' open':'')}>
-   <div className="side-head"><Link className="brand" href="/" onClick={()=>setOpen(false)}><span className="brandmark"><GraduationCap size={20}/></span><span>{tt("Lingavio")}</span></Link></div>
+   <div className="side-head"><Link className="brand" href="/" onClick={()=>setOpen(false)}><Logo size={34}/><span>{tt("Lingavio")}</span></Link></div>
    <div className="navlabel">{mode==='teacher'?tt('Docent'):tt('Mijn leeromgeving')}</div>
    <nav className="navlinks">{links.map(item)}</nav>
    {mode==='teacher'&&groups.map(g=>{const here=g.items.some(i=>active(i.href));const isOpen=collapsed||here||!!gOpen[g.id];

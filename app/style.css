@@ -1821,3 +1821,7 @@ html:has(.pub){scroll-behavior:smooth}
 /* === v95: translation as help in the word-match game === */
 .match-helpbtn{margin:0 0 10px}
 .match-item .match-help{display:block;margin-top:3px;font-size:12px;font-weight:500;color:var(--muted)}
+
+/* === v96: Lingavio logo (replaces the graduation-cap brand mark) === */
+.brandlogo{display:block;flex:none;border-radius:50%;box-shadow:0 3px 10px rgba(80,70,200,.22)}
+.pub-foot .brandlogo,.sidebar .brandlogo{box-shadow:0 3px 10px rgba(0,0,0,.25)}

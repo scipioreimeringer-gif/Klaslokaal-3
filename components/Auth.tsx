@@ -1,10 +1,11 @@
 'use client';
 import {createContext,useCallback,useContext,useEffect,useState} from 'react';
 import type {User} from '@supabase/supabase-js';
-import {GraduationCap,Presentation,BookOpen,Mail,Check} from 'lucide-react';
+import {Presentation,BookOpen,Mail,Check} from 'lucide-react';
 import {supabase} from '../lib/supabase';
 import {t as tt} from '../lib/i18n';
 import {LanguagePicker} from './I18n';
+import {Logo} from './Logo';
 import Link from 'next/link';
 import {usePathname} from 'next/navigation';
 import {PUBLIC_PATHS} from '../lib/legal/site';
@@ -63,7 +64,7 @@ export function PendingLinks({compact}:{compact?:boolean}){
 
 function ProfileChooser(){
  const {user,studentLinks,setMode}=useAuth();
- return <div className="auth-wrap"><section className="auth-card chooser"><div className="auth-top"><div className="auth-logo"><span className="brandmark"><GraduationCap size={20}/></span> {tt("Lingavio")}</div><LanguagePicker/></div><h1>{tt("Welk profiel wil je openen?")}</h1><p>{tt("Je bent ingelogd als {0}. Je kunt later wisselen via de bovenbalk.", user?.email||'')}</p>
+ return <div className="auth-wrap"><section className="auth-card chooser"><div className="auth-top"><div className="auth-logo"><Logo size={34}/> {tt("Lingavio")}</div><LanguagePicker/></div><h1>{tt("Welk profiel wil je openen?")}</h1><p>{tt("Je bent ingelogd als {0}. Je kunt later wisselen via de bovenbalk.", user?.email||'')}</p>
   <div className="chooser-grid">
    <button className="chooser-option" onClick={()=>setMode('teacher')}><span className="chooser-icon teal"><Presentation size={26}/></span><strong>{tt("Mijn docentprofiel")}</strong><small>{tt("Leerlingen, lessen en het live klaslokaal")}</small></button>
    <button className="chooser-option" onClick={()=>setMode('student')}><span className="chooser-icon mint"><BookOpen size={26}/></span><strong>{tt("Mijn leerlingprofiel")}</strong><small>{studentLinks.map(s=>s.subject||s.teacher_name).filter(Boolean).join(' · ')||tt("Mijn lessen als leerling")}</small></button>
@@ -82,7 +83,7 @@ export function AuthGate({children}:{children:React.ReactNode}){
  if(!db)return <div className="auth-wrap"><section className="auth-card"><h1>{tt("Configuratie ontbreekt")}</h1><p>{tt("Controleer de Supabase-omgevingsvariabelen")} <code>{tt("NEXT_PUBLIC_SUPABASE_URL")}</code> {tt("en")} <code>{tt("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY")}</code> {tt("in Vercel.")}</p></section></div>;
  if(loading)return <div className="auth-wrap"><div className="loader" aria-label={tt("Account laden")}/></div>;
  if(!user)return <div className="auth-wrap"><section className="auth-card">
-  <div className="auth-top"><div className="auth-logo"><span className="brandmark"><GraduationCap size={20}/></span> {tt("Lingavio")}</div><LanguagePicker/></div><h1>{isNew?tt("Account aanmaken"):tt("Welkom")}</h1>
+  <div className="auth-top"><div className="auth-logo"><Logo size={34}/> {tt("Lingavio")}</div><LanguagePicker/></div><h1>{isNew?tt("Account aanmaken"):tt("Welkom")}</h1>
   <p>{isNew?tt("Maak je account aan met Google of met een inloglink per e-mail. Daarna kies je je docent- of leerlingprofiel."):tt("Log in met je Google-account. Daarna kies je je docent- of leerlingprofiel. Beide werken met hetzelfde account.")}</p>
   <p className="muted small" title={tt("Branch en commit van deze versie")}>{tt("Versie:")} {process.env.NEXT_PUBLIC_BUILD_ENV==='production'?tt("productie"):tt("preview")} · {process.env.NEXT_PUBLIC_BUILD_REF} · {process.env.NEXT_PUBLIC_BUILD_SHA}</p>
   <button className="button auth-google" disabled={busy} onClick={async()=>{setBusy(true);const {error}=await db.auth.signInWithOAuth({provider:'google',options:{redirectTo:window.location.href}});if(error){setMessage(error.message);setBusy(false)}}}>{tt("Inloggen met Google")}</button>
