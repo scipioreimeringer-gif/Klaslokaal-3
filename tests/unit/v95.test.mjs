@@ -46,3 +46,10 @@ test('wiring: games, daily practice, match help, safe without the migration', ()
   assert.match(read('supabase/v95.sql'), /can_access_student\(p_student\)/);
   assert.doesNotMatch(read('components/DailyPractice.tsx'), /select\('[^']*gloss/, 'the client never selects the new column directly');
 });
+
+test('a translation that only repeats the word is rejected and made again', () => {
+  const g = read('app/api/vocab/gloss/route.ts');
+  assert.match(g, /translation IN \$\{into\} \(never \$\{target\}\)/);
+  assert.match(g, /needsGloss\(x\.gloss, level, tl\) \|\| echo\(/);
+  assert.match(g, /tr: echo\(tr, todo\[i\.index\]\.term\) \? '' : tr/);
+});
