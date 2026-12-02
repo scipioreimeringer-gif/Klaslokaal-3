@@ -8,7 +8,7 @@ import {ErrorReporter} from '../components/ErrorReporter';
 // Both self-hosted by next/font (no requests to Google, no layout shift).
 const sans=Lexend({subsets:['latin','latin-ext'],display:'swap',variable:'--font-sans',weight:['400','500','600','700']});
 const display=Bricolage_Grotesque({subsets:['latin','latin-ext'],display:'swap',variable:'--font-display',weight:['500','600','700','800']});
-export const metadata:Metadata={title:'TeachyRooms',description:'Jouw online klaslokaal: per leerling een eigen bord, notities, woorden en huiswerk.',
- icons:{icon:'/icons/icon-192.png',apple:'/icons/apple-touch-icon.png'},appleWebApp:{capable:true,title:'TeachyRooms',statusBarStyle:'default'}};
+export const metadata:Metadata={title:'Lingavio',description:'Jouw online klaslokaal: per leerling een eigen bord, notities, woorden en huiswerk.',
+ icons:{icon:'/icons/icon-192.png',apple:'/icons/apple-touch-icon.png'},appleWebApp:{capable:true,title:'Lingavio',statusBarStyle:'default'}};
 export const viewport:Viewport={width:'device-width',initialScale:1,themeColor:'#0C4853'};
 export default function Layout({children}:{children:React.ReactNode}){return <html lang="nl" className={sans.variable+' '+display.variable}><body><AuthProvider><ErrorReporter/><LanguageProvider><AuthGate>{children}</AuthGate></LanguageProvider></AuthProvider></body></html>}

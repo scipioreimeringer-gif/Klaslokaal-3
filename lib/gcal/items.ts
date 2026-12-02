@@ -21,12 +21,12 @@ export const classroomUrl = (l: Pick<ExtraItem, 'item_id' | 'student_id' | 'kind
 export function itemSummary(l: ExtraItem) {
   if (l.kind === 'personal') return l.title || 'Afspraak';
   const lang = langLabel(itemLanguage(l)), other = l.kind === 'teach' ? l.student_name : l.teacher_name;
-  return (lang ? `Les ${lang}` : 'Les') + (other ? ` · ${other}` : '') + ' (TeachyRooms)';
+  return (lang ? `Les ${lang}` : 'Les') + (other ? ` · ${other}` : '') + ' (Lingavio)';
 }
 export function itemDescription(l: ExtraItem, origin: string) {
-  if (l.kind === 'personal') return 'Persoonlijke afspraak in TeachyRooms.';
+  if (l.kind === 'personal') return 'Persoonlijke afspraak in Lingavio.';
   const other = l.kind === 'teach' ? l.student_name : l.teacher_name;
-  return `TeachyRooms-les${other ? ' met ' + other : ''}.\nKlaslokaal: ${classroomUrl(l, origin)}`;
+  return `Lingavio-les${other ? ' met ' + other : ''}.\nKlaslokaal: ${classroomUrl(l, origin)}`;
 }
 
 /** Stable Google event ids (base32hex): one per item, never a duplicate; different prefix than given lessons ("tr"). */
@@ -59,7 +59,7 @@ const icsText = (s: string) => s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').rep
 /** RFC 5545: lines folded at 75 octets. */
 const fold = (line: string) => line.length <= 74 ? line : line.match(/.{1,74}/g)!.join('\r\n ');
 export function icsFile(l: ExtraItem, origin: string, now = new Date()) {
-  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//TeachyRooms//Agenda//NL', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'BEGIN:VEVENT',
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Lingavio//Agenda//NL', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'BEGIN:VEVENT',
     `UID:${l.item_id}@teachyrooms`, `DTSTAMP:${utc(now.toISOString())}`, `DTSTART:${utc(l.starts_at)}`, `DTEND:${utc(l.ends_at)}`,
     `SUMMARY:${icsText(itemSummary(l))}`, `DESCRIPTION:${icsText(itemDescription(l, origin))}`,
     ...(l.kind === 'personal' ? [] : [`URL:${classroomUrl(l, origin)}`]),

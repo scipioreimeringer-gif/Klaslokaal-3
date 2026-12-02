@@ -1,5 +1,5 @@
 'use client';
-// v40: the one TeachyRooms dropdown (teacher, lesson language, level, duration, exercise type, lesson, word list).
+// v40: the one Lingavio dropdown (teacher, lesson language, level, duration, exercise type, lesson, word list).
 // No dependency: a button + listbox following the WAI-ARIA "select-only combobox" pattern.
 // Keyboard: ↑/↓/Home/End to move, Enter/Space to choose, Escape to close, typing a letter jumps to it.
 // The list opens below the button, or above it when there is no room, and scrolls when long.

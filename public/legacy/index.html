@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Klas | TeachyRooms</title>
+<title>Klas | Lingavio</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap">
@@ -252,7 +252,7 @@ body.klas-video-on .vhead #vSize{display:none}
    Customize brand colors here.
    ============================================================ */
 :root{
-  /* TeachyRooms v27 palette: petrol, turquoise, soft mint */
+  /* Lingavio v27 palette: petrol, turquoise, soft mint */
   --ground:#e4f1ef; --surface:#f8fcfb; --ink:#0d3440; --muted:#557079;
   --teal:#168F91; --teal-soft:#d7f0ea;
   --coral:#d4604c; --coral-soft:#fde9e4;
@@ -1139,12 +1139,12 @@ html[data-theme="dark"] .v53-views button,html[data-theme="dark"] .v53-seg butto
    Geen account nodig: de video gaat rechtstreeks van browser naar browser.
    Docent:   learnwithscip.com/klas.html  ->  klik "Start de les", dan "Link voor leerling"
    Leerling: opent die link (met ?rol=leerling&kamer=...)
-   TURN: wordt in TeachyRooms door de server geleverd (Vercel-variabele TURN_ICE_SERVERS, alleen voor
+   TURN: wordt in Lingavio door de server geleverd (Vercel-variabele TURN_ICE_SERVERS, alleen voor
    ingelogde gebruikers). Zet hier nooit inloggegevens neer: dit bestand is openbaar.
    ========================================================================== */
 /* v85: the real teacher's name from the app (video label for the student, signature under the lesson report); never a fixed name */
 var TEACHER_NAME = (function(){ try{ var b = window.parent !== window ? window.parent.teachyBridge : null; var n = b && b.teacherName ? String(b.teacherName).trim() : ""; return n ? n.slice(0, 40) : "Docent"; }catch(e){ return "Docent"; } })();
-var TURN_SERVERS = []; /* v38: TURN credentials are NOT stored here any more; in TeachyRooms they come from the server (env TURN_ICE_SERVERS via /api/turn, logged-in users only) */
+var TURN_SERVERS = []; /* v38: TURN credentials are NOT stored here any more; in Lingavio they come from the server (env TURN_ICE_SERVERS via /api/turn, logged-in users only) */
 var TURN_URL     = "";   // of: de link van metered.ca, zoiets als "https://jouwnaam.metered.live/api/v1/turn/credentials?apiKey=..."
 /* ========================================================================== */
 
@@ -1152,7 +1152,7 @@ var TURN_URL     = "";   // of: de link van metered.ca, zoiets als "https://jouw
 "use strict";
 var $ = function(id){ return document.getElementById(id); };
 
-/* v29: interface language of the classroom. Follows the TeachyRooms setting (bridge.uiLang) and can be
+/* v29: interface language of the classroom. Follows the Lingavio setting (bridge.uiLang) and can be
    changed here too. Translates interface text, tooltips, notices and dialogs, also when they are created
    later (MutationObserver). Lesson content (canvas, notes, words, names) is never translated. */
 var UI_LANGS = {nl:'Nederlands',pt:'Português (Brasil)',en:'English',es:'Español',fr:'Français',de:'Deutsch'};
@@ -1221,7 +1221,7 @@ applyUiLanguage();
 document.getElementById('uiLanguage').addEventListener('change', function(){ setUiLanguage(this.value); });
 
 var params = new URLSearchParams(location.search);
-/* v27: Supabase mode. Only active when this page is embedded by TeachyRooms
+/* v27: Supabase mode. Only active when this page is embedded by Lingavio
    (/klaslokaal/live?student=...) which provides window.parent.teachyBridge.
    All storage then goes through the logged-in user's Supabase session (RLS). */
 function bridge(){ try{ return (window.parent !== window && window.parent.teachyBridge) || null; }catch(e){ return null; } }
@@ -1378,13 +1378,13 @@ function onMessage(m){
 
 /* =================================================================== OPNAME (v27)
    Audio of teacher + student, mixed in the teacher's browser, ONLY after explicit
-   consent of both. Stored privately per student via the TeachyRooms bridge. */
+   consent of both. Stored privately per student via the Lingavio bridge. */
 var REC = {on:false, asked:false, rec:null, ctx:null, dest:null, chunks:[], mime:"", startedAt:0, tConsent:null, sConsent:null, askT:null, maxT:null, finished:true};
 function recBadge(on){ $("recBadge").hidden = !on; document.body.classList.toggle("recording", !!on); var b = $("recBtn"); if(b){ b.classList.toggle("on", !!on); var l = b.querySelector(".lbl"); if(l) l.textContent = on ? "Stop opname" : "Opnemen"; } }
 function recSupported(){ return !!(window.MediaRecorder && (window.AudioContext || window.webkitAudioContext)); }
 function recMime(){ var c = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"]; for(var i = 0; i < c.length; i++){ try{ if(MediaRecorder.isTypeSupported(c[i])) return c[i]; }catch(e){} } return ""; }
 function recAsk(){
-  if(!SB){ toast("Opnemen kan alleen in het klaslokaal binnen TeachyRooms"); return; }
+  if(!SB){ toast("Opnemen kan alleen in het klaslokaal binnen Lingavio"); return; }
   if(REC.on){ if(confirm("Opname stoppen en opslaan?")) recStop(); return; }
   if(!recSupported()){ toast("Deze browser kan niet opnemen. Gebruik Chrome, Edge, Firefox of Safari."); return; }
   if(!peer || !online()){ toast("Start eerst de les; je leerling moet verbonden zijn"); return; }
@@ -1496,7 +1496,7 @@ function recFinish(leaving){
   if(meta){ meta.uploading = Date.now(); recSaveMeta(meta); }
   recUpload(b, blob, tracks, dur, meta || {tConsent:REC.tConsent, sConsent:REC.sConsent, aiT:REC.aiS ? REC.aiT : null, aiS:REC.aiS}).then(function(r){
     if(r && r.ok){ if(sid) recForget(sid); toast(r.analysis === "started" ? "Opname opgeslagen. Het AI-lesverslag wordt gemaakt en daarna automatisch gedeeld met je leerling." : r.analysis ? "Opname opgeslagen. " + r.analysis : "Opname opgeslagen bij deze leerling"); }
-    else if(!leaving){ recDownload(blob); alert("Online opslaan mislukt (" + ((r && r.error) || "onbekende fout") + "). De opname is als bestand gedownload, zodat er niets verloren gaat. TeachyRooms probeert het de volgende keer ook zelf opnieuw."); }
+    else if(!leaving){ recDownload(blob); alert("Online opslaan mislukt (" + ((r && r.error) || "onbekende fout") + "). De opname is als bestand gedownload, zodat er niets verloren gaat. Lingavio probeert het de volgende keer ook zelf opnieuw."); }
   }).catch(function(e){ if(!leaving){ recDownload(blob); alert("Online opslaan mislukt (" + ((e && e.message) || e) + "). De opname is als bestand gedownload."); } });
 }
 function recUpload(b, blob, tracks, dur, m){
@@ -1616,7 +1616,7 @@ function afterJoin(){
   else toast("Geen camera of microfoon gevonden. Je kunt wel meekijken.");
 }
 
-/* TURN ophalen: in TeachyRooms via de server (bridge.iceServers); anders alleen als TURN_URL is ingevuld.
+/* TURN ophalen: in Lingavio via de server (bridge.iceServers); anders alleen als TURN_URL is ingevuld.
    TURN is alleen een terugval: de browser probeert eerst een directe verbinding (STUN). */
 var turnLoaded = false, turnCount = 0, turnReason = "";
 function turnText(){
@@ -2197,7 +2197,7 @@ function shareTo(id){
 function startShare(){
   if(!peer){ toast(isT ? 'Klik eerst op "Start de les"' : 'Ga eerst naar de les'); return; }
   if(!isT && !(tConn && tConn.open)){ toast("Je bent nog niet verbonden met je docent"); return; }
-  /* v47: one shared screen at a time. v69: no extra TeachyRooms dialog — the native browser picker opens at once; only
+  /* v47: one shared screen at a time. v69: no extra Lingavio dialog — the native browser picker opens at once; only
      once a source is chosen the other side is asked to stop its own sharing (cancelling the picker changes nothing). */
   var takeOver = SL.screen && !screenStream && (scrBy === "student" || scrBy === "teacher");
   navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:15, max:24}}, audio:true}).then(function(stream){
@@ -3124,7 +3124,7 @@ if(isT){
              Existing lessons/boards in Supabase are never overwritten. */
           bridge().previewImport(d).then(function(m){
             var lines = m.map(function(x){ return "• " + x.oldName + " → " + (x.newName || "niet gevonden, wordt overgeslagen"); }).join("\n");
-            if(!confirm("Oude back-up importeren naar TeachyRooms?\n\n" + lines + "\n\nBestaande lessen, borden en canvassen worden niet overschreven.")) return;
+            if(!confirm("Oude back-up importeren naar Lingavio?\n\n" + lines + "\n\nBestaande lessen, borden en canvassen worden niet overschreven.")) return;
             setSaved("importeren...");
             return bridge().importBackup(d).then(function(msg){ alert(msg); return connectCloudSB(); });
           }).catch(function(err){ alert("Importeren mislukt: " + ((err && err.message) || err)); });
@@ -3163,7 +3163,7 @@ if(isT){
       renderStudents();
       cvDoc = null; cvSwitch(db.sel); bdOwner = undefined; boardSwitch(db.sel);
       setSaved("opgeslagen bij deze leerling ✓");
-      $("cloudState").textContent = "Alles wordt automatisch opgeslagen in het profiel van " + (bridge().studentName || "deze leerling") + ". Leerlingen beheer je in TeachyRooms → Leerlingen.";
+      $("cloudState").textContent = "Alles wordt automatisch opgeslagen in het profiel van " + (bridge().studentName || "deze leerling") + ". Leerlingen beheer je in Lingavio → Leerlingen.";
       var s = stu(); if(s) toast("Les met " + s.name + ": notities, canvas en borden geladen");
     }).catch(function(e){
       CLOUD.on = false;
@@ -3176,7 +3176,7 @@ if(isT){
     $("addStudent").hidden = true; $("delStudent").hidden = true; $("passOv").remove();
     $("exportBtn").title = "Back-up van deze les als bestand";
     connectCloudSB();
-    CLOUD.ai = true; /* SB mode: AI calls authenticate with the TeachyRooms login; the server reports a missing key itself */
+    CLOUD.ai = true; /* SB mode: AI calls authenticate with the Lingavio login; the server reports a missing key itself */
   }
   function connectCloud(pass){
     CLOUD.pass = pass;
@@ -4053,7 +4053,7 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
       go.addEventListener("click", function(){
         if(!selText){ out.textContent = "Selecteer eerst een woord of zin in het canvas."; return; }
         if(selText.length > 200){ out.textContent = "Selecteer maximaal 200 tekens om te vertalen."; return; }
-        var br = bridge(); if(!SB || !br || !br.translate){ out.textContent = "Vertalen is alleen beschikbaar in TeachyRooms."; return; }
+        var br = bridge(); if(!SB || !br || !br.translate){ out.textContent = "Vertalen is alleen beschikbaar in Lingavio."; return; }
         trTarget = sel.value; store("klas-tr-target", trTarget); out.textContent = "Vertalen…"; go.disabled = true;
         var blk = saved && (saved.startContainer.nodeType === 1 ? saved.startContainer : saved.startContainer.parentNode).closest(".b");
         br.translate(selText, blk ? blk.textContent.slice(0, 600) : "", trTarget).then(function(r){
@@ -4214,7 +4214,7 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
     resolve(); cvSync(); select(blk.querySelector("img"));
   }
   function upload(files, after){
-    if(!ok){ toast("Afbeeldingen werken in het klaslokaal van TeachyRooms (ingelogd)."); return; }
+    if(!ok){ toast("Afbeeldingen werken in het klaslokaal van Lingavio (ingelogd)."); return; }
     if(!allowed()){ toast("Je docent heeft typen voor jou uitgezet"); return; }
     files = Array.prototype.slice.call(files || []).filter(function(f){ return f && TYPES.test(f.type || ""); });
     if(!files.length){ toast("Alleen JPG, PNG, WebP of GIF"); return; }
@@ -4396,7 +4396,7 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
       var u = url(); var done = function(){ label(true); clearTimeout(tm); tm = setTimeout(function(){ label(false); }, 1600); };
       (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(done, function(){ input.focus(); input.select(); try{ if(document.execCommand("copy")) done(); }catch(e){} });
     });
-    shareB.addEventListener("click", function(){ try{ navigator.share({title:"TeachyRooms", url:url()}).catch(function(){}); }catch(e){} });
+    shareB.addEventListener("click", function(){ try{ navigator.share({title:"Lingavio", url:url()}).catch(function(){}); }catch(e){} });
     btn.addEventListener("click", function(e){
       e.stopPropagation();
       if(openBox === box){ close(); return; }
@@ -4525,7 +4525,7 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
   }
   function build(w){
     var d = w.document;
-    d.title = "TeachyRooms";
+    d.title = "Lingavio";
     var st = d.createElement("style");
     st.textContent = "html,body{margin:0;height:100%;background:#0b1514;font-family:system-ui,sans-serif}#pip{display:flex;flex-direction:column;gap:3px;height:100%}#pip figure{position:relative;margin:0;flex:1 1 0;min-height:0}#pip video{width:100%;height:100%;object-fit:cover;display:block;background:#000}#pip figcaption{position:absolute;left:6px;top:6px;padding:2px 8px;border-radius:999px;background:rgba(8,24,28,.62);color:#fff;font-size:12px;font-weight:600}#pip .empty{color:#9fb3b0;text-align:center;margin:auto}";
     d.head.appendChild(st);
@@ -4547,7 +4547,7 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
     }).catch(function(){ if(!auto) fallback(); });
   }
   setInterval(render, 1000);
-  /* back on TeachyRooms: an automatically opened window closes again (the classroom shows the cameras itself) */
+  /* back on Lingavio: an automatically opened window closes again (the classroom shows the cameras itself) */
   host.document.addEventListener("visibilitychange", function(){ if(host.document.visibilityState === "visible" && pipWin && autoOpened){ try{ pipWin.close(); }catch(e){} } });
   /* automatic: Chrome lets video-call pages open their window when the tab is left (Media Session) */
   try{ if(host.navigator.mediaSession && host.navigator.mediaSession.setActionHandler) host.navigator.mediaSession.setActionHandler("enterpictureinpicture", function(){ if(autoOn() && peer && !pipWin) openPip(true); }); }catch(e){ /* not supported: manual button only */ }
@@ -5680,7 +5680,7 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
 
 /* ==================================================================== v82: EIGEN TEACHYROOMS-EMOJI VOOR REACTIES
    De reacties (menu, grote badge in het midden en de vliegende deeltjes van v81) tonen geen toetsenbord-emoji meer maar
-   eigen getekende TeachyRooms-emoji (SVG). Emoji zonder eigen tekening krijgen een icoon (lucide, ISC) op een kleurtegel;
+   eigen getekende Lingavio-emoji (SVG). Emoji zonder eigen tekening krijgen een icoon (lucide, ISC) op een kleurtegel;
    onbekende emoji (bv. via "Andere emoji") blijven gewoon emoji. Het bericht blijft hetzelfde ({e:"🎉", ...}). */
 (function(){
   var D = {"party":"<defs><linearGradient id=\"pa1\" x1=\"0\" y1=\"1\" x2=\"1\" y2=\"0\"><stop offset=\"0\" stop-color=\"#f29d1a\"/><stop offset=\"1\" stop-color=\"#ffd24a\"/></linearGradient><clipPath id=\"pa2\"><polygon points=\"8,58 21,22 44,45\"/></clipPath></defs><polygon points=\"8,58 21,22 44,45\" fill=\"url(#pa1)\"/><g clip-path=\"url(#pa2)\" stroke=\"#7c5cf0\" stroke-width=\"5\"><line x1=\"4\" y1=\"40\" x2=\"26\" y2=\"62\"/><line x1=\"12\" y1=\"28\" x2=\"38\" y2=\"54\"/></g><ellipse cx=\"32.5\" cy=\"33.5\" rx=\"16.5\" ry=\"5\" transform=\"rotate(45 32.5 33.5)\" fill=\"#6d4fe0\"/><path d=\"M34 22 q3 -9 10 -7 q7 2 9 -7\" stroke=\"#e0508a\" stroke-width=\"3.5\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M42 34 q8 -3 11 3 q3 5 9 2\" stroke=\"#12a594\" stroke-width=\"3.5\" fill=\"none\" stroke-linecap=\"round\"/><circle cx=\"28\" cy=\"12\" r=\"3\" fill=\"#3b7fe0\"/><circle cx=\"52\" cy=\"20\" r=\"2.6\" fill=\"#ffd23f\"/><circle cx=\"56\" cy=\"46\" r=\"2.6\" fill=\"#e8564b\"/><rect x=\"40\" y=\"6\" width=\"5\" height=\"5\" rx=\"1.2\" fill=\"#ffd23f\" transform=\"rotate(20 42 8)\"/><rect x=\"47\" y=\"27\" width=\"5\" height=\"5\" rx=\"1.2\" fill=\"#7c5cf0\" transform=\"rotate(-15 49 29)\"/>","flame":"<defs><linearGradient id=\"fl1\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#ffb03a\"/><stop offset=\".55\" stop-color=\"#ff6a3d\"/><stop offset=\"1\" stop-color=\"#e0304b\"/></linearGradient></defs><path d=\"M32 5 C38 15 50 21 50 38 C50 50 42 59 32 59 C22 59 14 50 14 38 C14 29 18 23 23 19 C22 27 25 32 30 33 C26 22 28 12 32 5Z\" fill=\"url(#fl1)\"/><path d=\"M32 29 C37 36 43 40 43 47.5 C43 54 38 58.5 32 58.5 C26 58.5 21 54 21 47.5 C21 42 24 38.5 28 35.5 C28.5 40 30.5 41.5 33 41.5 C31 37 30.5 33 32 29Z\" fill=\"#ffd23f\"/><ellipse cx=\"38\" cy=\"22\" rx=\"3\" ry=\"6\" fill=\"#fff\" opacity=\".3\" transform=\"rotate(-25 38 22)\"/>","check":"<defs><linearGradient id=\"ck1\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#4bd38a\"/><stop offset=\"1\" stop-color=\"#1f9a57\"/></linearGradient></defs><circle cx=\"32\" cy=\"32\" r=\"27\" fill=\"url(#ck1)\"/><circle cx=\"32\" cy=\"32\" r=\"22\" fill=\"none\" stroke=\"#fff\" stroke-opacity=\".25\" stroke-width=\"2\"/><path d=\"M19.5 33 L28 41.5 L45.5 23.5\" stroke=\"#fff\" stroke-width=\"7\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><ellipse cx=\"23\" cy=\"16\" rx=\"9\" ry=\"4.5\" fill=\"#fff\" opacity=\".3\" transform=\"rotate(-25 23 16)\"/>","warn":"<defs><linearGradient id=\"wa1\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#ffd25a\"/><stop offset=\"1\" stop-color=\"#f29a14\"/></linearGradient></defs><path d=\"M32 7 C34.2 7 35.8 8.2 37 10.3 L57.6 46.6 C59.9 50.7 57.2 55.5 52.5 55.5 L11.5 55.5 C6.8 55.5 4.1 50.7 6.4 46.6 L27 10.3 C28.2 8.2 29.8 7 32 7Z\" fill=\"url(#wa1)\"/><rect x=\"28.8\" y=\"21\" width=\"6.4\" height=\"19\" rx=\"3.2\" fill=\"#5a3b0a\"/><circle cx=\"32\" cy=\"47\" r=\"3.8\" fill=\"#5a3b0a\"/>","clap":"<g transform=\"rotate(-26 24 33)\" stroke=\"#c9813f\" stroke-width=\"2\" stroke-linejoin=\"round\"><ellipse cx=\"14\" cy=\"38\" rx=\"4.2\" ry=\"8.5\" fill=\"#ffcf8f\" transform=\"rotate(28 14 38)\"/><rect x=\"13\" y=\"13\" width=\"22\" height=\"38\" rx=\"11\" fill=\"#ffcf8f\"/><path d=\"M18.5 14.5 V27 M24 13 V27 M29.5 14.5 V27\" fill=\"none\" stroke-width=\"1.6\" stroke-linecap=\"round\"/></g><g transform=\"rotate(18 40 33)\" stroke=\"#c9813f\" stroke-width=\"2\" stroke-linejoin=\"round\"><ellipse cx=\"51\" cy=\"38\" rx=\"4.2\" ry=\"8.5\" fill=\"#ffdba8\" transform=\"rotate(-28 51 38)\"/><rect x=\"30\" y=\"13\" width=\"22\" height=\"38\" rx=\"11\" fill=\"#ffdba8\"/><path d=\"M35.5 14.5 V27 M41 13 V27 M46.5 14.5 V27\" fill=\"none\" stroke-width=\"1.6\" stroke-linecap=\"round\"/></g><g stroke=\"#f2a51f\" stroke-width=\"3.2\" stroke-linecap=\"round\"><line x1=\"10\" y1=\"12\" x2=\"6\" y2=\"6\"/><line x1=\"17\" y1=\"8\" x2=\"16\" y2=\"2\"/><line x1=\"52\" y1=\"10\" x2=\"57\" y2=\"5\"/><line x1=\"56\" y1=\"18\" x2=\"62\" y2=\"16\"/></g>","eyes":"<g stroke=\"#21333f\" stroke-width=\"2.5\"><ellipse cx=\"21\" cy=\"32\" rx=\"12\" ry=\"16\" fill=\"#fff\"/><ellipse cx=\"43\" cy=\"32\" rx=\"12\" ry=\"16\" fill=\"#fff\"/></g><circle cx=\"25.5\" cy=\"36\" r=\"6.5\" fill=\"#21333f\"/><circle cx=\"47.5\" cy=\"36\" r=\"6.5\" fill=\"#21333f\"/><circle cx=\"27.5\" cy=\"33.5\" r=\"2.2\" fill=\"#fff\"/><circle cx=\"49.5\" cy=\"33.5\" r=\"2.2\" fill=\"#fff\"/>","fireworks":"<circle cx=\"32\" cy=\"32\" r=\"29\" fill=\"#2b2468\"/><line x1=\"36\" y1=\"27\" x2=\"48\" y2=\"27\" stroke=\"#ffd23f\" stroke-width=\"3\" stroke-linecap=\"round\"/><line x1=\"35.4\" y1=\"29.6\" x2=\"46.2\" y2=\"34.8\" stroke=\"#ff5fa2\" stroke-width=\"3\" stroke-linecap=\"round\"/><line x1=\"33.7\" y1=\"31.7\" x2=\"41.2\" y2=\"41.1\" stroke=\"#4fd6c0\" stroke-width=\"3\" stroke-linecap=\"round\"/><line x1=\"31.3\" y1=\"32.8\" x2=\"34\" y2=\"44.5\" stroke=\"#ffd23f\" stroke-width=\"3\" stroke-linecap=\"round\"/><line x1=\"28.7\" y1=\"32.8\" x2=\"26\" y2=\"44.5\" stroke=\"#ff5fa2\" stroke-width=\"3\" stroke-linecap=\"round\"/><line x1=\"26.3\" y1=\"31.7\" x2=\"18.8\" y2=\"41.1\" stroke=\"#4fd6c0\" stroke-width=\"3\" stroke-linecap=\"round\"/><line x1=\"24.6\" y1=\"29.6\" x2=\"13.8\" y2=\"34.8\" stroke=\"#ffd23f\" stroke-width=\"3\" stroke-linecap=\"round\"/><line x1=\"24\" y1=\"27\" x2=\"12\" y2=\"27\" stroke=\"#ff5fa2\" stroke-width=\"3\" stroke-linecap=\"round\"/><line x1=\"24.6\" y1=\"24.4\" x2=\"13.8\" y2=\"19.2\" stroke=\"#4fd6c0\" stroke-width=\"3\" stroke-linecap=\"round\"/><line x1=\"26.3\" y1=\"22.3\" x2=\"18.8\" y2=\"12.9\" stroke=\"#ffd23f\" stroke-width=\"3\" stroke-linecap=\"round\"/><line x1=\"28.7\" y1=\"21.2\" x2=\"26\" y2=\"9.5\" stroke=\"#ff5fa2\" stroke-width=\"3\" stroke-linecap=\"round\"/><line x1=\"31.3\" y1=\"21.2\" x2=\"34\" y2=\"9.5\" stroke=\"#4fd6c0\" stroke-width=\"3\" stroke-linecap=\"round\"/><line x1=\"33.7\" y1=\"22.3\" x2=\"41.2\" y2=\"12.9\" stroke=\"#ffd23f\" stroke-width=\"3\" stroke-linecap=\"round\"/><line x1=\"35.4\" y1=\"24.4\" x2=\"46.2\" y2=\"19.2\" stroke=\"#ff5fa2\" stroke-width=\"3\" stroke-linecap=\"round\"/><circle cx=\"30\" cy=\"27\" r=\"3.5\" fill=\"#fff\"/><line x1=\"50\" y1=\"45\" x2=\"55\" y2=\"45\" stroke=\"#ffd23f\" stroke-width=\"2.4\" stroke-linecap=\"round\"/><line x1=\"49.1\" y1=\"47.1\" x2=\"52.7\" y2=\"50.7\" stroke=\"#9b8cff\" stroke-width=\"2.4\" stroke-linecap=\"round\"/><line x1=\"47\" y1=\"48\" x2=\"47\" y2=\"53\" stroke=\"#ffd23f\" stroke-width=\"2.4\" stroke-linecap=\"round\"/><line x1=\"44.9\" y1=\"47.1\" x2=\"41.3\" y2=\"50.7\" stroke=\"#9b8cff\" stroke-width=\"2.4\" stroke-linecap=\"round\"/><line x1=\"44\" y1=\"45\" x2=\"39\" y2=\"45\" stroke=\"#ffd23f\" stroke-width=\"2.4\" stroke-linecap=\"round\"/><line x1=\"44.9\" y1=\"42.9\" x2=\"41.3\" y2=\"39.3\" stroke=\"#9b8cff\" stroke-width=\"2.4\" stroke-linecap=\"round\"/><line x1=\"47\" y1=\"42\" x2=\"47\" y2=\"37\" stroke=\"#ffd23f\" stroke-width=\"2.4\" stroke-linecap=\"round\"/><line x1=\"49.1\" y1=\"42.9\" x2=\"52.7\" y2=\"39.3\" stroke=\"#9b8cff\" stroke-width=\"2.4\" stroke-linecap=\"round\"/><circle cx=\"15\" cy=\"47\" r=\"1.6\" fill=\"#fff\"/><circle cx=\"50\" cy=\"15\" r=\"1.4\" fill=\"#fff\"/><circle cx=\"12\" cy=\"20\" r=\"1.2\" fill=\"#fff\"/>","trophy":"<defs><linearGradient id=\"tr1\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#ffe680\"/><stop offset=\".6\" stop-color=\"#ffc23a\"/><stop offset=\"1\" stop-color=\"#e8960f\"/></linearGradient></defs><path d=\"M20 15 H12 C12 27 16 31 22 31 M44 15 H52 C52 27 48 31 42 31\" stroke=\"#e8a21b\" stroke-width=\"4.5\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M18 9 H46 V25 C46 35 40 41 32 41 C24 41 18 35 18 25Z\" fill=\"url(#tr1)\"/><rect x=\"28.5\" y=\"40\" width=\"7\" height=\"8\" fill=\"#e8a21b\"/><rect x=\"19\" y=\"47\" width=\"26\" height=\"9\" rx=\"2.5\" fill=\"#8a5a3c\"/><rect x=\"24\" y=\"50\" width=\"16\" height=\"3\" rx=\"1.5\" fill=\"#ffd24a\"/><polygon points=\"32,15.5 33.9,20.4 39.1,20.7 35,24 36.4,29.1 32,26.2 27.6,29.1 29,24 24.9,20.7 30.1,20.4\" fill=\"#fff\" opacity=\".9\"/><rect x=\"22\" y=\"12\" width=\"3.5\" height=\"16\" rx=\"1.75\" fill=\"#fff\" opacity=\".45\"/>","hundred":"<text x=\"32\" y=\"38\" text-anchor=\"middle\" font-family=\"system-ui,Segoe UI,Arial,sans-serif\" font-weight=\"900\" font-style=\"italic\" font-size=\"27\" fill=\"#e8364b\" letter-spacing=\"-1\">100</text><path d=\"M10 45 Q32 40 55 45\" stroke=\"#e8364b\" stroke-width=\"4\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M15 52.5 Q32 48 50 52.5\" stroke=\"#e8364b\" stroke-width=\"4\" fill=\"none\" stroke-linecap=\"round\"/>","rocket":"<defs><linearGradient id=\"ro1\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\"><stop offset=\"0\" stop-color=\"#ffffff\"/><stop offset=\"1\" stop-color=\"#c9d6e6\"/></linearGradient></defs><g transform=\"rotate(40 32 32)\"><path d=\"M27 45 Q32 62 37 45Z\" fill=\"#ffb23f\"/><path d=\"M29.5 45 Q32 55 34.5 45Z\" fill=\"#fff1a8\"/><path d=\"M24 30 L15 43 L24 41Z M40 30 L49 43 L40 41Z\" fill=\"#e8564b\"/><path d=\"M32 4 C41 12 43 25 41 41 H23 C21 25 23 12 32 4Z\" fill=\"url(#ro1)\" stroke=\"#9fb1c6\" stroke-width=\"1.5\"/><path d=\"M32 4 C36.5 8 39.3 12.5 40.6 17 H23.4 C24.7 12.5 27.5 8 32 4Z\" fill=\"#e8564b\"/><circle cx=\"32\" cy=\"25\" r=\"5.5\" fill=\"#3b7fe0\" stroke=\"#1e4f9a\" stroke-width=\"2.5\"/><circle cx=\"30.3\" cy=\"23.3\" r=\"1.6\" fill=\"#fff\"/><rect x=\"25\" y=\"40\" width=\"14\" height=\"4.5\" rx=\"1.5\" fill=\"#6b7c85\"/></g>","mindblown":"<defs><radialGradient id=\"mbf\" cx=\".38\" cy=\".32\" r=\".75\"><stop offset=\"0\" stop-color=\"#ffe98a\"/><stop offset=\".7\" stop-color=\"#ffc93c\"/><stop offset=\"1\" stop-color=\"#f2a51f\"/></radialGradient></defs><circle cx=\"32\" cy=\"33\" r=\"26\" fill=\"url(#mbf)\"/><ellipse cx=\"24\" cy=\"18\" rx=\"9\" ry=\"5\" fill=\"#fff\" opacity=\".35\" transform=\"rotate(-25 24 18)\"/><circle cx=\"23\" cy=\"34\" r=\"6\" fill=\"#fff\"/><circle cx=\"41\" cy=\"34\" r=\"6\" fill=\"#fff\"/><circle cx=\"23\" cy=\"35\" r=\"2.6\" fill=\"#5a3b0a\"/><circle cx=\"41\" cy=\"35\" r=\"2.6\" fill=\"#5a3b0a\"/><ellipse cx=\"32\" cy=\"48\" rx=\"5\" ry=\"6\" fill=\"#5a3b0a\"/><polygon points=\"32,-3 34.3,4.5 41.2,0.8 37.5,7.7 45,10 37.5,12.3 41.2,19.2 34.3,15.5 32,23 29.7,15.5 22.8,19.2 26.5,12.3 19,10 26.5,7.7 22.8,0.8 29.7,4.5\" fill=\"#ff7a3d\"/><polygon points=\"34.9,3.1 34.5,7.5 39,7.2 35.5,10 38.9,12.9 34.5,12.5 34.8,17 32,13.5 29.1,16.9 29.5,12.5 25,12.8 28.5,10 25.1,7.1 29.5,7.5 29.2,3 32,6.5\" fill=\"#ffd23f\"/>","heart":"<defs><linearGradient id=\"he1\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#ff7a98\"/><stop offset=\"1\" stop-color=\"#e0285a\"/></linearGradient></defs><path d=\"M32 55 C14 43 5 33 5 22 C5 13.5 11.5 7.5 19.5 7.5 C24.8 7.5 29 10.5 32 15 C35 10.5 39.2 7.5 44.5 7.5 C52.5 7.5 59 13.5 59 22 C59 33 50 43 32 55Z\" fill=\"url(#he1)\"/><ellipse cx=\"18\" cy=\"19\" rx=\"6.5\" ry=\"4\" fill=\"#fff\" opacity=\".45\" transform=\"rotate(-35 18 19)\"/>","meh":"<defs><radialGradient id=\"mef\" cx=\".38\" cy=\".32\" r=\".75\"><stop offset=\"0\" stop-color=\"#ffe98a\"/><stop offset=\".7\" stop-color=\"#ffc93c\"/><stop offset=\"1\" stop-color=\"#f2a51f\"/></radialGradient></defs><circle cx=\"32\" cy=\"33\" r=\"26\" fill=\"url(#mef)\"/><ellipse cx=\"24\" cy=\"18\" rx=\"9\" ry=\"5\" fill=\"#fff\" opacity=\".35\" transform=\"rotate(-25 24 18)\"/><ellipse cx=\"23.5\" cy=\"29\" rx=\"3.2\" ry=\"4.6\" fill=\"#5a3b0a\"/><ellipse cx=\"40.5\" cy=\"29\" rx=\"3.2\" ry=\"4.6\" fill=\"#5a3b0a\"/><path d=\"M22 43 H42\" stroke=\"#5a3b0a\" stroke-width=\"4\" stroke-linecap=\"round\"/>","smile":"<defs><radialGradient id=\"smf\" cx=\".38\" cy=\".32\" r=\".75\"><stop offset=\"0\" stop-color=\"#ffe98a\"/><stop offset=\".7\" stop-color=\"#ffc93c\"/><stop offset=\"1\" stop-color=\"#f2a51f\"/></radialGradient></defs><circle cx=\"32\" cy=\"33\" r=\"26\" fill=\"url(#smf)\"/><ellipse cx=\"24\" cy=\"18\" rx=\"9\" ry=\"5\" fill=\"#fff\" opacity=\".35\" transform=\"rotate(-25 24 18)\"/><path d=\"M18.5 29 Q23 23.5 27.5 29 M36.5 29 Q41 23.5 45.5 29\" stroke=\"#5a3b0a\" stroke-width=\"3.4\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M20 38 Q32 51 44 38\" stroke=\"#5a3b0a\" stroke-width=\"3.6\" fill=\"none\" stroke-linecap=\"round\"/><ellipse cx=\"15.5\" cy=\"38\" rx=\"4\" ry=\"2.6\" fill=\"#ff7a98\" opacity=\".55\"/><ellipse cx=\"48.5\" cy=\"38\" rx=\"4\" ry=\"2.6\" fill=\"#ff7a98\" opacity=\".55\"/>","laugh":"<defs><radialGradient id=\"laf\" cx=\".38\" cy=\".32\" r=\".75\"><stop offset=\"0\" stop-color=\"#ffe98a\"/><stop offset=\".7\" stop-color=\"#ffc93c\"/><stop offset=\"1\" stop-color=\"#f2a51f\"/></radialGradient></defs><circle cx=\"32\" cy=\"33\" r=\"26\" fill=\"url(#laf)\"/><ellipse cx=\"24\" cy=\"18\" rx=\"9\" ry=\"5\" fill=\"#fff\" opacity=\".35\" transform=\"rotate(-25 24 18)\"/><path d=\"M17.5 25 L26 29 L17.5 33 M46.5 25 L38 29 L46.5 33\" stroke=\"#5a3b0a\" stroke-width=\"3.4\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M18 37 H46 Q46 52 32 52 Q18 52 18 37Z\" fill=\"#5a3b0a\"/><path d=\"M24 47 Q32 43 40 47 Q37 52 32 52 Q27 52 24 47Z\" fill=\"#ff7a98\"/><path d=\"M9 36 q-4 6 0 9 q4 -3 0 -9Z M55 36 q-4 6 0 9 q4 -3 0 -9Z\" fill=\"#5ab4f0\"/>","star":"<defs><linearGradient id=\"st1\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#ffe680\"/><stop offset=\"1\" stop-color=\"#f2a51f\"/></linearGradient></defs><polygon points=\"32,7 39.1,24.3 57.7,25.7 43.4,37.7 47.9,55.8 32,46 16.1,55.8 20.6,37.7 6.3,25.7 24.9,24.3\" fill=\"url(#st1)\" stroke=\"url(#st1)\" stroke-width=\"4\" stroke-linejoin=\"round\"/><ellipse cx=\"25\" cy=\"25\" rx=\"4.5\" ry=\"3\" fill=\"#fff\" opacity=\".5\" transform=\"rotate(-30 25 25)\"/>","cricket":"<defs><linearGradient id=\"cr1\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#9ccc56\"/><stop offset=\"1\" stop-color=\"#5d8f1f\"/></linearGradient></defs><path d=\"M38 38 L49 23 L59 47\" stroke=\"#4f7a18\" stroke-width=\"3.6\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><g stroke=\"#4f7a18\" stroke-width=\"2.6\" stroke-linecap=\"round\"><line x1=\"22\" y1=\"41\" x2=\"18\" y2=\"52\"/><line x1=\"29\" y1=\"43\" x2=\"28\" y2=\"53\"/><path d=\"M12 27 Q6 15 2 11 M15 25.5 Q14 12 10 5\" fill=\"none\"/></g><ellipse cx=\"34\" cy=\"36\" rx=\"17\" ry=\"8.5\" fill=\"url(#cr1)\" transform=\"rotate(-8 34 36)\"/><ellipse cx=\"38\" cy=\"32.5\" rx=\"12\" ry=\"4\" fill=\"#c5e68f\" opacity=\".7\" transform=\"rotate(-8 38 32.5)\"/><circle cx=\"16\" cy=\"32\" r=\"7.5\" fill=\"#7cb342\"/><circle cx=\"13.5\" cy=\"30\" r=\"2.4\" fill=\"#fff\"/><circle cx=\"13\" cy=\"30.3\" r=\"1.2\" fill=\"#1d2b36\"/>","snail":"<defs><linearGradient id=\"sn1\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#ffc06a\"/><stop offset=\"1\" stop-color=\"#e0702a\"/></linearGradient></defs><path d=\"M6 53 Q6 46 14 46 H50 C57 46 61 52 57 55 H9 Q6 55 6 53Z\" fill=\"#7fcbb0\"/><path d=\"M47 47 C47 38 51 33 55.5 33 C60 33 60.5 40 58.5 47Z\" fill=\"#7fcbb0\"/><g stroke=\"#4f9e86\" stroke-width=\"2.5\" stroke-linecap=\"round\"><line x1=\"53.5\" y1=\"34.5\" x2=\"51\" y2=\"25\"/><line x1=\"57.5\" y1=\"34.5\" x2=\"60\" y2=\"26\"/></g><circle cx=\"51\" cy=\"24.5\" r=\"2.6\" fill=\"#21333f\"/><circle cx=\"60\" cy=\"25.5\" r=\"2.6\" fill=\"#21333f\"/><circle cx=\"28\" cy=\"32\" r=\"16\" fill=\"url(#sn1)\"/><polyline points=\"28.5,32.8 28.4,33.2 28.2,33.5 27.8,33.7 27.4,33.8 26.9,33.9 26.3,33.7 25.8,33.4 25.3,33 24.9,32.4 24.7,31.7 24.6,30.9 24.7,30 25.1,29.2 25.6,28.4 26.4,27.8 27.4,27.3 28.4,27 29.6,27 30.8,27.3 31.9,27.9 32.9,28.7 33.8,29.8 34.3,31.1 34.6,32.6 34.5,34.1 34.1,35.6 33.3,37 32.2,38.3 30.8,39.3 29.2,40 27.3,40.3 25.5,40.1 23.6,39.6 21.9,38.6 20.4,37.2 19.2,35.5 18.4,33.4 18.1,31.3 18.3,29 19,26.8 20.2,24.8 21.8,23.1 23.9,21.7 26.2,20.8 28.8,20.5 31.4,20.7 33.9,21.5 36.3,22.9 38.3,24.9 39.8,27.2 40.8,29.9 41.2,32.8 40.9,35.8 39.9,38.7 38.3,41.3 36.1,43.6 33.5,45.3 30.4,46.4 27.1,46.8\" stroke=\"#9c4a14\" stroke-width=\"2.6\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><ellipse cx=\"22\" cy=\"23\" rx=\"5\" ry=\"3\" fill=\"#fff\" opacity=\".35\" transform=\"rotate(-35 22 23)\"/>","coffee":"<defs><linearGradient id=\"co1\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#1fc2ad\"/><stop offset=\"1\" stop-color=\"#0f7f73\"/></linearGradient></defs><g stroke=\"#b6c3cb\" stroke-width=\"2.6\" fill=\"none\" stroke-linecap=\"round\"><path d=\"M22 18 q-3 -4 0 -8 q3 -4 0 -8\"/><path d=\"M30 18 q-3 -4 0 -8 q3 -4 0 -8\"/><path d=\"M38 18 q-3 -4 0 -8 q3 -4 0 -8\"/></g><ellipse cx=\"31\" cy=\"54\" rx=\"24\" ry=\"5\" fill=\"#d6e2e6\"/><path d=\"M44 28 H48 C54 28 54 41 48 41 H44\" stroke=\"#0f7f73\" stroke-width=\"4.5\" fill=\"none\"/><path d=\"M13 23 H45 V39 C45 46.5 39 52 31.5 52 H26.5 C19 52 13 46.5 13 39Z\" fill=\"url(#co1)\"/><ellipse cx=\"29\" cy=\"23.5\" rx=\"15.5\" ry=\"3.8\" fill=\"#6b3f22\"/><rect x=\"17\" y=\"28\" width=\"3.5\" height=\"15\" rx=\"1.75\" fill=\"#fff\" opacity=\".35\"/>"};

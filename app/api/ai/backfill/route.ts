@@ -1,5 +1,5 @@
 // v56: automatic catch-up of AI lesson reports, run with the teacher's own session (RLS: only own students).
-// Called quietly when the teacher opens TeachyRooms (dashboard, lessons). For every recording of the teacher's
+// Called quietly when the teacher opens Lingavio (dashboard, lessons). For every recording of the teacher's
 // students: consent of both + no report → start; failed → retry (max 3, with the reason kept); interrupted → resume.
 // Recordings without AI consent are only counted (never processed: consent cannot be assumed). At most a few
 // analyses start per call (time and cost); the rest follows on the next visit. Never a second report per recording.

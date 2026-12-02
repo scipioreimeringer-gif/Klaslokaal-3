@@ -16,7 +16,7 @@ import {t as tt} from '../lib/i18n';
 
 function Frame({children}:{children:React.ReactNode}){
  const {user,role,mode,setMode,canTeach,studentLinks}=useAuth();
- // v56: AI lesson reports catch up by themselves — whenever a teacher opens TeachyRooms (at most every 10 minutes per
+ // v56: AI lesson reports catch up by themselves — whenever a teacher opens Lingavio (at most every 10 minutes per
  // device) recordings with consent but without a report are processed, failed ones retried, waiting drafts published
  useEffect(()=>{if(!user||!canTeach||mode!=='teacher')return;const k='teachy-report-catchup-'+user.id;try{const last=+(localStorage.getItem(k)||0);if(Date.now()-last<10*60e3)return;localStorage.setItem(k,String(Date.now()))}catch{/* private mode */}
   const db=supabase();if(db)void authFetch(db,'/api/ai/backfill',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}).catch(()=>{/* next visit */})},[user?.id,canTeach,mode]);
@@ -46,7 +46,7 @@ function Frame({children}:{children:React.ReactNode}){
  function switchTo(m:'teacher'|'student'){setMode(m);setOpen(false);router.push('/')}
  return <div className={'shell'+(collapsed?' side-collapsed':'')}>
   <aside className={'side'+(open?' open':'')}>
-   <div className="side-head"><Link className="brand" href="/" onClick={()=>setOpen(false)}><span className="brandmark"><GraduationCap size={20}/></span><span>{tt("TeachyRooms")}</span></Link></div>
+   <div className="side-head"><Link className="brand" href="/" onClick={()=>setOpen(false)}><span className="brandmark"><GraduationCap size={20}/></span><span>{tt("Lingavio")}</span></Link></div>
    <div className="navlabel">{mode==='teacher'?tt('Docent'):tt('Mijn leeromgeving')}</div>
    <nav className="navlinks">{links.map(item)}</nav>
    {mode==='teacher'&&groups.map(g=>{const here=g.items.some(i=>active(i.href));const isOpen=collapsed||here||!!gOpen[g.id];

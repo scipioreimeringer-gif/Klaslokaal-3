@@ -62,7 +62,7 @@ test('one-way Google events: stable ids, private, no duplicate with the two-way 
   assert.match(extraEventId(item), /^[a-v0-9]{5,1024}$/, 'Google base32hex id');
   assert.equal(extraEventId({kind: 'personal', item_id: item.item_id}).slice(0, 3), 'trp');
   const body = extraEventBody(item, 'https://teachyrooms4u.vercel.app');
-  assert.equal(body.visibility, 'private'); assert.equal(body.summary, 'Les Portugees · Esther (TeachyRooms)');
+  assert.equal(body.visibility, 'private'); assert.equal(body.summary, 'Les Portugees · Esther (Lingavio)'); // v92: new brand name
   assert.ok(!('attendees' in body), 'no guests');
   assert.equal(extraFingerprint(item, 'o'), extraFingerprint({...item}, 'o'));
   assert.notEqual(extraFingerprint(item, 'o'), extraFingerprint({...item, starts_at: '2026-12-07T16:30:00Z'}, 'o'));

@@ -3,8 +3,8 @@ import type {MetadataRoute} from 'next';
 // Installable web app (PWA). Login stays the normal Supabase/Google flow in the browser context.
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'TeachyRooms',
-    short_name: 'TeachyRooms',
+    name: 'Lingavio',
+    short_name: 'Lingavio',
     description: 'Online lessen met eigen klaslokaal per leerling, huiswerk, woordenschat en oefeningen.',
     start_url: '/',
     scope: '/',

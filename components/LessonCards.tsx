@@ -108,7 +108,7 @@ export function LessonDetail({card,studentId,viewer,entries,lang,level,onBack,on
    <span className={'lc-status'+(card.status==='approved'?' ok':'')}>{card.analysis&&(viewer==='teacher'||card.status==='approved')||rec?statusText(card,viewer,rec):t('AI-verslag nog niet beschikbaar')}</span>
   </div>
   {rec&&rec.state==='no_consent'&&<ConsentAfterwards rec={rec} viewer={viewer}/>}
-  {rec&&rec.state==='failed'&&<p className="notice small">{viewer==='teacher'?t('Het AI-verslag van deze opname is mislukt. TeachyRooms probeert het automatisch opnieuw (maximaal 3 keer).'):t('Het AI-verslag van deze les kon nog niet worden gemaakt. Er wordt automatisch opnieuw geprobeerd.')}</p>}
+  {rec&&rec.state==='failed'&&<p className="notice small">{viewer==='teacher'?t('Het AI-verslag van deze opname is mislukt. Lingavio probeert het automatisch opnieuw (maximaal 3 keer).'):t('Het AI-verslag van deze les kon nog niet worden gemaakt. Er wordt automatisch opnieuw geprobeerd.')}</p>}
   {!card.recording&&!card.analysis&&<p className="muted small">{t('Van deze les is geen opname bewaard, daarom is er geen AI-verslag. Een verslag wordt nooit verzonnen zonder opname.')}</p>}
   {words===null?<div className="loader small"/>:doc?<LessonReport doc={doc} studentId={viewer==='student'?studentId:undefined} level={level} lessonLang={L} teacher={viewer==='teacher'} words={words} extra={extra}/>:
    <div className="lesson-report">
@@ -124,7 +124,7 @@ export function LessonDetail({card,studentId,viewer,entries,lang,level,onBack,on
 
 type CardX=LessonCard&{rec?:RecState|null};
 /** v56: AI consent afterwards for an existing recording (the student for itself, the teacher for itself). The report
- *  is then made automatically (the teacher's TeachyRooms starts it). Consent is never assumed. */
+ *  is then made automatically (the teacher's Lingavio starts it). Consent is never assumed. */
 function ConsentAfterwards({rec,viewer}:{rec:RecState;viewer:'teacher'|'student'}){
  const [msg,setMsg]=useState('');const [busy,setBusy]=useState(false);
  async function give(){setBusy(true);const r=await supabase()!.rpc('give_ai_consent',{p_recording:rec.recording_id});setBusy(false);

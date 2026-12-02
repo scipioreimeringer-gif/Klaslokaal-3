@@ -1,6 +1,8 @@
-# TeachyRooms — project memory
+# Lingavio (formerly TeachyRooms) — project memory
 
-Online language-teaching platform (Dutch NT2 and Brazilian Portuguese) for one teacher-owner plus students.
+Online language-teaching platform (Dutch NT2 and Brazilian Portuguese, universal for languages) for one teacher-owner
+plus students. Brand name since v92: **Lingavio** (everything users see). Internal names stay `teachy*` (storage keys,
+`window.teachyBridge`, Google Calendar markers, repo/project names) — never rename those: it would lose saved data.
 Production: https://teachyrooms4u.vercel.app · repo `scipioreimeringer-gif/Klaslokaal-3` · `main` auto-deploys to Vercel.
 Local repo: `C:\Users\scipi\Documents\TeachyRooms` (Windows; `core.autocrlf=false`, `core.eol=lf` — CRLF breaks unit tests).
 

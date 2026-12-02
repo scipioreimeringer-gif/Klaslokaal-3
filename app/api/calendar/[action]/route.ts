@@ -112,7 +112,7 @@ export async function POST(req: Request, {params}: {params: Promise<{action: str
       // v52: works ALSO when the Google access was already withdrawn or the token is invalid/unreadable: Google is
       // asked to stop the push channel and withdraw access where that is still possible (best effort), and the
       // connection is ALWAYS removed here: encrypted token, Google e-mail, chosen calendar, sync token, push channel,
-      // lesson↔event links and pending changes. Lessons, students and appointments in TeachyRooms stay untouched.
+      // lesson↔event links and pending changes. Lessons, students and appointments in Lingavio stay untouched.
       const ctx = await ctxOf(db).catch(() => null);
       if (ctx) {
         try { const token = await accessToken(ctx.refresh_enc); await stopChannel(token, ctx.channel_id, ctx.resource_id); } catch { /* token already invalid: Google stops the channel itself, and our webhook ignores unknown channels */ }

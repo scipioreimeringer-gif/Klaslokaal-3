@@ -66,7 +66,7 @@ export async function exchangeCode(code: string, redirectUri: string) {
   const j = await tokenCall({code, redirect_uri: redirectUri, grant_type: 'authorization_code'});
   if (!j.refresh_token) throw new HttpError(400, 'Google gaf geen blijvende toegang terug. Probeer opnieuw te verbinden.');
   const granted = String(j.scope || '').split(' ');
-  if (!GCAL_SCOPES.every(s => granted.includes(s))) throw new HttpError(400, 'Geef TeachyRooms toegang tot je agenda’s en afspraken (beide vinkjes) om te synchroniseren.');
+  if (!GCAL_SCOPES.every(s => granted.includes(s))) throw new HttpError(400, 'Geef Lingavio toegang tot je agenda’s en afspraken (beide vinkjes) om te synchroniseren.');
   return {access: j.access_token!, refresh: j.refresh_token};
 }
 export async function accessToken(refreshEnc: string) {
@@ -221,7 +221,7 @@ export async function syncTeacher(db: SupabaseClient, origin: string, webhookUrl
   // a full resync only refreshes the token baseline: everything already linked is compared by its "updated" time
   const applied = await db.rpc('gcal_apply', {p_events: pulled.events, p_sync_token: pulled.syncToken});
   if (applied.error) throw new HttpError(500, applied.error.message);
-  if (pulled.events.length) await pushOutbox(db, token, {calendar_id: ctx.calendar_id, invite: ctx.invite}, origin); // conflicts write TeachyRooms back
+  if (pulled.events.length) await pushOutbox(db, token, {calendar_id: ctx.calendar_id, invite: ctx.invite}, origin); // conflicts write Lingavio back
   // v57: lessons I follow + personal appointments (one way); before v57.sql the plan function is missing → skipped
   const extra = await pushExtras(db, token, ctx.calendar_id, origin).catch(e => { if (e instanceof RevokedError) throw e; return {sent: 0, removed: 0, failed: /gcal_extra_plan/.test(String(e)) ? 0 : 1}; });
   push.sent += extra.sent + extra.removed; push.failed += extra.failed;
