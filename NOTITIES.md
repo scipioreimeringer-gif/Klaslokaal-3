@@ -1,0 +1,250 @@
+# Lingavio (voorheen TeachyRooms) — overdrachtsnotities
+
+Stand: 2 december 2026. Bedoeld om zonder voorkennis verder te kunnen.
+**Er staan bewust geen geheimen in dit bestand** (geen sleutels, wachtwoorden, tokens of client secrets); alleen
+de *namen* van variabelen. Geheimen staan in Vercel (omgevingsvariabelen) en lokaal in `.env.test.local` (niet in git).
+
+> Let op de spelling: het domein is **lingavio.com** (met een **g**), niet "linkavio".
+
+---
+
+## 1. Wat de app is en wat hij doet
+
+Lingavio is een online platform voor **taallessen 1-op-1** (nu vooral Nederlands als tweede taal en Braziliaans
+Portugees, opgezet om universeel te zijn voor talen). Eén docent-eigenaar plus leerlingen; andere docenten kunnen zich
+aanmelden en worden door de beheerder goedgekeurd.
+
+**Voor de docent**
+- **Startscherm ("Vandaag-cockpit")**: volgende les groot bovenaan, kerncijfers (alleen als er iets te tonen is),
+  kaart **"Verdiend"** (vandaag / deze week / deze maand + laatste 7 dagen), leerlingen met snelle "Les starten",
+  openstaande taken, ingeklapte statistieken (incl. betrouwbaarheid van de AI-foutanalyse).
+- **Leerlingen**: kaarten die openklappen met volgende les en knoppen *Klaslokaal*, *Canvas*, *Profiel openen*;
+  per leerling een profiel met lessen, notities, woorden, huiswerk, opnames, leerlijn en AI-lesverslagen.
+- **Agenda**: lessen plannen (ook wekelijks), verplaatsen, annuleren; tijdzones per persoon; bedrag per dag en per
+  les; synchronisatie met **Google Calendar**.
+- **Betalingen**: tarief per leerling, prijs per les (copy bij het plannen), betaald/openstaand, lespakketten.
+- **Lesmateriaal**: bibliotheek, leerlijnen (curricula NL `nt2-*` en PT `ptbr-*`), tools.
+- **Beheer** (alleen admin): docentaanvragen goedkeuren + **foutmeldingen** uit de app en het klaslokaal.
+
+**Het klaslokaal** (live les)
+- Video en geluid peer-to-peer (PeerJS/WebRTC, met TURN-server als terugval), opnemen (audio, met toestemming),
+  scherm delen, gedeeld **Canvas** (tekst, pagina's per les) en **Bord** (tekenen), notities, spelletjes
+  (30 Seconds, Taboe, Flashcards), AI-hulp (woordenlijst, verslag, vertalen).
+- **Reacties** van de docent (confetti, vuurwerk, hartjes, …) over het hele scherm met **eigen getekende emoji**.
+- **Camera-instellingen**: weergave, spiegelen, **microfoon/camera kiezen** (ook tijdens de les) en **achtergrond**
+  (uit / licht vervagen / sterk vervagen / eigen foto; draait lokaal met MediaPipe, kost geen extra bandbreedte).
+- Canvas-AI zet de woordenlijst onderaan **dezelfde lespagina**; knop **"Origineel"** toont/herstelt de versie van
+  vóór de AI-knop.
+
+**Voor de leerling**
+- Dashboard, **dagelijkse leerroute** (rondes met oefeningen), **dagelijkse uitdaging** (persoonlijke vragen op basis
+  van de grammatica en woorden uit de laatste lessen; tweede kans met hint na een fout antwoord), woordenbank met
+  herhaling op afstand, spelletjes, voortgang (statistieken, leerlijn, werkpunten met trend "verbeterd / minder /
+  nog vaak"), huiswerk maken.
+
+**AI (OpenAI)** — alleen op een klik, gebatcht, gevalideerd, met daglimieten:
+lesanalyse uit opnames (transcriptie → fouten/onderwerpen/woorden; de docent keurt fouten goed/af), huiswerk,
+dagelijkse vragen, feedback op zinnen, woordherkenning, lesvoorbereiding, vertalen. Namen van leerling en docent
+worden vóór elke AI-aanroep vervangen door plaatshouders (`[NAAM1]`) en daarna teruggezet.
+
+---
+
+## 2. Techniek
+
+| Onderdeel | Wat |
+|---|---|
+| Framework | **Next.js 15** (App Router, `app/`), **React 19**, TypeScript, gewone CSS (`app/style.css`), `lucide-react` iconen |
+| Lettertypes | **Lexend** (tekst) + **Bricolage Grotesque** (titels/bedragen), zelf gehost via `next/font` |
+| Hosting | **Vercel**, project `teachyrooms4u` in team **en-el-mapa**. `main` → Production, `develop` → Preview |
+| Database/auth/opslag | **Supabase** (Postgres met Row Level Security, Auth, Storage-buckets `recordings`, `homework`, `canvas-images`) |
+| AI | OpenAI via `lib/server/openai.ts` (`chatJson`, strikt JSON-schema) en `lib/server/ai.ts` (`askFast`/`askStrong`, `transcribe`, daglimieten) |
+| Video | PeerJS + WebRTC in het klaslokaal; TURN via `/api/turn` (alleen ingelogd) |
+| Achtergrond | MediaPipe Tasks Vision (selfie-segmentatie), pas geladen als iemand vervaging aanzet |
+| Tests | `node --test` unit tests (`tests/unit`, ±75 bestanden), PGlite-databasetests met RLS (`tests/db`), Playwright end-to-end (`tests/e2e`) |
+| CI | GitHub Actions `.github/workflows/tests.yml`: typecheck + unit + db-tests bij elke push naar `develop`/`main` |
+| Repo | GitHub `scipioreimeringer-gif/Klaslokaal-3`; lokaal `C:\Users\scipi\Documents\TeachyRooms` |
+
+**Mappen en belangrijkste bestanden**
+- `app/` — pagina's: `/` (dashboard), `/leerlingen`, `/agenda` (+ `/agenda/google`), `/klaslokaal/live`,
+  `/oefenen` (+ `/dagelijks`), `/voortgang`, `/betalingen`, `/beheer`, `/account`, `/mijn-profiel`, `/taken`,
+  `/bibliotheek`, `/leerlijnen`, `/tools`, `/uitnodiging`, `/lesruimte`, `/portugees`.
+- `app/api/` — serverroutes: `ai/*` (analyse, huiswerk, voorbereiden, vertalen, ordenen), `daily/prepare`,
+  `practice/check`, `vocab/detect`, `memory`, `games/round`, `calendar/[action]` (+ webhook), `turn`,
+  `cron/retention`, `homework-ai`, `homework-file`.
+- `components/` — o.a. `Nav.tsx`, `Auth.tsx`, `Agenda.tsx`, `Payments.tsx`, `Earnings.tsx`, `DailyPractice.tsx`,
+  `DailyRoute.tsx`, `Progress.tsx`, `TeacherOverview.tsx`, `AiQuality.tsx`, `ErrorReporter.tsx`, `StudentData.tsx`.
+- `lib/` — logica: `billing.ts`, `daily.ts`, `dailyAi.ts`, `feedback.ts`, `pseudonym.ts`, `errorTrend.ts`,
+  `analysis/*` (lesanalyse), `server/*` (AI, Google Calendar, analyse-runner), `i18n/messages.ts` (alle teksten in
+  5 talen: en, pt-BR, es, fr, de), `classroomBridge.ts` (koppeling app ↔ klaslokaal).
+- `public/legacy/index.html` — **het klaslokaal** (één groot bestand, ±500 KB). Nieuwe functies worden als genummerde
+  blokken onderaan toegevoegd (`/* === vNN: … */`); oude blokken niet herschrijven. Teksten: `public/legacy/i18n.js`.
+- `supabase/` — migraties `schema.sql`, `v21`–`v23`, `vNN.sql` (laatste: **v85.sql**). Testproject-hulp in
+  `supabase/test-project/`. Read-only controle: `supabase/check-migrations.sql`.
+- `scripts/` — o.a. `build-test-schema.mjs`, `build-migration-check.mjs`, `check-preview-db.mjs`, `test-login-link.mjs`.
+- `docs/` — `regression-tests.md`, `claude-setup.md`, `lingavio-domein-checklist.md`, `legal/` (concepten).
+- `CLAUDE.md` — werkafspraken en projectgeheugen voor Claude; `.claude/` — skills, agents, toestemmingen.
+
+**Omgevingsvariabelen (alleen namen; waarden staan in Vercel)**
+`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `OPENAI_API_KEY`, `OPENAI_MODEL`,
+`OPENAI_MODEL_STRONG`, `OPENAI_TRANSCRIBE_MODEL`, `OPENAI_TRANSCRIBE_PROMPT`, `OPENAI_TRANSCRIBE_USD_PER_MIN`,
+`OPENAI_BASE_URL`, `AI_DAILY_LIMITS`, `TURN_ICE_SERVERS`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`,
+`GCAL_TOKEN_KEY`, `GCAL_WEBHOOK_URL`, `CRON_SECRET`, `SUPABASE_SECRET_KEY`, `NEXT_PUBLIC_BUILD_ENV`,
+`NEXT_PUBLIC_BUILD_REF`, `NEXT_PUBLIC_BUILD_SHA`.
+Lokaal voor tests (`.env.test.local`): `TEST_SUPABASE_URL`, `TEST_SUPABASE_PUBLISHABLE_KEY`, `TEST_SUPABASE_SECRET_KEY`,
+`TEST_PREVIEW_URL`, `VERCEL_AUTOMATION_BYPASS_SECRET`, wachtwoorden van de drie fictieve testaccounts.
+
+**Werkwijze (afgesproken)**
+1. Ontwikkelen op `develop` → automatisch Vercel **Preview** (gebruikt de **test**-database).
+2. Testen (unit, db, build, end-to-end op de Preview met fictieve testaccounts).
+3. Pas na **expliciete goedkeuring van de eigenaar** mergen naar `main` → Production.
+4. Productie-SQL: eerst back-up, dan `supabase/check-migrations.sql` (read-only), dan alleen ontbrekende `vNN.sql`;
+   de eigenaar draait SQL zelf in de Supabase SQL Editor. Nooit destructieve SQL zonder toestemming.
+
+---
+
+## 3. Inloggen (auth)
+
+- Via **Supabase Auth** met twee manieren: **Google** (`signInWithOAuth`, provider Google) en een **e-mail-inloglink**
+  (`signInWithOtp`, maakt zo nodig een account aan). Sessie blijft bewaard op het apparaat.
+- Rollen in `profiles.role`: `admin`, `teacher`, `student`, `pending_teacher`, `rejected_teacher`. Eén account kan
+  docent én leerling zijn (moduswissel). Docentaanvragen keurt de beheerder goed op `/beheer`.
+- Serverroutes werken met de sessie van de gebruiker (RLS beslist); alleen de dagelijkse opruimtaak gebruikt een
+  service/secret key (`SUPABASE_SECRET_KEY`, nog niet ingesteld — zie §7).
+- De Google-**login** loopt via de callback van Supabase (`https://<productieproject>.supabase.co/auth/v1/callback`);
+  de Google-**agenda**-koppeling is een aparte OAuth-flow van de app zelf met redirect `<site>/agenda/google`.
+
+**Site URL en Redirect URLs (productieproject)** — volgens de eigenaar op 2 dec 2026 ingesteld als:
+- Site URL: `https://www.lingavio.com`
+- Redirect URLs: `https://www.lingavio.com/**`, `https://lingavio.com/**`, en (overgangsperiode)
+  `https://teachyrooms4u.vercel.app/**`
+- *Niet door Claude te controleren (geen toegang tot het dashboard).* Gecontroleerd is wel: www.lingavio.com gebruikt
+  het productieproject en het Google-inloggen start correct (doorsturen naar accounts.google.com).
+- Het **testproject** heeft als Site URL nog `http://localhost:3000` en geen redirect-URL's (bewust niet aangepast).
+
+---
+
+## 4. Domein: lingavio.com
+
+| Onderdeel | Status |
+|---|---|
+| Gekocht | ✅ `lingavio.com`, via **Vercel** (2 dec 2026); nameservers `ns1/ns2.vercel-dns.com` |
+| Vercel-koppeling | ✅ `www.lingavio.com` gekoppeld aan project `teachyrooms4u`; `lingavio.com` stuurt (308) door naar `https://www.lingavio.com`; https werkt |
+| DNS | ✅ beheerd door Vercel (geen handmatige records nodig) |
+| Hoofdadres | **https://www.lingavio.com** (het oude `teachyrooms4u.vercel.app` werkt nog) |
+| Supabase (productie) | ✅ volgens de eigenaar ingesteld (zie §3), nog te testen: inloggen en terugkomen op www.lingavio.com |
+| Google OAuth (agenda) | ⚠️ half af — zie §5 |
+| Extra domeinen | ❌ `lingavio.pt` / `lingavio.nl` niet gekocht (waren vrij bij controle) |
+| Eigen Supabase-domein | ❌ niet ingesteld (optioneel, betaald) — daarom toont Google "continue to …supabase.co" |
+
+Stappenlijst: `docs/lingavio-domein-checklist.md`.
+
+---
+
+## 5. Google OAuth (Google Cloud-project `klaslokaal2`)
+
+**OAuth-clients** (client-ID's zijn niet geheim; secrets wél en staan hier niet):
+- **"Klaslokaal2"** (aangemaakt 10 nov 2026, ID begint met `117500605456-rlp6…`) — vermoedelijk de client die de
+  app gebruikt (`GOOGLE_CLIENT_ID` in Vercel). Hier moeten worden **toegevoegd** (zonder bestaande regels te
+  verwijderen): origin `https://www.lingavio.com` en redirect `https://www.lingavio.com/agenda/google`.
+  **Status: onbekend / nog te doen.**
+- **"Web client 2"** (aangemaakt 1 dec 2026, ID begint met `117500605456-fsqd…`) — per ongeluk nieuw aangemaakt, met
+  alleen de lingavio-adressen. Het **client secret hiervan is in de chat gedeeld** → advies: deze client
+  **verwijderen** (hij wordt niet gebruikt). Status: onbekend.
+- Controle: begint `GOOGLE_CLIENT_ID` in Vercel met `…-rlp6`, dan "Klaslokaal2" aanpassen en "Web client 2" verwijderen.
+  Begint hij met `…-fsqd`, dan niets verwijderen maar het secret vervangen (nieuw secret in `GOOGLE_CLIENT_SECRET`
+  in Vercel, daarna Redeploy).
+
+**OAuth consent screen**
+- Wat er nu precies ingevuld is, is **niet gecontroleerd** (geen toegang).
+- Nog te doen: app-naam **Lingavio**, logo, startpagina `https://www.lingavio.com`, geautoriseerd domein
+  `lingavio.com`, en links naar privacyverklaring en gebruiksvoorwaarden (die zijn nog concept, zie §7).
+
+---
+
+## 6. Wat er in deze sessies veranderd is (per onderwerp)
+
+Versienummers verwijzen naar commits en `tests/unit/vNN.test.mjs`.
+
+**Klaslokaal**
+- v72 flexibele panelen; v78 spelletjes-paneel gerepareerd; v79 paneelkop ⋯/✕, lesmetrics, reacties.
+- v81 reacties over het hele scherm (confetti, vuurwerk, …); v82 **eigen getekende emoji** (19 SVG's) in menu, badge
+  en deeltjes.
+- v84 rustig licht ontwerp (witte balken, status als tekst, startkaart vóór de les, grip-icoon, "Applaus!/Vuurwerk!").
+- v85 echte docentnaam i.p.v. een vaste naam; foutmeldingen naar de app.
+- v89 `?paneel=cv` opent het Canvas; v90 **microfoon/camera kiezen** + **achtergrond vervagen/eigen foto**;
+  v91 AI-woordenlijst op **dezelfde** Canvas-pagina + knop **"Origineel"**.
+
+**Docent-schermen**
+- v73 compacte navigatie/dashboards; v83 startscherm "Vandaag-cockpit" (na ontwerppanel met 3 perspectieven).
+- v87 **les verplaatsen** vanuit het lesvenster; v88 **lesprijs** per les/leerling + kaart **"Verdiend"** + bedragen in
+  de agenda; v89 openklappende leerlingkaarten.
+
+**Leerling-schermen en AI**
+- v74–v76 dashboards, dagelijkse uitdaging en leerroute; v77 huiswerk/multiple choice gerepareerd.
+- v80 dagelijkse vragen op basis van de **grammatica en woorden van de laatste lessen**, met controle door het sterkere
+  model (n.a.v. feedback van een leerling over dubbelzinnige vragen).
+- v86 **tweede kans met hint**, **namen uit AI-aanroepen**, **betrouwbaarheid AI-foutanalyse**, **trend per werkpunt**.
+
+**Ontwerp**
+- v88 nieuwe typografie (Lexend + Bricolage Grotesque, rustige labels), ook op basis van 4 varianten van de designer.
+
+**Professionalisering / beheer**
+- Werkwijze develop → Preview → goedkeuring → main; aparte **testdatabase** met fictieve accounts
+  (`docent@ / leerling.nl@ / leerling.pt@teachyrooms.test`); Playwright end-to-end tests; veilige toestemmingen in
+  `.claude/settings.json`; CLAUDE.md en skills bijgewerkt.
+- v85: GitHub Actions; tabel `client_errors` (+ overzicht op `/beheer`); dagelijkse opruimtaak op de server
+  (`/api/cron/retention`, `vercel.json`); concepten privacyverklaring en voorwaarden (`docs/legal/`).
+- v92: **naam overal Lingavio** (interne namen zoals opslagsleutels, `window.teachyBridge` en de verborgen kenmerken
+  van agenda-afspraken bleven bewust `teachy*`, zodat er niets verloren gaat).
+
+**SQL die de eigenaar draaide**: o.a. v72, v75, v76 en **v85** (v85 in het testproject zeker; op productie volgens de
+eigenaar "succes" — te bevestigen met `select count(*) from public.client_errors;`).
+
+---
+
+## 7. Open punten, half af, bekende problemen
+
+**Direct**
+- [ ] Inloggen testen op **https://www.lingavio.com** (Google én e-maillink): kom je terug op www.lingavio.com?
+- [ ] Google: "Klaslokaal2" aanvullen met de lingavio-adressen, **"Web client 2" verwijderen** (secret gelekt in chat).
+- [ ] OAuth consent screen: naam Lingavio, logo, domein, links.
+- [ ] Supabase e-mailsjablonen (inlogmail) controleren op de oude naam "TeachyRooms".
+
+**Te controleren of in te stellen**
+- [ ] `v85.sql` op productie bevestigen (tabel `client_errors`).
+- [ ] Dagelijkse opruimtaak activeren: `CRON_SECRET` en `SUPABASE_SECRET_KEY` in Vercel (Production) zetten. Zonder
+      deze antwoordt `/api/cron/retention` met 503 (bewust; opruimen gebeurt dan alleen als een docent het dashboard opent).
+- [ ] Privacyverklaring en gebruiksvoorwaarden (`docs/legal/*-concept.md`) laten controleren, invullen en online zetten
+      — nodig voordat andere docenten het gebruiken (AVG).
+- [ ] Back-ups van productie: controleren of het Supabase-abonnement dagelijkse back-ups heeft.
+
+**Niet of beperkt getest**
+- Achtergrondvervaging met een echt gezicht (alleen met nepcamera getest).
+- Canvas-AI-stap van v91 op de Preview (het voorbeeld verscheen niet; mogelijk geen OpenAI-sleutel op Preview).
+- Wisselen van microfoon in een echte les met twee echte apparaten; reacties tussen twee echte deelnemers.
+
+**Bekende beperkingen**
+- Klaslokaal is 1-op-1 (peer-to-peer); groepslessen vergen een andere video-opzet (kosten).
+- Klaslokaal gebruikt nog zijn eigen lettertype (staat los van de app).
+- Achtergrond: in een ander browsertabblad gaat tijdelijk het gewone camerabeeld mee; microfoon wisselen kan niet
+  tijdens een opname.
+- Leerling ziet bedragen nog in het eigen betalingsoverzicht (alleen uit het lesvenster gehaald).
+- Google-inlogscherm toont "continue to …supabase.co" (oplosbaar met een betaald eigen Supabase-domein).
+- De Vercel-project- en Supabase-projectnamen heten nog "teachyrooms…" (alleen intern zichtbaar).
+
+**Volgende ideeën (uit eerdere analyses)**
+- Fase 2: welkomststappen voor nieuwe docenten, hulp/FAQ, e-mailherinneringen, AI-budget per docent, eigen gegevens
+  downloaden/account verwijderen.
+- AI-pakket B (luisteren/dictee), C (spreken/schrijven), D (leesteksten/examentraining).
+- Fase 3: leerlijnen voor andere talen, online betalen, groepslessen, klaslokaal ombouwen naar React.
+
+---
+
+## 8. Supabase-projecten
+
+| Project | Ref (begint met) | Gebruik |
+|---|---|---|
+| **Productie** | `fxvwtoyzkwagdrvhqoer` | **Live site** (www.lingavio.com en teachyrooms4u.vercel.app, branch `main`). Echte docenten en leerlingen. |
+| **teachyrooms-test** | `svexuonumxwejyduuodb` | **Preview** (branch `develop`) en end-to-end tests. Alleen fictieve accounts; schema uit `supabase/test-project/schema-all.sql`. Nooit echte gegevens. |
+
+Controle dat de Preview nooit de productie-database gebruikt: `node scripts/check-preview-db.mjs`.
