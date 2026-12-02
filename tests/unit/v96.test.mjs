@@ -18,7 +18,7 @@ test('logo component replaces the graduation-cap brand mark', () => {
 
 test('classroom shows the logo next to "Klas" (new block, old markup untouched)', () => {
   const h = read('public/legacy/index.html');
-  assert.match(h, /v96: the Lingavio logo);
+  assert.match(h, /v96: the Lingavio logo/);
   assert.match(h, /url\(\/brand\/lingavio-logo\.svg\)/);
   assert.match(h, /<div class="brand"><span class="dot"><\/span>Klas/);
 });
