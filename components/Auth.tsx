@@ -75,7 +75,7 @@ export function AuthGate({children}:{children:React.ReactNode}){
  const [email,setEmail]=useState('');const [message,setMessage]=useState('');const [busy,setBusy]=useState(false);
  const db=supabase();const path=usePathname()||'/';
  // v93: sign-up wording on /login?nieuw=1 (read after mount: no useSearchParams in the root layout)
- const [isNew,setNew]=useState(false);useEffect(()=>{try{setNew(new URLSearchParams(window.location.search).has('nieuw'))}catch{}},[]);
+ const [isNew,setNew]=useState(false);useEffect(()=>{try{setNew(new URLSearchParams(window.location.search).has('nieuw'))}catch{}},[path]);
  // v93: public pages need no account; "/" shows the public landing page to everyone who is not signed in
  if(PUBLIC_PATHS.includes(path))return <>{children}</>;
  if(path==='/'&&!user)return <>{children}</>;
