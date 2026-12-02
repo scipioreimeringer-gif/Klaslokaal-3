@@ -6113,11 +6113,12 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
   ].join("\n");
   document.head.appendChild(css);
 })();
-/* === v96: the Lingavio logo instead of the dot next to "Klas" (CSS only; nothing else changes) === */
+/* === v96: the Lingavio logo before the classroom title "Klas · …" (and instead of the old brand dot); CSS only === */
 (function(){
   try{
     var st = document.createElement("style"); st.id = "v96css";
-    st.textContent = ".brand .dot{width:24px!important;height:24px!important;border-radius:50%!important;box-shadow:none!important;" +
+    st.textContent = ".tb-left .tb-title::before{content:'';display:inline-block;vertical-align:-6px;margin-right:8px;width:22px;height:22px;background:url(/brand/lingavio-logo.svg) center/contain no-repeat}" +
+      ".brand .dot{width:24px!important;height:24px!important;border-radius:50%!important;box-shadow:none!important;" +
       "background:url(/brand/lingavio-logo.svg) center/contain no-repeat!important;flex:none}";
     document.head.appendChild(st);
   }catch(e){}

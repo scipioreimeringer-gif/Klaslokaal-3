@@ -18,11 +18,17 @@ test('logo component replaces the graduation-cap brand mark', () => {
 
 test('classroom shows the logo next to "Klas" (new block, old markup untouched)', () => {
   const h = read('public/legacy/index.html');
-  assert.match(h, /v96: the Lingavio logo/);
+  assert.match(h, /v96: the Lingavio logo);
   assert.match(h, /url\(\/brand\/lingavio-logo\.svg\)/);
   assert.match(h, /<div class="brand"><span class="dot"><\/span>Klas/);
 });
 
 test('app icons and favicon exist', () => {
   for (const f of ['public/favicon.ico', 'public/icons/icon-192.png', 'public/icons/icon-512.png', 'public/icons/icon-maskable-512.png', 'public/icons/apple-touch-icon.png', 'app/icon.svg']) assert.ok(existsSync(path.join(root, f)), f);
+});
+
+test('classroom: logo before the title, and the whole classroom script still parses', () => {
+  const h = read('public/legacy/index.html');
+  assert.match(h, /\.tb-left \.tb-title::before\{content:'';/);
+  for (const m of h.matchAll(/<script>([\s\S]*?)<\/script>/g)) assert.doesNotThrow(() => new Function(m[1]), 'classroom script has a syntax error');
 });
