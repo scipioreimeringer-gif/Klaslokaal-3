@@ -104,7 +104,7 @@ test('Voor jou klaar: the latest approved lesson report; empty when there is not
 });
 
 test('wiring: dashboard section, student data via RLS only, compact report everywhere the student reads it', () => {
-  const home = read('app/page.tsx');
+  const home = read('app/home-client.tsx');
   // v73: "Voor jou" moved from the dashboard to Oefenen (same data, only the active relation)
   const oef = read('app/oefenen/page.tsx');
   // v76: "Voor jou klaar" = compact rows from real data (learning line, last report, words due) + mixed practice

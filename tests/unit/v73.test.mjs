@@ -45,7 +45,7 @@ test('navigation: teacher groups, six student items, collapsible to icons, build
 });
 
 test('dashboards: compact, daily practice only while open, tasks from the existing task list, stats lazy', () => {
-  const home = read('app/page.tsx');
+  const home = read('app/home-client.tsx');
   assert.match(home, /<TasksMini role="student" max=\{4\}\/>/); assert.match(home, /<TasksMini role="teacher"/);
   assert.match(home, /\{stats&&<TeacherStats\/>\}/, 'teacher charts only load when opened');
   assert.ok(!/ChartCard/.test(home.slice(home.indexOf('function StudentHome'))), 'no charts on the student overview');

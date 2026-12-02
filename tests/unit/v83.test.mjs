@@ -8,7 +8,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 const read = f => readFileSync(path.join(root, f), 'utf8');
 
 test('start screen: next lesson as hero first, one header action, students + tasks side by side, quick start per student', () => {
-  const p = read('app/page.tsx'), home = p.slice(p.indexOf('function TeacherHome'), p.indexOf('function StudentHome'));
+  const p = read('app/home-client.tsx'), home = p.slice(p.indexOf('function TeacherHome'), p.indexOf('function StudentHome'));
   assert.ok(home.indexOf('th-hero') < home.indexOf('<TeacherFigures'), 'hero before figures');
   assert.ok(home.indexOf('th-students') < home.indexOf('<TasksMini'), 'students main block, tasks beside');
   assert.doesNotMatch(home.slice(home.indexOf('th-head'), home.indexOf('<PendingLinks')), /klaslokaal\/live/); // no duplicate header Start

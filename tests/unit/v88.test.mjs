@@ -32,7 +32,7 @@ test('price: teacher sets it in the lesson; the student does not see it in the l
   const pay = p.slice(p.indexOf('export function LessonPayment'), p.indexOf('export function LessonPayment') + 2000);
   assert.doesNotMatch(pay, /fmtPrice\(l\.price_cents/, 'no price for the student in the lesson details');
   assert.match(p, /from\('student_billing'\)\.upsert\(\{student_id:l\.student_id,price_cents:cents/);
-  assert.match(read('app/page.tsx'), /<Earnings\/>/);
+  assert.match(read('app/home-client.tsx'), /<Earnings\/>/);
   const a = read('components/Agenda.tsx');
   assert.match(a, /canTeach&&\(\(\)=>\{const v=dayValue/);
   assert.match(a, /i\.kind==='teach'&&view!=='month'&&i\.lesson\.price_cents!=null/);

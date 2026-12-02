@@ -120,14 +120,14 @@ test('next lessons: "DAARNA" with the next three, clickable to the classroom', (
 });
 test('unlinking: teacher and student, checked on the server, nothing deleted', () => {
   assert.match(read('app/leerlingen/page.tsx'), /t\("Weet je zeker dat je deze leerling wilt ontkoppelen\?"\)/);
-  const home = read('app/page.tsx');
+  const home = read('app/home-client.tsx');
   assert.match(home, /rpc\('student_leave_teacher',\{target:id\}\)/);
   assert.match(read('supabase/v28.sql'), /update public\.students set user_id = null, updated_at = now\(\) where id = target and user_id = \(select auth\.uid\(\)\);/);
   const v43 = read('supabase/v43.sql').replace(/--.*$/gm, '');
   assert.ok(!/\bdrop table\b|\bdelete from\b|\btruncate\b/i.test(v43), 'migration is non-destructive');
 });
 test('dashboard: counts from registered lessons, words from the real word list; compact empty charts', () => {
-  const home = read('app/page.tsx');
+  const home = read('app/home-client.tsx');
   // v73: the loader moved to components/DashData.tsx; the student's numbers come from components/Progress.tsx (word bank rows)
   assert.match(read('components/DashData.tsx'), /lessons:mergeLessons\(\(l\.data\|\|\[\]\) as LessonLike\[\],sessions\)/);
   assert.match(read('components/Progress.tsx'), /lessons:mergeLessons\(\(le\.data\|\|\[\]\) as LessonLike\[\]/);

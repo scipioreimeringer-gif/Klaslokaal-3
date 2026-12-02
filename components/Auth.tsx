@@ -5,6 +5,9 @@ import {GraduationCap,Presentation,BookOpen,Mail,Check} from 'lucide-react';
 import {supabase} from '../lib/supabase';
 import {t as tt} from '../lib/i18n';
 import {LanguagePicker} from './I18n';
+import Link from 'next/link';
+import {usePathname} from 'next/navigation';
+import {PUBLIC_PATHS} from '../lib/legal/site';
 
 export type Role='admin'|'teacher'|'student'|'pending_teacher'|'rejected_teacher';
 export type Mode='teacher'|'student';
@@ -70,12 +73,17 @@ function ProfileChooser(){
 export function AuthGate({children}:{children:React.ReactNode}){
  const {user,loading,mode}=useAuth();
  const [email,setEmail]=useState('');const [message,setMessage]=useState('');const [busy,setBusy]=useState(false);
- const db=supabase();
+ const db=supabase();const path=usePathname()||'/';
+ // v93: sign-up wording on /login?nieuw=1 (read after mount: no useSearchParams in the root layout)
+ const [isNew,setNew]=useState(false);useEffect(()=>{try{setNew(new URLSearchParams(window.location.search).has('nieuw'))}catch{}},[]);
+ // v93: public pages need no account; "/" shows the public landing page to everyone who is not signed in
+ if(PUBLIC_PATHS.includes(path))return <>{children}</>;
+ if(path==='/'&&!user)return <>{children}</>;
  if(!db)return <div className="auth-wrap"><section className="auth-card"><h1>{tt("Configuratie ontbreekt")}</h1><p>{tt("Controleer de Supabase-omgevingsvariabelen")} <code>{tt("NEXT_PUBLIC_SUPABASE_URL")}</code> {tt("en")} <code>{tt("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY")}</code> {tt("in Vercel.")}</p></section></div>;
  if(loading)return <div className="auth-wrap"><div className="loader" aria-label={tt("Account laden")}/></div>;
  if(!user)return <div className="auth-wrap"><section className="auth-card">
-  <div className="auth-top"><div className="auth-logo"><span className="brandmark"><GraduationCap size={20}/></span> {tt("Lingavio")}</div><LanguagePicker/></div><h1>{tt("Welkom")}</h1>
-  <p>{tt("Log in met je Google-account. Daarna kies je je docent- of leerlingprofiel. Beide werken met hetzelfde account.")}</p>
+  <div className="auth-top"><div className="auth-logo"><span className="brandmark"><GraduationCap size={20}/></span> {tt("Lingavio")}</div><LanguagePicker/></div><h1>{isNew?tt("Account aanmaken"):tt("Welkom")}</h1>
+  <p>{isNew?tt("Maak je account aan met Google of met een inloglink per e-mail. Daarna kies je je docent- of leerlingprofiel."):tt("Log in met je Google-account. Daarna kies je je docent- of leerlingprofiel. Beide werken met hetzelfde account.")}</p>
   <p className="muted small" title={tt("Branch en commit van deze versie")}>{tt("Versie:")} {process.env.NEXT_PUBLIC_BUILD_ENV==='production'?tt("productie"):tt("preview")} · {process.env.NEXT_PUBLIC_BUILD_REF} · {process.env.NEXT_PUBLIC_BUILD_SHA}</p>
   <button className="button auth-google" disabled={busy} onClick={async()=>{setBusy(true);const {error}=await db.auth.signInWithOAuth({provider:'google',options:{redirectTo:window.location.href}});if(error){setMessage(error.message);setBusy(false)}}}>{tt("Inloggen met Google")}</button>
   <div className="auth-divider"><span>{tt("of ontvang een inloglink")}</span></div>
@@ -84,6 +92,8 @@ export function AuthGate({children}:{children:React.ReactNode}){
    <button className="button secondary" disabled={busy} type="submit">{tt("Stuur link")}</button>
   </form>{message&&<p role="status">{message}</p>}
   <small>{tt("Je sessie wordt op dit apparaat onthouden. Log uit op een gedeelde computer.")}</small>
+  <p className="muted small auth-legal">{tt("Door verder te gaan ga je akkoord met de")} <Link href="/terms">{tt("Gebruiksvoorwaarden")}</Link> {tt("en het")} <Link href="/privacy">{tt("Privacybeleid")}</Link>.</p>
+  <Link className="textlink small" href="/">{tt("← Naar de homepage")}</Link>
  </section></div>;
  if(!mode)return <ProfileChooser/>;
  return <>{children}</>;
