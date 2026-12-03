@@ -1958,3 +1958,9 @@ html:has(.pub){scroll-behavior:smooth}
 @media(min-width:961px){.lp-hero-in.pub-wrap{width:min(1280px,100% - 40px);grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:44px}}
 @media(min-width:641px){.lp-class-body{grid-template-columns:.72fr 1.28fr}.lp-class-tabs span{flex:1 1 auto;justify-content:center;overflow:hidden;text-overflow:ellipsis}}
 @media(max-width:640px){.lp-class-tabs{scrollbar-width:none}.lp-class-tabs span{flex:none}.lp-class-tabs span svg{display:none}}
+
+/* === v100: topic explanation (learning line, all six languages) === */
+.topic-explain{margin:8px 0;padding:10px 12px;border-radius:12px;background:var(--tone-blue-bg,#eef4ff);font-size:.92rem}
+.topic-explain p{margin:0 0 6px}
+.topic-explain ul{margin:0 0 6px;padding-left:18px}
+.topic-explain .te-ex li{margin:2px 0}
