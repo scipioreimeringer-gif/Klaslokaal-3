@@ -94,3 +94,8 @@ test('live statistics: the teacher measures once and sends it; the student shows
   const w = {}; new Function('window', read('public/legacy/i18n.js'))(w);
   assert.ok(w.KLAS_I18N['Jij (leerling)']);
 });
+
+test('a real connection problem stays readable above your own full-size camera', () => {
+  assert.match(block, /body\.v101\.cam-solo-self:not\(\.v101-alone\) \.vbody #vph:not\(\[hidden\]\)\{z-index:3;/);
+  assert.match(block, /if\(peerErr \|\| \(conn && conn\.getAttribute\("data-state"\) === "error"\)\) return false;/);
+});

@@ -6333,6 +6333,8 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
     "body.v101.cam-solo-self .vbody #selfV{object-fit:contain!important;object-position:center!important;background:transparent!important}",
     "body.v101.v101-alone:not(.v101-selfcam) .vbody #selfV{display:none!important}",
     "body.v101.v101-alone #vph{display:none!important}",
+    /* alone with a real connection problem: the status card explains it ABOVE your own full-size camera */
+    "body.v101.cam-solo-self:not(.v101-alone) .vbody #vph:not([hidden]){z-index:3;background:rgba(8,24,28,.62)}",
     /* 2. buttons: on = neutral, off = red icon + diagonal stroke on light red */
     "body.v101 #micBtn .v101slash,body.v101 #camBtn .v101slash{display:none;stroke-width:2.4;stroke-linecap:round}",
     "body.v101 #micBtn.off .v101slash,body.v101 #camBtn.off .v101slash{display:inline}",
