@@ -1,29 +1,35 @@
-// v68: one view on both structured grammar curricula (Dutch NT2 and Brazilian Portuguese) + lesson-topic
-// recommendations (pure, unit-tested, plain data from database queries — no AI call).
-import {NT2_BY_CODE} from './nt2.ts';
-import {PTBR_BY_CODE} from './ptbr.ts';
+// v68/v100: one view on the structured grammar curricula of all six learning languages (lib/curriculum/registry.ts)
+// + lesson-topic recommendations (pure, unit-tested, plain data from database queries — no AI call).
+import {BY_CODE, LEGACY_OLD, PREFIX, STAGES, STRUCTURED, titleIn} from './registry.ts';
+export {STAGES};
 
-export type TopicInfo = {code: string; level: string; stage: string; n: number; title: string; pt?: string; sub: string[]; keys: string[]; continuous: boolean};
+export type TopicInfo = {code: string; subject: string; level: string; stage: string; n: number; title: string; pt?: string;
+  titles: Record<string, string | undefined>; target: string; ex: string[]; sub: string[]; keys: string[]; continuous: boolean};
 export function topicInfo(code: string | null | undefined): TopicInfo | null {
-  if (!code) return null;
-  const t = NT2_BY_CODE.get(code) || PTBR_BY_CODE.get(code);
+  const t = code ? BY_CODE.get(code) : undefined;
   if (!t) return null;
-  return {code: t.code, level: t.level, stage: t.stage, n: t.n, title: t.title, pt: (t as {pt?: string}).pt, sub: t.sub, keys: t.keys || [], continuous: t.level === '-'};
+  return {code: t.code, subject: t.subject, level: t.level, stage: t.stage, n: t.n, title: t.titles.nl || t.code, pt: t.subject === 'pt' ? t.titles.pt : undefined,
+    titles: t.titles, target: titleIn(t, t.subject), ex: t.ex, sub: t.sub, keys: t.keys, continuous: t.level === '-'};
 }
 /** Prefix of the structured curriculum of a subject ('' = none: all standard goals are shown). */
-export const stagedPrefix = (subject: string) => subject === 'nl' ? 'nt2-' : subject === 'pt' ? 'ptbr-' : '';
+export const stagedPrefix = (subject: string) => PREFIX[subject] || '';
+/** Is this code a topic of the structured curriculum of that subject? */
+export const isStaged = (code: string | null | undefined, subject: string) => !!code && STRUCTURED.test(code) && code.startsWith(stagedPrefix(subject) || '\u0000');
 /** The structured curriculum replaces the older standard goals of that language in the view (they stay stored);
- *  own topics are always shown. Without the structured goals in the database (migration not run) nothing changes. */
+ *  own topics are always shown. Dutch/Portuguese: all older goals are hidden (v64/v68). English/Spanish/French/German
+ *  (v100): only the older goals that a new topic covers are hidden; vocabulary, pronunciation and communication goals
+ *  stay. Without the structured goals in the database (migration not run) nothing changes. */
 export function visibleGoals<G extends {code?: string | null}>(goals: G[], subject: string): G[] {
-  const p = stagedPrefix(subject);
-  return p && goals.some(g => g.code?.startsWith(p)) ? goals.filter(g => !g.code || g.code.startsWith(p)) : goals;
+  if (!goals.some(g => isStaged(g.code, subject))) return goals;
+  const keepOld = subject !== 'nl' && subject !== 'pt';
+  return goals.filter(g => !g.code || isStaged(g.code, subject) || (keepOld && !STRUCTURED.test(g.code) && !LEGACY_OLD.has(g.code)));
 }
-/** Title in the interface language: a Portuguese teacher sees the Brazilian-Portuguese title; a teacher's own
- *  rename for this student always wins. */
-export function goalTitle(g: {code?: string | null; title: string}, override: string | null | undefined, uiLang: string): string {
+/** v100: title in the explanation (or interface) language; a teacher's own rename for this student always wins.
+ *  Own topics and unknown codes keep their stored title. */
+export function goalTitle(g: {code?: string | null; title: string}, override: string | null | undefined, lang: string): string {
   if (override) return override;
-  const t = topicInfo(g.code);
-  return uiLang === 'pt' && t?.pt ? t.pt : g.title;
+  const t = g.code ? BY_CODE.get(g.code) : undefined;
+  return t ? titleIn(t, lang) : g.title;
 }
 
 export type RecTopic = {id: string; code?: string | null; level: string; sort: number; status: string; updated_at?: string | null; lesson_date?: string | null; hidden?: boolean};

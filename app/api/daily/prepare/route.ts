@@ -73,7 +73,7 @@ export async function POST(req: Request) {
       await enforceLimit(db, user.id, 'exercises');
       const bank = ((await db.from('vocab_items').select('term,status,due_at').eq('student_id', sid).order('updated_at', {ascending: false}).limit(40)).data || []) as {term: string; status: string}[];
       const words = [...new Set([...mat.vocab.slice(0, 12), ...bank.map(w => w.term)])].filter(Boolean).slice(0, 18); // lesson words first
-      const T = tTargets.map((x, i) => ({id: 'T' + (i + 1), level: x.level, topic: x.title, from_lesson: !!x.lesson, focus: (topicInfo(x.code)?.sub || []).slice(0, 4)}));
+      const T = tTargets.map((x, i) => ({id: 'T' + (i + 1), level: x.level, topic: x.title, from_lesson: !!x.lesson, focus: (topicInfo(x.code)?.sub.length ? topicInfo(x.code)!.sub : topicInfo(x.code)?.ex || []).slice(0, 4)}));
       const E = eTargets.map((e, i) => ({id: 'E' + (i + 1), rule: e.category, student_said: e.original, correct: e.corrected, why: e.why || ''}));
       const R = rTarget ? [{id: 'R1', level: rTarget.level, topic: rTarget.title}] : [];
       const target = langName(subject), ex = explain === 'pt' ? 'Brazilian Portuguese' : langName(explain);
