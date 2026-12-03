@@ -1941,3 +1941,4 @@ html:has(.pub){scroll-behavior:smooth}
 .sel.gsel{min-width:150px;border-radius:10px}.sel.gsel .trs-btn{background:transparent;color:inherit;font-weight:650;border-color:transparent}
 @media(max-width:640px){.sel.gsel{min-width:0;width:100%}}
 @media(prefers-reduced-motion:reduce){.langpick-menu,.trs-list{animation:none}.langpick-chev{transition:none}}
+.side .teacheravatar,.side .teacheravatar.avatar-img.initial{background:linear-gradient(135deg,var(--teal-100),#d9f3ea);color:var(--nav-active-ink);font-weight:700}
