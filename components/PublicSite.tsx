@@ -10,7 +10,7 @@ export function PublicHeader({home=false}:{home?:boolean}){
  return <header className="pub-head"><div className="pub-wrap pub-head-in">
   <Link className="pub-brand" href="/"><Logo size={36}/><span>{t("Lingavio")}</span></Link>
   {home&&<nav className="pub-nav" aria-label={t("Hoofdmenu")}><a href="#functies">{t("Functies")}</a><a href="#voor-wie">{t("Voor wie")}</a><a href="#gegevens">{t("Privacy")}</a></nav>}
-  <div className="pub-actions"><LanguagePicker compact/><Link className="button secondary" href="/login">{t("Inloggen")}</Link><Link className="button pub-cta-sm" href="/login?nieuw=1">{t("Registreren")}</Link></div>
+  <div className="pub-actions"><LanguagePicker compact/><Link className="button secondary" href="/login">{t("Inloggen")}</Link><Link className="button pub-cta-sm" href="/login?nieuw=1">{t("Account aanmaken")}</Link></div>
  </div></header>
 }
 
