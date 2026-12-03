@@ -35,7 +35,9 @@ export async function POST(req: Request) {
       `You are an experienced teacher of ${target} as a foreign language. Explain ONE grammar topic to a learner, concise and correct, ` +
       `at the given CEFR level. Write the summary, rules, translations and pitfalls in ${explainIn}. ` +
       `Example sentences are ALWAYS in ${target}${t.subject === 'pt' ? ' (Brazilian usage)' : ''}, natural and correct; never translate them into ${explainIn} inside the sentence field. ` +
-      'Grammar terms may be given with the target-language term in brackets. No markdown.',
+      `Every word outside the example sentences must be ${explainIn}, except single quoted ${target} words or forms (e.g. 'maar'). ` +
+      `The teacher notes are input only: never copy their wording or language. Name the topic in ${explainIn}; ` +
+      'the target-language grammar term may follow in brackets. No markdown.',
       ctx, {maxTokens: 1400, log: {db, userId: user.id, kind: 'exercises', studentId: student.id}});
     const clean = {summary: result.summary.slice(0, 800), rules: result.rules.slice(0, 4).map(r => r.slice(0, 300)),
       examples: result.examples.slice(0, 4).map(e => ({sentence: e.sentence.slice(0, 300), translation: e.translation.slice(0, 300)})),
