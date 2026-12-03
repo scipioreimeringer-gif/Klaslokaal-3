@@ -31,16 +31,19 @@ export async function POST(req: Request) {
     const target = langName(t.subject), explainIn = langName(lang);
     const ctx = [`Topic: ${titleIn(t, 'en')} (target-language name: ${titleIn(t, t.subject)})`, `CEFR level: ${t.level === '-' ? 'all levels (continuous line)' : t.level}`,
       ...(t.sub.length ? ['Teacher notes (Dutch): ' + t.sub.join('; ')] : []), ...(t.ex.length ? ['Reference examples: ' + t.ex.join(' | ')] : [])].join('\n');
-    const result = await askFast(Out,
+    // the model occasionally returns an empty examples list: one retry, then the curriculum's own reference examples
+    let result: z.infer<typeof Out> | null = null;
+    for (let attempt = 0; attempt < 2 && (!result || result.examples.length < 2); attempt++) result = await askFast(Out,
       `You are an experienced teacher of ${target} as a foreign language. Explain ONE grammar topic to a learner, concise and correct, ` +
       `at the given CEFR level. Write the summary, rules, translations and pitfalls in ${explainIn}. ` +
-      `Example sentences are ALWAYS in ${target}${t.subject === 'pt' ? ' (Brazilian usage)' : ''}, natural and correct; never translate them into ${explainIn} inside the sentence field. ` +
+      `Example sentences are ALWAYS in ${target}${t.subject === 'pt' ? ' (Brazilian usage)' : ''}, natural and correct; never translate them into ${explainIn} inside the sentence field. Always give exactly 3 examples. ` +
       `Every word outside the example sentences must be ${explainIn}, except single quoted ${target} words or forms (e.g. 'maar'). ` +
       `The teacher notes are input only: never copy their wording or language. Name the topic in ${explainIn}; ` +
       'the target-language grammar term may follow in brackets. No markdown.',
       ctx, {maxTokens: 1400, log: {db, userId: user.id, kind: 'exercises', studentId: student.id}});
+    if (!result) throw new HttpError(502, 'Geen uitleg ontvangen');
     const clean = {summary: result.summary.slice(0, 800), rules: result.rules.slice(0, 4).map(r => r.slice(0, 300)),
-      examples: result.examples.slice(0, 4).map(e => ({sentence: e.sentence.slice(0, 300), translation: e.translation.slice(0, 300)})),
+      examples: (result.examples.length ? result.examples : t.ex.map(sentence => ({sentence, translation: ''}))).slice(0, 4).map(e => ({sentence: e.sentence.slice(0, 300), translation: e.translation.slice(0, 300)})),
       pitfalls: result.pitfalls.slice(0, 3).map(p => p.slice(0, 300))};
     await db.from('topic_explanations').upsert({student_id: student.id, code: t.code, lang, body: clean}); // cache failure is not fatal
     return Response.json({...clean, cached: false});

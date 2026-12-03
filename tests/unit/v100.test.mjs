@@ -79,3 +79,12 @@ test('learning path, AI explanation, migration and analysis wiring', () => {
   assert.match(sqlText, /where public\.curriculum_goals\.owner_teacher is null/);
   assert.match(read('lib/server/analysisRunner.ts'), /visibleGoals\(goals, subject\)/);
 });
+
+test('topic explanation: fully in the explanation language, never without examples', () => {
+  const r = readFileSync(path.join(root, 'app/api/ai/topic-explain/route.ts'), 'utf8');
+  assert.match(r, /Every word outside the example sentences must be \$\{explainIn\}/);
+  assert.match(r, /attempt < 2 && \(!result \|\| result\.examples\.length < 2\)/, 'one retry when examples are missing');
+  assert.match(r, /t\.ex\.map\(sentence => \(\{sentence, translation: ''\}\)\)/, 'fallback to curriculum examples');
+  const c = readFileSync(path.join(root, 'components/TopicExplain.tsx'), 'utf8');
+  assert.match(c, /withEx\(c\.data\.body as Body\)/, 'cached explanations without examples get the fallback too');
+});
