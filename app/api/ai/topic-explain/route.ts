@@ -12,7 +12,7 @@ export const maxDuration = 30;
 const Out = z.object({
   summary: z.string().describe('2–3 short sentences: what this grammar topic is and when it is used'),
   rules: z.array(z.string()).describe('2–4 short rules or patterns'),
-  examples: z.array(z.object({sentence: z.string().describe('Correct example sentence in the TARGET language'), translation: z.string()})).describe('3 examples'),
+  examples: z.array(z.object({sentence: z.string().describe('Correct example sentence in the TARGET language'), translation: z.string().describe('Translation of the sentence in the EXPLANATION language, never empty')})).describe('Exactly 3 examples'),
   pitfalls: z.array(z.string()).describe('1–3 common mistakes with the correct form'),
 });
 
@@ -38,8 +38,8 @@ export async function POST(req: Request) {
       `at the given CEFR level. Write the summary, rules, translations and pitfalls in ${explainIn}. ` +
       `Example sentences are ALWAYS in ${target}${t.subject === 'pt' ? ' (Brazilian usage)' : ''}, natural and correct; never translate them into ${explainIn} inside the sentence field. Always give exactly 3 examples. ` +
       `Every word outside the example sentences must be ${explainIn}, except single quoted ${target} words or forms (e.g. 'maar'). ` +
-      `The teacher notes are input only: never copy their wording or language. Name the topic in ${explainIn}; ` +
-      'the target-language grammar term may follow in brackets. No markdown.',
+      `The teacher notes are input only: never copy their wording or language. Name the topic with its usual ${explainIn} grammar term; ` +
+      'the target-language term may only follow in brackets. Every example has a translation. No markdown.',
       ctx, {maxTokens: 1400, log: {db, userId: user.id, kind: 'exercises', studentId: student.id}});
     if (!result) throw new HttpError(502, 'Geen uitleg ontvangen');
     const clean = {summary: result.summary.slice(0, 800), rules: result.rules.slice(0, 4).map(r => r.slice(0, 300)),
