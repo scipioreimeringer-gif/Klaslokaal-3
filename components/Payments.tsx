@@ -2,6 +2,7 @@
 // v61: simple payment administration — compact on the lesson card, fuller in the lesson details, a finance card on
 // the teacher dashboard and a "Betalingen" page (tariffs, packages, filters). No payments are processed.
 import {useCallback,useEffect,useMemo,useState} from 'react';
+import {Sel} from './Dropdown';
 import Link from 'next/link';
 import {Euro,Check,RotateCcw,Package,Wallet} from 'lucide-react';
 import {supabase} from '../lib/supabase';
@@ -62,7 +63,7 @@ export function LessonPayment({lesson:l,mode,onChanged}:{lesson:Lesson;mode:'tea
    {ended&&l.status==='scheduled'&&<button className="button small secondary" onClick={()=>void run(()=>db.from('lessons').update({status:'completed'}).eq('id',l.id))}>{t('Afgerond')}</button>}
    {l.status==='completed'&&<button className="button small secondary" onClick={()=>void run(()=>db.from('lessons').update({status:'scheduled'}).eq('id',l.id))}>{t('Niet afgerond')}</button>}
    {st!=='paid'&&pk&&left>0&&<button className="button small secondary" onClick={()=>void run(()=>db.rpc('use_credit',{p_lesson:l.id}))}><Package size={14}/> {t('Betalen met tegoed')}</button>}
-   {ended&&(l.status==='scheduled'||l.status==='completed')&&<select className="field inline" value="" aria-label={t('Afwezigheid')} onChange={e=>{const v=e.target.value;if(v)void run(()=>db.from('lessons').update({status:v}).eq('id',l.id))}}><option value="">{t('Afwezigheid…')}</option><option value="no_show_student">{t('Leerling niet verschenen')}</option><option value="no_show_teacher">{t('Docent niet verschenen')}</option></select>}
+   {ended&&(l.status==='scheduled'||l.status==='completed')&&<Sel className="field inline" value="" aria-label={t('Afwezigheid')} onChange={e=>{const v=e.target.value;if(v)void run(()=>db.from('lessons').update({status:v}).eq('id',l.id))}}><option value="">{t('Afwezigheid…')}</option><option value="no_show_student">{t('Leerling niet verschenen')}</option><option value="no_show_teacher">{t('Docent niet verschenen')}</option></Sel>}
    {pk&&pk.length>0&&l.status!=='completed'&&l.status!=='scheduled'&&debited===false&&<button className="button small secondary" onClick={()=>void run(()=>db.rpc('package_debit',{p_lesson:l.id,p_on:true}))}><Package size={14}/> {t('Toch afschrijven van pakket')}</button>}
    {debited&&<button className="button small secondary" onClick={()=>void run(()=>db.rpc('package_debit',{p_lesson:l.id,p_on:false}))}>{t('Afschrijving terugdraaien')}</button>}
   </div>:st==='open'&&<button className="button small" onClick={()=>void run(()=>db.rpc('report_payment',{p_lesson:l.id}))}><Wallet size={14}/> {t('Ik heb betaald')}</button>}
@@ -120,7 +121,7 @@ export function PaymentsPage(){
   {on===false&&<p className="muted">{t('Uitgeschakeld. Zet het aan om tarieven, betalingen en lespakketten bij te houden. Bestaande lessen krijgen geen betaalstatus.')}</p>}
   {on&&!d&&<div className="loader small"/>}
   {on&&d&&s&&<>
-   <div className="row"><button className="button" onClick={()=>setRegOpen(true)}><Wallet size={15}/> {t('Betaling registreren')}</button><select className="field inline" value={sid} onChange={e=>setSid(e.target.value)}><option value="">{t('Alle leerlingen')}</option>{d.students.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select>
+   <div className="row"><button className="button" onClick={()=>setRegOpen(true)}><Wallet size={15}/> {t('Betaling registreren')}</button><Sel className="field inline" value={sid} onChange={e=>setSid(e.target.value)}><option value="">{t('Alle leerlingen')}</option>{d.students.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</Sel>
     <input className="field inline" type="month" value={month} onChange={e=>setMonth(e.target.value)}/></div>
    <dl className="fin-grid card"><div><dt>{t('Ontvangen')}</dt><dd>{fmtMoney(s.received,loc)}</dd></div><div><dt>{t('Openstaand')}</dt><dd>{fmtMoney(s.outstanding,loc)}</dd></div>
     <div><dt>{t('Gegeven lessen')}</dt><dd>{s.lessonsGiven} <small className="muted">({t('waarde')} {fmtMoney(s.givenValue,loc)})</small></dd></div><div><dt>{t('Vooruitbetaald')}</dt><dd>{t('{0} lessen',s.prepaidLeft)}</dd></div></dl>
@@ -137,7 +138,7 @@ export function PaymentsPage(){
       <input className="field inline" maxLength={3} value={tr.currency} onChange={e=>up('currency',e.target.value.toUpperCase())} aria-label={t('Valuta')} style={{width:60}}/>
       <input className="field inline" type="number" placeholder={t('min')} value={tr.minutes} onChange={e=>up('minutes',e.target.value)} aria-label={t('Standaard lesduur')} style={{width:70}}/>
       <input className="field inline" placeholder={t('Betaalmethode')} value={tr.method} onChange={e=>up('method',e.target.value)}/>
-      <select className="field inline" value={tr.mode} onChange={e=>up('mode',e.target.value)} aria-label={t('Betaling per')}><option value="lesson">{t('Per les')}</option><option value="package">{t('Pakket')}</option><option value="month">{t('Per maand')}</option></select>
+      <Sel className="field inline" value={tr.mode} onChange={e=>up('mode',e.target.value)} aria-label={t('Betaling per')}><option value="lesson">{t('Per les')}</option><option value="package">{t('Pakket')}</option><option value="month">{t('Per maand')}</option></Sel>
       <button className="button small secondary" onClick={()=>void saveTariff(x.id)}>{t('Opslaan')}</button>
       <button className="button small secondary" onClick={()=>void addPackage(x.id)}><Package size={13}/> {t('Pakket registreren')}</button>
       {pks.length>0&&<span className="muted small">{pks.map(p=>t('{0} van {1} over',p.remaining,p.lessons_total)+(p.paid_at?'':' · '+t('nog niet betaald'))).join(' · ')}</span>}</div>})}
@@ -155,7 +156,7 @@ function RegisterPayment({data,initial,onClose,onSaved}:{data:Data;initial:strin
   setSaving(false);if(error){setMsg(/Already paid/.test(error.message)?t('Deze lessen zijn al betaald.'):/Nothing/.test(error.message)?t('Kies lessen of vul een tegoed in.'):/record_payment/.test(error.message)?t('Voer eerst supabase/v63.sql uit.'):error.message);return}onSaved()}
  return <div className="modal-scrim" onClick={onClose}><div className="modal card lesson-form" role="dialog" aria-modal="true" aria-label={t('Betaling registreren')} onClick={e=>e.stopPropagation()}>
   <h3>{t('Betaling registreren')}</h3>
-  <label className="stack"><span className="label">{t('Leerling')}</span><select className="field" value={sid} onChange={e=>{setSid(e.target.value);setSel(new Set())}}>{data.students.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
+  <label className="stack"><span className="label">{t('Leerling')}</span><Sel className="field" value={sid} onChange={e=>{setSid(e.target.value);setSel(new Set())}}>{data.students.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</Sel></label>
   <div className="stack"><span className="label">{t('Lessen')}</span>{open.length?<div className="pay-pick">{open.map(l=><label key={l.id} className="row small"><input type="checkbox" checked={sel.has(l.id)} onChange={e=>{const n=new Set(sel);if(e.target.checked)n.add(l.id);else n.delete(l.id);setSel(n)}}/> {new Date(l.starts_at).toLocaleDateString(loc,{weekday:'short',day:'numeric',month:'short'})}{Date.parse(l.starts_at)>Date.now()?' · '+t('toekomstig'):''}{l.status==='completed'?' · '+t('afgerond'):''}{l.payment_status==='reported'?' · '+t('gemeld door leerling'):''}</label>)}</div>:<p className="muted small">{t('Geen onbetaalde lessen.')}</p>}</div>
   <div className="grid2"><label className="stack"><span className="label">{t('Bedrag (optioneel)')}</span><input className="field" inputMode="decimal" value={amount} onChange={e=>setAmount(e.target.value)}/></label>
    <label className="stack"><span className="label">{t('Valuta')}</span><input className="field" maxLength={3} value={cur} onChange={e=>setCur(e.target.value.toUpperCase())}/></label>

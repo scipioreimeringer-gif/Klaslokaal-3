@@ -3,6 +3,7 @@
 // the original recording, or with an imported transcript (TXT/SRT/VTT) or audio file (MP3/M4A/WAV). The current report and
 // the recording stay until the new analysis has succeeded; nothing runs over the lesson history by itself.
 import {useState} from 'react';
+import {Sel} from './Dropdown';
 import {RefreshCw,AudioLines,Upload,Loader2} from 'lucide-react';
 import {supabase} from '../lib/supabase';
 import {authedPost} from '../lib/learning';
@@ -44,8 +45,8 @@ export function Reanalyse({a,onChange}:{a:Row;onChange:()=>void}){
    {lines&&<div className="import-map">
     <p><b>{fileName}</b> · {tt('{0} regels',lines.length)}{lines.some(l=>l.start!=null)?' · '+tt('met tijdstempels'):''}</p>
     {Object.keys(map).length?<><p className="muted small-print">{tt('Wie is wie? Uitspraken van een onbekende spreker worden nooit met zekerheid aan de leerling toegeschreven.')}</p>
-     {Object.keys(map).map(k=><label key={k} className="row"><span className="grow">{k}</span><select className="cell" value={map[k]} onChange={e=>setMap(m=>({...m,[k]:e.target.value as Line['speaker']}))}>
-      <option value="DOCENT">{tt('Docent')}</option><option value="LEERLING">{tt('Leerling')}</option><option value="ONBEKEND">{tt('Onbekend')}</option></select></label>)}</>
+     {Object.keys(map).map(k=><label key={k} className="row"><span className="grow">{k}</span><Sel className="cell" value={map[k]} onChange={e=>setMap(m=>({...m,[k]:e.target.value as Line['speaker']}))}>
+      <option value="DOCENT">{tt('Docent')}</option><option value="LEERLING">{tt('Leerling')}</option><option value="ONBEKEND">{tt('Onbekend')}</option></Sel></label>)}</>
      :<p className="muted small-print">{tt('Geen sprekerlabels gevonden: alle uitspraken krijgen een onbekende spreker (fouten worden als onzeker gemarkeerd).')}</p>}
     <div className="row"><button className="button small" disabled={!!busy} onClick={()=>{setBusy('…');void run({transcript:toTranscript(lines,map)})}}>{tt('Importeren en analyseren')}</button><button className="button small secondary" onClick={()=>setLines(null)}>{tt('Annuleren')}</button></div>
    </div>}

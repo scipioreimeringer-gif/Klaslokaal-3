@@ -4,6 +4,7 @@
 // and in the classroom (during the lesson: add, remove, mark as covered, short observation). Stored in lesson_goals
 // (v34; note/sub from v68). Planned ≠ covered: only the teacher (or an accepted AI suggestion) marks a topic covered.
 import {useCallback,useEffect,useMemo,useState} from 'react';
+import {Sel} from './Dropdown';
 import {Plus,X,Check,BookMarked,Sparkles,Hand} from 'lucide-react';
 import {supabase} from '../lib/supabase';
 import {t,getLang} from '../lib/i18n';
@@ -63,7 +64,7 @@ export function LessonTopics({studentId,lessonId,lessonDate,collapsed}:{studentI
   {reqs.some(x=>!chosen.has(x.goal_id)&&titleOf(x.goal_id))&&<div className="lt68-recs lt71-reqs"><small className="muted"><Hand size={12}/> {t('Aangevraagd door je leerling')}</small><div className="hw-chips">{reqs.filter(x=>!chosen.has(x.goal_id)&&titleOf(x.goal_id)).map(x=><button key={x.id} type="button" className="hw-chip" title={t('Toevoegen accepteert de aanvraag; behandeld markeer je zelf in de les.')} onClick={()=>void add(x.goal_id)}><Plus size={11}/> {titleOf(x.goal_id)}</button>)}</div></div>}
   {recs.length>0&&<div className="lt68-recs"><small className="muted"><Sparkles size={12}/> {t('Aanbevolen')}</small><div className="hw-chips">{recs.map(r=><button key={r.id} type="button" className="hw-chip" title={t(REC_LABEL[r.reason])} onClick={()=>void add(r.id)}><Plus size={11}/> {titleOf(r.id)} <small className="muted">· {t(REC_LABEL[r.reason])}</small></button>)}</div></div>}
   <form className="row wrap lt68-add" onSubmit={e=>{e.preventDefault();if(pick)void add(pick);else if(custom.trim())void add(null,custom)}}>
-   <select className="field grow" value={pick} onChange={e=>{setPick(e.target.value);if(e.target.value)setCustom('')}} aria-label={t('Kies uit het leertraject…')}><option value="">{t('Kies uit het leertraject…')}</option>{goals.filter(g=>!chosen.has(g.id)&&!prog[g.id]?.hidden).map(g=><option key={g.id} value={g.id}>{g.level==='-'?'∞':g.level} · {titleOf(g.id)}</option>)}</select>
+   <Sel className="field grow" value={pick} onChange={e=>{setPick(e.target.value);if(e.target.value)setCustom('')}} aria-label={t('Kies uit het leertraject…')}><option value="">{t('Kies uit het leertraject…')}</option>{goals.filter(g=>!chosen.has(g.id)&&!prog[g.id]?.hidden).map(g=><option key={g.id} value={g.id}>{g.level==='-'?'∞':g.level} · {titleOf(g.id)}</option>)}</Sel>
    <input className="field grow" placeholder={t('…of een eigen onderwerp')} value={custom} onChange={e=>{setCustom(e.target.value);if(e.target.value)setPick('')}}/>
    <button className="button small" type="submit" disabled={!pick&&!custom.trim()}><Plus size={14}/> {t('Toevoegen')}</button></form>
   {!v68&&<p className="muted small">{t('Voer supabase/v68.sql uit voor notities en subonderwerpen.')}</p>}

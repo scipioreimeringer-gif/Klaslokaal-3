@@ -37,10 +37,15 @@ export const useLanguage=()=>useContext(Context);
 
 /** Language picker with SVG flags (emoji flags do not render on Windows). */
 export function LanguagePicker({compact=false}:{compact?:boolean}){
- const {lang,setLang}=useLanguage();const [open,setOpen]=useState(false);const ref=useRef<HTMLDivElement>(null);
+ const {lang,setLang}=useLanguage();const [open,setOpen]=useState(false);const ref=useRef<HTMLDivElement>(null);const btn=useRef<HTMLButtonElement>(null);const menu=useRef<HTMLUListElement>(null);
+ // v98: keyboard — the open menu focuses the current language; ↑/↓/Home/End move, Escape returns to the button
+ useEffect(()=>{if(open)menu.current?.querySelector<HTMLButtonElement>('[aria-selected=true]')?.focus()},[open]);
+ const onMenuKey=(e:React.KeyboardEvent)=>{const items=[...(menu.current?.querySelectorAll<HTMLButtonElement>('button')||[])];const i=items.indexOf(document.activeElement as HTMLButtonElement);
+  const go=(n:number)=>{e.preventDefault();items[(n+items.length)%items.length]?.focus()};
+  if(e.key==='ArrowDown')go(i+1);else if(e.key==='ArrowUp')go(i-1);else if(e.key==='Home')go(0);else if(e.key==='End')go(items.length-1);else if(e.key==='Escape'){e.preventDefault();setOpen(false);btn.current?.focus()}else if(e.key==='Tab')setOpen(false)};
  useEffect(()=>{if(!open)return;const close=(e:MouseEvent)=>{if(!ref.current?.contains(e.target as Node))setOpen(false)};const key=(e:KeyboardEvent)=>{if(e.key==='Escape')setOpen(false)};document.addEventListener('mousedown',close);document.addEventListener('keydown',key);return()=>{document.removeEventListener('mousedown',close);document.removeEventListener('keydown',key)}},[open]);
  return <div className="langpick" ref={ref}>
-  <button type="button" className="langpick-btn" aria-haspopup="listbox" aria-expanded={open} aria-label={t('Taal van de website')} title={t('Taal van de website')} onClick={()=>setOpen(o=>!o)}><Flag code={LANG_FLAG[lang]} size={22}/>{!compact&&<span>{lang.toUpperCase()}</span>}<ChevronDown size={14}/></button>
-  {open&&<ul className="langpick-menu" role="listbox" aria-label={t('Taal van de website')}>{LANGS.map(l=><li key={l}><button type="button" role="option" aria-selected={l===lang} onClick={()=>{setOpen(false);if(l!==lang)setLang(l)}}><Flag code={LANG_FLAG[l]} size={22}/><span>{NATIVE[l]}</span>{l===lang&&<Check size={15}/>}</button></li>)}</ul>}
+  <button ref={btn} type="button" className="langpick-btn" aria-haspopup="listbox" aria-expanded={open} aria-label={t('Taal van de website')} title={t('Taal van de website')} onClick={()=>setOpen(o=>!o)}><Flag code={LANG_FLAG[lang]} size={22}/>{!compact&&<span>{lang.toUpperCase()}</span>}<ChevronDown size={14} className="langpick-chev" aria-hidden/></button>
+  {open&&<ul ref={menu} onKeyDown={onMenuKey} className="langpick-menu" role="listbox" aria-label={t('Taal van de website')}>{LANGS.map(l=><li key={l}><button type="button" role="option" aria-selected={l===lang} onClick={()=>{setOpen(false);if(l!==lang)setLang(l)}}><Flag code={LANG_FLAG[l]} size={22}/><span>{NATIVE[l]}</span>{l===lang&&<Check size={16} className="langpick-check" aria-hidden/>}</button></li>)}</ul>}
  </div>
 }

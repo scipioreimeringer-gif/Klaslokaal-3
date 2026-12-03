@@ -2,6 +2,7 @@
 // v74: "Mijn doelen", "Mijn voortgang" and "Mijn activiteit" on the student's overview, and the full milestone list in
 // Voortgang. Everything comes from useStats (the same data as Voortgang) and lib/motivation (derived, idempotent XP).
 import {useEffect,useMemo,useState} from 'react';
+import {Sel} from './Dropdown';
 import Link from 'next/link';
 import {Flame,Target,Star,Trophy,BookOpenCheck,Languages,Clock3,Route,CheckCircle2,GraduationCap,ClipboardList,Award} from 'lucide-react';
 import {t,locale} from '../lib/i18n';
@@ -54,7 +55,7 @@ export function StudentMotivation({studentId,lang,level}:{studentId:string;lang:
     <div className="mcard tone-gold"><Flame size={18}/><div><b className="big">{s.st.current}</b><span>{t('dagen op rij')}</span><small className="muted">{t('Langste reeks: {0}',s.st.longest)}</small></div></div>
     <div className="mcard tone-teal week">
      <div className="row between"><span className="lbl"><Target size={15}/> {t('Weekdoel')}</span>
-      <select className="cell" aria-label={t('Weekdoel')} value={goal} onChange={e=>setGoal(Number(e.target.value))}>{[3,5,7].map(n=><option key={n} value={n}>{n===7?t('Elke dag'):t('{0} dagen per week',n)}</option>)}</select></div>
+      <Sel className="cell" aria-label={t('Weekdoel')} value={goal} onChange={e=>setGoal(Number(e.target.value))}>{[3,5,7].map(n=><option key={n} value={n}>{n===7?t('Elke dag'):t('{0} dagen per week',n)}</option>)}</Sel></div>
      <div className="week-dots">{week.week.map((x,i)=><span key={x.day} className={'wd'+(x.done?' on':'')+(x.future?' fut':'')} title={x.day}>{t(DOW[i])}</span>)}</div>
      <div className="bar"><span style={{width:Math.min(100,week.done/goal*100)+'%'}}/></div>
      <small className={week.reached?'ok-text':'muted'}>{week.reached?t('Weekdoel gehaald! 🎉'):t('{0} van {1} dagen deze week',week.done,goal)}</small></div>

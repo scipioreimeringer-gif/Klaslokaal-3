@@ -1,5 +1,6 @@
 'use client';
 import {useCallback,useEffect,useState} from 'react';
+import {Sel} from './Dropdown';
 import {usePathname} from 'next/navigation';
 import {useQueryParam} from '../lib/useQuery';
 import {loadStudents} from '../lib/data';
@@ -62,7 +63,7 @@ export function AddLanguage({existing,onClose,onAdded,ready}:{existing:LanguageC
   <div className="row between"><h3>{t("Een taal toevoegen die ik zelf leer")}</h3><button className="iconbtn" aria-label={t("Sluiten")} onClick={onClose}><X size={18}/></button></div>
   <p className="muted">{t("Dit voegt alleen een leertaal toe aan je eigen leerlingprofiel. Talen die je als docent geeft, beheer je in je docentprofiel en verschijnen hier niet.")} {t("Je kunt een taal ook zonder docent toevoegen. Een docent kan je later uitnodigen voor dezelfde taal.")}</p>
   <div className="lang-pick">{LANGUAGES.map(l=><button key={l.code} type="button" aria-pressed={code===l.code} disabled={have.has(l.code)} onClick={()=>{setCode(l.code);setMsg('')}}><Flag code={l.code} size={30}/><span>{l.name}</span>{have.has(l.code)&&<small>{t("al toegevoegd")}</small>}</button>)}</div>
-  <label className="stack"><span className="label">{t("Mijn niveau (optioneel)")}</span><select className="field" value={level} onChange={e=>setLevel(e.target.value)}><option value="">{t("Weet ik nog niet")}</option>{LEVELS.map(l=><option key={l} value={l}>{l}</option>)}</select></label>
+  <label className="stack"><span className="label">{t("Mijn niveau (optioneel)")}</span><Sel className="field" value={level} onChange={e=>setLevel(e.target.value)}><option value="">{t("Weet ik nog niet")}</option>{LEVELS.map(l=><option key={l} value={l}>{l}</option>)}</Sel></label>
   {msg&&<p className="notice" role="status">{msg}</p>}
   <div className="row"><button className="button" disabled={!code||busy||!ready} onClick={()=>void add()}>{busy?t("Toevoegen…"):t("Toevoegen")}</button><button className="button secondary" onClick={onClose}>{t("Annuleren")}</button></div>
  </div></div>
@@ -95,7 +96,7 @@ export function SelfStudy({card,onChanged}:{card:LanguageCard<StudentRecord>;onC
  async function remove(){if(!card.self||!confirm(t("{0} uit je talen halen? Lessen bij docenten blijven bestaan.", languageName(card.code))))return;const {error}=await supabase()!.from('student_languages').delete().eq('id',card.self.id);if(error)setMsg(error.message);else{onChanged();languagesChanged()}}
  return <div className="grid2">
   <section className="card"><h3>{t("Zelfstudie")}</h3><p className="muted">{t("Je leert {0} nu zonder docent. Zodra een docent je uitnodigt voor deze taal (met het e-mailadres van dit account), verschijnen hier je lessen, woorden, huiswerk en opnames.", languageName(card.code))}</p>
-   <label className="stack"><span className="label">{t("Mijn niveau")}</span><select className="field" value={level} onChange={e=>void save(e.target.value)}><option value="">{t("Weet ik nog niet")}</option>{LEVELS.map(l=><option key={l} value={l}>{l}</option>)}</select></label>
+   <label className="stack"><span className="label">{t("Mijn niveau")}</span><Sel className="field" value={level} onChange={e=>void save(e.target.value)}><option value="">{t("Weet ik nog niet")}</option>{LEVELS.map(l=><option key={l} value={l}>{l}</option>)}</Sel></label>
    {msg&&<p className="muted" role="status">{msg}</p>}</section>
   <section className="card"><h3>{t("Oefenen")}</h3><p className="muted">{card.code==='pt'?t("Bereid je voor met de Portugese basis en de werkwoordoefeningen."):t("Oefenmateriaal komt beschikbaar zodra je een docent hebt of woorden toevoegt in een les.")}</p>
    <div className="row">{card.code==='pt'&&<Link className="button small" href="/portugees">{t("Portugees voorbereiden")}</Link>}<Link className="button secondary small" href="/oefenen">{t("Naar Oefenen")}</Link></div>

@@ -24,7 +24,7 @@ test('classroom shows the logo next to "Klas" (new block, old markup untouched)'
 });
 
 test('app icons and favicon exist', () => {
-  for (const f of ['public/favicon.ico', 'public/icons/icon-192.png', 'public/icons/icon-512.png', 'public/icons/icon-maskable-512.png', 'public/icons/apple-touch-icon.png', 'app/icon.svg']) assert.ok(existsSync(path.join(root, f)), f);
+  for (const f of ['public/favicon.ico', 'public/icons/lingavio-192.png', 'public/icons/lingavio-512.png', 'public/icons/lingavio-maskable-512.png', 'public/icons/lingavio-apple-180.png', 'public/icons/lingavio-favicon.ico']) assert.ok(existsSync(path.join(root, f)), f);
 });
 
 test('classroom: logo before the title, and the whole classroom script still parses', () => {

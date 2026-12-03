@@ -1,5 +1,6 @@
 'use client';
 import {useEffect,useState} from 'react';
+import {Sel} from '../components/Dropdown';
 import Link from 'next/link';
 import {useAuth} from '../components/Auth';
 import {useQueryParam} from '../lib/useQuery';
@@ -32,7 +33,7 @@ function DraftEditor({a,onSaved,onPublish}:{a:{id:string;title:string;exercises:
  return <div className="ai-draft">
   <input className="field" value={set.title} onChange={e=>{setDirty(true);setSet({...set,title:e.target.value})}} aria-label={t('Titel')}/>
   {set.items.map((it,i)=><div key={i} className="ex-item"><div className="ex-num">{i+1}</div><div className="grow" style={{display:'grid',gap:6}}>
-   <select className="field" value={it.type} onChange={e=>{const ty=e.target.value as ExerciseItem['type'];up(i,{type:ty,...(ty==='multiple_choice'?{options:fourOptions(it.options)}:{})})}} aria-label={t('Soort oefening')}>{ITEM_TYPES.map(k=><option key={k} value={k}>{k}</option>)}</select>
+   <Sel className="field" value={it.type} onChange={e=>{const ty=e.target.value as ExerciseItem['type'];up(i,{type:ty,...(ty==='multiple_choice'?{options:fourOptions(it.options)}:{})})}} aria-label={t('Soort oefening')}>{ITEM_TYPES.map(k=><option key={k} value={k}>{k}</option>)}</Sel>
    <textarea className="field" rows={2} value={it.prompt} onChange={e=>up(i,{prompt:e.target.value})} aria-label={t('Opdracht')}/>
    {it.type==='multiple_choice'?<McEditor options={it.options} answer={it.answer} onChange={p=>up(i,p)}/>
     :<input className="field" value={it.answer} placeholder={t('Juist antwoord')} onChange={e=>up(i,{answer:e.target.value})}/>}

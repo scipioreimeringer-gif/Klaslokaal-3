@@ -1,5 +1,6 @@
 'use client';
 import {useEffect,useState} from 'react';
+import {Sel} from './Dropdown';
 import Link from 'next/link';
 import {Sparkles,X,CalendarCheck,ClipboardList,FileText,Languages,Wand2,Gamepad2,ArrowRight} from 'lucide-react';
 import {useAuth} from './Auth';
@@ -19,7 +20,7 @@ export function AssistantPanel({studentId,onClose}:{studentId?:string|null;onClo
  const base=teacher?`/leerlingen?student=${sel}`:`/mijn-profiel?student=${sel}`;
  return <aside className="assistant" role="dialog" aria-label={t("AI-assistent")}>
   <div className="assistant-head"><span className="assistant-mark"><Sparkles size={16}/></span><b>{t("AI-assistent")}</b><button className="iconbtn" aria-label={t("Sluiten")} onClick={onClose}><X size={16}/></button></div>
-  {!studentId&&<select className="field" value={sel} onChange={e=>{setSel(e.target.value);setPlan(null)}} aria-label={teacher?t("Leerling"):t("Les")}>{students.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select>}
+  {!studentId&&<Sel className="field" value={sel} onChange={e=>{setSel(e.target.value);setPlan(null)}} aria-label={teacher?t("Leerling"):t("Les")}>{students.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</Sel>}
   {!students.length&&!studentId&&<p className="muted">{teacher?t("Voeg eerst een leerling toe."):t("Nog geen les gekoppeld.")}</p>}
   {(sel||studentId)&&<div className="assistant-actions">
    {teacher?<>

@@ -3,6 +3,7 @@
 // Default English for learners of Dutch, otherwise the interface language; the student can change it (stored in this
 // browser per learning language, no account setting or migration needed).
 import {useEffect, useState} from 'react';
+import {Sel} from './Dropdown';
 import {getLang, loadMessages, messagesLoaded, NATIVE, t, tIn, type Lang} from '../lib/i18n';
 import {defaultExplainLang, EXPLAIN_LANGS, noteText, type ExplainLang} from '../lib/quiz';
 import type {Note} from '../lib/grammar';
@@ -26,9 +27,9 @@ export function useExplainLang(learning: string, studentId?: string): [ExplainLa
 
 export function ExplainLangSelect({value, onChange, label = 'Uitleg in'}: {value: ExplainLang; onChange: (l: ExplainLang) => void; label?: string}) {
   return <label className="pr-explain small muted">{t(label)}{' '}
-    <select className="field small" value={value} onChange={e => onChange(e.target.value as ExplainLang)} aria-label={t(label)}>
+    <Sel className="field small" value={value} onChange={e => onChange(e.target.value as ExplainLang)} aria-label={t(label)}>
       {EXPLAIN_LANGS.map(l => <option key={l} value={l}>{NATIVE[l as Lang]}</option>)}
-    </select></label>;
+    </Sel></label>;
 }
 
 /** Feedback notes in the chosen explanation language; notes that exist only in another language are left out. */
