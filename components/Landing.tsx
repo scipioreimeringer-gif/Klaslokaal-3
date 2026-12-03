@@ -2,7 +2,9 @@
 // v93: the public homepage (no account needed). Server-rendered as part of "/" so Google and visitors can read what
 // Lingavio is; signed-in users get the dashboard instead (app/page.tsx). Texts via t() like the rest of the app.
 import Link from 'next/link';
-import {ArrowRight,BookOpen,CalendarDays,Check,ClipboardCheck,Lock,Presentation,Sparkles,Target,TrendingUp,Video} from 'lucide-react';
+import {ArrowRight,BookOpen,CalendarDays,Check,ClipboardCheck,GraduationCap,Lock,MessageCircleMore,Mic,PenLine,Presentation,Sparkles,Target,TrendingUp,Video} from 'lucide-react';
+import {useLanguage} from './I18n';
+import {LESSON_DEMO,parts} from '../lib/landing/lessonDemo';
 import {PublicFooter,PublicHeader} from './PublicSite';
 import {t} from '../lib/i18n';
 
@@ -18,17 +20,29 @@ const TEACHERS=["Alle leerlingen, lessen en materialen op één plek","Lesversla
 const STUDENTS=["Elke les terugkijken: woorden, notities en het bord","Dagelijks een korte, persoonlijke oefenroute","Duidelijk zien wat je al kunt en waar je aan werkt","Werkt op computer, tablet en telefoon"];
 const PRIVACY=["Lessen worden alleen opgenomen als de leerling daar zelf toestemming voor geeft.","Docenten zien alleen hun eigen leerlingen; leerlingen alleen hun eigen gegevens.","Google Agenda is optioneel. Lingavio gebruikt die toegang alleen om je Lingavio-lessen in je agenda te zetten en bij te werken.","Geen advertenties, geen trackingcookies en we verkopen geen gegevens."];
 
-/** A small, decorative impression of the classroom (no screenshot of real people or data). */
+/** v99: the classroom as on the owner's picture — two video tiles and the shared canvas with an example lesson in the
+ *  visitor's language (lib/landing/lessonDemo.ts). Photos: public/landing (from the owner's design). One image with one label. */
 function ClassroomMock(){
- return <div className="lp-mock" aria-hidden="true">
-  <div className="lp-mock-bar"><i/><i/><i/></div>
-  <div className="lp-mock-body">
-   <div className="lp-mock-videos"><div className="lp-vid a"><span>{t("Docent")}</span></div><div className="lp-vid b"><span>{t("Leerling")}</span></div></div>
-   <div className="lp-mock-canvas"><b>{t("Canvas")}</b><p className="lp-line w80"/><p className="lp-line w60"/><p className="lp-line w70"/>
-    <div className="lp-chips"><span>{t("Nieuwe woorden")}</span><em>{'de afspraak'}</em><em>{'verplaatsen'}</em></div></div>
+ const {lang}=useLanguage();const d=LESSON_DEMO[lang]||LESSON_DEMO.nl;
+ return <figure className="lp-class" role="img" aria-label={t("Voorbeeld van een les in het Lingavio-klaslokaal")}>
+  <div className="lp-class-bar" aria-hidden="true"><i/><i/><i/></div>
+  <div className="lp-class-body" aria-hidden="true">
+   <div className="lp-class-videos">
+    <div className="lp-cam"><img src="/landing/docent.jpg" alt="" width={513} height={296} fetchPriority="high"/><span className="lp-cam-tag">{t("Docent")}<i><Mic size={14}/></i></span></div>
+    <div className="lp-cam"><img src="/landing/leerling.jpg" alt="" width={513} height={309}/><span className="lp-cam-tag">{t("Leerling")}<i><Mic size={14}/></i></span></div>
+   </div>
+   <div className="lp-class-panel">
+    <div className="lp-class-tabs"><span className="on"><PenLine size={16}/>{t("Canvas")}</span><span><BookOpen size={16}/>{t("Nieuwe woorden")}</span><span><GraduationCap size={16}/>{t("Grammatica")}</span></div>
+    <div className="lp-class-canvas">
+     <h3>{d.title}</h3><p className="lp-class-skills">{d.skills.join(" · ")}</p><span className="lp-class-stroke"/>
+     <div className="lp-class-goal"><Target size={20}/><div><b>{t("Doel van de les")}</b><p>{d.goal}</p></div></div>
+     <p className="lp-class-h"><MessageCircleMore size={18}/>{t("Voorbeeldzinnen")}</p>
+     <ul className="lp-class-sent">{d.sentences.map(x=><li key={x}>{parts(x).map((p,i)=>p.mark?<mark key={i}>{p.text}</mark>:<span key={i}>{p.text}</span>)}</li>)}</ul>
+    </div>
+   </div>
   </div>
-  <div className="lp-mock-float"><Sparkles size={15}/> {t("AI-lesverslag klaar")}</div>
- </div>
+  <div className="lp-class-float" aria-hidden="true"><Sparkles size={17}/>{t("AI-lesverslag klaar")}</div>
+ </figure>
 }
 
 export function Landing(){
