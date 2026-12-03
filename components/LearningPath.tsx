@@ -4,6 +4,7 @@
 // bulk marking / intake, lesson goals ("Vandaag werken we aan…") and a progress overview.
 // Statuses are set by the teacher only; AI suggestions are accepted in the analysis (never automatic).
 import {useCallback,useEffect,useMemo,useState} from 'react';
+import {Sel} from './Dropdown';
 import {Plus,Search,Target,EyeOff,Eye,Pencil,X,CalendarDays,ListChecks,Check,Hand,Dumbbell} from 'lucide-react';
 import {InfoTip} from './InfoTip';
 import {supabase} from '../lib/supabase';
@@ -117,9 +118,9 @@ export function LearningPath({student,viewer}:{student:Student;viewer:'teacher'|
   {msg&&<p className="muted" role="status">{msg}</p>}
   <div className="row between wrap">
    <div className="row wrap">
-    <label className="row"><span className="label">{tt("Leerlijn")}</span>{teacher?<select className="field" value={subject} onChange={e=>void saveSubject(e.target.value)}>{Object.entries(SUBJECTS).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select>:<b>{SUBJECTS[subject]||subject}</b>}</label>
-    <label className="row"><span className="label">{tt("Huidig niveau")}</span>{teacher?<select className="field" value={level} onChange={e=>void saveStudent({level:e.target.value})}>{LEVELS.map(l=><option key={l}>{l}</option>)}</select>:<b>{level}</b>}</label>
-    <label className="row"><span className="label">{tt("Doelniveau")}</span>{teacher?<select className="field" value={target} onChange={e=>void saveStudent({target_level:e.target.value||null})}><option value="">{tt("—")}</option>{LEVELS.map(l=><option key={l}>{l}</option>)}</select>:<b>{target||tt("—")}</b>}</label>
+    <label className="row"><span className="label">{tt("Leerlijn")}</span>{teacher?<Sel className="field" value={subject} onChange={e=>void saveSubject(e.target.value)}>{Object.entries(SUBJECTS).map(([k,v])=><option key={k} value={k}>{v}</option>)}</Sel>:<b>{SUBJECTS[subject]||subject}</b>}</label>
+    <label className="row"><span className="label">{tt("Huidig niveau")}</span>{teacher?<Sel className="field" value={level} onChange={e=>void saveStudent({level:e.target.value})}>{LEVELS.map(l=><option key={l}>{l}</option>)}</Sel>:<b>{level}</b>}</label>
+    <label className="row"><span className="label">{tt("Doelniveau")}</span>{teacher?<Sel className="field" value={target} onChange={e=>void saveStudent({target_level:e.target.value||null})}><option value="">{tt("—")}</option>{LEVELS.map(l=><option key={l}>{l}</option>)}</Sel>:<b>{target||tt("—")}</b>}</label>
    </div>
   </div>
 
@@ -144,7 +145,7 @@ export function LearningPath({student,viewer}:{student:Student;viewer:'teacher'|
    <div className="row between wrap"><h4><CalendarDays size={15}/> {tt("Vandaag werken we aan…")}</h4><input className="field" type="date" value={day} onChange={e=>setDay(e.target.value||today())} aria-label={tt("Lesdatum")}/></div>
    {lgoals.length?<ul className="chips">{lgoals.map(g=><li key={g.id}><b>{g.custom_title||titleOf(g.goal_id)||tt("(verborgen onderwerp)")}</b>{teacher&&<button className="iconbtn" aria-label={tt("Verwijderen")} onClick={()=>void delLessonGoal(g.id)}><X size={12}/></button>}</li>)}</ul>:<p className="muted">{teacher?tt("Nog geen lesdoelen voor deze datum. De AI-analyse gebruikt ze om te bepalen wat vandaag centraal stond."):tt("Je docent heeft voor deze datum nog geen lesdoelen gekozen.")}</p>}
    {teacher&&<form className="row wrap" onSubmit={e=>{e.preventDefault();void addLessonGoal()}}>
-    <select className="field grow" value={lgPick} onChange={e=>{setLgPick(e.target.value);if(e.target.value)setLgCustom('')}}><option value="">{tt("Kies uit het leertraject…")}</option>{active.filter(x=>!lgoals.some(l=>l.goal_id===x.g.id)).map(x=><option key={x.g.id} value={x.g.id}>{x.level} · {x.title}</option>)}</select>
+    <Sel className="field grow" value={lgPick} onChange={e=>{setLgPick(e.target.value);if(e.target.value)setLgCustom('')}}><option value="">{tt("Kies uit het leertraject…")}</option>{active.filter(x=>!lgoals.some(l=>l.goal_id===x.g.id)).map(x=><option key={x.g.id} value={x.g.id}>{x.level} · {x.title}</option>)}</Sel>
     <input className="field grow" placeholder={tt("…of een eigen lesdoel")} value={lgCustom} onChange={e=>{setLgCustom(e.target.value);if(e.target.value)setLgPick('')}}/>
     <button className="button small" type="submit" disabled={!lgPick&&!lgCustom.trim()}><Plus size={14}/> {tt("Toevoegen")}</button></form>}
   </section>
@@ -152,8 +153,8 @@ export function LearningPath({student,viewer}:{student:Student;viewer:'teacher'|
   {/* filters */}
   <div className="row wrap lp-filters">
    <label className="searchbox grow"><Search size={16}/><input placeholder={tt("Zoeken…")} value={q} onChange={e=>setQ(e.target.value)}/></label>
-   <select className="field" value={fLevel} onChange={e=>setFLevel(e.target.value)} aria-label={tt("Niveau")}><option value="all">{tt("Alle niveaus")}</option>{LEVELS.map(l=><option key={l}>{l}</option>)}</select>
-   <select className="field" value={fSkill} onChange={e=>setFSkill(e.target.value)} aria-label={tt("Categorie")}><option value="all">{tt("Alle categorieën")}</option>{SKILLS.filter(s=>goals.some(g=>g.skill===s)).map(s=><option key={s} value={s}>{SKILL_LABEL[s]}</option>)}<option value="own">{tt("Eigen onderwerpen")}</option></select>
+   <Sel className="field" value={fLevel} onChange={e=>setFLevel(e.target.value)} aria-label={tt("Niveau")}><option value="all">{tt("Alle niveaus")}</option>{LEVELS.map(l=><option key={l}>{l}</option>)}</Sel>
+   <Sel className="field" value={fSkill} onChange={e=>setFSkill(e.target.value)} aria-label={tt("Categorie")}><option value="all">{tt("Alle categorieën")}</option>{SKILLS.filter(s=>goals.some(g=>g.skill===s)).map(s=><option key={s} value={s}>{SKILL_LABEL[s]}</option>)}<option value="own">{tt("Eigen onderwerpen")}</option></Sel>
    {teacher&&<label className="row small"><input type="checkbox" checked={showHidden} onChange={e=>setShowHidden(e.target.checked)}/> {tt("Verborgen tonen")}</label>}
   </div>
 
@@ -161,10 +162,10 @@ export function LearningPath({student,viewer}:{student:Student;viewer:'teacher'|
    <ListChecks size={16}/><span className="muted">{tt("{0} geselecteerd",sel.size)}</span>
    <button className="button small secondary" onClick={()=>setSel(new Set(shown.map(x=>x.g.id)))}>{tt("Alles in deze lijst selecteren")}</button>
    {!!sel.size&&<button className="button small secondary" onClick={()=>setSel(new Set())}>{tt("Selectie wissen")}</button>}
-   <select className="field" value={bulk} onChange={e=>setBulk(e.target.value as GoalStatus)}>{STATUSES.map(s=><option key={s} value={s}>{GOAL_STATUS_LABEL[s]}</option>)}</select>
+   <Sel className="field" value={bulk} onChange={e=>setBulk(e.target.value as GoalStatus)}>{STATUSES.map(s=><option key={s} value={s}>{GOAL_STATUS_LABEL[s]}</option>)}</Sel>
    <button className="button small" disabled={!sel.size} onClick={()=>void applyBulk()}>{tt("Status toepassen")}</button>
    <span className="sep"/>
-   <span className="label">{tt("Intake tot en met")}</span><select className="field" value={intakeTo} onChange={e=>setIntakeTo(e.target.value)}>{LEVELS.map(l=><option key={l}>{l}</option>)}</select>
+   <span className="label">{tt("Intake tot en met")}</span><Sel className="field" value={intakeTo} onChange={e=>setIntakeTo(e.target.value)}>{LEVELS.map(l=><option key={l}>{l}</option>)}</Sel>
    <button className="button small secondary" onClick={()=>void intake()}>{tt("Markeer als behandeld")}</button>
   </div>}
 
@@ -187,7 +188,7 @@ export function LearningPath({student,viewer}:{student:Student;viewer:'teacher'|
         {studentActs(g,x.title,true)}
         {teacher&&<div className="row wrap nt2-acts"><button type="button" className="button small secondary" onClick={()=>void toNextLesson(g.id,x.title)}><CalendarDays size={13}/> {tt('Naar de volgende les')}</button>
          <Link className="button small secondary" href={`/leerlingen?student=${student.id}&tab=huiswerk&onderwerp=${encodeURIComponent(x.title)}`}>{tt('Huiswerk over dit onderwerp')}</Link></div>}</details>
-       {teacher?<select className={'cell gsel gs-'+status} value={status} onChange={e=>void patch([g.id],{status:e.target.value as GoalStatus})} aria-label={tt("Status")}>{STATUSES.map(st=><option key={st} value={st}>{GOAL_STATUS_LABEL[st]}</option>)}</select>:<span className={'gstat gs-'+status}>{GOAL_STATUS_LABEL[status]}</span>}</div>
+       {teacher?<Sel className={'cell gsel gs-'+status} value={status} onChange={e=>void patch([g.id],{status:e.target.value as GoalStatus})} aria-label={tt("Status")}>{STATUSES.map(st=><option key={st} value={st}>{GOAL_STATUS_LABEL[st]}</option>)}</Sel>:<span className={'gstat gs-'+status}>{GOAL_STATUS_LABEL[status]}</span>}</div>
       {(p&&status!=='not_started'||m.topic.length>0||m.errors.length>0)&&<div className="nt2-meta">
        {p&&status!=='not_started'&&<span>{p.basis==='ai_confirmed'?tt("AI-voorstel, bevestigd door docent"):p.basis==='intake'?tt("Intake"):tt("Docent")}{p.lesson_date?' · '+niceDate(p.lesson_date):''}</span>}
        {p?.lesson_refs?.length?<span>{tt("lessen: {0}",p.lesson_refs.slice(-3).map(d=>niceDate(d)).join(', '))}</span>:null}
@@ -196,7 +197,7 @@ export function LearningPath({student,viewer}:{student:Student;viewer:'teacher'|
       </div>}
       {teacher&&p?.note&&<small className="block lp-note">{p.note}</small>}
      </li>})}</ol></details>})}
-   {shown.some(x=>!(x.g as {code?:string}).code)&&<section className="goal-level"><h4>{tt('Eigen onderwerpen')}</h4><ul>{shown.filter(x=>!(x.g as {code?:string}).code).map(x=><li key={x.g.id} className={'goal st-'+x.status}>{teacher&&<input type="checkbox" checked={sel.has(x.g.id)} onChange={()=>toggle(x.g.id)} aria-label={tt("Selecteren")}/>}<span className="grow"><b>{x.title}</b> <small className="muted">{x.level}</small></span>{teacher?<select className="cell" value={x.status} onChange={e=>void patch([x.g.id],{status:e.target.value as GoalStatus})}>{STATUSES.map(st=><option key={st} value={st}>{GOAL_STATUS_LABEL[st]}</option>)}</select>:<span className={'gstat gs-'+x.status}>{GOAL_STATUS_LABEL[x.status]}</span>}</li>)}</ul></section>}</>:
+   {shown.some(x=>!(x.g as {code?:string}).code)&&<section className="goal-level"><h4>{tt('Eigen onderwerpen')}</h4><ul>{shown.filter(x=>!(x.g as {code?:string}).code).map(x=><li key={x.g.id} className={'goal st-'+x.status}>{teacher&&<input type="checkbox" checked={sel.has(x.g.id)} onChange={()=>toggle(x.g.id)} aria-label={tt("Selecteren")}/>}<span className="grow"><b>{x.title}</b> <small className="muted">{x.level}</small></span>{teacher?<Sel className="cell" value={x.status} onChange={e=>void patch([x.g.id],{status:e.target.value as GoalStatus})}>{STATUSES.map(st=><option key={st} value={st}>{GOAL_STATUS_LABEL[st]}</option>)}</Sel>:<span className={'gstat gs-'+x.status}>{GOAL_STATUS_LABEL[x.status]}</span>}</li>)}</ul></section>}</>:
   byLevel.map(({l,items})=><section key={l} className="goal-level"><h4>{l}{l==='A0'&&<small className="muted"> {tt("(voorbereidend)")}</small>}{l===level&&<span className="tag">{tt("huidig niveau")}</span>}</h4>
    {[...SKILLS].map(sk=>{const its=items.filter(x=>x.g.skill===sk);if(!its.length)return null;return <div key={sk} className="goal-skill"><span className="tag">{SKILL_LABEL[sk]}</span><ul>{its.map(x=>{const {g,p,status}=x;return <li key={g.id} className={'goal st-'+status+(x.hidden?' hidden-topic':'')}>
     {teacher&&<input type="checkbox" checked={sel.has(g.id)} onChange={()=>toggle(g.id)} aria-label={tt("Selecteren")}/>}
@@ -204,13 +205,13 @@ export function LearningPath({student,viewer}:{student:Student;viewer:'teacher'|
      {g.description&&<small className="muted block">{g.description}</small>}
      {p&&status!=='not_started'&&<small className="basis block">{p.basis==='ai_confirmed'?tt("AI-voorstel, bevestigd door docent"):p.basis==='intake'?tt("Intake"):tt("Docent")}{p.lesson_date?' · '+niceDate(p.lesson_date):''}{p.lesson_refs?.length?' · '+tt("lessen: {0}",p.lesson_refs.slice(-3).map(d=>niceDate(d)).join(', ')):''}</small>}
      {teacher&&p?.note&&<small className="block lp-note">{p.note}</small>}{reqTag(g.id)}{studentActs(g,x.title,g.skill==='grammatica')}</span>
-    {teacher?<select className="cell" value={status} onChange={e=>void patch([g.id],{status:e.target.value as GoalStatus})} aria-label={tt("Status")}>{STATUSES.map(s=><option key={s} value={s}>{GOAL_STATUS_LABEL[s]}</option>)}</select>:<span className={'gstat gs-'+status}>{GOAL_STATUS_LABEL[status]}</span>}
+    {teacher?<Sel className="cell" value={status} onChange={e=>void patch([g.id],{status:e.target.value as GoalStatus})} aria-label={tt("Status")}>{STATUSES.map(s=><option key={s} value={s}>{GOAL_STATUS_LABEL[s]}</option>)}</Sel>:<span className={'gstat gs-'+status}>{GOAL_STATUS_LABEL[status]}</span>}
     {teacher&&<button className="iconbtn" title={tt("Aanpassen")} onClick={()=>setEdit(edit===g.id?null:g.id)}><Pencil size={14}/></button>}
     {teacher&&edit===g.id&&<TopicEditor title={x.title} original={g.title} origLevel={g.level} level={x.level} note={p?.note||''} hidden={x.hidden} updated={p?.updated_at||null}
       onSave={c=>{void patch([g.id],c);setEdit(null)}} onClose={()=>setEdit(null)}/>}
    </li>})}</ul></div>})}
   </section>)}
-  {teacher&&<form className="row goal-add" onSubmit={e=>{e.preventDefault();void addGoal()}}><Target size={16}/><input className="field grow" placeholder={tt("Eigen onderwerp toevoegen, bijv. 'Telefoongesprek met de huisarts'")} value={nt.title} onChange={e=>setNt({...nt,title:e.target.value})}/><select className="field" value={nt.level} onChange={e=>setNt({...nt,level:e.target.value})}>{LEVELS.map(l=><option key={l}>{l}</option>)}</select><select className="field" value={nt.skill} onChange={e=>setNt({...nt,skill:e.target.value})}>{SKILLS.map(s=><option key={s} value={s}>{SKILL_LABEL[s]}</option>)}</select><button className="button small" type="submit"><Plus size={15}/> {tt("Toevoegen")}</button></form>}
+  {teacher&&<form className="row goal-add" onSubmit={e=>{e.preventDefault();void addGoal()}}><Target size={16}/><input className="field grow" placeholder={tt("Eigen onderwerp toevoegen, bijv. 'Telefoongesprek met de huisarts'")} value={nt.title} onChange={e=>setNt({...nt,title:e.target.value})}/><Sel className="field" value={nt.level} onChange={e=>setNt({...nt,level:e.target.value})}>{LEVELS.map(l=><option key={l}>{l}</option>)}</Sel><Sel className="field" value={nt.skill} onChange={e=>setNt({...nt,skill:e.target.value})}>{SKILLS.map(s=><option key={s} value={s}>{SKILL_LABEL[s]}</option>)}</Sel><button className="button small" type="submit"><Plus size={15}/> {tt("Toevoegen")}</button></form>}
  </div>
 }
 
@@ -218,7 +219,7 @@ function TopicEditor({title,original,origLevel,level,note,hidden,updated,onSave,
  const [ti,setTi]=useState(title);const [lv,setLv]=useState(level);const [no,setNo]=useState(note);
  return <div className="lp-editor">
   <label className="stack"><span className="label">{tt("Naam voor deze leerling")}</span><input className="field" value={ti} onChange={e=>setTi(e.target.value)}/></label>
-  <div className="row wrap"><label className="row"><span className="label">{tt("Niveau")}</span><select className="field" value={lv} onChange={e=>setLv(e.target.value)}>{LEVELS.map(l=><option key={l}>{l}</option>)}</select></label>
+  <div className="row wrap"><label className="row"><span className="label">{tt("Niveau")}</span><Sel className="field" value={lv} onChange={e=>setLv(e.target.value)}>{LEVELS.map(l=><option key={l}>{l}</option>)}</Sel></label>
    {updated&&<small className="muted">{tt("Laatst gewijzigd: {0}",niceDate(updated))}</small>}</div>
   <label className="stack"><span className="label">{tt("Notitie")}</span><textarea className="field" rows={2} value={no} onChange={e=>setNo(e.target.value)}/></label>
   <div className="row wrap">

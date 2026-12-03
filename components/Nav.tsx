@@ -57,14 +57,13 @@ function Frame({children}:{children:React.ReactNode}){
  function switchTo(m:'teacher'|'student'){setMode(m);setOpen(false);router.push('/')}
  return <div className={'shell'+(collapsed?' side-collapsed':'')}>
   <aside className={'side'+(open?' open':'')}>
-   <div className="side-head"><Link className="brand" href="/" onClick={()=>setOpen(false)}><Logo size={34}/><span>{tt("Lingavio")}</span></Link></div>
+   <div className="side-head"><Link className="brand" href="/" onClick={()=>setOpen(false)}><Logo size={34}/><span>{tt("Lingavio")}</span></Link><button type="button" className="iconbtn side-fold" onClick={()=>persist(!collapsed)} title={collapsed?tt('Menu uitklappen'):tt('Menu inklappen tot iconen')} aria-label={collapsed?tt('Menu uitklappen'):tt('Menu inklappen tot iconen')}>{collapsed?<PanelLeftOpen size={18}/>:<PanelLeftClose size={18}/>}</button></div>
    <div className="navlabel">{mode==='teacher'?tt('Docent'):tt('Mijn leeromgeving')}</div>
    <nav className="navlinks">{links.map(item)}</nav>
    {mode==='teacher'&&groups.map(g=>{const here=g.items.some(i=>active(i.href));const isOpen=collapsed||here||!!gOpen[g.id];
     return <div className={'navgroup'+(isOpen?' open':'')} data-g={g.id} key={g.id}><button type="button" className="navgroup-head" aria-expanded={isOpen} onClick={()=>flip(g.id,isOpen)} title={collapsed?g.label:undefined}><span className="nl">{g.label}</span>{g.id==='admin'&&!isOpen&&user&&<TaskBadge/>}<ChevronDown size={14} className="chev" aria-hidden/></button>
      <nav className="navlinks">{g.items.map(item)}</nav></div>})}
    {mode!=='teacher'&&<Suspense fallback={null}><SideLanguages onNavigate={()=>setOpen(false)}/></Suspense>}
-   <button type="button" className="side-fold" onClick={()=>persist(!collapsed)} title={collapsed?tt('Menu uitklappen'):tt('Menu inklappen tot iconen')} aria-label={collapsed?tt('Menu uitklappen'):tt('Menu inklappen tot iconen')}>{collapsed?<PanelLeftOpen size={17}/>:<PanelLeftClose size={17}/>}<span className="nl">{tt('Inklappen')}</span></button>
    <div className="sidebottom"><Link className="sideaccount" href="/account" title={tt("Mijn profiel en profielfoto")} onClick={()=>setOpen(false)}><Avatar className="teacheravatar" userId={user?.id} name={user?.email||'?'} size={34} google={avatar}/><div className="sideuser"><strong>{mode==='teacher'?(role==='admin'?tt("Beheerder"):tt('Docent')):tt('Leerling')}</strong><small>{user?.email||''}</small></div></Link><button className="iconbtn" title={tt('Uitloggen')} aria-label={tt('Uitloggen')} onClick={()=>void supabase()?.auth.signOut()}><LogOut size={17}/></button></div>
   </aside>
   {open&&<div className="side-scrim" onClick={()=>setOpen(false)}/>}

@@ -12,7 +12,7 @@ test('Mijn leerlijn in Voortgang uses the same LearningPath (no copy); statuses 
   assert.match(sd, /tab==='voortgang'&&viewer==='student'&&<ProgressHub student=\{ws\}\/>/); // v73: Voortgang → Mijn leerlijn
   assert.match(read('components/Progress.tsx'), /<LearningPath student=\{student\} viewer="student"\/>/);
   const lp = read('components/LearningPath.tsx');
-  assert.match(lp, /\{teacher\?<select className=\{'cell gsel gs-'\+status\}/, 'only the teacher gets a status control');
+  assert.match(lp, /\{teacher\?<Sel className=\{'cell gsel gs-'\+status\}/, 'only the teacher gets a status control');
   assert.ok(!/teacher&&p\?\.note/.test(lp) === false && !/\n\s*\{p\?\.note&&/.test(lp), 'private progress notes only for the teacher');
   assert.match(lp, /open=\{stage\.endsWith\(level\)\|\|stage\.startsWith\(level\)\}/, 'current level open, others collapsed');
 });

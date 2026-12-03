@@ -1,6 +1,7 @@
 'use client';
 // AI lesson analysis 2.0 — teacher view (progress, retry, edit, checklist suggestions) and the student view.
 import {useEffect,useState} from 'react';
+import {Sel} from './Dropdown';
 import {Bot,CheckCircle2,Loader2,RotateCcw,Trash2,FileText,Repeat2,ClipboardList,Check,X,Plus} from 'lucide-react';
 import {supabase} from '../lib/supabase';
 import {addVocab,authedPost,GOAL_STATUS_LABEL,type GoalStatus} from '../lib/learning';
@@ -153,7 +154,7 @@ export function TeacherAnalysisV2({a,onChange,lessonLang}:{a:V2Row;onChange:()=>
     <span className="grow"><b>{topics[s.topic_id]?.title||tt("Onderwerp")}</b> <small className="muted">{GOAL_STATUS_LABEL[s.from]} → {GOAL_STATUS_LABEL[s.to]} · {s.reason}</small></span>
     {s.decision?<span className="tag">{s.decision==='rejected'?tt("afgewezen"):tt("overgenomen")}</span>:<>
      <button className="button small" onClick={()=>void decide(s,'accepted')}><Check size={13}/> {tt("Accepteren")}</button>
-     <select className="cell" value={adj[s.topic_id]||s.to} onChange={e=>setAdj(x=>({...x,[s.topic_id]:e.target.value as GoalStatus}))} aria-label={tt("Status")}>{(['covered','in_progress','mastered'] as GoalStatus[]).map(k=><option key={k} value={k}>{GOAL_STATUS_LABEL[k]}</option>)}</select>
+     <Sel className="cell" value={adj[s.topic_id]||s.to} onChange={e=>setAdj(x=>({...x,[s.topic_id]:e.target.value as GoalStatus}))} aria-label={tt("Status")}>{(['covered','in_progress','mastered'] as GoalStatus[]).map(k=><option key={k} value={k}>{GOAL_STATUS_LABEL[k]}</option>)}</Sel>
      <button className="button small secondary" onClick={()=>void decide(s,'adjusted')}>{tt("Aangepast overnemen")}</button>
      <button className="button small secondary" onClick={()=>void decide(s,'rejected')}><X size={13}/> {tt("Afwijzen")}</button></>}
    </li>)}</ul></>}

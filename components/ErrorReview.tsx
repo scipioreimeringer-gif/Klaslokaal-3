@@ -3,6 +3,7 @@
 // request. Student: only errors the teacher did not remove (and never "for later" material). Teacher: approve, correct
 // or remove each error; only approved errors are used for practice. Nothing here calls AI.
 import {useState} from 'react';
+import {Sel} from './Dropdown';
 import {Check,Pencil,Trash2,RotateCcw,AlertTriangle,Repeat2,Clock3} from 'lucide-react';
 import {t as tt} from '../lib/i18n';
 import {ERROR_TYPES,ERROR_TYPE_LABEL,errorsOf,groupErrors,type ErrorItem,type ErrorType} from '../lib/analysis/core';
@@ -35,7 +36,7 @@ function Row({e, teacher, onChange}: {e: ErrorItem; teacher: boolean; onChange?:
     {teacher && onChange && (edit ? <div className="er-edit">
       <label className="stack"><span className="label">{tt('Juiste formulering')}</span><input className="field" value={d.corrected} onChange={x => setD({...d, corrected: x.target.value})}/></label>
       <label className="stack"><span className="label">{tt('Uitleg')}</span><input className="field" value={d.why} onChange={x => setD({...d, why: x.target.value.slice(0, 200)})}/></label>
-      <label className="stack"><span className="label">{tt('Soort fout')}</span><select className="field" value={d.type} onChange={x => setD({...d, type: x.target.value as ErrorType})}>{ERROR_TYPES.map(t => <option key={t} value={t}>{tt(ERROR_TYPE_LABEL[t])}</option>)}</select></label>
+      <label className="stack"><span className="label">{tt('Soort fout')}</span><Sel className="field" value={d.type} onChange={x => setD({...d, type: x.target.value as ErrorType})}>{ERROR_TYPES.map(t => <option key={t} value={t}>{tt(ERROR_TYPE_LABEL[t])}</option>)}</Sel></label>
       <div className="row"><button type="button" className="button small" onClick={() => { onChange({...d, corrected: d.corrected.trim() || e.corrected, status: 'approved', edited: true}); setEdit(false); }}><Check size={13}/> {tt('Opslaan en goedkeuren')}</button>
         <button type="button" className="button small secondary" onClick={() => { setD(e); setEdit(false); }}>{tt('Annuleren')}</button></div>
     </div> : <div className="er-actions">

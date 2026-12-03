@@ -2,6 +2,7 @@
 // v60: "AI-geheugen" tab (teacher only): compact profile, development, max 3 recommendations, proposals to approve,
 // all records (correct / hide / delete, each with its source lessons) and "Volgende les voorbereiden".
 import {useCallback,useEffect,useState} from 'react';
+import {Sel} from './Dropdown';
 import {Brain,Sparkles,Check,X,EyeOff,Eye,Trash2,Loader2,TrendingUp,AlertTriangle} from 'lucide-react';
 import {supabase} from '../lib/supabase';
 import {authFetch} from '../lib/authFetch';
@@ -61,7 +62,7 @@ export function MemoryPanel({studentId}:{studentId:string}){
   <details className="card mem-records"><summary>{t('Alle geheugenrecords ({0})',rows.length)}</summary>
    <ul className="mem-rows">{rows.map(r=><li key={r.id} className={r.hidden?'hidden':''}>
     <div className="mem-head"><strong>{r.label}</strong><span className="muted small">{r.kind==='topic'?t('onderwerp'):t('foutpatroon')} · {t('betrouwbaarheid')}: {r.confidence==='high'?t('hoog'):r.confidence==='medium'?t('gemiddeld'):t('laag (mogelijk transcriptiefout)')}</span>
-     <select className="field inline" value={st(r)} aria-label={t('Status')} onChange={e=>void upd(r.id,{teacher_status:e.target.value as Status})}>{(Object.keys(STATUS) as Status[]).map(s=><option key={s} value={s}>{t(STATUS[s])}</option>)}</select>
+     <Sel className="field inline" value={st(r)} aria-label={t('Status')} onChange={e=>void upd(r.id,{teacher_status:e.target.value as Status})}>{(Object.keys(STATUS) as Status[]).map(s=><option key={s} value={s}>{t(STATUS[s])}</option>)}</Sel>
      <button className="iconbtn" title={r.hidden?t('Weer tonen'):t('Verbergen')} aria-label={r.hidden?t('Weer tonen'):t('Verbergen')} onClick={()=>void upd(r.id,{hidden:!r.hidden})}>{r.hidden?<Eye size={15}/>:<EyeOff size={15}/>}</button>
      <button className="iconbtn" title={t('Verwijderen')} aria-label={t('Verwijderen')} onClick={()=>void del(r.id)}><Trash2 size={15}/></button></div>
     <p className="muted small">{t('{0} lessen met deze fout, {1} keer goed daarna',r.lessons_seen,r.clean_lessons)}{r.slips?' · '+t('{0} versprekingen',r.slips):''}{r.uncertain?' · '+t('{0} onzeker',r.uncertain):''}{r.teacher_status&&r.teacher_status!==r.status?' · '+t('AI ziet nu: {0}',t(STATUS[r.status])):''}</p>

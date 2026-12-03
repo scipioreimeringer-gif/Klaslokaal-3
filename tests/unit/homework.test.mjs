@@ -77,7 +77,7 @@ test('dropdown: one reusable component with keyboard, screen-reader and position
   assert.match(s, /role="combobox" aria-haspopup="listbox" aria-expanded=\{open\}/);
   assert.match(s, /role="option" aria-selected=\{sel\}/);
   assert.match(s, /aria-activedescendant=/);
-  assert.match(s, /setUp\(window\.innerHeight-r\.bottom<need&&r\.top>need\)/, 'opens upwards when there is no room below');
+  assert.match(s, /window\.innerHeight-r\.bottom<need&&r\.top>need/, 'opens upwards when there is no room below');
   assert.match(s, /document\.addEventListener\('mousedown',off\)/, 'closes on outside click');
   const pkg = JSON.parse(read('package.json'));
   assert.ok(!Object.keys({...pkg.dependencies, ...pkg.devDependencies}).some(d => /select|headless|radix|downshift/i.test(d)));

@@ -9,10 +9,12 @@ import {Check,ChevronDown} from 'lucide-react';
 export type SelectOption<T extends string|number>={value:T;label:string;icon?:ReactNode;hint?:string;disabled?:boolean};
 type Props<T extends string|number>={value:T|null;options:SelectOption<T>[];onChange:(v:T)=>void;label:string;placeholder?:string;icon?:ReactNode;
  /** multi-select: value is ignored, `values` + `onToggle` are used and the list stays open */
- multi?:{values:T[];onToggle:(v:T)=>void};className?:string;disabled?:boolean;size?:'sm'|'md'};
+ multi?:{values:T[];onToggle:(v:T)=>void};className?:string;disabled?:boolean;size?:'sm'|'md';autoFocus?:boolean};
 
-export function Select<T extends string|number>({value,options,onChange,label,placeholder,icon,multi,className,disabled,size='md'}:Props<T>){
+export function Select<T extends string|number>({value,options,onChange,label,placeholder,icon,multi,className,disabled,size='md',autoFocus}:Props<T>){
  const [open,setOpen]=useState(false);const [active,setActive]=useState(0);const [up,setUp]=useState(false);
+ // v98: the list is position:fixed next to the button, so a table or scroll box can never clip it; it closes when the page scrolls.
+ const [pos,setPos]=useState<React.CSSProperties>({});
  const id=useId();const btn=useRef<HTMLButtonElement>(null);const list=useRef<HTMLUListElement>(null);const wrap=useRef<HTMLDivElement>(null);const typed=useRef({s:'',t:0});
  const chosen=multi?options.filter(o=>multi.values.includes(o.value)):options.filter(o=>o.value===value);
  const shown=chosen.length===0?(placeholder||label):multi&&chosen.length>1?`${chosen[0].label} +${chosen.length-1}`:chosen[0].label;
@@ -22,7 +24,9 @@ export function Select<T extends string|number>({value,options,onChange,label,pl
  function choose(i:number){const o=options[i];if(!o||o.disabled)return;if(multi){multi.onToggle(o.value);return}onChange(o.value);setOpen(false);btn.current?.focus()}
  // close on outside click / Escape (Escape handled in onKey); place above when there is no room below
  useEffect(()=>{if(!open)return;const off=(e:MouseEvent|TouchEvent)=>{if(!wrap.current?.contains(e.target as Node))setOpen(false)};document.addEventListener('mousedown',off);document.addEventListener('touchstart',off);return()=>{document.removeEventListener('mousedown',off);document.removeEventListener('touchstart',off)}},[open]);
- useLayoutEffect(()=>{if(!open||!btn.current)return;const r=btn.current.getBoundingClientRect();const need=Math.min(300,options.length*38+12);setUp(window.innerHeight-r.bottom<need&&r.top>need)},[open,options.length]);
+ useLayoutEffect(()=>{if(!open||!btn.current)return;const r=btn.current.getBoundingClientRect();const need=Math.min(300,options.length*38+12);const u=window.innerHeight-r.bottom<need&&r.top>need;setUp(u);
+  const left=Math.max(8,Math.min(r.left,window.innerWidth-Math.max(r.width,180)-8));setPos(u?{left,bottom:window.innerHeight-r.top+4,minWidth:r.width}:{left,top:r.bottom+4,minWidth:r.width})},[open,options.length]);
+ useEffect(()=>{if(!open)return;const close=(e:Event)=>{if(!list.current?.contains(e.target as Node))setOpen(false)};const rs=()=>setOpen(false);window.addEventListener('scroll',close,true);window.addEventListener('resize',rs);return()=>{window.removeEventListener('scroll',close,true);window.removeEventListener('resize',rs)}},[open]);
  useEffect(()=>{if(open)list.current?.querySelector<HTMLElement>(`[data-i="${active}"]`)?.scrollIntoView({block:'nearest'})},[open,active]);
  function onKey(e:React.KeyboardEvent){
   if(!open){if(['ArrowDown','ArrowUp','Enter',' '].includes(e.key)){e.preventDefault();openList()}return}
@@ -37,11 +41,11 @@ export function Select<T extends string|number>({value,options,onChange,label,pl
    const i=options.findIndex(o=>!o.disabled&&o.label.toLowerCase().startsWith(typed.current.s));if(i>=0)setActive(i)}
  }
  return <div className={'trs'+(size==='sm'?' trs-sm':'')+(className?' '+className:'')} ref={wrap}>
-  <button ref={btn} type="button" className="trs-btn" role="combobox" aria-haspopup="listbox" aria-expanded={open} aria-controls={id+'-list'} aria-label={label}
-   aria-activedescendant={open?`${id}-o${active}`:undefined} disabled={disabled} onClick={()=>open?setOpen(false):openList()} onKeyDown={onKey} title={label}>
+  <button ref={btn} type="button" className="trs-btn" role="combobox" aria-haspopup="listbox" aria-expanded={open} aria-controls={id+'-list'} aria-label={label||undefined} autoFocus={autoFocus}
+   aria-activedescendant={open?`${id}-o${active}`:undefined} disabled={disabled} onClick={()=>open?setOpen(false):openList()} onKeyDown={onKey} title={label||undefined}>
    {chosen.length===1&&chosen[0].icon?<span className="trs-ico">{chosen[0].icon}</span>:icon?<span className="trs-ico">{icon}</span>:null}
    <span className={'trs-val'+(chosen.length?'':' placeholder')}>{shown}</span><ChevronDown size={15} className="trs-chev" aria-hidden/></button>
-  {open&&<ul ref={list} id={id+'-list'} role="listbox" aria-label={label} aria-multiselectable={multi?true:undefined} className={'trs-list'+(up?' up':'')} tabIndex={-1}>
+  {open&&<ul ref={list} id={id+'-list'} role="listbox" aria-label={label||undefined} aria-multiselectable={multi?true:undefined} className={'trs-list'+(up?' up':'')} style={pos} tabIndex={-1}>
    {options.map((o,i)=>{const sel=multi?multi.values.includes(o.value):o.value===value;return <li key={String(o.value)} id={`${id}-o${i}`} data-i={i} role="option" aria-selected={sel} aria-disabled={o.disabled||undefined}
     className={'trs-opt'+(i===active?' active':'')+(sel?' sel':'')} onMouseEnter={()=>setActive(i)} onMouseDown={e=>e.preventDefault()} onClick={()=>choose(i)}>
     {o.icon&&<span className="trs-ico">{o.icon}</span>}<span className="trs-lbl">{o.label}{o.hint&&<small>{o.hint}</small>}</span>{sel&&<Check size={15} className="trs-check" aria-hidden/>}</li>})}

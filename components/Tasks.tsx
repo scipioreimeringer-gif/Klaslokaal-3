@@ -2,6 +2,7 @@
 // v57: smart task list for teacher and learner. Automatic tasks come from existing data (homework to check or to make,
 // failed reports, lessons to plan or to attend, consent requests) and close by themselves; manual tasks are private rows.
 import {useCallback,useEffect,useMemo,useState} from 'react';
+import {Sel} from './Dropdown';
 import Link from 'next/link';
 import {ListTodo,Plus,Trash2,Presentation,BookOpen,AlertTriangle,CalendarClock,RotateCcw} from 'lucide-react';
 import {supabase} from '../lib/supabase';
@@ -111,8 +112,8 @@ function TaskForm({roles,onClose,onSaved}:{roles:TaskRole[];onClose:()=>void;onS
  return <section className="card task-form"><div className="grid2">
   <label className="stack"><span className="label">{t('Taak')}</span><input className="field" value={title} maxLength={300} autoFocus onChange={e=>setTitle(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')void save()}} placeholder={t('Bijvoorbeeld: materiaal voorbereiden voor Madison')}/></label>
   <label className="stack"><span className="label">{t('Deadline (optioneel)')}</span><input className="field" type="date" value={due} onChange={e=>setDue(e.target.value)}/></label>
-  <label className="stack"><span className="label">{t('Prioriteit')}</span><select className="field" value={priority} onChange={e=>setPriority(e.target.value as Priority)}>{(['high','normal','low'] as Priority[]).map(p=><option key={p} value={p}>{t(PRIO[p])}</option>)}</select></label>
-  {roles.length>1&&<label className="stack"><span className="label">{t('Rol')}</span><select className="field" value={role} onChange={e=>setRole(e.target.value as TaskRole)}><option value="teacher">{t('Docent')}</option><option value="student">{t('Leerling')}</option></select></label>}
+  <label className="stack"><span className="label">{t('Prioriteit')}</span><Sel className="field" value={priority} onChange={e=>setPriority(e.target.value as Priority)}>{(['high','normal','low'] as Priority[]).map(p=><option key={p} value={p}>{t(PRIO[p])}</option>)}</Sel></label>
+  {roles.length>1&&<label className="stack"><span className="label">{t('Rol')}</span><Sel className="field" value={role} onChange={e=>setRole(e.target.value as TaskRole)}><option value="teacher">{t('Docent')}</option><option value="student">{t('Leerling')}</option></Sel></label>}
  </div>
   <label className="stack"><span className="label">{t('Notitie (optioneel)')}</span><textarea className="field" rows={2} value={notes} onChange={e=>setNotes(e.target.value)}/></label>
   {msg&&<p className="notice">{msg}</p>}

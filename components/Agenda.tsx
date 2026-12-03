@@ -1,6 +1,7 @@
 'use client';
 // Lesson agenda (v30): planned lessons per teacher–student relation, shown in each viewer's own time zone.
 import {useCallback,useEffect,useMemo,useState} from 'react';
+import {Sel} from './Dropdown';
 import Link from 'next/link';
 import {LessonTopics} from './LessonTopics';
 import {Check,CalendarClock,CalendarDays,CalendarPlus,ChevronLeft,ChevronRight,Clock,Video,X,Repeat,Sparkles,Mic,FileText,ClipboardList,Pencil,Ban,Presentation,GraduationCap,UserRound,Plus,Trash2} from 'lucide-react';
@@ -205,7 +206,7 @@ export function AgendaView({openNew,openId,openBooking}:{openNew?:boolean;openId
   {booking&&<BookingForm relations={learnRels} teacherName={teacherName} tz={tz} onClose={()=>setBooking(false)} onBooked={()=>{setBooking(false);changed()}}/>}
   <details className="agenda-more"><summary>{t('Meer opties')}</summary>
    <label className="row small muted"><input type="checkbox" checked={showCancelled} onChange={e=>setShowCancelled(e.target.checked)}/> {t('Geannuleerde tonen')}</label>
-   <label className="muted small agenda-tz">{t('Tijdzone')}: <select className="field inline" value={tz} onChange={e=>setTz(e.target.value)}>{(zones.includes(tz)?zones:[tz,...zones]).map(z=><option key={z} value={z}>{z.replace(/_/g,' ')}</option>)}</select></label>
+   <label className="muted small agenda-tz">{t('Tijdzone')}: <Sel className="field inline" value={tz} onChange={e=>setTz(e.target.value)}>{(zones.includes(tz)?zones:[tz,...zones]).map(z=><option key={z} value={z}>{z.replace(/_/g,' ')}</option>)}</Sel></label>
    {ready&&<GoogleCalendarPanel onSynced={reload}/>}
   </details>
  </>
@@ -280,7 +281,7 @@ function BookingForm({relations,teacherName,tz,onClose,onBooked}:{relations:Stud
   if(error){setMsg(planningError(error.message));return}onBooked()}
  if(!relations.length)return <Modal title={t('Les boeken')} onClose={onClose}><p className="muted">{t('Je bent nog niet gekoppeld aan een docent.')}</p></Modal>;
  return <Modal title={t('Les boeken')} onClose={onClose}>
-  {relations.length>1&&<label className="stack"><span className="label">{t('Bij')}</span><select className="field" value={sid} onChange={e=>setSid(e.target.value)}>{relations.map(r=><option key={r.id} value={r.id}>{(teacherName(r.id)||t('Docent'))+' — '+languageName(relationLanguage(r))}</option>)}</select></label>}
+  {relations.length>1&&<label className="stack"><span className="label">{t('Bij')}</span><Sel className="field" value={sid} onChange={e=>setSid(e.target.value)}>{relations.map(r=><option key={r.id} value={r.id}>{(teacherName(r.id)||t('Docent'))+' — '+languageName(relationLanguage(r))}</option>)}</Sel></label>}
   <label className="stack"><span className="label">{t('Datum')}</span><input className="field" type="date" value={date} min={dayKey(Date.now(),tz)} onChange={e=>setDate(e.target.value)}/></label>
   <div className="stack"><span className="label">{t('Tijd')}</span>
    {slots===null?<div className="loader small"/>:slots.length?<div className="slot-grid">{slots.map(s=><button key={s} type="button" className={'slot'+(pick===s?' on':'')} aria-pressed={pick===s} onClick={()=>setPick(s)}>{clock(s,tz)}</button>)}</div>
@@ -333,7 +334,7 @@ function PersonalForm({initial,day,tz,busy,onClose,onSaved}:{initial?:PersonalEv
   <div className="grid2">
    <label className="stack"><span className="label">{t('Datum')}</span><input className="field" type="date" value={date} onChange={e=>setDate(e.target.value)}/></label>
    <label className="stack"><span className="label">{t('Begintijd')}</span><input className="field" type="time" value={time} step={300} onChange={e=>setTime(e.target.value)}/></label>
-   <label className="stack"><span className="label">{t('Duur')}</span><select className="field" value={minutes} onChange={e=>setMinutes(+e.target.value)}>{[...new Set([15,30,45,60,90,120,180,240,480,minutes])].sort((a,b)=>a-b).map(m=><option key={m} value={m}>{m} {t('min')}</option>)}</select></label>
+   <label className="stack"><span className="label">{t('Duur')}</span><Sel className="field" value={minutes} onChange={e=>setMinutes(+e.target.value)}>{[...new Set([15,30,45,60,90,120,180,240,480,minutes])].sort((a,b)=>a-b).map(m=><option key={m} value={m}>{m} {t('min')}</option>)}</Sel></label>
   </div>
   <label className="stack"><span className="label">{t('Notitie (alleen voor jou)')}</span><textarea className="field" rows={2} value={notes} onChange={e=>setNotes(e.target.value)}/></label>
   <label className="row small"><input type="checkbox" checked={blocks} onChange={e=>setBlocks(e.target.checked)}/> {t('Telt als bezet: tijdens deze afspraak kunnen geen lessen met mij worden gepland')}</label>
@@ -401,8 +402,8 @@ const DURATIONS=[30,60,90];
 export function DurationPicker({value,onChange,min=10,max=480,startMs,tz}:{value:number;onChange:(m:number)=>void;min?:number;max?:number;startMs?:number;tz?:string}){
  const [custom,setCustom]=useState(!DURATIONS.includes(value));
  const end=startMs!=null&&!Number.isNaN(startMs)&&tz?clock(startMs+value*60e3,tz):'';
- return <span className="dur-pick"><select className="field" value={custom?'custom':String(value)} aria-label={t('Lesduur')} onChange={e=>{if(e.target.value==='custom'){setCustom(true)}else{setCustom(false);onChange(+e.target.value)}}}>
-  {DURATIONS.map(m=><option key={m} value={m}>{m} {t('minuten')}</option>)}<option value="custom">{t('Zelf bepalen')}</option></select>
+ return <span className="dur-pick"><Sel className="field" value={custom?'custom':String(value)} aria-label={t('Lesduur')} onChange={e=>{if(e.target.value==='custom'){setCustom(true)}else{setCustom(false);onChange(+e.target.value)}}}>
+  {DURATIONS.map(m=><option key={m} value={m}>{m} {t('minuten')}</option>)}<option value="custom">{t('Zelf bepalen')}</option></Sel>
   {custom&&<input className="field dur-min" type="number" min={min} max={max} step={5} value={value} aria-label={t('Aantal minuten')} onChange={e=>onChange(Math.max(min,Math.min(max,Math.round(+e.target.value||min))))}/>}
   {end&&<small className="muted dur-end">{t('tot {0}',end)}</small>}</span>
 }
@@ -432,14 +433,14 @@ function LessonForm({initial,day,relations,busy=[],onClose,onSaved}:{initial?:Le
  return <div className="modal-scrim" onClick={onClose}><div className="modal card lesson-form" role="dialog" aria-modal="true" aria-label={initial?t('Les wijzigen'):t('Les inplannen')} onClick={e=>e.stopPropagation()}>
   <div className="row between"><h3>{initial?t('Les wijzigen'):t('Les inplannen')}</h3><button className="iconbtn" aria-label={t('Sluiten')} onClick={onClose}><X size={18}/></button></div>
   {!relations.length?<p className="muted">{t('Voeg eerst een leerling toe.')} <Link href="/leerlingen?nieuw=1">{t('Leerling toevoegen')}</Link></p>:<>
-  <label className="stack"><span className="label">{t('Leerling')}</span><select className="field" value={student} disabled={!!initial} onChange={e=>setStudent(e.target.value)}>{relations.map(r=><option key={r.id} value={r.id}>{r.name} — {languageName(relationLanguage(r))}{r.level?' '+r.level:''}</option>)}</select></label>
+  <label className="stack"><span className="label">{t('Leerling')}</span><Sel className="field" value={student} disabled={!!initial} onChange={e=>setStudent(e.target.value)}>{relations.map(r=><option key={r.id} value={r.id}>{r.name} — {languageName(relationLanguage(r))}{r.level?' '+r.level:''}</option>)}</Sel></label>
   <div className="grid2">
    <label className="stack"><span className="label">{t('Datum')}</span><input className="field" type="date" value={date} onChange={e=>setDate(e.target.value)} required/></label>
    <label className="stack"><span className="label">{t('Begintijd')}</span><input className="field" type="time" value={time} step={300} onChange={e=>setTime(e.target.value)} required/></label>
    <label className="stack"><span className="label">{t('Lesduur')}</span><DurationPicker value={minutes} onChange={setMinutes} startMs={startPreview} tz={tz}/></label>
-   <label className="stack"><span className="label">{t('Taal van de les')}</span><select className="field" value={language} onChange={e=>setLanguage(e.target.value)}><option value="">{rel?languageName(relationLanguage(rel)):'—'}</option>{['nl','pt','en','es','fr','de','it'].filter(c=>!rel||c!==relationLanguage(rel)).map(c=><option key={c} value={c}>{languageName(c)}</option>)}</select></label>
+   <label className="stack"><span className="label">{t('Taal van de les')}</span><Sel className="field" value={language} onChange={e=>setLanguage(e.target.value)}><option value="">{rel?languageName(relationLanguage(rel)):'—'}</option>{['nl','pt','en','es','fr','de','it'].filter(c=>!rel||c!==relationLanguage(rel)).map(c=><option key={c} value={c}>{languageName(c)}</option>)}</Sel></label>
   </div>
-  <label className="stack"><span className="label">{t('Tijdzone van de begintijd')}</span><select className="field" value={tz} onChange={e=>setTz(e.target.value)}>{(zones.includes(tz)?zones:[tz,...zones]).map(z=><option key={z} value={z}>{z.replace(/_/g,' ')}</option>)}</select></label>
+  <label className="stack"><span className="label">{t('Tijdzone van de begintijd')}</span><Sel className="field" value={tz} onChange={e=>setTz(e.target.value)}>{(zones.includes(tz)?zones:[tz,...zones]).map(z=><option key={z} value={z}>{z.replace(/_/g,' ')}</option>)}</Sel></label>
   {studentTz&&studentTz!==tz&&!Number.isNaN(startPreview)&&<p className="muted small">{t('Voor de leerling: {0} ({1})',`${fmtDay(dayKey(startPreview,studentTz),{weekday:'short',day:'numeric',month:'short'})} ${clock(startPreview,studentTz)}`,studentTz.replace(/_/g,' '))}</p>}
   {!initial&&<><label className="row"><input type="checkbox" checked={weekly} onChange={e=>setWeekly(e.target.checked)}/> <Repeat size={15}/> {t('Elke week herhalen')}</label>
    {weekly&&<label className="stack"><span className="label">{t('Aantal weken (inclusief deze)')}</span><input className="field" type="number" min={2} max={52} value={weeks} onChange={e=>setWeeks(Math.max(2,Math.min(52,+e.target.value||2)))}/><small className="muted">{t('Lessen blijven op dezelfde lokale tijd, ook bij zomer- en wintertijd.')}</small></label>}

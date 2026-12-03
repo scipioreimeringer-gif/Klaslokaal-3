@@ -2,6 +2,7 @@
 // v75: the student's daily start page — compact card grid. One data source (useStats: the same as Voortgang), XP derived
 // from stored activities (lib/motivation, never twice), experience levels separate from CEFR. Details live in Voortgang.
 import {useEffect,useMemo,useState} from 'react';
+import {Sel} from './Dropdown';
 import Link from 'next/link';
 import {Flame,Zap,Target,Languages,Route,Trophy,BookOpenCheck,Clock3,GraduationCap,ClipboardList,Dumbbell,Star} from 'lucide-react';
 import {t,locale} from '../lib/i18n';
@@ -53,7 +54,7 @@ export function StudentDash({studentId,lang,level,first}:Props){
     <div className="wk-nums"><span><b>{m.s.st.current}</b><small>{t('dagen op rij')}</small></span><span><b>{m.s.st.longest}</b><small>{t('langste reeks')}</small></span><span><b>{m.week.done}/{goal}</b><small>{t('deze week')}</small></span></div>
     <div className="week-dots">{m.week.week.map((x,i)=><span key={x.day} className={'wd'+(x.done?' on':'')+(x.future?' fut':'')} title={x.day}>{t(['ma','di','wo','do','vr','za','zo'][i])}</span>)}</div>
     <div className="row between"><small className={m.week.reached?'ok-text':'muted'}>{m.week.reached?t('Weekdoel gehaald! 🎉'):t('Nog {0} oefendag(en) voor je weekdoel',Math.max(0,goal-m.week.done))}</small>
-     <select className="cell" aria-label={t('Weekdoel')} value={goal} onChange={e=>setGoal(Number(e.target.value))}>{[3,5,7].map(n=><option key={n} value={n}>{n===7?t('Elke dag'):t('{0} dagen per week',n)}</option>)}</select></div>
+     <Sel className="cell" aria-label={t('Weekdoel')} value={goal} onChange={e=>setGoal(Number(e.target.value))}>{[3,5,7].map(n=><option key={n} value={n}>{n===7?t('Elke dag'):t('{0} dagen per week',n)}</option>)}</Sel></div>
    </section>}
    {d&&<WordsCard studentId={studentId} vocab={d.vocab}/>}
    <GrammarCard studentId={studentId} lang={lang} level={level||'A1'}/>

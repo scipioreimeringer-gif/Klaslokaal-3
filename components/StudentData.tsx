@@ -1,5 +1,6 @@
 'use client';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
+import {Sel} from './Dropdown';
 import {BookOpenCheck,Clock3,ClipboardList,Languages,Lock,Mic,Trash2,Play,Search,History,NotebookPen,PenLine,House,Route,MoreHorizontal,Brain} from 'lucide-react';
 import {MemoryPanel} from './Memory';
 import {supabase} from '../lib/supabase';
@@ -134,7 +135,7 @@ function sanitizeCanvas(html:string){
 export function CanvasPreview({state}:{state:ClassroomState|null}){
  const pages=state?.canvas?.pages||[];const [i,setI]=useState(0);const html=useMemo(()=>sanitizeCanvas(pages[i]?.html||''),[pages,i]);
  if(!pages.length||!pages.some(p=>p.html))return <p className="muted">{t("Er zijn nog geen canvaspagina's opgeslagen.")}</p>;
- return <div><div className="row between"><select className="field" value={i} onChange={e=>setI(+e.target.value)}>{pages.map((p,j)=><option key={p.id||j} value={j}>{j+1}. {p.title}</option>)}</select></div><div className="canvas-preview" dangerouslySetInnerHTML={{__html:html||'<p class="muted">Lege pagina</p>'}}/></div>
+ return <div><div className="row between"><Sel className="field" value={i} onChange={e=>setI(+e.target.value)}>{pages.map((p,j)=><option key={p.id||j} value={j}>{j+1}. {p.title}</option>)}</Sel></div><div className="canvas-preview" dangerouslySetInnerHTML={{__html:html||'<p class="muted">Lege pagina</p>'}}/></div>
 }
 
 export function PrivateNotes({studentId}:{studentId:string}){
