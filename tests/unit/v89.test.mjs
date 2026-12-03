@@ -12,7 +12,7 @@ test('student cards: one open at a time, accessible, with classroom, Canvas and 
   const p = read('app/leerlingen/page.tsx');
   assert.match(p, /aria-expanded=\{isOpen\} aria-controls=\{'sc-'\+s\.id\}/);
   assert.match(p, /onClick=\{\(\)=>setOpenId\(isOpen\?'':s\.id\)\}/);
-  assert.match(p, /href=\{'\/klaslokaal\/live\?student='\+encodeURIComponent\(s\.id\)\+'&paneel=cv'\}/);
+  assert.match(p, /href=\{canvasHref\(s\.id\)\}/); // v101: Canvas outside the lesson (?modus=canvas) instead of the classroom with the Canvas panel open
   assert.match(p, /\{t\("Profiel openen"\)\}/);
   assert.match(p, /\(adding\|\|wantNew\)&&<section className="card">/, 'add form only when asked (or ?nieuw=1)');
 });

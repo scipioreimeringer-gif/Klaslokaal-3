@@ -1373,6 +1373,8 @@ function onMessage(m){
     case "recoff": if(!isT){ recBadge(false); $("recOv").hidden = true; } break;
     case "recstop": if(isT && REC.on){ recStop(); toast("Je leerling heeft de opname gestopt"); } break;
     case "react": if(!isT && window.__reactRemote) window.__reactRemote(m); break; /* v77: only the student shows it; only arrives over the teacher connection */
+    case "av": if(window.__avRemote) window.__avRemote(m); break; /* v101: the other one's mic/camera on or off (status icons only) */
+    case "stats": if(!isT && window.__statsRemote) window.__statsRemote(m); break; /* v101: the teacher's live statistics, shown to the student too */
   }
 }
 
@@ -5234,8 +5236,10 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
   function mmss(s){ s = Math.round(s); var h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? h + " u " + m + " min" : m + " min " + (s % 60) + " s"; }
   function render(){
     var tot = M.me + M.other, meP = tot ? Math.round(M.me / tot * 100) : 0, el = joinedAt ? (Date.now() - joinedAt) / 1000 : 0;
-    var tName = isT ? "Jij (docent)" : "Je docent", sName = isT ? "Je leerling" : "Jij";
-    var tSec = isT ? M.me : M.other, sSec = isT ? M.other : M.me, tP = tot ? Math.round(tSec / tot * 100) : 0, sP = tot ? 100 - tP : 0;
+    var tName = isT ? "Jij (docent)" : "Je docent", sName = isT ? "Je leerling" : "Jij (leerling)";
+    var X = !isT && window.__klasSharedStats ? window.__klasSharedStats() : null, rounds = X ? X.r : M.rounds; /* v101: the student shows the teacher's measurement (same numbers on both sides) */
+    var tSec = X ? X.t : isT ? M.me : M.other, sSec = X ? X.s : isT ? M.other : M.me; if(X){ tot = tSec + sSec; el = X.el; }
+    var tP = tot ? Math.round(tSec / tot * 100) : 0, sP = tot ? 100 - tP : 0;
     pill.innerHTML = '<span aria-hidden="true">📊</span> <span class="v79pv">' + (tot >= 10 ? tP + '% · ' + sP + '%' : (el ? mmss(el).replace(/ \d+ s$/, "") : "")) + '</span>';
     if(pop.hidden) return;
     pop.innerHTML = '<p class="v79h">Deze les</p>' +
@@ -5243,10 +5247,10 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
       '<div class="v79talk"><div class="v79bar"><span class="t" style="width:' + tP + '%"></span><span class="s" style="width:' + sP + '%"></span></div>' +
       '<div class="v79row"><span><i class="dot t"></i>' + tName + '</span><b>' + mmss(tSec) + ' · ' + tP + '%</b></div>' +
       '<div class="v79row"><span><i class="dot s"></i>' + sName + '</span><b>' + mmss(sSec) + ' · ' + sP + '%</b></div></div>' +
-      '<div class="v79row"><span>Spelrondes afgerond</span><b>' + M.rounds + '</b></div>' +
-      '<div class="v79row"><span>Opname</span><b>' + (REC.on ? "● aan" : "uit") + '</b></div>' +
+      '<div class="v79row"><span>Spelrondes afgerond</span><b>' + rounds + '</b></div>' +
+      '<div class="v79row"><span>Opname</span><b>' + (REC.on || document.body.classList.contains("recording") ? "● aan" : "uit") + '</b></div>' +
       '<div class="v79row"><span>Verbinding</span><b>' + (online() ? "verbonden" : "niet verbonden") + '</b></div>' +
-      '<p class="v79note">Spreektijd is een schatting op basis van geluid per microfoon (alleen op dit apparaat). Na de les staat de gemeten spreektijd in het AI-lesverslag.</p>';
+      '<p class="v79note">Spreektijd is een schatting op basis van geluid per microfoon. Jullie zien allebei dezelfde meting (gemeten bij de docent). Na de les staat de gemeten spreektijd in het AI-lesverslag.</p>';
   }
   setInterval(render, 1000); render();
   window.__klasMetrics = function(){ return {me:M.me, other:M.other, rounds:M.rounds}; };
@@ -6124,6 +6128,258 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
   }catch(e){}
 })();
 
+/* ==================================================================== v101: EIGEN CAMERA HEEL · DUIDELIJKE MIC/CAMERA-KNOPPEN · WACHTRUIMTE · GEEN ICOON OVER GEZICHTEN · CANVAS BUITEN DE LES
+   Only presentation and state display. No <video>, track, PeerJS call, TURN setting or recorder is created, replaced or
+   stopped here. The one new message ({t:"av", m, c}) only says whether mic/camera are on, for the small status icons.
+   1. Alone in the lesson: your own camera shows the WHOLE picture (contain, centred, original aspect ratio, also when
+      "show myself" is off). The usual layout comes back by itself when the other one joins: only classes change.
+   2. Mic/camera buttons follow the REAL track state (enabled + live), checked every 0.7 s: on = neutral, off = red icon
+      with a diagonal stroke on light red. The toggle variables follow the tracks, so the next click always does the right thing.
+   3. Waiting room card: photo + name of who is expected, planned date/time, calm dots (no motion with reduced motion);
+      the teacher can open Canvas/Bord from it to prepare. It disappears as soon as the other one's video arrives.
+   4. The pre-lesson card (#vph with the big camera icon) never covers a remote video any more: v84 forced display:flex
+      over [hidden]. When the other one's mic or camera is off, small icons show in the corner of their picture.
+   5. ?modus=canvas (teacher, from the student profile): only this student's own Canvas (same storage as in the lesson),
+      no call, no camera, no video window. */
+(function(){
+  var B = document.body, vb = $("vbody"), rem = $("remotes"), self = $("selfV"), conn = $("conn"), vph = $("vph");
+  if(!vb || !rem || !self) return;
+  B.classList.add("v101");
+  var CVONLY = isT && params.get("modus") === "canvas";
+  function br(){ try{ return SB ? bridge() : null; }catch(e){ return null; } }
+  function h(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"}[c]; }); }
+  function initials(n){ var p = String(n || "").trim().split(/\s+/).filter(Boolean); return ((p[0] || "?").charAt(0) + (p.length > 1 ? p[p.length - 1].charAt(0) : "")).toUpperCase(); }
+  function okUrl(u){ return !!(u && /^(https:|blob:|data:image\/)/.test(u)); }
+  var SVG = function(d, sw){ return '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="' + (sw || 2) + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; };
+  var I_MIC = '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>', I_CAM = '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/>', I_OFF = '<path d="M4 4l16 16"/>';
+
+  /* ---- 2. microphone and camera buttons = the real track state ---- */
+  var MIC = $("micBtn"), CAM = $("camBtn"), TIT = {mic:MIC ? MIC.title : "", cam:CAM ? CAM.title : ""};
+  [MIC, CAM].forEach(function(b){ var s = b && b.querySelector("svg"); if(!s || s.querySelector(".v101slash")) return;
+    var p = document.createElementNS("http://www.w3.org/2000/svg", "path"); p.setAttribute("class", "v101slash"); p.setAttribute("d", "M4 4l16 16"); s.appendChild(p); });
+  function live(list){ return list.some(function(t){ return t.enabled && t.readyState === "live"; }); }
+  function label(b, txt){ if(b && b.getAttribute("data-v101t") !== txt){ b.setAttribute("data-v101t", txt); b.title = txt; b.setAttribute("aria-label", txt); } }
+  var me = {m:null, c:null}, sentAt = 0, wasOnline = false;
+  function avSync(){
+    var a = local ? local.getAudioTracks() : [], v = local ? local.getVideoTracks() : [], m = !!local && live(a), c = !!local && live(v);
+    if(local){ if(a.length) mic = m; if(v.length) cam = c; } /* the next click toggles from what is really there */
+    if(MIC){ MIC.classList.toggle("off", !!local && !m); label(MIC, !local ? TIT.mic : !a.length ? T("Geen microfoon gevonden") : m ? T("Microfoon staat aan. Klik om te dempen.") : T("Microfoon staat uit. Klik om aan te zetten.")); }
+    if(CAM){ CAM.classList.toggle("off", !!local && !c); label(CAM, !local ? TIT.cam : !v.length ? T("Geen camera gevonden") : c ? T("Camera staat aan. Klik om uit te zetten.") : T("Camera staat uit. Klik om aan te zetten.")); }
+    B.classList.toggle("v101-selfcam", !!local && c);
+    /* tell the other one (a few bytes; again on (re)connecting and every 8 s, so a lost message never leaves a wrong icon) */
+    var on = !!local && online(), now = Date.now();
+    if(on && (!wasOnline || m !== me.m || c !== me.c || now - sentAt > 8000)){ me = {m:m, c:c}; sentAt = now; send({t:"av", m:m, c:c}); }
+    wasOnline = on;
+  }
+  [MIC, CAM].forEach(function(b){ if(b) b.addEventListener("click", function(){ setTimeout(avSync, 0); }); });
+
+  /* ---- 4. the other one's mic/camera: small icons in the corner of their picture, never over the face ---- */
+  var other = {m:null, c:null};
+  window.__avRemote = function(m){ if(!m) return; other = {m:typeof m.m === "boolean" ? m.m : null, c:typeof m.c === "boolean" ? m.c : null}; paint(); };
+  var rs = document.createElement("div"); rs.className = "v101rs"; rs.hidden = true; vb.appendChild(rs);
+  var rph = document.createElement("div"); rph.className = "v101rph"; rph.hidden = true; rph.setAttribute("aria-hidden", "true"); vb.appendChild(rph);
+  function place(el, r, b, full){
+    if(full){ el.style.left = (r.left - b.left) + "px"; el.style.top = (r.top - b.top) + "px"; el.style.width = r.width + "px"; el.style.height = r.height + "px"; }
+    else { el.style.right = Math.max(6, b.right - r.right + 8) + "px"; el.style.top = Math.max(6, r.top - b.top + 8) + "px"; }
+  }
+
+  /* ---- 3. waiting room ---- */
+  var wait = document.createElement("div"); wait.className = "v101wait"; wait.hidden = true;
+  wait.innerHTML = '<div class="v101card" role="status" aria-live="polite">' +
+      '<span class="v101av" aria-hidden="true"><img alt="" hidden><b></b></span>' +
+      '<div class="v101tx"><strong class="v101who"></strong><span class="v101when" hidden>' + SVG('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>') + '<span></span></span>' +
+      '<span class="v101dots" aria-hidden="true"><i></i><i></i><i></i></span></div>' +
+      (isT ? '<div class="v101prep"><span class="v101hint"></span><button type="button" data-k="cv">' + SVG('<path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h5"/>') + '<span class="v101l"></span></button>' +
+             '<button type="button" data-k="wb">' + SVG('<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21l4-4 4 4"/>') + '<span class="v101l"></span></button></div>' : '') +
+    '</div>';
+  vb.appendChild(wait);
+  Array.prototype.forEach.call(wait.querySelectorAll(".v101prep button"), function(b){
+    b.addEventListener("click", function(){ if(window.__klasToggle) window.__klasToggle(b.getAttribute("data-k"), true); });
+  });
+  function peerName(){ var b = br(), n = b ? (isT ? b.studentName : b.teacherName) : ""; return String(n || "").trim(); }
+  function whenText(){
+    var b = br(), iso = b && b.lessonStartsAt; if(!iso) return "";
+    var d = new Date(iso); if(isNaN(d.getTime())) return "";
+    var loc = {nl:"nl-NL", pt:"pt-BR", en:"en-GB", es:"es-ES", fr:"fr-FR", de:"de-DE"}[uiLang] || "nl-NL";
+    var now = new Date(), tom = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+    var day = d.toDateString() === now.toDateString() ? T("Vandaag") : d.toDateString() === tom.toDateString() ? T("Morgen") : d.toLocaleDateString(loc, {weekday:"long", day:"numeric", month:"long"});
+    return T("Geplande les: {0}").replace("{0}", day + " · " + d.toLocaleTimeString(loc, {hour:"2-digit", minute:"2-digit"}));
+  }
+  var avatarUrl = (br() && br().peerAvatar) || "";
+  var _av = window.__klasAvatar; window.__klasAvatar = function(u){ avatarUrl = u || ""; if(_av) _av.apply(this, arguments); paint(); };
+  function setText(el, txt){ if(el && el.textContent !== txt) el.textContent = txt; }
+  function fillWait(){
+    var n = peerName(), img = wait.querySelector(".v101av img"), ini = wait.querySelector(".v101av b");
+    setText(wait.querySelector(".v101who"), n ? T("Wachten tot {0} deelneemt").replace("{0}", n) : (isT ? T("Wachten op je leerling") : T("Wachten op je docent")));
+    var w = whenText(), we = wait.querySelector(".v101when"); we.hidden = !w; setText(we.querySelector("span"), w);
+    if(okUrl(avatarUrl)){ if(img.getAttribute("src") !== avatarUrl) img.setAttribute("src", avatarUrl); img.hidden = false; ini.hidden = true; }
+    else { img.hidden = true; ini.hidden = false; if(n) setText(ini, initials(n)); else if(!ini.querySelector("svg")) ini.innerHTML = SVG("<circle cx=\"12\" cy=\"8\" r=\"4\"/><path d=\"M4 21a8 8 0 0 1 16 0\"/>"); }
+    setText(wait.querySelector(".v101hint"), T("Bereid alvast iets voor:"));
+    Array.prototype.forEach.call(wait.querySelectorAll(".v101prep button"), function(b){ setText(b.querySelector(".v101l"), b.getAttribute("data-k") === "cv" ? T("Canvas") : T("Bord")); });
+  }
+  wait.querySelector(".v101av img").addEventListener("error", function(){ avatarUrl = ""; paint(); });
+
+  function alone(){
+    if(CVONLY || !peer || rem.children.length) return false;
+    if(peerErr || (conn && conn.getAttribute("data-state") === "error")) return false; /* a real problem: the status card explains it */
+    return true;
+  }
+  function paint(){
+    var a = alone(), hasR = rem.children.length > 0;
+    B.classList.toggle("v101-alone", a);
+    if(a) fillWait();
+    if(wait.hidden === a) wait.hidden = !a;
+    if(!hasR) other = {m:null, c:null};
+    /* remote status icons + a calm placeholder when their camera is off */
+    var showRs = hasR && (other.m === false || other.c === false), showPh = hasR && other.c === false;
+    if(showRs || showPh){ var r = rem.getBoundingClientRect(), b = vb.getBoundingClientRect(); if(showRs) place(rs, r, b, false); if(showPh) place(rph, r, b, true); }
+    if(showRs){
+      var html = (other.m === false ? '<span title="' + h(T("Microfoon uit")) + '">' + SVG(I_MIC + I_OFF, 2.2) + '</span>' : '') + (other.c === false ? '<span title="' + h(T("Camera uit")) + '">' + SVG(I_CAM + I_OFF, 2.2) + '</span>' : '');
+      if(rs.getAttribute("data-h") !== html){ rs.setAttribute("data-h", html); rs.innerHTML = html; }
+    }
+    rs.hidden = !showRs;
+    if(showPh){ var n = peerName(), key = (avatarUrl || "") + "|" + n;
+      if(rph.getAttribute("data-k") !== key){ rph.setAttribute("data-k", key); rph.innerHTML = okUrl(avatarUrl) ? '<img alt="" src="' + h(avatarUrl) + '">' : '<b>' + h(initials(n || "?")) + '</b>'; } }
+    rph.hidden = !showPh;
+  }
+  /* ---- 6. entry sound (teacher): once per entry, never on a reconnect. Own Web Audio context → speakers only: it is
+     not part of the microphone stream and not mixed into the recording (that has its own context and streams). ---- */
+  var SKEY = "klas-sound-" + (isT ? "t" : "s"), sctx = null, hadR = false, goneAt = 0;
+  function soundOn(){ return store(SKEY) !== false; } /* default on */
+  function soundCtx(){ if(sctx) return sctx; try{ var AC = window.AudioContext || window.webkitAudioContext; sctx = AC ? new AC() : null; }catch(e){ sctx = null; } return sctx; }
+  /* created and resumed on a click/key, so the browser lets it play later — also while this tab is in the background */
+  ["pointerdown", "keydown"].forEach(function(ev){ document.addEventListener(ev, function(){ if(!isT || !soundOn()) return; var c = soundCtx(); if(c && c.state === "suspended") c.resume(); }, {passive:true, capture:true}); });
+  function chime(){
+    var c = soundCtx(); if(!c) return; if(c.state === "suspended"){ try{ c.resume(); }catch(e){} }
+    var t0 = c.currentTime + 0.03;
+    [[659.25, 0], [987.77, 0.17]].forEach(function(n){ /* E5 → B5, soft sine, ~1 s */
+      var o = c.createOscillator(), g = c.createGain(), s = t0 + n[1]; o.type = "sine"; o.frequency.value = n[0];
+      g.gain.setValueAtTime(0.0001, s); g.gain.exponentialRampToValueAtTime(0.18, s + 0.025); g.gain.exponentialRampToValueAtTime(0.0001, s + 0.8);
+      o.connect(g); g.connect(c.destination); o.start(s); o.stop(s + 0.85);
+    });
+  }
+  function arrived(){
+    var n = peerName() || T("Je leerling");
+    toast(T("{0} is binnengekomen").replace("{0}", n));
+    if(soundOn()) chime();
+  }
+  function entry(hasR){
+    if(isT && !CVONLY){
+      if(hasR && !hadR && (!goneAt || Date.now() - goneAt > 15000)) arrived(); /* away < 15 s = a reconnect: no sound */
+      if(!hasR && hadR) goneAt = Date.now();
+    }
+    hadR = hasR;
+  }
+  var setBox = document.querySelector(".v53-cam");
+  if(isT && setBox && !setBox.querySelector("#v101Sound")){
+    var ssec = document.createElement("section"); ssec.className = "v53-sec v101-sound";
+    ssec.innerHTML = '<h3></h3><label class="v53-sw"><span></span><input type="checkbox" id="v101Sound"></label>';
+    ssec.querySelector("h3").textContent = T("Geluid"); ssec.querySelector("span").textContent = T("Geluid bij binnenkomst van je leerling");
+    var sw = ssec.querySelector("input"); sw.checked = soundOn();
+    sw.addEventListener("change", function(){ store(SKEY, !!sw.checked); if(sw.checked){ var c = soundCtx(); if(c && c.state === "suspended") c.resume(); chime(); } });
+    setBox.insertBefore(ssec, setBox.querySelector(".v53-note"));
+  }
+
+  /* ---- 7. live statistics: ONE measurement (the teacher's device hears both streams), shown on both sides.
+     The teacher sends it every 2 s (a few bytes); the student shows exactly those numbers. Works without recording. ---- */
+  var shared = null;
+  window.__statsRemote = function(m){ if(isT || !m) return; shared = {t:Math.max(0, +m.a || 0), s:Math.max(0, +m.b || 0), el:Math.max(0, +m.el || 0), r:Math.max(0, +m.r || 0), at:Date.now()}; };
+  window.__klasSharedStats = function(){ if(!shared) return null; var fresh = Date.now() - shared.at < 10000; return {t:shared.t, s:shared.s, r:shared.r, el:shared.el + (fresh ? (Date.now() - shared.at) / 1000 : 0)}; };
+  if(isT) setInterval(function(){
+    if(CVONLY || !online() || !window.__klasMetrics) return;
+    var x = window.__klasMetrics(); send({t:"stats", a:x.me, b:x.other, r:x.rounds, el:joinedAt ? Math.round((Date.now() - joinedAt) / 1000) : 0});
+  }, 2000);
+
+  function tick(){ try{ avSync(); paint(); entry(rem.children.length > 0); }catch(e){} }
+  if(window.MutationObserver) new MutationObserver(tick).observe(rem, {childList:true});
+  window.addEventListener("resize", paint);
+  setInterval(tick, 700); tick();
+
+  /* ---- 5. Canvas outside the lesson (teacher, ?modus=canvas) ---- */
+  if(CVONLY){
+    B.classList.add("v101-cvonly");
+    /* no lesson here: the camera check (opens by itself 250 ms after loading) and "Start de les" stay off */
+    var jb0 = $("joinBtn"); if(jb0) jb0.hidden = true;
+    window.__klasPrecheck = function(){};
+    var bar = document.querySelector(".top");
+    if(bar){
+      var tag = document.createElement("span"); tag.className = "v101cvtag"; tag.textContent = T("Canvas buiten de les");
+      tag.title = T("Alleen het Canvas van deze leerling. Er loopt geen les en je camera blijft uit.");
+      var anchor = bar.querySelector(".tb-title") || bar.querySelector(".brand"); /* the top bar was regrouped (tb-left / tb-right) */
+      if(anchor && anchor.parentNode) anchor.parentNode.insertBefore(tag, anchor.nextSibling); else bar.appendChild(tag);
+      var go = document.createElement("button"); go.type = "button"; go.className = "btn sm primary v101golive"; go.textContent = T("Les starten");
+      go.addEventListener("click", function(){ var b = br(); try{ window.parent.location.href = "/klaslokaal/live?student=" + encodeURIComponent((b && b.studentId) || ""); }catch(e){} });
+      var jb = $("joinBtn"); if(jb && jb.parentNode) jb.parentNode.insertBefore(go, jb.nextSibling); else bar.appendChild(go);
+    }
+    /* open ONLY the Canvas, without changing the panels saved for real lessons (restored right after) */
+    var KEYS = ["klas-open-t", "klas-ps-t-" + (ROOM || "x")], keep = {};
+    KEYS.forEach(function(k){ try{ keep[k] = localStorage.getItem(k); }catch(e){} });
+    var tries = 0;
+    (function open(){
+      if(!window.__klasTab || !window.__klasOpen){ if(++tries < 40) setTimeout(open, 150); return; }
+      window.__klasTab("cv");
+      var o = window.__klasOpen(); ["wb", "scr", "games"].forEach(function(k){ if(o[k] && window.__klasToggle) window.__klasToggle(k, false); });
+      KEYS.forEach(function(k){ try{ if(keep[k] === null || keep[k] === undefined) localStorage.removeItem(k); else localStorage.setItem(k, keep[k]); }catch(e){} });
+    })();
+  }
+
+  var css = document.createElement("style"); css.setAttribute("data-v101", "");
+  var A = "body.v101.v101-alone .vbody";
+  css.textContent = [
+    /* 4. the pre-lesson card never shows over a video it was told to hide */
+    "body.v101 #vph[hidden]{display:none!important}",
+    /* 1. alone: own camera whole and centred (overrides pip / docked / hidden-self rules only while alone) */
+    A + " #selfV{display:block!important;position:absolute!important;inset:0!important;left:0!important;top:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;aspect-ratio:auto!important;object-fit:contain!important;object-position:center!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;cursor:default}",
+    "body.v101.cam-solo-self .vbody #selfV{object-fit:contain!important;object-position:center!important;background:transparent!important}",
+    "body.v101.v101-alone:not(.v101-selfcam) .vbody #selfV{display:none!important}",
+    "body.v101.v101-alone #vph{display:none!important}",
+    /* 2. buttons: on = neutral, off = red icon + diagonal stroke on light red */
+    "body.v101 #micBtn .v101slash,body.v101 #camBtn .v101slash{display:none;stroke-width:2.4;stroke-linecap:round}",
+    "body.v101 #micBtn.off .v101slash,body.v101 #camBtn.off .v101slash{display:inline}",
+    "body.v101 .dock #micBtn:not(.off),body.v101 .dock #camBtn:not(.off){background:transparent;border-color:transparent}",
+    "body.v101 .dock #micBtn.off,body.v101 .dock #camBtn.off{background:#fdecea!important;border-color:#f5c6bf!important;color:#c2412d!important;box-shadow:none!important}",
+    "body.v101 .dock #micBtn.off:hover,body.v101 .dock #camBtn.off:hover{background:#fadad5!important}",
+    "body.v101:not(.v84l) .dock #micBtn.off,body.v101:not(.v84l) .dock #camBtn.off{background:rgba(229,72,77,.16)!important;border-color:rgba(229,72,77,.38)!important;color:#ff8a7a!important}",
+    /* 3. waiting room */
+    ".v101wait{position:absolute;inset:0;z-index:3;display:flex;align-items:flex-end;justify-content:center;padding:14px;pointer-events:none;container-type:size}",
+    "body.v101-alone:not(.v101-selfcam) .v101wait{align-items:center}",
+    ".v101card{pointer-events:auto;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:6px 14px;max-width:min(440px,100%);padding:14px 18px;border-radius:16px;background:rgba(255,255,255,.94);color:#13303c;box-shadow:0 12px 32px rgba(6,32,38,.28);border:1px solid rgba(255,255,255,.7);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}",
+    "body:not(.v84l) .v101card{background:rgba(19,31,30,.9);color:#e6eeeb;border-color:rgba(255,255,255,.08)}",
+    ".v101av{position:relative;display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:#dff5ee;color:#0b5c52;font-weight:800;font-size:18px;flex:none}",
+    ".v101av img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}",
+    ".v101av::after{content:'';position:absolute;inset:-5px;border-radius:50%;border:2px solid #53beb3;opacity:.0;animation:v101ring 2.4s ease-out infinite}",
+    "@keyframes v101ring{0%{transform:scale(.92);opacity:.55}100%{transform:scale(1.18);opacity:0}}",
+    ".v101tx{display:flex;flex-direction:column;gap:3px;min-width:0}",
+    ".v101who{font-size:15px;font-weight:750;line-height:1.25;overflow-wrap:anywhere}",
+    ".v101when{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:#56707a;font-variant-numeric:tabular-nums}",
+    "body:not(.v84l) .v101when{color:#a4b7bd}",
+    ".v101when[hidden]{display:none}",
+    ".v101dots{display:inline-flex;gap:5px;margin-top:4px}",
+    ".v101dots i{width:6px;height:6px;border-radius:50%;background:#12a594;opacity:.3;animation:v101dot 1.4s ease-in-out infinite}",
+    ".v101dots i:nth-child(2){animation-delay:.2s}.v101dots i:nth-child(3){animation-delay:.4s}",
+    "@keyframes v101dot{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-2px)}}",
+    ".v101prep{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;padding-top:10px;border-top:1px solid rgba(12,72,83,.1)}",
+    "body:not(.v84l) .v101prep{border-top-color:rgba(255,255,255,.1)}",
+    ".v101hint{font-size:12.5px;color:#56707a;margin-right:2px}body:not(.v84l) .v101hint{color:#a4b7bd}",
+    ".v101prep button{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:5px 12px;border-radius:999px;border:1px solid #cfe5e0;background:#f2faf8;color:#0b5c52;font:inherit;font-size:13px;font-weight:700;cursor:pointer}",
+    ".v101prep button:hover{background:#dff5ee}.v101prep button:focus-visible{outline:2px solid #12a594;outline-offset:2px}",
+    "body:not(.v84l) .v101prep button{background:rgba(83,190,179,.12);border-color:rgba(83,190,179,.35);color:#9fe1cb}",
+    "@container (max-height:230px){.v101prep{display:none}.v101card{padding:10px 14px}.v101av{width:40px;height:40px;font-size:15px}}",
+    "@container (max-width:300px){.v101card{grid-template-columns:1fr;justify-items:center;text-align:center;padding:10px 12px}.v101who{font-size:13.5px}.v101prep{justify-content:center}.v101hint{width:100%}}",
+    "@container (max-height:150px){.v101av,.v101when,.v101dots{display:none}.v101card{grid-template-columns:1fr}}",
+    "@media(prefers-reduced-motion:reduce){.v101av::after{animation:none;opacity:.35;transform:none}.v101dots i{animation:none;opacity:.6}}",
+    /* 4. small status icons of the other one + calm placeholder when their camera is off */
+    ".v101rs{position:absolute;z-index:4;display:flex;gap:4px;pointer-events:auto}",
+    ".v101rs span{display:grid;place-items:center;width:26px;height:26px;border-radius:999px;background:rgba(8,24,28,.66);color:#ffb4a8}",
+    ".v101rph{position:absolute;z-index:2;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,#17505a 0%,#0e3139 75%);pointer-events:none}",
+    ".v101rph img,.v101rph b{width:min(96px,34%);aspect-ratio:1;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:#dff5ee;color:#0b5c52;font-size:clamp(16px,4vw,30px);font-weight:800}",
+    /* 5. Canvas outside the lesson: no video, no call controls */
+    "body.v101-cvonly #vwin,body.v101-cvonly #vShow,body.v101-cvonly .dock,body.v101-cvonly #joinBtn,body.v101-cvonly #copyLink,body.v101-cvonly #conn,body.v101-cvonly .v84status,body.v101-cvonly #timer,body.v101-cvonly #recBadge,body.v101-cvonly #focusBtn,body.v101-cvonly #gamesBtn,body.v101-cvonly #topStudent,body.v101-cvonly .v84who,body.v101-cvonly #v51Link,body.v101-cvonly .v79pill{display:none!important}",
+    ".v101cvtag{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:999px;background:#dff5ee;color:#0b5c52;font-size:12.5px;font-weight:750;white-space:nowrap}",
+    "body:not(.v84l) .v101cvtag{background:rgba(83,190,179,.14);color:#9fe1cb}"
+  ].join("\n");
+  document.head.appendChild(css);
+})();
 })();
 </script>
 </body>

@@ -6,7 +6,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const read = f => readFileSync(path.join(root, f), 'utf8');
-const h = read('public/legacy/index.html'); const b = h.slice(h.indexOf('v79: PANEL HEADER'), h.indexOf('</script>', h.indexOf('v79: PANEL HEADER')));
+const h = read('public/legacy/index.html'); const b = h.slice(h.indexOf('v79: PANEL HEADER'), h.indexOf('v101: EIGEN CAMERA HEEL')); // v101 (a later block) has its own entry chime and stats message
 
 test('panel header: only ⋯ and ✕ top right; maximise/move/reset/hide in the ⋯ menu; drag starts only after moving', () => {
   assert.match(b, /\.v72grip,\.pclose43,\.pmax43\{display:none!important\}/);

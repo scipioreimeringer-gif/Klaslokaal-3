@@ -7,7 +7,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const html = readFileSync(path.join(root, 'public/legacy/index.html'), 'utf8');
-const block = html.slice(html.indexOf('v82: EIGEN TEACHYROOMS-'));
+const block = html.slice(html.indexOf('v82: EIGEN TEACHYROOMS-'), html.indexOf('v101: EIGEN CAMERA HEEL')); // v101 (later block) sends its own mic/camera state
 
 test('v82 is the last block; every menu and extra-effect emoji has an own design', () => {
   assert.ok(html.indexOf('data-v81') < html.indexOf('v82: EIGEN TEACHYROOMS-'));
