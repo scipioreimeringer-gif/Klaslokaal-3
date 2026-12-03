@@ -352,10 +352,10 @@ textarea.field{width:100%;resize:vertical;line-height:1.55}
    ===================================================================== */
 /* only the menu button in the top bar opens/closes the sidebar (no X next to the logo) */
 .side-close{display:none!important}
-.side-collapsed .side{display:none}
+:is(.side-collapsed,.side-min .shell) .side{display:none}
 .menu-btn{display:inline-grid;background:var(--panel);border:1px solid var(--line)}
 .menu-btn[aria-expanded="true"]{background:var(--soft,#eef6f5)}
-@media(max-width:900px){.side-collapsed .side{display:flex}.menu-btn{display:inline-grid}}
+@media(max-width:900px){:is(.side-collapsed,.side-min .shell) .side{display:flex}.menu-btn{display:inline-grid}}
 
 /* colorful hero + tiles */
 .hero{background:radial-gradient(60% 90% at 92% 10%,rgba(131,217,178,.45),transparent 60%),radial-gradient(40% 60% at 70% 110%,rgba(245,200,91,.28),transparent 70%),linear-gradient(118deg,#0C4853 0%,#0f6c72 48%,#13A89E 100%)}
@@ -1377,15 +1377,15 @@ div.drill-result.correct{background:#e9f7ef}div.drill-result.accent{background:#
 .side-fold:hover{background:rgba(255,255,255,.08);color:#fff}
 .build-meta{font-size:11.5px;color:var(--muted,#6b7f86);margin-top:18px}
 @media(min-width:901px){
- .side-collapsed .side{display:flex;width:64px;padding:14px 8px;overflow:visible}
- .side-collapsed .side .nl,.side-collapsed .brand>span:not(.brandmark),.side-collapsed .navlabel,.side-collapsed .sideuser,.side-collapsed .side-langs{display:none}
- .side-collapsed .brand{padding:4px 7px}
- .side-collapsed .navlinks a{justify-content:center;padding:9px 0;position:relative}
- .side-collapsed .navlinks a .nav-badge{position:absolute;top:2px;right:2px}
- .side-collapsed .navgroup{border-top:1px solid rgba(255,255,255,.12);padding-top:4px}
- .side-collapsed .navgroup-head{display:none}
- .side-collapsed .side-fold{justify-content:center;padding:8px 0}
- .side-collapsed .sidebottom{justify-content:center;flex-direction:column;gap:6px}
+ :is(.side-collapsed,.side-min .shell) .side{display:flex;width:64px;padding:14px 8px;overflow:visible}
+ :is(.side-collapsed,.side-min .shell) .side .nl,:is(.side-collapsed,.side-min .shell) .brand>span:not(.brandmark),:is(.side-collapsed,.side-min .shell) .navlabel,:is(.side-collapsed,.side-min .shell) .sideuser,:is(.side-collapsed,.side-min .shell) .side-langs{display:none}
+ :is(.side-collapsed,.side-min .shell) .brand{padding:4px 7px}
+ :is(.side-collapsed,.side-min .shell) .navlinks a{justify-content:center;padding:9px 0;position:relative}
+ :is(.side-collapsed,.side-min .shell) .navlinks a .nav-badge{position:absolute;top:2px;right:2px}
+ :is(.side-collapsed,.side-min .shell) .navgroup{border-top:1px solid rgba(255,255,255,.12);padding-top:4px}
+ :is(.side-collapsed,.side-min .shell) .navgroup-head{display:none}
+ :is(.side-collapsed,.side-min .shell) .side-fold{justify-content:center;padding:8px 0}
+ :is(.side-collapsed,.side-min .shell) .sidebottom{justify-content:center;flex-direction:column;gap:6px}
 }
 @media(max-width:900px){.side-fold{display:none}}
 
@@ -1825,3 +1825,39 @@ html:has(.pub){scroll-behavior:smooth}
 /* === v96: Lingavio logo (replaces the graduation-cap brand mark) === */
 .brandlogo{display:block;flex:none;border-radius:50%;box-shadow:0 3px 10px rgba(80,70,200,.22)}
 .pub-foot .brandlogo,.sidebar .brandlogo{box-shadow:0 3px 10px rgba(0,0,0,.25)}
+
+/* v97: sidebar state without flicker — html.side-min (collapsed) and html.ng-<group> (open groups) are set before first
+   paint (app/layout.tsx) and kept in sync by components/Nav.tsx. Group links are always rendered and hidden by CSS. */
+.navgroup:not(.open)>.navlinks{display:none}
+.ng-material .navgroup[data-g=material]>.navlinks,.ng-admin .navgroup[data-g=admin]>.navlinks,.ng-beheer .navgroup[data-g=beheer]>.navlinks,:is(.side-collapsed,.side-min .shell) .navgroup>.navlinks{display:grid}
+.ng-material .navgroup[data-g=material] .chev,.ng-admin .navgroup[data-g=admin] .chev,.ng-beheer .navgroup[data-g=beheer] .chev{transform:none}
+@media(min-width:901px){
+ .side-anim .side{transition:width .22s ease,padding .22s ease;overflow:hidden;white-space:nowrap}
+}
+@media(prefers-reduced-motion:reduce){.side-anim .side{transition:none}}
+
+/* v97: sign-in screen after the owner's design — logo left, illustration, large title, Google button, link by e-mail */
+.auth-login{max-width:520px;padding:34px 40px 30px;gap:14px;border-radius:30px;background:linear-gradient(180deg,#fff 0%,#f4fbfa 100%);box-shadow:0 30px 70px rgba(6,46,54,.3)}
+.auth-login .auth-top{margin-bottom:0}
+.auth-login .auth-logo{gap:12px;font-family:var(--font-display),sans-serif;font-size:27px;font-weight:700;letter-spacing:-.01em;color:#0b3d47}
+.auth-art{display:block;width:250px;max-width:72%;height:auto;margin:0 auto -6px}
+.auth-login h1{font-family:var(--font-display),sans-serif;font-size:clamp(36px,8vw,50px);font-weight:800;letter-spacing:-.025em;line-height:1.02;color:#0b3d47;margin:0}
+.auth-login .auth-lead{font-size:16px;line-height:1.5;max-width:420px;margin:0 auto}
+.auth-login .auth-ver{font-size:12.5px}
+.auth-login .auth-google{display:flex;align-items:center;justify-content:center;gap:16px;min-height:56px;padding:10px 20px;margin-top:4px;border:0;border-radius:18px;font-size:17px;font-weight:700;color:#fff;background:linear-gradient(180deg,#119a8d 0%,#0b6f68 100%);box-shadow:0 10px 22px rgba(11,111,104,.28),inset 0 1px 0 rgba(255,255,255,.2)}
+.auth-login .auth-google:hover:not(:disabled){filter:brightness(1.06)}
+.g-mark{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.g-sep{width:1px;height:28px;background:rgba(255,255,255,.6)}
+.auth-login .auth-divider{font-size:13.5px;color:var(--ink-2)}
+.auth-login .auth-form{gap:12px}
+.auth-mail{flex:1;display:flex;align-items:center;gap:12px;min-height:54px;padding:0 16px;border:1px solid var(--line-2);border-radius:16px;background:#fff;color:#0b3d47;cursor:text}
+.auth-mail:focus-within{border-color:var(--teal-500);box-shadow:0 0 0 3px rgba(18,150,143,.15)}
+.auth-mail input{flex:1;min-width:0;border:0;outline:0;background:transparent;font:inherit;font-size:15.5px;color:var(--ink)}
+.auth-login .auth-send{min-height:54px;padding:0 22px;border:0;border-radius:16px;font-size:15.5px;font-weight:700;color:#0b3d47;background:#bdeee5;box-shadow:none}
+.auth-login .auth-send:hover:not(:disabled){background:#a6e6da}
+.auth-note{display:flex;align-items:flex-start;gap:12px;margin:2px 0 0!important;text-align:left;font-size:14px;line-height:1.45;color:var(--ink-2)!important}
+.auth-note>svg{flex-shrink:0;margin-top:1px;color:var(--teal-600)}
+.auth-login .auth-legal a{color:var(--teal-600);font-weight:650;text-decoration:underline;text-underline-offset:2px}
+.auth-home{justify-self:start;margin-top:4px;font-size:15px;font-weight:700;color:var(--teal-600);text-decoration:none}
+.auth-home:hover{text-decoration:underline}
+@media(max-width:560px){.auth-login{padding:26px 20px 22px;border-radius:24px}.auth-login .auth-logo{font-size:23px}.auth-login .auth-form{flex-direction:column}}

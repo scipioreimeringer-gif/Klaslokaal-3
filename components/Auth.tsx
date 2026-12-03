@@ -1,7 +1,8 @@
 'use client';
 import {createContext,useCallback,useContext,useEffect,useState} from 'react';
 import type {User} from '@supabase/supabase-js';
-import {Presentation,BookOpen,Mail,Check} from 'lucide-react';
+import {Presentation,BookOpen,Mail,Check,Info,ShieldCheck} from 'lucide-react';
+import {LoginArt,GoogleG} from './LoginArt';
 import {supabase} from '../lib/supabase';
 import {t as tt} from '../lib/i18n';
 import {LanguagePicker} from './I18n';
@@ -82,19 +83,19 @@ export function AuthGate({children}:{children:React.ReactNode}){
  if(path==='/'&&!user)return <>{children}</>;
  if(!db)return <div className="auth-wrap"><section className="auth-card"><h1>{tt("Configuratie ontbreekt")}</h1><p>{tt("Controleer de Supabase-omgevingsvariabelen")} <code>{tt("NEXT_PUBLIC_SUPABASE_URL")}</code> {tt("en")} <code>{tt("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY")}</code> {tt("in Vercel.")}</p></section></div>;
  if(loading)return <div className="auth-wrap"><div className="loader" aria-label={tt("Account laden")}/></div>;
- if(!user)return <div className="auth-wrap"><section className="auth-card">
-  <div className="auth-top"><div className="auth-logo"><Logo size={34}/> {tt("Lingavio")}</div><LanguagePicker/></div><h1>{isNew?tt("Account aanmaken"):tt("Welkom")}</h1>
-  <p>{isNew?tt("Maak je account aan met Google of met een inloglink per e-mail. Daarna kies je je docent- of leerlingprofiel."):tt("Log in met je Google-account. Daarna kies je je docent- of leerlingprofiel. Beide werken met hetzelfde account.")}</p>
-  <p className="muted small" title={tt("Branch en commit van deze versie")}>{tt("Versie:")} {process.env.NEXT_PUBLIC_BUILD_ENV==='production'?tt("productie"):tt("preview")} · {process.env.NEXT_PUBLIC_BUILD_REF} · {process.env.NEXT_PUBLIC_BUILD_SHA}</p>
-  <button className="button auth-google" disabled={busy} onClick={async()=>{setBusy(true);const {error}=await db.auth.signInWithOAuth({provider:'google',options:{redirectTo:window.location.href}});if(error){setMessage(error.message);setBusy(false)}}}>{tt("Inloggen met Google")}</button>
+ if(!user)return <div className="auth-wrap"><section className="auth-card auth-login">
+  <div className="auth-top"><div className="auth-logo"><Logo size={46}/> {tt("Lingavio")}</div><LanguagePicker/></div><LoginArt/><h1>{isNew?tt("Account aanmaken"):tt("Welkom")}</h1>
+  <p className="auth-lead">{isNew?tt("Maak je account aan met Google of met een inloglink per e-mail. Daarna kies je je docent- of leerlingprofiel."):tt("Log in met je Google-account. Daarna kies je je docent- of leerlingprofiel. Beide werken met hetzelfde account.")}</p>
+  <p className="muted small auth-ver" title={tt("Branch en commit van deze versie")}>{tt("Versie:")} {process.env.NEXT_PUBLIC_BUILD_ENV==='production'?tt("productie"):tt("preview")} · {process.env.NEXT_PUBLIC_BUILD_REF} · {process.env.NEXT_PUBLIC_BUILD_SHA}</p>
+  <button className="button auth-google" disabled={busy} onClick={async()=>{setBusy(true);const {error}=await db.auth.signInWithOAuth({provider:'google',options:{redirectTo:window.location.href}});if(error){setMessage(error.message);setBusy(false)}}}><span className="g-mark"><GoogleG/></span><span className="g-sep" aria-hidden="true"/><span>{tt("Inloggen met Google")}</span></button>
   <div className="auth-divider"><span>{tt("of ontvang een inloglink")}</span></div>
   <form className="auth-form" onSubmit={async e=>{e.preventDefault();setBusy(true);setMessage('');const {error}=await db.auth.signInWithOtp({email:email.trim().toLowerCase(),options:{emailRedirectTo:window.location.href,shouldCreateUser:true}});setBusy(false);setMessage(error?error.message:tt("Controleer je e-mail en klik op de inloglink."));}}>
-   <input className="field" type="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder={tt("jij@voorbeeld.com")}/>
-   <button className="button secondary" disabled={busy} type="submit">{tt("Stuur link")}</button>
+   <label className="auth-mail"><Mail size={19} aria-hidden/><input type="email" required autoComplete="email" aria-label={tt("E-mailadres")} value={email} onChange={e=>setEmail(e.target.value)} placeholder={tt("jij@voorbeeld.com")}/></label>
+   <button className="button auth-send" disabled={busy} type="submit">{tt("Stuur link")}</button>
   </form>{message&&<p role="status">{message}</p>}
-  <small>{tt("Je sessie wordt op dit apparaat onthouden. Log uit op een gedeelde computer.")}</small>
-  <p className="muted small auth-legal">{tt("Door verder te gaan ga je akkoord met de")} <Link href="/terms">{tt("Gebruiksvoorwaarden")}</Link> {tt("en het")} <Link href="/privacy">{tt("Privacybeleid")}</Link>.</p>
-  <Link className="textlink small" href="/">{tt("← Naar de homepage")}</Link>
+  <p className="auth-note"><Info size={19} aria-hidden/><span>{tt("Je sessie wordt op dit apparaat onthouden. Log uit op een gedeelde computer.")}</span></p>
+  <p className="auth-note auth-legal"><ShieldCheck size={20} aria-hidden/><span>{tt("Door verder te gaan ga je akkoord met de")} <Link href="/terms">{tt("Gebruiksvoorwaarden")}</Link> {tt("en het")} <Link href="/privacy">{tt("Privacybeleid")}</Link>.</span></p>
+  <Link className="auth-home" href="/">{tt("← Naar de homepage")}</Link>
  </section></div>;
  if(!mode)return <ProfileChooser/>;
  return <>{children}</>;
