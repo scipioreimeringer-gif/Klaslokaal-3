@@ -1999,5 +1999,6 @@ html:has(.pub){scroll-behavior:smooth}
  .compact-ws .tabs .tabs-live{margin-left:0}
 }
 @media(min-width:641px){.compact-ws .tabs.tabs44{flex-wrap:wrap}}
-/* wide tables scroll inside their own box on small screens instead of widening the page */
+/* wide tables scroll inside their own box (their wrapper, or the table itself on small screens) instead of widening the page */
+.main div:has(> :is(table.vocab,table.pay-table,table.lp-levels)){max-width:100%;overflow-x:auto}
 @media(max-width:760px){.main :is(table.vocab,table.pay-table){display:block;max-width:100%;overflow-x:auto}}

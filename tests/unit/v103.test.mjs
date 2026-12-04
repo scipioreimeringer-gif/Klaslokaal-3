@@ -25,6 +25,8 @@ test('cards and header blocks may shrink; long words wrap', () => {
 test('student-workspace tabs shrink on phones and wide tables scroll in their own box', () => {
   assert.match(block, /\.compact-ws \.tabs\.tabs44>button\{flex:1 1 0;min-width:0/);
   assert.match(block, /:is\(table\.vocab,table\.pay-table\)\{display:block;max-width:100%;overflow-x:auto\}/);
+  // the teacher's Woorden table (inputs, ~900 px) scrolls in its wrapper at every width
+  assert.match(block, /\.main div:has\(> :is\(table\.vocab,table\.pay-table[^)]*\)\)\{max-width:100%;overflow-x:auto\}/);
 });
 
 test('the dashboard columns keep their shrinkable tracks', () => {
