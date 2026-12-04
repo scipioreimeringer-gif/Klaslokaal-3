@@ -18,4 +18,4 @@ export function hintFor(q: {explain?: string; answers: string[]}): string {
 }
 
 /** Kinds that get a second chance (closed questions with one checkable answer). */
-export const SECOND_CHANCE = new Set(['mc', 'fill', 'correct']);
+export const SECOND_CHANCE = new Set(['mc', 'fill', 'correct', 'order']);

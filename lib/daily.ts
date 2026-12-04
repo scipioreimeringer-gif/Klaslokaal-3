@@ -2,9 +2,9 @@
 // central word list, mistakes the teacher approved, exercises from earlier homework — never new words or topics.
 // No AI here: the set is assembled deterministically per student and day (so it is the same after a refresh, and
 // different from yesterday). AI is only used afterwards for feedback on a free sentence (writing/speaking).
-import {checkText} from './answers.ts';
+import {judge, sentenceTiles, shuffleTiles, type Conj, type Verdict} from './exercise.ts';
 import {firstMeaning, pickDistractors, placeAnswer, singleConcept, validMc, wordClass} from './quiz.ts';
-import {grammarBank, CONVERSATION, TOPIC_GROUP, type Note} from './grammar.ts';
+import {grammarBank, describe, CONVERSATION, TOPIC_GROUP, type Note} from './grammar.ts';
 import {categoryKey} from './analysis/core.ts';
 
 export type Word = {id: string; term: string; translation: string; example?: string | null; pos?: string | null; status: string; due_at: string; difficult?: boolean;
@@ -13,7 +13,7 @@ export type Mistake = {key: string; original: string; corrected: string; why: st
 export type HwItem = {key: string; type: string; prompt: string; options: string[]; answer: string; accept: string[]; explanation: string; label: string};
 export type ItemState = {item_key: string; streak: number; wrong_count: number; due_at: string; last_practiced_at: string | null};
 
-export type QKind = 'mc' | 'fill' | 'correct' | 'flash' | 'write' | 'speak' | 'answer';
+export type QKind = 'mc' | 'fill' | 'correct' | 'flash' | 'write' | 'speak' | 'answer' | 'order';
 export type Question = {
   id: string; kind: QKind; source: 'word' | 'mistake' | 'homework' | 'grammar'; ref: string;   // ref = vocab id or practice item key (gr: = built-in grammar)
   /** prompt/hint/options come from the student's own material; sub is a fixed interface text (translated in the UI) */
@@ -21,6 +21,9 @@ export type Question = {
   /** v51: why the answer is right (and the others wrong): fixed interface texts + forms, translated in the UI */ notes?: Note[];
   /** v51: grammar the free answer should show (checked by the one AI feedback call) */ topic?: string;
   /** v75: id of the validated bank question (lib/dailyAi) */ bank?: string;
+  /** v102: word order — shuffled tiles (+ the end mark) */ tiles?: string[]; end?: string;
+  /** v102: correct, but not the construction being practised ("correct, but here we practise …") */ other?: string[];
+  /** v102: conjugation — infinitive · (meaning) · tense · person, always shown */ conj?: Conj;
 };
 export type DailySet = {day: string; questions: Question[]; minutes: number; empty: boolean};
 
@@ -136,9 +139,15 @@ export function buildDaily(input: {studentId: string; day: string; level?: strin
     if (g.verb && usedVerb.has(g.verb)) continue;
     if ((perKind.get(g.kind) || 0) >= capKind) continue;
     if (g.verb) usedVerb.add(g.verb); perKind.set(g.kind, (perKind.get(g.kind) || 0) + 1);
-    const kind: QKind = g.kind === 'choose' || g.kind === 'pick' ? 'mc' : g.kind === 'correct' ? 'correct' : 'fill';
-    qs.push({id: 'g' + qs.length, kind, source: 'grammar', ref: g.key, label: g.label, prompt: g.prompt, sub: g.sub, hint: g.hint,
-      options: g.options ? shuffle(g.options, rng(seedOf(g.key + input.day))) : undefined, answers: g.answers, explain: '', notes: g.notes});
+    const kind: QKind = g.kind === 'choose' || g.kind === 'pick' ? 'mc' : g.kind === 'correct' ? 'correct' : g.kind === 'order' ? 'order' : 'fill';
+    // v102: conjugation items always show infinitive · tense · person (the meaning is added in the explanation language)
+    const d = g.kind === 'fill' || g.kind === 'conjugate' ? describe(g) : null;
+    const tiles = g.kind === 'order' ? sentenceTiles(g.answers[0], lang) : null;
+    qs.push({id: 'g' + qs.length, kind, source: 'grammar', ref: g.key, label: g.label, prompt: g.kind === 'conjugate' && d ? `${d.person.charAt(0).toUpperCase() + d.person.slice(1)} ___` : g.kind === 'order' ? '' : g.prompt, sub: g.sub,
+      hint: g.kind === 'conjugate' || d && g.hint === `(${d.verb})` ? undefined : g.hint,
+      options: g.options ? shuffle(g.options, rng(seedOf(g.key + input.day))) : undefined, answers: g.answers, explain: '', notes: g.notes,
+      ...(d ? {conj: {verb: d.verb, tense: d.tense, person: d.person}} : {}), ...(g.other?.length ? {other: g.other} : {}),
+      ...(tiles ? {tiles: shuffleTiles(tiles.words, seedOf(g.key + input.day), [...g.answers, ...(g.other || [])]), end: tiles.end} : {})});
   }
   // C: correcting own mistakes (one per unique mistake)
   let spoken = 0;
@@ -198,13 +207,10 @@ export function buildDaily(input: {studentId: string; day: string; level?: strin
   return {day: input.day, questions, minutes: Math.max(1, Math.round(secs / 60)), empty: !questions.length};
 }
 
-/** Sentences: punctuation and capitals do not matter; accents are "almost right". */
-export function checkAnswer(q: Question, given: string): 'correct' | 'accent' | 'wrong' {
-  if (q.kind === 'correct' || q.kind === 'speak') {
-    const s = (x: string) => x.toLowerCase().replace(/[.,!?;:"“”'’¿¡]/g, '').replace(/\s+/g, ' ').trim();
-    return checkText(s(given), q.answers.map(s));
-  }
-  return checkText(given, q.answers);
+/** Sentences: punctuation and capitals do not matter; accents are "almost right"; v102: a correct answer with another
+ *  construction than the one practised is "other" (the learner is told so — never simply "wrong"). */
+export function checkAnswer(q: Question, given: string): Verdict {
+  return judge(given, q.answers, q.other || []);
 }
 
 /** Consecutive practice days up to today (or up to yesterday, when today is not done yet). */

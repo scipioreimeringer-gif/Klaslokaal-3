@@ -36,7 +36,7 @@ test('templates: the topic decides a proven exercise form; unknown topics get th
   assert.equal(templateFor('Hoofdzin: werkwoord op plaats 2').id, 'word_order');
   assert.equal(templateFor('Bijzinnen en woordvolgorde').id, 'subclause');
   assert.match(templateFor('Lidwoorden de/het/een').how, /de or het ONLY \(never een\)/, 'no de/een ambiguity');
-  assert.match(templateFor('Inversie').how, /keep the tense and all words/);
+  assert.match(templateFor('Inversie').how, /ALL words of one natural sentence/); assert.equal(templateFor('Inversie').type, 'order'); // v102: word tiles instead of retyping
   assert.ok(AVOID_WORDS.test('gezeik') && !AVOID_WORDS.test('lobby'), 'slang words are not offered as learner words');
   const b = applyTemplates(assignTopics(planBlocks(10, 'A2', 'choose'), {recent: [], weak: [], review: [], topics: ['Perfectum', 'Bijzinnen']}));
   assert.deepEqual(b.map(x => x.type), ['conjugate', 'make_sentence']);
@@ -55,7 +55,8 @@ test('forbidden: answer in brackets, answer already visible, no gap, ambiguous m
   assert.equal(itemProblem(mc(['de / het', 'een', 'die', 'dat'], 'een')), 'meerdere opties in één veld');
   assert.equal(itemProblem(mc(['de', 'het', 'die', 'dat'], 'een')), 'antwoord niet precies één keer tussen de opties');
   assert.equal(itemProblem(mc(['de', 'het', 'die', 'dat'], 'het')), '');
-  const c = cleanItems([F('Ik ___ thuis.', 'ben'), F('ik ___ thuis.', 'ben'), F('Hij ___ (zijn) moe.', 'is')]);
+  // v102: an open gap needs a cue (base form/translation) — "Ik ___ thuis." alone is ambiguous (ben, werk, blijf …)
+  const c = cleanItems([F('Ik ___ (zijn) thuis.', 'ben'), F('ik ___ (zijn) thuis.', 'ben'), F('Hij ___ (zijn) moe.', 'is')]);
   assert.equal(c.kept.length, 2); assert.equal(c.dropped[0].why, 'dubbel');
 });
 
@@ -75,7 +76,7 @@ test('focus: five options; mix spreads all roles; developing uses topics in prog
 
 test('pipeline: programmatic checks, one batched AI review, only rejected blocks regenerated; one block on request', () => {
   const r = read('app/api/ai/exercises/route.ts');
-  assert.match(r, /const c = cleanItems\(r\.items, b\.open\)/);
+  assert.match(r, /const c = cleanItems\(r\.items, b\.open, subject, r\.instruction\)/); // v102: + the language (ambiguity checks)
   assert.match(r, /const rv = await askStrong\(Review,/); // v80: the stronger model reviews homework items
   assert.match(r, /const again = await runAll\(redo\.map\(k => blocks\[k\]\)/);
   assert.match(r, /if \(one\) return Response\.json\(\{section: sections\[0\], items, spec: blocks\[0\]\}\)/);

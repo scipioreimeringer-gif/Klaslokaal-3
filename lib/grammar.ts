@@ -11,9 +11,10 @@ const T = (k: string) => k;
 export type Note = {k: string; a?: string[]; raw?: string; alt?: Partial<Record<string, string>>};
 export type GItem = {
   key: string; lang: 'pt' | 'nl'; level: number; topic: string; label: string;
-  kind: 'choose' | 'fill' | 'conjugate' | 'pick' | 'correct';   // pick = choose the correct sentence; correct = rewrite a wrong sentence (v54)
+  kind: 'choose' | 'fill' | 'conjugate' | 'pick' | 'correct' | 'order';   // pick = choose the correct sentence; correct = rewrite a wrong sentence (v54); order = word tiles (v102)
   sub: string; prompt: string; hint?: string; options?: string[]; answers: string[]; notes: Note[]; verb?: string;
   /** v54: shown with conjugation exercises (infinitive · tense · person) */ tense?: string; person?: string;
+  /** v102: grammatically correct answers that do not use the practised form/construction ("correct, but …") */ other?: string[];
 };
 // level index: A0 0, A1 1, A2 2, B1 3, B2 4
 const A1 = 1, A2 = 2, B1 = 3;
@@ -25,28 +26,32 @@ type PTense = 'pres' | 'pf' | 'imp';
 const PT_TENSE: Record<PTense, string> = {pres: 'presente', pf: 'pretérito perfeito', imp: 'pretérito imperfeito'};
 const PT_P = ['eu', 'você', 'nós', 'eles'] as const;
 // [presente, perfeito, imperfeito] × [eu, você, nós, eles]
-const PT_VERBS: {inf: string; f: Record<PTense, [string, string, string, string]>; c: string; m?: Partial<Record<PTense, string>>}[] = [
+// v102: p = the present-tense sentence ({s} subject, {g} gap) when "… todos os dias" would sound odd
+const PT_VERBS: {inf: string; f: Record<PTense, [string, string, string, string]>; c: string; m?: Partial<Record<PTense, string>>; p?: string}[] = [
   {inf: 'ir', c: 'ao supermercado', f: {pres: ['vou', 'vai', 'vamos', 'vão'], pf: ['fui', 'foi', 'fomos', 'foram'], imp: ['ia', 'ia', 'íamos', 'iam']}},
-  {inf: 'estar', c: 'em casa à noite', f: {pres: ['estou', 'está', 'estamos', 'estão'], pf: ['estive', 'esteve', 'estivemos', 'estiveram'], imp: ['estava', 'estava', 'estávamos', 'estavam']}},
-  {inf: 'ter', c: 'aula de manhã', f: {pres: ['tenho', 'tem', 'temos', 'têm'], pf: ['tive', 'teve', 'tivemos', 'tiveram'], imp: ['tinha', 'tinha', 'tínhamos', 'tinham']}},
+  {inf: 'estar', c: 'em casa à noite', p: 'Normalmente, {s} {g} em casa à noite.', f: {pres: ['estou', 'está', 'estamos', 'estão'], pf: ['estive', 'esteve', 'estivemos', 'estiveram'], imp: ['estava', 'estava', 'estávamos', 'estavam']}},
+  {inf: 'ter', c: 'aula às oito', f: {pres: ['tenho', 'tem', 'temos', 'têm'], pf: ['tive', 'teve', 'tivemos', 'tiveram'], imp: ['tinha', 'tinha', 'tínhamos', 'tinham']}},
   {inf: 'fazer', c: 'o jantar', f: {pres: ['faço', 'faz', 'fazemos', 'fazem'], pf: ['fiz', 'fez', 'fizemos', 'fizeram'], imp: ['fazia', 'fazia', 'fazíamos', 'faziam']}},
-  {inf: 'poder', c: 'sair mais cedo', f: {pres: ['posso', 'pode', 'podemos', 'podem'], pf: ['pude', 'pôde', 'pudemos', 'puderam'], imp: ['podia', 'podia', 'podíamos', 'podiam']}},
-  {inf: 'querer', c: 'comer pizza', f: {pres: ['quero', 'quer', 'queremos', 'querem'], pf: ['quis', 'quis', 'quisemos', 'quiseram'], imp: ['queria', 'queria', 'queríamos', 'queriam']}},
-  {inf: 'falar', c: 'com a minha mãe', f: {pres: ['falo', 'fala', 'falamos', 'falam'], pf: ['falei', 'falou', 'falamos', 'falaram'], imp: ['falava', 'falava', 'falávamos', 'falavam']}},
+  {inf: 'poder', c: 'sair mais cedo', p: 'Às sextas-feiras, {s} {g} sair mais cedo.', f: {pres: ['posso', 'pode', 'podemos', 'podem'], pf: ['pude', 'pôde', 'pudemos', 'puderam'], imp: ['podia', 'podia', 'podíamos', 'podiam']}},
+  {inf: 'querer', c: 'comer pizza', p: 'Hoje {s} {g} comer pizza.', f: {pres: ['quero', 'quer', 'queremos', 'querem'], pf: ['quis', 'quis', 'quisemos', 'quiseram'], imp: ['queria', 'queria', 'queríamos', 'queriam']}},
+  {inf: 'falar', c: 'com minha mãe', f: {pres: ['falo', 'fala', 'falamos', 'falam'], pf: ['falei', 'falou', 'falamos', 'falaram'], imp: ['falava', 'falava', 'falávamos', 'falavam']}},
   {inf: 'comer', c: 'arroz e feijão', f: {pres: ['como', 'come', 'comemos', 'comem'], pf: ['comi', 'comeu', 'comemos', 'comeram'], imp: ['comia', 'comia', 'comíamos', 'comiam']}},
   {inf: 'trabalhar', c: 'até tarde', f: {pres: ['trabalho', 'trabalha', 'trabalhamos', 'trabalham'], pf: ['trabalhei', 'trabalhou', 'trabalhamos', 'trabalharam'], imp: ['trabalhava', 'trabalhava', 'trabalhávamos', 'trabalhavam']}},
-  {inf: 'ver', c: 'os meus amigos', f: {pres: ['vejo', 'vê', 'vemos', 'veem'], pf: ['vi', 'viu', 'vimos', 'viram'], imp: ['via', 'via', 'víamos', 'viam']}},
-  {inf: 'vir', c: 'para a aula de bicicleta', f: {pres: ['venho', 'vem', 'vimos', 'vêm'], pf: ['vim', 'veio', 'viemos', 'vieram'], imp: ['vinha', 'vinha', 'vínhamos', 'vinham']}},
+  {inf: 'ver', c: 'meus amigos', f: {pres: ['vejo', 'vê', 'vemos', 'veem'], pf: ['vi', 'viu', 'vimos', 'viram'], imp: ['via', 'via', 'víamos', 'viam']}},
+  {inf: 'vir', c: 'de bicicleta para a aula', f: {pres: ['venho', 'vem', 'vimos', 'vêm'], pf: ['vim', 'veio', 'viemos', 'vieram'], imp: ['vinha', 'vinha', 'vínhamos', 'vinham']}},
   {inf: 'dormir', c: 'cedo', f: {pres: ['durmo', 'dorme', 'dormimos', 'dormem'], pf: ['dormi', 'dormiu', 'dormimos', 'dormiram'], imp: ['dormia', 'dormia', 'dormíamos', 'dormiam']}},
-  {inf: 'morar', c: 'em Lisboa', m: {pf: 'Em 2019,', imp: 'Antigamente,'}, f: {pres: ['moro', 'mora', 'moramos', 'moram'], pf: ['morei', 'morou', 'moramos', 'moraram'], imp: ['morava', 'morava', 'morávamos', 'moravam']}},
-  {inf: 'dizer', c: 'a verdade', f: {pres: ['digo', 'diz', 'dizemos', 'dizem'], pf: ['disse', 'disse', 'dissemos', 'disseram'], imp: ['dizia', 'dizia', 'dizíamos', 'diziam']}},
+  {inf: 'morar', c: 'em Lisboa', p: 'Agora {s} {g} em Lisboa.', m: {pf: 'Em 2019,', imp: 'Antigamente,'}, f: {pres: ['moro', 'mora', 'moramos', 'moram'], pf: ['morei', 'morou', 'moramos', 'moraram'], imp: ['morava', 'morava', 'morávamos', 'moravam']}},
+  {inf: 'dizer', c: 'a verdade', p: '{S} sempre {g} a verdade.', f: {pres: ['digo', 'diz', 'dizemos', 'dizem'], pf: ['disse', 'disse', 'dissemos', 'disseram'], imp: ['dizia', 'dizia', 'dizíamos', 'diziam']}},
 ];
-const PT_MARK: Record<PTense, string> = {pres: 'Hoje em dia,', pf: 'Ontem', imp: 'Antigamente,'};
+// v102: the present tense in a natural sentence ("Nós fazemos o jantar todos os dias", not "Hoje em dia, nós fazemos …")
+const PT_MARK: Record<PTense, string> = {pres: 'todos os dias', pf: 'Ontem', imp: 'Antigamente,'};
 const ptSentence = (v: typeof PT_VERBS[number], t: PTense, p: number, gap: string) => {
+  if (t === 'pres') return v.p ? v.p.replace('{S}', cap(PT_P[p])).replace('{s}', PT_P[p]).replace('{g}', gap) : `${cap(PT_P[p])} ${gap} ${v.c} todos os dias.`;
   const m = v.m?.[t] || PT_MARK[t];
   const always = t === 'imp' && !v.m?.imp ? ' sempre' : '';
   return `${m} ${PT_P[p]}${always} ${gap} ${v.c}.`;
 };
+const PT_PRES_CUE: Record<string, string> = {estar: 'normalmente', poder: 'às sextas-feiras', querer: 'hoje', morar: 'agora', dizer: 'sempre'};
 const PT_WHY: Record<PTense, string> = {
   pres: T('{0} → {1}: wat je nu of gewoonlijk doet.'),
   pf: T('{0} → {1}: een afgeronde handeling op een bepaald moment in het verleden.'),
@@ -55,7 +60,7 @@ const PT_WHY: Record<PTense, string> = {
 function ptVerbItems(): GItem[] {
   const out: GItem[] = [];
   for (const v of PT_VERBS) for (const t of ['pres', 'pf', 'imp'] as PTense[]) PT_P.forEach((_, p) => {
-    const form = v.f[t][p], marker = (v.m?.[t] || PT_MARK[t]).replace(/,$/, '');
+    const form = v.f[t][p], marker = (t === 'pres' && v.p ? PT_PRES_CUE[v.inf] || PT_MARK.pres : v.m?.[t] || PT_MARK[t]).replace(/,$/, '');
     // v67: "Em 2019, você ___ em Lisboa" allows morou AND morava → the imperfeito is not offered there
     const others = (['pres', 'pf', 'imp'] as PTense[]).filter(x => x !== t && !(t === 'pf' && x === 'imp' && v.m?.pf));
     const lvl = t === 'pres' ? A1 : A2, topic = t === 'pres' ? 'present_tense' : 'past_tense', label = t === 'pres' ? 'Presente' : t === 'pf' ? 'Pretérito perfeito' : 'Pretérito imperfeito';
@@ -65,9 +70,15 @@ function ptVerbItems(): GItem[] {
     // A. choose the right form (only from A2: the contrast between the tenses is the point)
     if (t !== 'pres' || p === 0) out.push({...base, level: A2, key: `gr:pt:ch:${v.inf}:${t}:${p}`, kind: 'choose', sub: T('Kies de juiste vorm'), prompt: ptSentence(v, t, p, '___'),
       // v67: four options; when two tenses share the form (nós falamos), the same tense in another person fills up
-      options: uniq([form, ...others.map(o => v.f[o][p]), v.inf, v.f[t][p === 3 ? 1 : 3], v.f[t][p === 0 ? 2 : 0]]).slice(0, 4), answers: [form], notes: [why, ...optionNotes, {k: T('{0} is de infinitief (het hele werkwoord) — hier hoort een vervoegde vorm.'), a: [v.inf]}]});
+      // v102: in a present-tense sentence a past form can be grammatical too ("Eu ia ao supermercado todos os dias") →
+      // the present is practised as person agreement (present forms + infinitive), never as a choice of tense
+      options: (t === 'pres' ? uniq([form, v.inf, ...v.f.pres]) : uniq([form, ...others.map(o => v.f[o][p]), v.inf, v.f[t][p === 3 ? 1 : 3], v.f[t][p === 0 ? 2 : 0]])).slice(0, 4), answers: [form],
+      notes: [why, ...(t === 'pres' ? [] : optionNotes), {k: T('{0} is de infinitief (het hele werkwoord) — hier hoort een vervoegde vorm.'), a: [v.inf]}]});
     // B. fill in yourself
-    out.push({...base, key: `gr:pt:fi:${v.inf}:${t}:${p}`, kind: 'fill', sub: T('Vul de juiste vorm in'), prompt: ptSentence(v, t, p, '_____'), hint: `(${v.inf})`, answers: [form], notes: [why]});
+    // v102: "Eu ___ ao supermercado todos os dias" → "ia" is also correct Portuguese: the learner hears that the
+    // presente is being practised instead of "wrong"
+    const other = t === 'pres' && v.inf !== 'morar' && v.f.imp[p] !== form ? [ptSentence(v, t, p, v.f.imp[p]), v.f.imp[p], ...(v.inf === 'dizer' ? [v.f.pf[p]] : [])] : [];
+    out.push({...base, key: `gr:pt:fi:${v.inf}:${t}:${p}`, kind: 'fill', sub: T('Vul de juiste vorm in'), prompt: ptSentence(v, t, p, '_____'), hint: `(${v.inf})`, answers: [form], notes: [why], ...(other.length ? {other} : {})});
     // D. conjugate (person + tense given)
     out.push({...base, key: `gr:pt:cj:${v.inf}:${t}:${p}`, kind: 'conjugate', sub: T('Vervoeg het werkwoord'), prompt: `${v.inf} · ${PT_P[p]} · ${PT_TENSE[t]}`, answers: p === 1 ? [form, `você ${form}`, `ele ${form}`] : [form, `${PT_P[p]} ${form}`],
       notes: [{k: T('{0} is de vorm voor {1} in de {2}.'), a: [form, PT_P[p], PT_TENSE[t]]}]});
@@ -124,6 +135,34 @@ const PT_ORDER: [string, string, Note][] = [
   ['Eu te ligo amanhã.', 'Eu ligo te amanhã.', {k: T('In het Braziliaans Portugees staat het voornaamwoord meestal vóór het werkwoord.')}],
 ];
 
+// v102: word order with word tiles — every natural order is accepted; an order that is correct but does not practise
+// the point (e.g. no inversion) is "other": the learner hears it is correct and what is being practised
+type OrderRow = [string[], string[], Note, string?];
+const PT_ORDER_TILES: OrderRow[] = [
+  [['Eu não gosto de café.'], [], {k: T('Não staat vóór het werkwoord.')}],
+  [['Eu sempre tomo café de manhã.', 'De manhã eu sempre tomo café.', 'Eu tomo sempre café de manhã.'], [], {k: T('Een natuurlijke volgorde: onderwerp – (bijwoord) – werkwoord – rest.')}],
+  [['Eu te ligo amanhã.', 'Amanhã eu te ligo.'], [], {k: T('In het Braziliaans Portugees staat het voornaamwoord meestal vóór het werkwoord.')}],
+  [['Nós vamos ao cinema no sábado.', 'No sábado nós vamos ao cinema.', 'Nós vamos no sábado ao cinema.'], [], {k: T('Een natuurlijke volgorde: onderwerp – (bijwoord) – werkwoord – rest.')}],
+  [['Onde você mora?', 'Você mora onde?'], ['Onde mora você?'], {k: T('Het vraagwoord staat meestal vooraan; in spreektaal ook aan het eind.')}],
+];
+const NL_ORDER_TILES: OrderRow[] = [
+  [['Morgen ga ik naar Utrecht.', 'Naar Utrecht ga ik morgen.'], ['Ik ga morgen naar Utrecht.'], {k: T('Begint de zin met iets anders dan het onderwerp, dan staat de persoonsvorm op de tweede plaats (inversie).')}, 'Morgen …'],
+  [['Gisteren heb ik hard gewerkt.'], ['Ik heb gisteren hard gewerkt.', 'Ik heb hard gewerkt gisteren.'], {k: T('Begint de zin met iets anders dan het onderwerp, dan staat de persoonsvorm op de tweede plaats (inversie).')}, 'Gisteren …'],
+  [['In het weekend speel ik voetbal.', 'Voetbal speel ik in het weekend.'], ['Ik speel in het weekend voetbal.', 'Ik speel voetbal in het weekend.'], {k: T('Begint de zin met iets anders dan het onderwerp, dan staat de persoonsvorm op de tweede plaats (inversie).')}, 'In het weekend …'],
+  [['Vanavond eten we pizza.', 'Pizza eten we vanavond.'], ['We eten vanavond pizza.', 'We eten pizza vanavond.'], {k: T('Begint de zin met iets anders dan het onderwerp, dan staat de persoonsvorm op de tweede plaats (inversie).')}, 'Vanavond …'],
+  [['Daarna gingen we naar huis.'], ['We gingen daarna naar huis.'], {k: T('Begint de zin met iets anders dan het onderwerp, dan staat de persoonsvorm op de tweede plaats (inversie).')}, 'Daarna …'],
+];
+const NL_SUB_TILES: OrderRow[] = [
+  [['Ik blijf thuis omdat ik ziek ben.', 'Omdat ik ziek ben, blijf ik thuis.'], [], {k: T('In een bijzin (na omdat, dat, als, toen …) staat de persoonsvorm aan het eind.')}],
+  [['Ik weet dat hij morgen komt.'], ['Dat hij morgen komt, weet ik.'], {k: T('In een bijzin (na omdat, dat, als, toen …) staat de persoonsvorm aan het eind.')}],
+  [['Als het regent, neem ik de bus.', 'Ik neem de bus als het regent.'], [], {k: T('Na een bijzin aan het begin komt eerst de persoonsvorm van de hoofdzin.')}],
+  [['Toen ik klein was, woonde ik in Gent.', 'Ik woonde in Gent toen ik klein was.'], [], {k: T('In een bijzin (na omdat, dat, als, toen …) staat de persoonsvorm aan het eind.')}],
+  [['Ze zegt dat ze geen tijd heeft.'], ['Dat ze geen tijd heeft, zegt ze.'], {k: T('In een bijzin (na omdat, dat, als, toen …) staat de persoonsvorm aan het eind.')}],
+];
+const orderItems = (lang: 'pt' | 'nl', code: string, level: number, topic: string, label: string, rows: OrderRow[]): GItem[] =>
+  rows.map(([answers, other, note, hint], i) => ({key: `gr:${lang}:or:${code}:${i}`, lang, level, topic, label, kind: 'order', sub: T('Zet de woorden in de goede volgorde'), prompt: '',
+    ...(hint ? {hint} : {}), answers, ...(other.length ? {other} : {}), notes: [note]}));
+
 /* ------------------------------------------------------------------ Dutch */
 const NL_P = ['ik', 'jij', 'hij', 'wij', 'mijn ouders'] as const;
 type NTense = 'pres' | 'imp' | 'perf';
@@ -132,18 +171,18 @@ const AUX: Record<'hebben' | 'zijn', string[]> = {hebben: ['heb', 'hebt', 'heeft
 // present [ik, jij, hij, wij, ouders], past [sg, pl], participle, auxiliary, complement, marker overrides
 const NL_VERBS: {inf: string; pres: string[]; imp: [string, string]; part: string; aux: 'hebben' | 'zijn'; c: string; m?: Partial<Record<NTense, string>>}[] = [
   {inf: 'werken', pres: ['werk', 'werkt', 'werkt', 'werken', 'werken'], imp: ['werkte', 'werkten'], part: 'gewerkt', aux: 'hebben', c: 'thuis'},
-  {inf: 'maken', pres: ['maak', 'maakt', 'maakt', 'maken', 'maken'], imp: ['maakte', 'maakten'], part: 'gemaakt', aux: 'hebben', c: 'het huiswerk'},
+  {inf: 'maken', pres: ['maak', 'maakt', 'maakt', 'maken', 'maken'], imp: ['maakte', 'maakten'], part: 'gemaakt', aux: 'hebben', c: 'huiswerk'},
   {inf: 'eten', pres: ['eet', 'eet', 'eet', 'eten', 'eten'], imp: ['at', 'aten'], part: 'gegeten', aux: 'hebben', c: 'een broodje'},
   {inf: 'kopen', pres: ['koop', 'koopt', 'koopt', 'kopen', 'kopen'], imp: ['kocht', 'kochten'], part: 'gekocht', aux: 'hebben', c: 'brood'},
   {inf: 'zien', pres: ['zie', 'ziet', 'ziet', 'zien', 'zien'], imp: ['zag', 'zagen'], part: 'gezien', aux: 'hebben', c: 'mijn vrienden'},
   {inf: 'doen', pres: ['doe', 'doet', 'doet', 'doen', 'doen'], imp: ['deed', 'deden'], part: 'gedaan', aux: 'hebben', c: 'boodschappen'},
   {inf: 'drinken', pres: ['drink', 'drinkt', 'drinkt', 'drinken', 'drinken'], imp: ['dronk', 'dronken'], part: 'gedronken', aux: 'hebben', c: 'koffie'},
-  {inf: 'slapen', pres: ['slaap', 'slaapt', 'slaapt', 'slapen', 'slapen'], imp: ['sliep', 'sliepen'], part: 'geslapen', aux: 'hebben', c: 'lang'},
+  {inf: 'slapen', pres: ['slaap', 'slaapt', 'slaapt', 'slapen', 'slapen'], imp: ['sliep', 'sliepen'], part: 'geslapen', aux: 'hebben', c: 'acht uur'},
   {inf: 'lezen', pres: ['lees', 'leest', 'leest', 'lezen', 'lezen'], imp: ['las', 'lazen'], part: 'gelezen', aux: 'hebben', c: 'de krant'},
   {inf: 'wonen', pres: ['woon', 'woont', 'woont', 'wonen', 'wonen'], imp: ['woonde', 'woonden'], part: 'gewoond', aux: 'hebben', c: 'in Utrecht', m: {pres: 'nu', imp: 'vroeger', perf: 'vroeger'}},
   {inf: 'gaan', pres: ['ga', 'gaat', 'gaat', 'gaan', 'gaan'], imp: ['ging', 'gingen'], part: 'gegaan', aux: 'zijn', c: 'naar de markt'},
   {inf: 'komen', pres: ['kom', 'komt', 'komt', 'komen', 'komen'], imp: ['kwam', 'kwamen'], part: 'gekomen', aux: 'zijn', c: 'te laat'},
-  {inf: 'blijven', pres: ['blijf', 'blijft', 'blijft', 'blijven', 'blijven'], imp: ['bleef', 'bleven'], part: 'gebleven', aux: 'zijn', c: 'thuis'},
+  {inf: 'blijven', pres: ['blijf', 'blijft', 'blijft', 'blijven', 'blijven'], imp: ['bleef', 'bleven'], part: 'gebleven', aux: 'zijn', c: 'thuis', m: {pres: 'vandaag'}},
   {inf: 'beginnen', pres: ['begin', 'begint', 'begint', 'beginnen', 'beginnen'], imp: ['begon', 'begonnen'], part: 'begonnen', aux: 'zijn', c: 'om negen uur'},
 ];
 const NL_MARK: Record<NTense, string> = {pres: 'elke dag', imp: 'gisteren', perf: 'gisteren'};
@@ -153,8 +192,9 @@ function nlItems(): GItem[] {
     const S = cap(subj), mk = (t: NTense) => v.m?.[t] || NL_MARK[t];
     const pres = v.pres[p], imp = v.imp[p >= 3 ? 1 : 0], aux = AUX[v.aux][p], other = AUX[v.aux === 'hebben' ? 'zijn' : 'hebben'][p];
     const base = {lang: 'nl' as const, verb: v.inf};
-    // present (A1)
-    out.push({...base, level: A1, topic: 'present_tense', label: 'Tegenwoordige tijd', key: `gr:nl:fi:${v.inf}:pres:${p}`, kind: 'fill', sub: T('Vul de juiste vorm in'),
+    // present (A1) — v102: not for wij / mijn ouders, where the form equals the infinitive in brackets (the cue
+    // would give the answer); those persons are practised with choose and conjugate items
+    if (pres !== v.inf) out.push({...base, level: A1, topic: 'present_tense', label: 'Tegenwoordige tijd', key: `gr:nl:fi:${v.inf}:pres:${p}`, kind: 'fill', sub: T('Vul de juiste vorm in'),
       prompt: `${S} _____ ${mk('pres')} ${v.c}.`, hint: `(${v.inf})`, answers: [pres], notes: [{k: T('{0} is de vorm voor {1} in de {2}.'), a: [pres, subj, NL_TENSE.pres]}]});
     out.push({...base, level: A1, topic: 'conjugation', label: 'Werkwoordsvervoeging', key: `gr:nl:cj:${v.inf}:pres:${p}`, kind: 'conjugate', sub: T('Vervoeg het werkwoord'),
       prompt: `${v.inf} · ${subj} · ${NL_TENSE.pres}`, answers: [pres, `${subj} ${pres}`], notes: [{k: T('{0} is de vorm voor {1} in de {2}.'), a: [pres, subj, NL_TENSE.pres]}]});
@@ -169,7 +209,8 @@ function nlItems(): GItem[] {
     out.push({...base, level: A2, topic: 'past_tense', label: 'Verleden tijd', key: `gr:nl:fi:${v.inf}:imp:${p}`, kind: 'fill', sub: T('Vul de juiste vorm in'),
       prompt: `${S} _____ ${mk('imp')} ${v.c}.`, hint: `(${v.inf})`, answers: [imp], notes: [{k: T('{0} is de vorm voor {1} in de {2}.'), a: [imp, subj, NL_TENSE.imp]}]});
     // perfect: hebben or zijn (A2)
-    out.push({...base, level: A2, topic: 'auxiliary', label: 'Hebben of zijn', key: `gr:nl:ch:${v.inf}:perf:${p}`, kind: 'choose', sub: T('Kies de juiste vorm'),
+    // v102: "ik heb begonnen" is also widely heard → beginnen is not used for the hebben/zijn choice
+    if (v.inf !== 'beginnen') out.push({...base, level: A2, topic: 'auxiliary', label: 'Hebben of zijn', key: `gr:nl:ch:${v.inf}:perf:${p}`, kind: 'choose', sub: T('Kies de juiste vorm'),
       // v67: four options — the right auxiliary, the other one, and both for another person
       prompt: `${S} ___ ${mk('perf')} ${v.c} ${v.part}.`, options: uniq([aux, other, AUX[v.aux][p === 2 ? 0 : 2], AUX[v.aux === 'hebben' ? 'zijn' : 'hebben'][p === 2 ? 0 : 2]]), answers: [aux],
       notes: [{k: T('Bij {0} gebruik je in de voltooide tijd het hulpwerkwoord {1}.'), a: [v.inf, v.aux]}, ...(v.aux === 'zijn' ? [{k: T('Zijn gebruik je bij werkwoorden van beweging naar een plek of van verandering (gaan, komen, blijven, beginnen).')}] : [])]});
@@ -389,12 +430,14 @@ export function grammarBank(lang: string): GItem[] {
       prompt, options: [right, ...wrong], answers: [right], notes: [{k: nl, raw: 'nl', alt: {en}}]}));
     PT_ORDER.forEach(([right, wrong, note], i) => items.push({key: `gr:pt:wo:${i}`, lang: 'pt', level: A2, topic: 'word_order', label: 'Ordem das palavras', kind: 'pick', sub: T('Welke zin is goed?'), prompt: '',
       options: i % 2 ? [right, wrong] : [wrong, right], answers: [right], notes: [note]}));
+    items.push(...orderItems('pt', 'wo', A2, 'word_order', 'Ordem das palavras', PT_ORDER_TILES));
   } else {
     items.push(...nlItems(), ...advItems('nl'));
     NL_MC.forEach(([level, topic, label, prompt, right, wrong, nl, en], i) => items.push({key: `gr:nl:mc:${i}`, lang: 'nl', level, topic, label, kind: 'choose', sub: T('Kies de juiste vorm'),
       prompt, options: [right, ...wrong], answers: [right], notes: [{k: nl, raw: 'nl', alt: {en}}]}));
     NL_INV.forEach(([right, wrong, note], i) => items.push({key: `gr:nl:in:${i}`, lang: 'nl', level: A2, topic: 'inversion', label: 'Inversie', kind: 'pick', sub: T('Welke zin is goed?'), prompt: '', options: i % 2 ? [right, wrong] : [wrong, right], answers: [right], notes: [note]}));
     NL_SUB.forEach(([right, wrong, note], i) => items.push({key: `gr:nl:bz:${i}`, lang: 'nl', level: B1, topic: 'subordinate_clause', label: 'Bijzinnen', kind: 'pick', sub: T('Welke zin is goed?'), prompt: '', options: i % 2 ? [right, wrong] : [wrong, right], answers: [right], notes: [note]}));
+    items.push(...orderItems('nl', 'in', A2, 'inversion', 'Inversie', NL_ORDER_TILES), ...orderItems('nl', 'bz', B1, 'subordinate_clause', 'Bijzinnen', NL_SUB_TILES));
   }
   cache[l] = items;
   return items;

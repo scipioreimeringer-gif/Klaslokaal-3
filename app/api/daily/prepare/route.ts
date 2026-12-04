@@ -11,7 +11,8 @@ import {visibleGoals, recommendTopics, topicInfo} from '../../../../lib/curricul
 import {errorsOf} from '../../../../lib/analysis/core';
 import {lessonMaterial} from '../../../../lib/analysis/material';
 import {levelStyle} from '../../../../lib/homework/templates';
-import {GenSchema, ReviewSchema, BANK_QV, applyReview, currentBank, invalidReason, lessonTargets, pickBank, reviewSystem, type BankRow, type GenQ, type Target} from '../../../../lib/dailyAi';
+import {GenSchema, ReviewSchema, BANK_QV, applyReview, currentBank, invalidReason, lessonTargets, payloadOf, pickBank, reviewSystem, type BankRow, type GenQ, type Target} from '../../../../lib/dailyAi';
+import {NATURAL_RULES} from '../../../../lib/homework/templates';
 import {LANG_GUIDE} from '../../../../lib/server/analysisRunner';
 
 export const maxDuration = 60;
@@ -89,22 +90,26 @@ export async function POST(req: Request) {
         'Sentences must be natural, correct (except the deliberate error in "correct" kind). Valid informal or regional variants are accepted answers (put them in accept).',
         // v94: natural sentences whose context leaves exactly one tense
         "The sentence must sound like something a native speaker would really say, and its context must make the target form the ONLY natural choice: use a clear time or situation cue that fits that tense (habitual present: \"normalmente\", \"todos os dias\", \"altijd\"; past: \"ontem\", \"na semana passada\", \"gisteren\"). Never use vague or odd cues (e.g. \"Hoje em dia, eu ___ a verdade\") where a native would expect another tense.",
-        `instruction and explanation in ${ex}; prompt, options, answer and example in ${target}.`,
+        ...NATURAL_RULES,
+        'instruction: name exactly what is practised (e.g. "Use the pretérito perfeito", "Start with the time word: inversion"), so a learner who uses another correct construction knows why it is not the one asked; put such answers in other_correct, never in accept.',
+        'fill: always give a cue (base form or translation) unless the gap is an article/preposition/pronoun the instruction names. order: prompt = all words of the answer scrambled, separated by " / "; accept = every other natural order that also practises the point.',
+        'Verb forms: always fill verb (infinitive, meaning in the explanation language, tense name in the explanation language, person).',
+        `instruction, explanation, cue translations and verb meaning/tense in ${ex}; prompt, options, answer, accept, other_correct and example in ${target}.`,
       ].join('\n');
-      const r = await askFast(GenSchema, system, JSON.stringify({level, T, E, R}), {maxTokens: 7000, log: {db, userId: user.id, kind: 'exercises', studentId: sid}, names: [student.name]});
+      const r = await askFast(GenSchema, system, JSON.stringify({level, T, E, R}), {maxTokens: 8000, log: {db, userId: user.id, kind: 'exercises', studentId: sid}, names: [student.name]});
       const forbidden = errs.map(e => e.original);
       const valid: (GenQ & {topicLabel: string})[] = [];
       for (const q of r.questions as GenQ[]) {
         const t = T.find(x => x.id === q.target), e = E.find(x => x.id === q.target), rv = R.find(x => x.id === q.target);
-        if ((!t && !e && !rv) || invalidReason(q, {forbidden})) { dropped++; continue; }
+        if ((!t && !e && !rv) || invalidReason(q, {forbidden, lang: subject})) { dropped++; continue; }
         valid.push({...q, topicLabel: t ? t.topic : e ? e.rule : rv!.topic});
       }
       // v80: one review by the stronger model; a failed review stores nothing (built-in questions are used today)
       let reviewed: GenQ[] = [];
       if (valid.length) {
         try {
-          const rv = await askStrong(ReviewSchema, reviewSystem(target, level), JSON.stringify(valid.map((q, i) => ({index: i, topic: q.topicLabel, kind: q.kind, instruction: q.instruction, prompt: q.prompt, options: q.options, answer: q.answer, accept: q.accept}))),
-            {maxTokens: 1500 + valid.length * 120, log: {db, userId: user.id, kind: 'exercises', studentId: sid}, names: [student.name]});
+          const rv = await askStrong(ReviewSchema, reviewSystem(target, level), JSON.stringify(valid.map((q, i) => ({index: i, topic: q.topicLabel, kind: q.kind, instruction: q.instruction, prompt: q.prompt, cue: q.cue, options: q.options, answer: q.answer, accept: q.accept, other_correct: q.other_correct}))),
+            {maxTokens: 1500 + valid.length * 150, log: {db, userId: user.id, kind: 'exercises', studentId: sid}, names: [student.name]});
           const res = applyReview(valid, rv.items); reviewed = res.keep; dropped += res.dropped.length;
         } catch (e) { if (e instanceof HttpError) throw e; dropped += valid.length; }
       }
@@ -114,7 +119,7 @@ export async function POST(req: Request) {
         const goal = t ? tTargets[T.indexOf(t)] : rv ? rTarget : null, err = e ? eTargets[E.indexOf(e)] : null;
         ins.push({student_id: sid, lang: subject, level, explain_lang: explain, source: err ? 'error' : rv ? 'review' : 'topic',
           topic: err ? err.category : goal!.title, topic_key: err ? err.category_key : (goal!.code || goal!.id), goal_id: goal ? goal.id : null, error_ref: err ? err.id : null,
-          payload: {kind: q.kind, prompt: q.prompt.trim(), instruction: q.instruction.trim(), options: q.kind === 'mc' ? q.options.map(o => o.trim()) : [], answer: q.answer.trim(), accept: q.accept.filter(Boolean), explanation: q.explanation.trim(), example: q.example.trim(), qv: BANK_QV}});
+          payload: {kind: q.kind, prompt: q.prompt.trim(), instruction: q.instruction.trim(), options: q.kind === 'mc' ? q.options.map(o => o.trim()) : [], answer: q.answer.trim(), accept: q.accept.filter(Boolean), explanation: q.explanation.trim(), example: q.example.trim(), qv: BANK_QV, ...payloadOf(q)}});
       }
       if (ins.length) { const w = await db.from('practice_questions').insert(ins).select('id,topic,topic_key,source,payload,used_on,times_used,explain_lang'); if (!w.error) { rows = [...((w.data || []) as typeof rows), ...rows]; generated = ins.length; } }
     }

@@ -21,6 +21,6 @@ test('natural sentences whose context leaves one tense: generator, homework rule
   assert.match(read('lib/homework/templates.ts'), /ONLY natural choice/);
   assert.match(read('lib/dailyAi.ts'), /does not clearly call for the expected tense/);
   const {BANK_QV, currentBank} = await import('../../lib/dailyAi.ts');
-  assert.equal(BANK_QV, 3);
-  assert.equal(currentBank([{payload: {qv: 2}}, {payload: {qv: 3}}]).length, 1);
+  assert.ok(BANK_QV >= 3); // v102 raised it to 4 (cue, verb info, ambiguity gate)
+  assert.equal(currentBank([{payload: {qv: 2}}, {payload: {qv: BANK_QV}}]).length, 1);
 });

@@ -12,8 +12,8 @@ export const maxDuration = 60;
    Now: a fixed plan (time → amount), a compact context, one small call per block in parallel, each block validated
    and retried (max 2×); if a block still fails, NOTHING is published (no incomplete homework). */
 const Item = z.object({
-  type: z.enum(['multiple_choice', 'fill_in', 'translate', 'conjugate', 'correct_error', 'make_sentence', 'write', 'reading']),
-  prompt: z.string().describe('The question (fill_in: with ___ for the gap)'),
+  type: z.enum(['multiple_choice', 'fill_in', 'translate', 'conjugate', 'correct_error', 'make_sentence', 'write', 'reading', 'order']),
+  prompt: z.string().describe('The question (fill_in/conjugate: with exactly one ___ and the base form or translation in brackets after it; order: all words scrambled, separated by " / ")'),
   options: z.array(z.string()).describe('multiple_choice: exactly 4 separate options (one per string), else []'),
   answer: z.string().describe('Correct answer; for open items a model answer'),
   accept: z.array(z.string()).describe('Other correct answers/formulations'),
@@ -28,7 +28,7 @@ const BlockOut = z.object({
 });
 type BlockResult = z.infer<typeof BlockOut>;
 const FOCUS: Focus[] = ['auto', 'last_lesson', 'mix', 'developing', 'choose', 'lesson', 'weak', 'review', 'vocab', 'topics'];
-const BLOCK_TYPES = ['conjugate', 'fill_in', 'multiple_choice', 'translate', 'correct_error', 'make_sentence', 'transform', 'reading', 'write'];
+const BLOCK_TYPES = ['conjugate', 'fill_in', 'multiple_choice', 'translate', 'correct_error', 'make_sentence', 'transform', 'reading', 'write', 'order'];
 const strip = (s: unknown) => String(s || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
 /* v66 review: one batched AI check of all closed items (natural? unambiguous? one correct answer? level?) — only the
    flagged ones come back; their block is regenerated, the rest stays. */
@@ -152,7 +152,7 @@ export async function POST(req: Request) {
         try {
           const r = await askFast(BlockOut, SYSTEM, brief(b, why), {effort: 'low', maxTokens: tokens(b) + attempt * 800, log: {db, userId: user.id, kind: 'exercises', studentId: student.id}, names: [student.name]});
           // programmatic checks first: items that break the rules are dropped; too few left → generate again
-          const c = cleanItems(r.items, b.open);
+          const c = cleanItems(r.items, b.open, subject, r.instruction);
           const cleaned = {...r, items: c.kept.slice(0, b.count)}; // asked a few extra, keep the planned amount
           if (validBlock(cleaned, b)) return cleaned;
           why.push(...c.dropped.map(d => `${d.why}: "${d.item.prompt.slice(0, 60)}"`));
@@ -176,7 +176,7 @@ export async function POST(req: Request) {
       const flat = results.flatMap((r, k) => blocks[k].type === 'reading' || blocks[k].type === 'write' ? [] : r.items.map((it, j) => ({k, j, it})));
       if (flat.length) {
         // v80: the stronger model reviews (learner feedback showed ambiguous items slipping through)
-        const rv = await askStrong(Review, `You are a strict native ${target} teacher reviewing homework items for a ${level} learner. Check EVERY item carefully: is the answer grammatically correct in this sentence (verb form, inversion, word order, article)? Try every other option / natural word in the gap. Flag ONLY items that are: wrong answer, unnatural or odd sentences (forced or slang words), ambiguous (more than one correct answer not in accept), a bracket hint that does not match the answer, not practising the block's topic, with the answer visible in the item, without a clear learning goal, or clearly too easy/hard for ${level}. Reason in ${uiName}, short. Return an empty list when all are fine.`,
+        const rv = await askStrong(Review, `You are a strict native ${target} teacher reviewing homework items for a ${level} learner. Check EVERY item carefully: is the answer grammatically correct in this sentence (verb form, inversion, word order, article)? Try every other option / natural word in the gap. Flag ONLY items that are: wrong answer, unnatural or odd sentences (forced or slang words), ambiguous (more than one correct answer not in accept), a gap where the learner cannot tell WHICH word is meant (no base form or translation in brackets and several different words fit), word order (type order) whose tiles allow another natural order not in accept, a bracket hint that does not match the answer, not practising the block's topic, with the answer visible in the item, without a clear learning goal, or clearly too easy/hard for ${level}. Reason in ${uiName}, short. Return an empty list when all are fine.`,
           JSON.stringify(flat.map((x, i) => ({index: i, topic: blocks[x.k].topic || 'vocabulary', type: x.it.type, prompt: x.it.prompt, options: x.it.options, answer: x.it.answer, accept: x.it.accept}))),
           {effort: 'medium', maxTokens: 900 + flat.length * 60, log: {db, userId: user.id, kind: 'exercises', studentId: student.id}, names: [student.name]});
         const bad = new Map<number, string[]>();

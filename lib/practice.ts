@@ -20,7 +20,8 @@ export const isLvl = (x: unknown): x is Lvl => (LVLS as unknown[]).includes(x);
 export type Gram = {pos?: string; article?: string; plural?: string; past_sg?: string; past_pl?: string; participle?: string; aux?: string; separable?: string; conj_present?: string[]; conj_past?: string[]};
 export type OwnWord = {id: string; term: string; translation: string; help?: string; example?: string | null; pos?: string | null; level?: string | null; grammar?: Gram | null};
 export type Card = {key: string; vocabId?: string; term: string; meaning: string; /** v95: translation as help when meaning is a definition */ help?: string; example?: string; pos?: string; source: 'own' | 'bank'; gram?: Gram | null};
-export type TItem = {key: string; vocabId?: string; itemKey?: string; prompt: string; hint: string; answers: string[]; notes: Note[]; explain?: string; source: 'own' | 'bank'; label: string};
+export type TItem = {key: string; vocabId?: string; itemKey?: string; prompt: string; hint: string; answers: string[]; notes: Note[]; explain?: string; source: 'own' | 'bank'; label: string;
+  /** v102: infinitive · meaning · tense · person, always shown with conjugation */ conj?: {verb: string; tense: string; person: string; meaning?: string}};
 
 export const DECK: Record<Lvl, number> = {A1: 8, A2: 10, B1: 12, B2: 12, C1: 12};
 export const MATCH: Record<Lvl, number> = {A1: 4, A2: 5, B1: 6, B2: 7, C1: 8};
@@ -141,7 +142,7 @@ export function conjugationSet(lang: string, level: Lvl, n: number, seed: number
     if (out.length >= n) break;
     const d = describe(g)!; if (verbs.has(d.verb) && pool.length > n * 2) continue; verbs.add(d.verb);
     const hint = `${d.verb} · ${d.tense} · ${d.person}`;
-    out.push(g.kind === 'conjugate' ? fromG(g, d.verb, hint) : fromG(g, g.prompt, hint));
+    out.push({...(g.kind === 'conjugate' ? fromG(g, `${d.person} ___`, hint) : fromG(g, g.prompt, hint)), conj: d});
   }
   return out.filter(validItem);
 }
@@ -159,12 +160,12 @@ export function ownConjugations(own: (OwnWord & {grammar?: {pos?: string; conj_p
     // v65: Dutch past tense and perfect from the stored forms (H/Z decides hebben/zijn; H/Z depends on meaning → skipped)
     if (lang === 'nl' && levelNum(level) > 1 && g.participle && (g.aux === 'H' || g.aux === 'Z') && mode === 0) {
       const inf = (w.term || '').trim(), aux = g.aux === 'Z' ? 'ben' : 'heb';
-      out.push({key: 'own-perf:' + w.id, vocabId: w.id, prompt: `ik ___ (${inf})`, hint: `${inf} · voltooide tijd · ik`, answers: [`${aux} ${g.participle.trim()}`], notes: [], source: 'own', label: 'voltooide tijd'});
+      out.push({key: 'own-perf:' + w.id, vocabId: w.id, prompt: `ik ___ (${inf})`, hint: `${inf} · voltooide tijd · ik`, answers: [`${aux} ${g.participle.trim()}`], notes: [], source: 'own', label: 'voltooide tijd', conj: {verb: inf, tense: 'voltooide tijd', person: 'ik', meaning: w.translation}});
       continue;
     }
     if (lang === 'nl' && levelNum(level) > 1 && g.past_sg && g.past_pl && (mode === 1 || !g.conj_present)) {
       const inf = (w.term || '').trim(), pl = (seed + out.length) % 2 === 1;
-      out.push({key: 'own-past:' + w.id + (pl ? ':pl' : ':sg'), vocabId: w.id, prompt: `${pl ? 'wij' : 'ik'} ___ (${inf})`, hint: `${inf} · verleden tijd · ${pl ? 'wij' : 'ik'}`, answers: [(pl ? g.past_pl : g.past_sg).trim()], notes: [], source: 'own', label: 'verleden tijd'});
+      out.push({key: 'own-past:' + w.id + (pl ? ':pl' : ':sg'), vocabId: w.id, prompt: `${pl ? 'wij' : 'ik'} ___ (${inf})`, hint: `${inf} · verleden tijd · ${pl ? 'wij' : 'ik'}`, answers: [(pl ? g.past_pl : g.past_sg).trim()], notes: [], source: 'own', label: 'verleden tijd', conj: {verb: inf, tense: 'verleden tijd', person: pl ? 'wij' : 'ik', meaning: w.translation}});
       continue;
     }
     const tenses: [string, string[] | undefined][] = [['tegenwoordige tijd', g.conj_present], ...(levelNum(level) > 1 ? [['verleden tijd', g.conj_past] as [string, string[] | undefined]] : [])];
@@ -174,7 +175,7 @@ export function ownConjugations(own: (OwnWord & {grammar?: {pos?: string; conj_p
     const form = forms![i].trim().replace(new RegExp('^' + pron.split('/')[0] + '\\s+', 'i'), '');      // "ik loop" → "loop"
     const inf = (w.term || '').trim();
     if (!form || !inf || form.toLowerCase() === inf.toLowerCase() && tense !== 'tegenwoordige tijd') continue;
-    out.push({key: 'own-conj:' + w.id + ':' + tense + ':' + i, vocabId: w.id, prompt: `${pron} ___ (${inf})`, hint: `${inf} · ${tense} · ${pron}`, answers: [form], notes: [], source: 'own', label: tense});
+    out.push({key: 'own-conj:' + w.id + ':' + tense + ':' + i, vocabId: w.id, prompt: `${pron} ___ (${inf})`, hint: `${inf} · ${tense} · ${pron}`, answers: [form], notes: [], source: 'own', label: tense, conj: {verb: inf, tense, person: pron, meaning: w.translation}});
   }
   return out.filter(validItem);
 }
