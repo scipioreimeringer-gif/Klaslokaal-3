@@ -168,7 +168,7 @@ export function DailyPlayer({studentId, level, lang, userId, autoStart = false, 
     setHint(hintFor(q) || t('Kijk nog eens goed naar de zin en de regel.')); setTried([pick]); if (q.kind === 'mc') setGiven('');
     return true;
   }
-  const withHint = () => ({state: 'correct' as const, text: t('Goed, met hulp van de hint! Deze vraag komt later nog eens terug.')});
+  const withHint = () => ({state: 'correct' as const, text: tx('Goed, met hulp van de hint! Deze vraag komt later nog eens terug.')});
   function check(text = given) {
     if (!q) return; const r = checkAnswer(q, text);
     if (r === 'other') {
@@ -177,7 +177,8 @@ export function DailyPlayer({studentId, level, lang, userId, autoStart = false, 
       answer(true, {state: 'correct', text: tx('Ook correct! Hier oefenden we wel deze vorm:') + ' ' + q.answers[0]}, false); return;
     }
     if (r === 'wrong' && firstMiss(text)) return;
-    if (r !== 'wrong' && hint !== null) answer(true, withHint(), false); else answer(r !== 'wrong', {state: r});
+    // v102: after "correct, but another construction" the right answer is simply correct (no mistake was made)
+    if (r !== 'wrong' && hint !== null && !other) answer(true, withHint(), false); else answer(r !== 'wrong', {state: r});
   }
   async function aiCheck(text: string) {
     if (!q || !text.trim()) return; setBusy(true);

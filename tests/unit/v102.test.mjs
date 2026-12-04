@@ -62,7 +62,8 @@ test('answers: punctuation, capitals and spacing never count; a correct other co
   assert.equal(checkAnswer({kind: 'fill', answers: g.answers, other: g.other}, 'ia'), 'other');
   assert.equal(checkAnswer({kind: 'fill', answers: g.answers, other: g.other}, 'vou'), 'correct');
   const p = read('components/DailyPractice.tsx');
-  assert.match(p, /if \(r === 'other'\)/); assert.match(p, /Wat je schrijft is correct, maar hier oefenen we iets anders/);
+  assert.match(p, /if \(r === 'other'\)/);
+  assert.match(p, /hint !== null && !other\) answer\(true, withHint\(\), false\)/, 'after "other" the right answer is simply correct'); assert.match(p, /Wat je schrijft is correct, maar hier oefenen we iets anders/);
   // the AI review keeps such answers apart from accept
   const base = {target: 'T1', kind: 'fill', prompt: 'Amanhã eu ___ (ir) ao cinema.', instruction: 'x', options: [], answer: 'vou', accept: [], explanation: 'x', example: 'y', cue: '', verb: {infinitive: 'ir', meaning: 'gaan', tense: 'presente', person: 'eu'}, other_correct: []};
   const r = applyReview([base], [{index: 0, ok: true, also_correct: [], correct_but_other: ['vou ir'], reason: ''}]);
