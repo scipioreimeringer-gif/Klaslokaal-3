@@ -1,6 +1,7 @@
 'use client';
 import type {SupabaseClient} from '@supabase/supabase-js';
 import {isMissingMigration} from './data';
+import {lessonCards} from './lessonCards';
 import {t, getLang} from './i18n';
 import {authFetch, freshToken} from './authFetch';
 /** Calendar date on this device (a lesson at 21:00 in Brazil belongs to that day, not to the next UTC day). */
@@ -39,6 +40,8 @@ export type TeachyBridge = {
   /** v58: lessonDate / lessonId are fixed when the recording STARTS (a recording saved later, e.g. after the tab was
    *  closed, keeps its own lesson); without them: today and the lesson of this classroom session. */
   uploadRecording(blob: Blob, meta: {durationSeconds: number; teacherConsentAt: string; studentConsentAt: string; aiTeacherAt?: string | null; aiStudentAt?: string | null; lessonDate?: string | null; lessonId?: string | null}, tracks?: RecordingTracks): Promise<{ok: boolean; error?: string; analysis?: string}>;
+  /** v104 teacher only: the lesson numbers of this student exactly as on the lesson cards ("Les 12"), for the Canvas page menu. */
+  lessonNumbers?(): Promise<{date: string; startedAt: string | null; number: number}[]>;
   /** v58 teacher only: the planned lesson of this classroom session (if any). */
   lessonId?: string | null;
   previewImport(backup: unknown): Promise<{oldName: string; newName: string | null}[]>;
@@ -195,6 +198,18 @@ export function createTeacherBridge(db: SupabaseClient, opts: {teacherId: string
 
   return {
     version: 1, role: 'teacher', studentId: opts.studentId, studentName: opts.studentName, liveUrl: liveUrl(opts.studentId), lessonStartsAt: opts.lessonStartsAt || null, lessonId: opts.lessonId || null,
+    async lessonNumbers() {
+      const id = opts.studentId;
+      const [e, s, a] = await Promise.all([
+        db.from('lesson_entries').select('student_id,lesson_date').eq('student_id', id),
+        db.from('lesson_sessions').select('id,student_id,lesson_date,started_at,joint_seconds,registered_at,lesson_id,recording_id').eq('student_id', id),
+        db.from('lesson_analyses').select('id,lesson_date,status,recording_id').eq('student_id', id),
+      ]);
+      if (e.error) return [];
+      const cards = lessonCards((e.data || []) as {student_id: string; lesson_date: string}[], s.error ? null : (s.data || []) as never[],
+        (a.error ? [] : a.data || []).map(x => ({id: x.id as string, lesson_date: x.lesson_date as string, status: String(x.status || ''), recording_id: (x.recording_id as string | null) ?? null, final: null})));
+      return cards.filter(c => c.number > 0).map(c => ({date: c.date, startedAt: c.startedAt, number: c.number}));
+    },
     async get(key) {
       const k = parseKey(key);
       if (!k) return null;
