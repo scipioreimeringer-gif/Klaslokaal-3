@@ -1987,7 +1987,7 @@ html:has(.pub){scroll-behavior:smooth}
    Cause: single-column grids without grid-template-columns get one implicit `auto` column, which can never be narrower
    than its content's min-content width (e.g. a nowrap task title), and flex/grid children default to min-width:auto. */
 .main{overflow-wrap:break-word}
-.main :is(.card,.panel,.sd-card,.hw-card,.page-head>div,.profile-head>div){min-width:0}
+.main :is(.card,.panel,.sd-card,.hw-card){min-width:0}
 .stack-col,.mini-list,.compact-home,.lvl-list,.hw-card,.lesson-detail{grid-template-columns:minmax(0,1fr)}
 .lvl-list li>*,.mini-list li>*{min-width:0}
 /* the five-tab bar in a student workspace shrinks instead of sticking out on phones */
@@ -1998,5 +1998,6 @@ html:has(.pub){scroll-behavior:smooth}
  .compact-ws .tabs.tabs44 .tabs-more,.compact-ws .tabs.tabs44 .tabs-live{flex:0 0 auto}
  .compact-ws .tabs .tabs-live{margin-left:0}
 }
+@media(min-width:641px){.compact-ws .tabs.tabs44{flex-wrap:wrap}}
 /* wide tables scroll inside their own box on small screens instead of widening the page */
 @media(max-width:760px){.main :is(table.vocab,table.pay-table){display:block;max-width:100%;overflow-x:auto}}
