@@ -392,6 +392,7 @@ window.KLAS_I18N = {
 "Focusmodus: Esc of de knoppen ‘Balk’ / ‘Werkbalk’ om terug te gaan":["Focus mode: Esc or the ‘Bar’ / ‘Toolbar’ buttons to go back","Modo foco: Esc ou os botões ‘Barra’ / ‘Barra de ferramentas’ para voltar","Modo enfoque: Esc o los botones ‘Barra’ / ‘Barra de herramientas’ para volver","Mode focus : Échap ou les boutons ‘Barre’ / ‘Barre d’outils’ pour revenir","Fokusmodus: Esc oder die Knöpfe ‚Leiste‘ / ‚Werkzeugleiste‘ zum Zurückkehren"],
 "Terug naar profiel":["Back to profile","Voltar ao perfil","Volver al perfil","Retour au profil","Zurück zum Profil"],
 "Les":["Lesson","Aula","Clase","Cours","Stunde"],
+"Les {0}":["Lesson {0}","Aula {0}","Clase {0}","Cours {0}","Stunde {0}"],
 "Mijn les":["My lesson","Minha aula","Mi clase","Mon cours","Meine Stunde"],
 "Klas · docent":["Class · teacher","Aula · professor","Clase · docente","Classe · enseignant","Klasse · Lehrkraft"],
 "Privénotities (alleen jij)":["Private notes (only you)","Notas privadas (só você)","Notas privadas (solo tú)","Notes privées (vous seul)","Private Notizen (nur du)"],

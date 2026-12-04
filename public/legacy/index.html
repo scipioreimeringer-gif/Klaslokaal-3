@@ -2742,6 +2742,27 @@ if(isT){
      before v62 have no date and show none. */
   var pgMenu = null, pgPop = null, pgHideT = null;
   function pgDate(iso){ try{ return new Date(iso).toLocaleDateString(document.documentElement.lang || "nl", {day:"numeric", month:"short", year:"numeric"}); }catch(e){ return ""; } }
+  /* v104: per page the lesson NUMBER (the same "Les 12" as on the lesson cards, via the bridge) and the date, instead of
+     "Pagina 4". Only the label changes: the stored page title, content and order stay as they are. A page of a planned
+     lesson that is not registered yet (today/later) gets the next number. Pages without a date keep their title. */
+  var pgNums = null, pgNumsAt = 0;
+  function pgDay(iso){ var d = new Date(iso); if(isNaN(d.getTime())) return ""; var z = function(n){ return (n < 10 ? "0" : "") + n; }; return d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate()); }
+  function pgLoadNums(){
+    var b = SB ? bridge() : null; if(!b || !b.lessonNumbers || Date.now() - pgNumsAt < 60000) return; pgNumsAt = Date.now();
+    b.lessonNumbers().then(function(l){ pgNums = Array.isArray(l) ? l : []; if(cvDoc) renderPages(); }).catch(function(){});
+  }
+  function pgLessonNo(p){
+    var iso = p.lesson || p.created; if(!iso || !pgNums) return 0;
+    var day = pgDay(iso), t0 = new Date(iso).getTime(), same = pgNums.filter(function(c){ return c.date === day; });
+    if(same.length){ same.sort(function(a, b){ return Math.abs(new Date(a.startedAt || a.date).getTime() - t0) - Math.abs(new Date(b.startedAt || b.date).getTime() - t0); }); return same[0].number; }
+    if(p.lesson && day >= pgDay(new Date().toISOString())) return pgNums.reduce(function(m, c){ return Math.max(m, c.number); }, 0) + 1;
+    return 0;
+  }
+  function pgLabel(p){
+    var title = String(p.title || ""), kind = title.replace(/:?\s*Pagina \d+$/, "").trim(), n = pgLessonNo(p), iso = p.lesson || p.created;
+    if(!n) return {title:title, meta:[p.lesson ? T("Les") + " " + pgDate(p.lesson) : "", p.created && !p.lesson ? pgDate(p.created) : ""].filter(Boolean).join(" · ")};
+    return {title:T("Les {0}").replace("{0}", n) + (kind ? " · " + kind : ""), meta:iso ? pgDate(iso) : ""};
+  }
   function pgClose(){ clearTimeout(pgHideT); if(pgPop){ pgPop.hidden = true; } if(pgMenu) pgMenu.querySelector(".pgm-btn").setAttribute("aria-expanded", "false"); }
   function pgOpen(focus){
     if(!pgMenu || !cvDoc) return; clearTimeout(pgHideT);
@@ -2749,9 +2770,9 @@ if(isT){
     pgPop.innerHTML = "";
     cvDoc.pages.forEach(function(p, i){
       var it = document.createElement("button"); it.type = "button"; it.className = "pgm-item" + (i === cvDoc.cur ? " on" : ""); it.setAttribute("role", "menuitemradio"); it.setAttribute("aria-checked", i === cvDoc.cur ? "true" : "false");
-      var meta = [p.lesson ? "Les " + pgDate(p.lesson) : "", p.created && !p.lesson ? pgDate(p.created) : ""].filter(Boolean).join(" · ");
+      var L = pgLabel(p);
       it.innerHTML = '<span class="pgm-n">' + (i + 1) + '</span><span class="pgm-t"><b></b><small></small></span>';
-      it.querySelector("b").textContent = p.title; it.querySelector("small").textContent = meta;
+      it.querySelector("b").textContent = L.title; it.querySelector("small").textContent = L.meta;
       it.addEventListener("click", function(){ pgClose(); if(i !== cvDoc.cur) openPage(i); });
       pgPop.appendChild(it);
     });
@@ -2790,7 +2811,7 @@ if(isT){
     }
     if(sel.nextSibling !== pgMenu) sel.parentNode.insertBefore(pgMenu, sel.nextSibling);
     sel.style.display = "none";
-    pgMenu.querySelector(".pgm-cur").textContent = (cvDoc.cur + 1) + "/" + cvDoc.pages.length + " · " + curPage().title;
+    pgMenu.querySelector(".pgm-cur").textContent = (cvDoc.cur + 1) + "/" + cvDoc.pages.length + " · " + pgLabel(curPage()).title; pgLoadNums();
     if(pgPop && !pgPop.hidden) pgOpen(false);
   }
   function renderPages(){
