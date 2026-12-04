@@ -5959,6 +5959,12 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
     var person = document.createElement("canvas"); person.width = W; person.height = H; var pc = person.getContext("2d");
     var img = null; if(S.bg === "image" && S.img){ img = new Image(); img.src = S.img; }
     var seg = null, stopped = false, timer = 0, swapped = false, track = out.captureStream(24).getVideoTracks()[0];
+    /* v105: lighter and self-correcting. The blurred background is made at a quarter of the size (the blur itself
+       is the most expensive step; scaling up adds softness for free), the mask edge needs no extra blur filter, the next
+       frame waits only for what is left of its 42 ms, and when the picture stays below ~12 frames per second the
+       background switches itself off (saved), so the call never lags because of it. */
+    var small = document.createElement("canvas"); small.width = Math.max(80, Math.round(W / 4)); small.height = Math.max(60, Math.round(H / 4)); var sm = small.getContext("2d");
+    var cost = 0, winAt = 0, winN = 0, warm = 0;
     var me = {st:st, raw:rawV, out:track, stop:function(keepRaw){ stopped = true; clearTimeout(timer); try{ track.stop(); }catch(e){} v.srcObject = null; if(!keepRaw){ try{ rawV.stop(); }catch(e){} } }};
     P = me;
     function cover(g, im){ var r = Math.max(W / im.naturalWidth, H / im.naturalHeight), w = im.naturalWidth * r, h = im.naturalHeight * r; g.drawImage(im, (W - w) / 2, (H - h) / 2, w, h); }
@@ -5967,8 +5973,9 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
       /* the processed image was stopped (leaving, joining without camera): stop the camera too */
       if(track.readyState === "ended"){ me.stop(); if(P === me) P = null; return; }
       rawV.enabled = track.enabled;   /* camera button off = camera off */
-      timer = setTimeout(frame, 42);
-      if(!seg || v.readyState < 2 || document.hidden) return;
+      timer = setTimeout(frame, Math.max(8, 42 - cost));
+      if(!seg || v.readyState < 2 || document.hidden){ winAt = 0; return; }
+      var t0 = performance.now();
       try{
         var res = seg.segmentForVideo(v, performance.now()), cm = res && res.confidenceMasks && res.confidenceMasks[0];
         if(cm){
@@ -5980,12 +5987,24 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
         }
         if(res && res.close) res.close();
         if(img && img.complete && img.naturalWidth) cover(o, img);
-        else { o.filter = "blur(" + (S.bg === "strong" ? 16 : 7) + "px)"; o.drawImage(v, 0, 0, W, H); o.filter = "none"; }
+        else { sm.filter = "blur(" + (S.bg === "strong" ? 4 : 2) + "px)"; sm.drawImage(v, 0, 0, small.width, small.height); sm.filter = "none"; o.imageSmoothingEnabled = true; o.drawImage(small, 0, 0, W, H); }
         pc.globalCompositeOperation = "source-over"; pc.clearRect(0, 0, W, H); pc.drawImage(v, 0, 0, W, H);
-        pc.globalCompositeOperation = "destination-in"; pc.filter = "blur(1.5px)"; pc.drawImage(mask, 0, 0, W, H); pc.filter = "none"; pc.globalCompositeOperation = "source-over";
+        pc.globalCompositeOperation = "destination-in"; pc.imageSmoothingEnabled = true; pc.drawImage(mask, 0, 0, W, H); pc.globalCompositeOperation = "source-over";
         o.drawImage(person, 0, 0);
         if(!swapped){ swapped = true; swap(st, "video", track); }
-      }catch(e){ fail(); }
+      }catch(e){ fail(); return; }
+      var now = performance.now(); cost = Math.min(42, now - t0);
+      /* frames per second over 5 s windows (only while this tab is visible); the first 3 s are warm-up */
+      if(!warm) warm = now + 3000;
+      if(now < warm) return;
+      if(!winAt){ winAt = now; winN = 0; return; }
+      winN++;
+      if(now - winAt >= 5000){ var fps = winN * 1000 / (now - winAt); winAt = now; winN = 0; if(fps < 12) slow(); }
+    }
+    function slow(){
+      if(stopped) return; me.stop(true); if(P === me) P = null; swap(st, "video", rawV);
+      S.bg = "off"; save(); try{ render(); }catch(e){}
+      toast(T("Achtergrond uitgezet: je apparaat werd er te traag van. Je gewone beeld wordt gebruikt."));
     }
     function fail(){ if(stopped) return; me.stop(true); if(P === me) P = null; swap(st, "video", rawV); toast("De achtergrond lukt niet op dit apparaat; je gewone beeld wordt gebruikt."); }
     segmenter().then(function(s){ seg = s; }, fail);
