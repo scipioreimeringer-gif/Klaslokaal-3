@@ -16,6 +16,8 @@ import {LANGUAGES,languageName} from '../../lib/languages';
 import {subjectOf} from '../../lib/learning';
 import {t,locale} from '../../lib/i18n';
 
+/** v101: the student's own Canvas outside a lesson (same storage as in the classroom; no call, no camera). */
+const canvasHref=(id:string)=>'/klaslokaal/live?student='+encodeURIComponent(id)+'&modus=canvas';
 type Field='notes'|'goals'|'homework'|'history';
 const FIELDS:[Field,string,string][]=[['goals','Leerdoelen','Wat wil deze leerling bereiken?'],['notes','Algemene notities en feedback','Zichtbaar voor de leerling'],['homework','Algemeen huiswerk','Zichtbaar voor de leerling'],['history','Lesgeschiedenis (vrije tekst)','Oudere aantekeningen; nieuwe lessen worden automatisch per datum bewaard']];
 
@@ -60,6 +62,9 @@ function Page(){
  const load=useCallback(async()=>{const db=supabase();if(!db||!user)return;const r=await loadStudents(db,{teacherId:user.id});if(r.error)setMessage(r.error);else if(!r.v27)setMessage(t(MIGRATION_HINT));setItems(r.data)},[user]);
  useEffect(()=>{void load()},[load]);useEffect(()=>{setInviteLink('');setSaveState('')},[selected]);useEffect(()=>{if(wantNew)nameRef.current?.focus()},[wantNew]);
  const current=items.find(x=>x.id===selected);
+ // v101: the separate Tekstbord is replaced by the Canvas; a link to the old text stays only where there is text in it
+ const [oldBoard,setOldBoard]=useState('');
+ useEffect(()=>{setOldBoard('');const id=current?.id;if(!id)return;let off=false;void supabase()!.from('student_lesson_spaces').select('shared_board').eq('student_id',id).maybeSingle().then(r=>{if(!off&&String(r.data?.shared_board||'').trim())setOldBoard(id)});return()=>{off=true}},[current?.id]);
  const select=(id:string)=>router.push(id?'/leerlingen?student='+id:'/leerlingen');
  async function add(){const db=supabase();if(!db||!user||!name.trim()||!email.trim())return;setBusy(true);const lc=lang==='-'?'':lang;const row:{teacher_id:string;name:string;email:string;subject:string;curriculum_subject?:string}={teacher_id:user.id,name:name.trim(),email:email.trim().toLowerCase(),subject:subject.trim()||(lc?languageName(lc):'')};let {data,error}=await db.from('students').insert(lc?{...row,curriculum_subject:lc}:row).select('id').single();if(error&&/curriculum_subject/.test(error.message))({data,error}=await db.from('students').insert(row).select('id').single());setBusy(false);if(error){setMessage(/duplicate|unique/i.test(error.message)?(lc?t("Deze leerling volgt {0} al bij jou. Kies een andere taal of open de bestaande leerling.", languageName(lc)):t("Deze leerling (dit e-mailadres) staat al in je lijst.")):error.message);return}setMessage(t("Leerling opgeslagen. Als dit e-mailadres al een account heeft, ziet de leerling na inloggen een uitnodiging om te accepteren."));setName('');setEmail('');setSubject('');setLang('nl');await load();if(data)select(data.id)}
  async function invite(){if(!current)return;setBusy(true);const {data,error}=await supabase()!.rpc('create_student_invitation',{target_student:current.id});setBusy(false);if(error){setMessage(t("Uitnodiging mislukt: ")+error.message);return}setInviteLink(window.location.origin+'/uitnodiging?token='+encodeURIComponent(data));}
@@ -74,7 +79,7 @@ function Page(){
      <div className="ph-meta">{current.level&&<span className="ph-level">{current.level}</span>}{current.subject&&<span>{current.subject}</span>}<span className="ph-email">{current.email}</span>
       <span className={'ph-link '+(current.user_id?'ok':'wait')} title={current.user_id?t("Gekoppeld aan het account van de leerling."):t("Nog niet gekoppeld. De leerling ziet een uitnodiging zodra hij of zij inlogt met {0}. Je kunt ook een uitnodigingslink sturen.", current.email)}>{current.user_id?<><UserCheck size={13}/> {t("gekoppeld")}</>:<><UserX size={13}/> {t("niet gekoppeld")}</>}</span></div></div>
    </div>
-   <div className="ph-actions"><Link className="button" href={'/klaslokaal/live?student='+encodeURIComponent(current.id)}><Video size={15}/> {t("Les starten")}</Link><Link className="button secondary" href={'/lesruimte?student='+encodeURIComponent(current.id)} title={t("Tekstbord")}><FileText size={15}/> {t("Tekstbord")}</Link>{!current.user_id&&<button className="button secondary" disabled={busy} onClick={()=>void invite()}><Link2 size={15}/> {t("Uitnodigingslink")}</button>}</div>
+   <div className="ph-actions"><Link className="button" href={'/klaslokaal/live?student='+encodeURIComponent(current.id)}><Video size={15}/> {t("Les starten")}</Link><Link className="button secondary" href={canvasHref(current.id)} title={t("Het Canvas van deze leerling openen, zonder les te starten")}><FileText size={15}/> {t("Canvas")}</Link>{oldBoard===current.id&&<Link className="button secondary small" href={'/lesruimte?student='+encodeURIComponent(current.id)} title={t("Oud tekstbord (alleen lezen en kopiëren)")}>{t("Oud tekstbord")}</Link>}{!current.user_id&&<button className="button secondary" disabled={busy} onClick={()=>void invite()}><Link2 size={15}/> {t("Uitnodigingslink")}</button>}</div>
   </header>
   <LanguageBar key={current.id+(current.curriculum_subject||'')} s={current} siblings={items.filter(x=>x.id!==current.id&&!x.archived_at&&x.email.toLowerCase()===current.email.toLowerCase())} onChanged={()=>void load()} onOpen={id=>select(id)}/>
   {message&&<p className="muted small" role="status">{message}</p>}
@@ -103,7 +108,7 @@ function Page(){
     <p className="sc-next"><CalendarDays size={15} aria-hidden/> {nl?<>{t('Volgende les')}: <b>{new Date(nl).toLocaleString(locale(),{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}</b></>:<span className="muted">{t('Nog geen les gepland')}</span>}</p>
     <div className="sc-actions">
      <Link className="button" href={'/klaslokaal/live?student='+encodeURIComponent(s.id)}><Video size={16}/> {t("Klaslokaal")}</Link>
-     <Link className="button secondary" href={'/klaslokaal/live?student='+encodeURIComponent(s.id)+'&paneel=cv'}><FileText size={16}/> {t("Canvas")}</Link>
+     <Link className="button secondary" href={canvasHref(s.id)}><FileText size={16}/> {t("Canvas")}</Link>
      <button className="button secondary" onClick={()=>select(s.id)}><UserRound size={16}/> {t("Profiel openen")}</button>
     </div>
    </div>}

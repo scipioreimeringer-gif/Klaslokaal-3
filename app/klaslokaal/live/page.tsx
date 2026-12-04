@@ -80,7 +80,7 @@ function Picker(){
   <p className="muted small-print">{t("Het oude klaslokaal zonder leerlingkoppeling staat nog op")} <a href="/legacy/index.html">{'/legacy/index.html'}</a> {t("(lokale opslag op dit apparaat).")}</p></Nav>
 }
 
-function LiveRoom({studentId,lessonParam,asParam,panel}:{studentId:string;lessonParam:string|null;asParam?:string|null;panel?:string|null}){
+function LiveRoom({studentId,lessonParam,asParam,panel,canvasOnly}:{studentId:string;lessonParam:string|null;asParam?:string|null;panel?:string|null;canvasOnly?:boolean}){
  const {user,canTeach,mode,studentLinks}=useAuth();const router=useRouter();const [room,setRoom]=useState<Room|null>(null);const [error,setError]=useState('');const [ready,setReady]=useState(false);const [privOpen,setPrivOpen]=useState(false);
  const [lessonRef,setLessonRef]=useState<{id:string;day:string}|null>(null);
  const [assistOpen,setAssistOpen]=useState(false);const [gamesOpen,setGamesOpen]=useState(false);const [gamesHost,setGamesHost]=useState<Element|null>(null);const [frameLoads,setFrameLoads]=useState(0);
@@ -129,11 +129,11 @@ function LiveRoom({studentId,lessonParam,asParam,panel}:{studentId:string;lesson
  // ?relay=1 on the classroom URL: TURN test mode (connection only via the TURN server)
  const relay=typeof window!=='undefined'&&new URLSearchParams(window.location.search).get('relay')==='1'?'&relay=1':'';
  const src=room.as==='teacher'
-  ?`/legacy/index.html?sb=1&b=${build}&kamer=${encodeURIComponent(s.room_code!)}&student=${encodeURIComponent(s.id)}${relay}${panel==='cv'?'&paneel=cv':''}`
+  ?`/legacy/index.html?sb=1&b=${build}&kamer=${encodeURIComponent(s.room_code!)}&student=${encodeURIComponent(s.id)}${relay}${panel==='cv'?'&paneel=cv':''}${canvasOnly?'&modus=canvas':''}`
   :`/legacy/index.html?sb=1&b=${build}&rol=leerling&kamer=${encodeURIComponent(s.room_code!)}&naam=${encodeURIComponent(myName)}${relay}`;
  return <main className="live-page bar-hidden">
   <div className="live-body">
-   {prefsReady&&<iframe key={s.id+room.as} title={t("Klaslokaal ")+s.name} src={src} allow="camera; microphone; display-capture; fullscreen; autoplay" className="live-frame" onLoad={()=>setFrameLoads(n=>n+1)}/>}
+   {prefsReady&&<iframe key={s.id+room.as+(canvasOnly?'-cv':'')} title={t("Klaslokaal ")+s.name} src={src} allow="camera; microphone; display-capture; fullscreen; autoplay" className="live-frame" onLoad={()=>setFrameLoads(n=>n+1)}/>}
    {/* v68: the lesson topics (add, remove, mark as covered, observation) in the teacher's existing side panel */}
    {privOpen&&room.as==='teacher'&&<aside className="live-private"><button className="iconbtn" aria-label={t("Sluiten")} onClick={()=>setPrivOpen(false)}><X size={16}/></button><LessonTopics studentId={s.id} lessonId={lessonRef?.id||null} lessonDate={lessonRef?.day||new Date().toLocaleDateString('en-CA')}/><PrivateNotes studentId={s.id}/></aside>}
    {assistOpen&&<div className="live-assistant"><AssistantPanel studentId={s.id} onClose={()=>setAssistOpen(false)}/></div>}
@@ -143,5 +143,5 @@ function LiveRoom({studentId,lessonParam,asParam,panel}:{studentId:string;lesson
  </main>;
 }
 
-function Live(){const studentId=useQueryParam('student');const lesson=useQueryParam('lesson');const als=useQueryParam('als');const panel=useQueryParam('paneel');return studentId?<LiveRoom studentId={studentId} lessonParam={lesson} asParam={als} panel={panel}/>:<Picker/>}
+function Live(){const studentId=useQueryParam('student');const lesson=useQueryParam('lesson');const als=useQueryParam('als');const panel=useQueryParam('paneel');const modus=useQueryParam('modus');/* v101: ?modus=canvas = only the Canvas, no lesson (teacher) */return studentId?<LiveRoom studentId={studentId} lessonParam={lesson} asParam={als} panel={panel} canvasOnly={modus==='canvas'}/>:<Picker/>}
 export default function LivePage(){return <Suspense fallback={<div className="live-page"><div className="loader"/></div>}><Live/></Suspense>}

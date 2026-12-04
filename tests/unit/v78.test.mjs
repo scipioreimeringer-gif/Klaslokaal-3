@@ -14,5 +14,5 @@ test('games mount point always fills the panel (inline-size container inside a c
   assert.match(read('app/klaslokaal/live/page.tsx'), /\[data-mount\]\{container-type:inline-size\}/, 'the scaling container stays (now with a real width)');
   assert.match(b, /if\(o\.games && o\.scr && slidesEmpty\(\) && window\.__klasToggle\) window\.__klasToggle\("scr", false\);/, 'an EMPTY slides panel closes when a game opens');
   assert.match(b, /return !SL\.screen && !!msg/, 'a shared screen or loaded pdf is never closed');
-  assert.ok(!/send\(/.test(b.slice(0, b.indexOf('</script>'))), 'nothing extra is sent: game sync unchanged');
+  assert.ok(!/send\(/.test(b.slice(0, b.indexOf('v101: EIGEN CAMERA HEEL'))), 'nothing extra is sent: game sync unchanged'); // v101 (a later block) sends its own mic/camera state
 });
