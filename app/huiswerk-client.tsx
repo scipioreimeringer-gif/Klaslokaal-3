@@ -15,7 +15,7 @@ import {hwKind,hwStatusOf,hwProgress,dueIn,type HwKind,type HwStatus} from '../l
 import {BookA,Languages,PenLine,BookOpen,ClipboardList,CalendarClock} from 'lucide-react';
 type Assignment={id:string;student_id:string;title:string;instructions:string;published_at:string|null;exercises?:ExerciseSet|null;origin?:string;due_at?:string|null};
 const asText=(s:ExerciseSet)=>s.items.map((it,i)=>`${i+1}. ${it.passage?it.passage+'\n':''}${it.prompt}${it.options.length?'\n   '+it.options.join(' / '):''}`).join('\n\n');
-const ITEM_TYPES:ExerciseItem['type'][]=['fill_in','correct_error','multiple_choice','make_sentence','translate','conjugate','write','reading'];
+const ITEM_TYPES:ExerciseItem['type'][]=['fill_in','correct_error','multiple_choice','make_sentence','translate','conjugate','order','write','reading'];
 /** Homework status: Concept (own draft) → Klaar voor controle (AI draft) → Gepubliceerd (visible to the student). */
 const hwStatus=(a:{published_at:string|null;origin?:string})=>a.published_at?t('Gepubliceerd'):/^ai/.test(a.origin||'')?t('Klaar voor controle'):t('Concept');
 

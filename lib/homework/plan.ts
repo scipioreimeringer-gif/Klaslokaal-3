@@ -7,7 +7,7 @@ import {templateFor, itemProblem} from './templates.ts';
 // v68: 'lesson' = the topics selected / covered for the latest lesson (lesson_goals), only that grammar
 export type Focus = 'auto' | 'last_lesson' | 'mix' | 'developing' | 'choose' | 'lesson' | 'weak' | 'review' | 'vocab' | 'topics';
 export type Role = 'recent' | 'weak' | 'review' | 'vocab' | 'reading' | 'writing';
-export type BlockType = 'conjugate' | 'fill_in' | 'multiple_choice' | 'translate' | 'correct_error' | 'make_sentence' | 'transform' | 'reading' | 'write';
+export type BlockType = 'conjugate' | 'fill_in' | 'multiple_choice' | 'translate' | 'correct_error' | 'make_sentence' | 'transform' | 'reading' | 'write' | 'order';
 export type Block = {i: number; role: Role; type: BlockType; count: number; weight: number; topic?: string; open: boolean};
 
 const LV = ['A0', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
@@ -94,11 +94,11 @@ export function applyTemplates(blocks: Block[]): Block[] {
 }
 
 /** v66: drop items that break the quality rules (answer in brackets, ambiguous options, duplicates …). */
-export function cleanItems<T extends GenItem>(items: T[], open = false): {kept: T[]; dropped: {item: T; why: string}[]} {
+export function cleanItems<T extends GenItem>(items: T[], open = false, lang = '', instruction = ''): {kept: T[]; dropped: {item: T; why: string}[]} {
   const kept: T[] = [], dropped: {item: T; why: string}[] = [], seen = new Set<string>();
   for (const it of items) {
     const key = String(it.prompt || '').trim().toLowerCase();
-    const why = seen.has(key) ? 'dubbel' : itemProblem({...it, options: it.options || []}, {open});
+    const why = seen.has(key) ? 'dubbel' : itemProblem({...it, options: it.options || []}, {open, lang, instruction});
     if (why) dropped.push({item: it, why}); else { kept.push(it); seen.add(key); }
   }
   return {kept, dropped};

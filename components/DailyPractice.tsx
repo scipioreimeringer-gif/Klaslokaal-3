@@ -7,7 +7,9 @@ import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import Link from 'next/link';
 import {Flame,Play,CheckCircle2,XCircle,ArrowRight,Mic,MicOff,RotateCcw,Sparkles,Clock3,PartyPopper,Eye} from 'lucide-react';
 import {supabase} from '../lib/supabase';
-import {t,locale} from '../lib/i18n';
+import {t,tIn,locale} from '../lib/i18n';
+import {Gapped,WordTiles,ConjInfo} from './ExerciseBits';
+import {tenseLabel} from '../lib/exercise';
 import {authedPost,loadGlosses,withMeaning} from '../lib/learning';
 import {useExplainLang, ExplainLangSelect, NoteList} from './ExplainLang';
 import {focusKeysOf} from '../lib/curriculum/focus';
@@ -104,6 +106,9 @@ export function DailyPlayer({studentId, level, lang, userId, autoStart = false, 
   const [starting, setStarting] = useState(false); const [note, setNote] = useState('');
   // v86: second chance — after a first wrong answer a hint (the rule without the answer) and one more try
   const [hint, setHint] = useState<string | null>(null); const [tried, setTried] = useState<string[]>([]);
+  // v102: a correct answer with another construction than the one practised → told so, and one more try
+  const [other, setOther] = useState(false); const [complete, setComplete] = useState(false);
+  const tx = (k: string, ...a: unknown[]) => tIn(ex, k, ...a); // instructions and feedback follow the explanation language
   const rec = useRef<SR | null>(null);
   useEffect(() => { let off = false;
     void supabase()!.from('daily_runs').select('questions,answers,finished_at').eq('student_id', studentId).eq('day', day).maybeSingle().then(r => {
@@ -125,7 +130,7 @@ export function DailyPlayer({studentId, level, lang, userId, autoStart = false, 
         const r = await Promise.race([authedPost<{questions: BankRow[]}>(supabase()!, '/api/daily/prepare', {studentId, explain: ex, day}),
           new Promise<never>((_, no) => setTimeout(() => no(new Error(t('Je persoonlijke vragen zijn nog niet klaar; je begint met de standaardvragen.'))), PREPARE_WAIT))]);
         const got = {topic: [] as Question[], error: [] as Question[], review: [] as Question[]};
-        (r.questions || []).forEach((x, n) => { const q = toQuestion(x, n); (got[x.source] || got.topic).push(q); });
+        (r.questions || []).forEach((x, n) => { const q = toQuestion(x, n, lang); (got[x.source] || got.topic).push(q); });
         ai = got;
       } catch (e) { setNote(e instanceof Error ? e.message : String(e)); /* the built-in material still makes a full day */ }
       const set = d.withAi(ai);
@@ -163,11 +168,17 @@ export function DailyPlayer({studentId, level, lang, userId, autoStart = false, 
     setHint(hintFor(q) || t('Kijk nog eens goed naar de zin en de regel.')); setTried([pick]); if (q.kind === 'mc') setGiven('');
     return true;
   }
-  const withHint = () => ({state: 'correct' as const, text: t('Goed, met hulp van de hint! Deze vraag komt later nog eens terug.')});
+  const withHint = () => ({state: 'correct' as const, text: tx('Goed, met hulp van de hint! Deze vraag komt later nog eens terug.')});
   function check(text = given) {
     if (!q) return; const r = checkAnswer(q, text);
+    if (r === 'other') {
+      const what = q.conj?.tense ? tenseLabel(q.conj.tense, ex, tIn) : q.hint || '';
+      if (!other) { setOther(true); setHint(what ? tx('Wat je schrijft is correct, maar hier oefenen we iets anders: {0}. Probeer het nog een keer.', what) : tx('Wat je schrijft is correct, maar hier oefenen we een andere constructie. Probeer het nog een keer.')); setTried([text]); return; }
+      answer(true, {state: 'correct', text: tx('Ook correct! Hier oefenden we wel deze vorm:') + ' ' + q.answers[0]}, false); return;
+    }
     if (r === 'wrong' && firstMiss(text)) return;
-    if (r !== 'wrong' && hint !== null) answer(true, withHint(), false); else answer(r !== 'wrong', {state: r});
+    // v102: after "correct, but another construction" the right answer is simply correct (no mistake was made)
+    if (r !== 'wrong' && hint !== null && !other) answer(true, withHint(), false); else answer(r !== 'wrong', {state: r});
   }
   async function aiCheck(text: string) {
     if (!q || !text.trim()) return; setBusy(true);
@@ -183,7 +194,7 @@ export function DailyPlayer({studentId, level, lang, userId, autoStart = false, 
     r.onerror = () => setListening(false); r.onend = () => setListening(false);
     setListening(true); r.start();
   }
-  function next() { setI(n => n + 1); setGiven(''); setFb(null); setFlipped(false); setHint(null); setTried([]); }
+  function next() { setI(n => n + 1); setGiven(''); setFb(null); setFlipped(false); setHint(null); setTried([]); setOther(false); setComplete(false); }
   const finished = !!d && qs.length > 0 && i >= qs.length;
   useEffect(() => {
     if (!finished || saved || !d || extra || !run) return; setSaved(true);
@@ -228,14 +239,20 @@ export function DailyPlayer({studentId, level, lang, userId, autoStart = false, 
     <div className="dp-top"><div className="dp-bar big" role="progressbar" aria-valuemin={0} aria-valuemax={qs.length} aria-valuenow={i} aria-label={t('Vraag {0} van {1}', i + 1, qs.length)}><span style={{width: pct + '%'}}/></div><small className="muted">{i + 1}/{qs.length}</small><ExplainLangSelect value={ex} onChange={setEx}/></div>
     <div className={'dp-q k-' + q.kind} key={q.id}>
       {q.label && q.source !== 'word' && <span className="dp-topic">{q.label}</span>}
-      {q.sub && <p className="dp-sub">{t(q.sub)}</p>}
-      {q.prompt && <p className={'dp-prompt' + (q.kind === 'correct' || q.kind === 'speak' ? ' wrong' : q.kind === 'answer' ? ' ask' : '')}>{q.prompt}</p>}
+      {q.sub && <p className="dp-sub">{tx(q.sub)}</p>}
+      {q.conj && <ConjInfo conj={q.conj} lang={lang} ex={ex} tr={tIn}/>}
+      {q.prompt && <p className={'dp-prompt' + (q.kind === 'correct' || q.kind === 'speak' ? ' wrong' : q.kind === 'answer' ? ' ask' : '')}><Gapped text={q.prompt}/></p>}
       {q.hint && <p className="dp-hint">{q.kind === 'fill' && q.source === 'mistake' && !q.bank ? <><s>{q.hint}</s></> : q.hint}</p>}
-      {hint !== null && !fb && <div className="dp-hintbox" role="status"><b>{t('Bijna! Probeer het nog een keer.')}</b>{hint && <p>{hint}</p>}</div>}
+      {hint !== null && !fb && <div className={'dp-hintbox' + (other ? ' other' : '')} role="status"><b>{other ? tx('Dat is correct — maar niet wat we hier oefenen.') : tx('Bijna! Probeer het nog een keer.')}</b>{hint && <p>{hint}</p>}</div>}
       {q.kind === 'mc' && <div className="dp-options">{(q.options || []).map(o => { const right = q.answers.includes(o), was = tried.includes(o); const cls = fb ? (right ? ' right' : given === o || was ? ' wrongpick' : '') : was ? ' tried' : '';
         return <button key={o} type="button" className={'dp-opt' + cls} disabled={!!fb || was} aria-disabled={was || undefined} onClick={() => { setGiven(o); if (right) { if (hint !== null) answer(true, withHint(), false); else answer(true); } else if (!firstMiss(o)) answer(false); }}>{o}</button>; })}</div>}
       {q.kind === 'flash' && (!flipped ? <button type="button" className="button dp-flip" onClick={() => setFlipped(true)}><Eye size={15}/> {t('Toon antwoord')}</button>
         : <><p className="dp-flipped">{q.flip}</p>{!fb && <div className="dp-options two"><button type="button" className="dp-opt" onClick={() => answer(false)}>{t('Nog niet')}</button><button type="button" className="dp-opt good" onClick={() => answer(true)}>{t('Ik wist het')}</button></div>}</>)}
+      {q.kind === 'order' && !fb && <form className="dp-input" onSubmit={e => { e.preventDefault(); if (complete) check(); }}>
+        <WordTiles key={q.id + '-' + tried.length} words={q.tiles || []} end={q.end} onChange={(v, c) => { setGiven(v); setComplete(c); }}/>
+        <div className="row"><button type="submit" className="button" disabled={!complete}>{t('Controleren')}</button>
+          <button type="button" className="linklike" onClick={() => answer(false, {state: 'wrong'})}>{t('Weet ik niet')}</button></div>
+      </form>}
       {(q.kind === 'fill' || q.kind === 'correct' || q.kind === 'write' || q.kind === 'speak' || q.kind === 'answer') && !fb && <form className="dp-input" onSubmit={e => { e.preventDefault(); if (q.kind === 'write' || q.kind === 'answer') void aiCheck(given); else check(); }}>
         {q.kind === 'fill' ? <input className="field" autoFocus value={given} onChange={e => setGiven(e.target.value)} placeholder={t('Jouw antwoord')} aria-label={t('Jouw antwoord')}/>
           : <textarea className="field" rows={2} autoFocus value={given} onChange={e => setGiven(e.target.value)} placeholder={q.kind === 'speak' ? t('Spreek in, of typ de zin') : q.kind === 'answer' ? t('Jouw antwoord in een hele zin') : t('Jouw zin')} aria-label={t('Jouw antwoord')}/>}
@@ -245,9 +262,9 @@ export function DailyPlayer({studentId, level, lang, userId, autoStart = false, 
         {(q.kind === 'speak' || q.kind === 'write' || q.kind === 'answer') && !SpeechOk && <small className="muted">{t('Spraakherkenning is in deze browser niet beschikbaar: typ je antwoord.')}</small>}
       </form>}
       {fb && <div className={'dp-feedback ' + (fb.state === 'wrong' ? 'bad' : 'ok')} role="status">
-        <b>{fb.state === 'correct' ? t('Goed!') : fb.state === 'accent' ? t('Bijna goed — let op de accenten.') : t('Nog niet helemaal.')}</b>
+        <b>{fb.state === 'correct' ? tx('Goed!') : fb.state === 'accent' ? tx('Bijna goed — let op de accenten.') : tx('Nog niet helemaal.')}</b>
         {fb.text && <p>{fb.text}</p>}
-        {fb.state !== 'correct' && q.kind !== 'flash' && q.kind !== 'answer' && <p className="dp-right">{t('Goed is:')} <b>{fb.corrected || q.answers[0]}</b></p>}
+        {fb.state !== 'correct' && q.kind !== 'flash' && q.kind !== 'answer' && <p className="dp-right">{tx('Goed is:')} <b>{fb.corrected || (q.kind === 'order' ? q.answers.join(' · ') : q.answers[0])}</b></p>}
         {q.kind === 'answer' && fb.corrected && <p className="dp-right">{t('Beter:')} <b>{fb.corrected}</b></p>}
         {!!q.notes?.length && <NoteList className="dp-notes" notes={fb.state === 'correct' ? q.notes.slice(0, 1) : q.notes} ex={ex}/>}
         {q.explain && (fb.state !== 'correct' || !!q.bank) && <p className="muted small">{q.explain}</p>}

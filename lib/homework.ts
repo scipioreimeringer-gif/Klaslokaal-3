@@ -7,7 +7,7 @@ type Item = {type: string};
 type A = {published_at: string | null; origin?: string; due_at?: string | null; exercises?: {items?: Item[]} | null};
 type S = {submitted_at: string; answer: string; feedback_published_at?: string | null};
 
-const KIND_OF: Record<string, HwKind> = {fill_in: 'grammatica', correct_error: 'grammatica', conjugate: 'grammatica', multiple_choice: 'grammatica',
+const KIND_OF: Record<string, HwKind> = {fill_in: 'grammatica', correct_error: 'grammatica', conjugate: 'grammatica', multiple_choice: 'grammatica', order: 'grammatica',
   translate: 'woorden', write: 'schrijven', make_sentence: 'schrijven', reading: 'lezen'};
 
 /** Most frequent kind of the exercises; a free-text assignment is an "opdracht". */

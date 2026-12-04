@@ -11,6 +11,8 @@ import {wordDeck,quizOptions,quizAnswer,grammarQuiz,matchDeck,flashFace,sentence
 import {answerVariants} from '../lib/quiz';
 import {focusKeysOf} from '../lib/curriculum/focus';
 import {useExplainLang,ExplainLangSelect,NoteList} from './ExplainLang';
+import {Gapped,WordTiles,ConjInfo} from './ExerciseBits';
+import {orderTiles} from '../lib/exercise';
 import {grammarBank,type GItem,type Note} from '../lib/grammar';
 import {loadBank,type BankItem} from '../lib/wordbank';
 import {errorsOf} from '../lib/analysis/core';
@@ -20,7 +22,7 @@ import {Select} from './Select';
 import {InfoTip} from './InfoTip';
 import {posIcon,posKindOf,POS_GROUP_ORDER,POS_GROUP_TITLE} from '../lib/vocab/grammar';
 import {filterVocab,vocabFacets,type VocabFilter} from '../lib/vocab/filter';
-import {t as tt, translated, locale} from '../lib/i18n';
+import {t as tt, tIn, translated, locale} from '../lib/i18n';
 
 /* ========================= Vocabulary ========================= */
 /** Teacher: words recognised on the canvas or in the AI lesson analysis, waiting for review. Nothing enters the list unseen. */
@@ -254,7 +256,7 @@ export function Quiz({deck,pool,extra,ctx,onDone}:{deck:Card[];pool:Card[];extra
  async function next(){setPicked(null);if(i+1>=qs.length){await saveGameSession(ctx,'quiz',score.current,qs.length,started.current,{wrong:wrong.current});onDone(tt('Quiz: {0} van {1} goed',score.current,qs.length))}else setI(i+1)}
  if(!v)return null;
  return <GameShell title={tt("Meerkeuzequiz")} i={i} n={qs.length} onQuit={()=>onDone('')} intro={tt("Kies het juiste antwoord.")}>
-  <div className="quiz-q">{v.ask&&<small className="muted">{v.ask}</small>}<strong>{v.q}</strong><BankTag on={v.source==='bank'}/></div>
+  <div className="quiz-q">{v.ask&&<small className="muted">{v.ask}</small>}<strong><Gapped text={v.q}/></strong><BankTag on={v.source==='bank'}/></div>
   <div className="quiz-opts">{v.options.map(o=><button key={o} className={'quiz-opt'+(picked?o===v.right?' right':o===picked?' wrong':'':'')} disabled={!!picked} onClick={()=>pick(o)}>{o}</button>)}</div>
   {picked&&<Feedback ok={picked===v.right} right={v.right} notes={v.notes} ex={ctx.ex}/>}
   {picked&&<div className="row center"><button className="button" autoFocus onClick={()=>void next()}>{tt("Volgende")}</button></div>}
@@ -274,7 +276,7 @@ export function Typing({deck,ctx,onDone}:{deck:Card[];ctx:Ctx;onDone:(s:string)=
  async function submit(e:React.FormEvent){e.preventDefault();if(res){setRes(null);setVal('');if(i+1>=deck.length){await saveGameSession(ctx,'typing',score.current,deck.length,started.current,{wrong:wrong.current});onDone(tt('Vertaalspel: {0} van {1} goed',score.current,deck.length))}else{setI(i+1);setTimeout(()=>inp.current?.focus(),0)}return}
   if(!val.trim())return;const r=checkText(val,answerVariants(v.term));setRes(r);const ok=r!=='wrong';recordItem(ctx,v,ok);if(ok)score.current++;else wrong.current.push(v.term)}
  return <GameShell title={tt("Vertaalspel")} i={i} n={deck.length} onQuit={()=>onDone('')} intro={tt("Schrijf het woord in de taal die je leert.")}>
-  <form className="drill-card" onSubmit={e=>void submit(e)}><div className="drill-q"><small className="muted">{tt("Schrijf in de doeltaal")}</small><strong>{v.meaning}</strong>{L<=1&&!res&&<small className="muted">{tt('Begint met "{0}" · {1} letters',v.term.replace(/^(de|het|een|o|a|os|as|um|uma)\s+/i,'').charAt(0),v.term.replace(/^(de|het|een|o|a|os|as|um|uma)\s+/i,'').length)}</small>}{v.example&&res&&<small className="muted">{v.example}</small>}<BankTag on={v.source==='bank'}/></div>
+  <form className="drill-card" onSubmit={e=>void submit(e)}><div className="drill-q"><small className="muted">{tt("Schrijf in de doeltaal")}</small><strong>{v.meaning}</strong>{L<=1&&!res&&<small className="muted">{tt('Begint met "{0}"',v.term.replace(/^(de|het|een|o|a|os|as|um|uma)\s+/i,'').charAt(0))}</small>}{v.example&&res&&<small className="muted">{v.example}</small>}<BankTag on={v.source==='bank'}/></div>
    <div className="row"><input ref={inp} autoFocus className="field grow" aria-label={tt('Jouw antwoord')} autoComplete="off" autoCapitalize="off" spellCheck={false} value={val} readOnly={!!res} onChange={e=>setVal(e.target.value)}/><button className="button" type="submit" disabled={!res&&!val.trim()}>{res?tt("Volgende"):tt("Controleer")}</button></div>
    {res&&<Feedback ok={res!=='wrong'} accent={res==='accent'} right={v.term} ex={ctx.ex}/>}</form>
  </GameShell>
@@ -287,11 +289,11 @@ export function TypeGame({title,intro,kind,items,ctx,onDone,long,conj}:{title:st
  async function submit(e:React.FormEvent){e.preventDefault();if(res){setRes(null);setVal('');if(i+1>=items.length){await saveGameSession(ctx,kind,score.current,items.length,started.current,{wrong:wrong.current,own:items.filter(x=>x.source==='own').length,bank:items.filter(x=>x.source==='bank').length});onDone(tt('{0}: {1} van {2} goed',title,score.current,items.length))}else{setI(i+1);setTimeout(()=>inp.current?.focus(),0)}return}
   if(!val.trim())return;const r=checkText(norm(val),it.answers.map(norm));setRes(r);const ok=r!=='wrong';recordItem(ctx,it,ok);if(ok)score.current++;else wrong.current.push(it.answers[0])}
  if(!it)return null;
- const [verb,tense,person]=conj?it.hint.split(' · '):[];
+ const [verb,tense,person]=conj?it.hint.split(' · '):[];const cj=it.conj||(conj&&verb&&tense&&person?{verb,tense,person}:null); // v102: + meaning in the translation language
  return <GameShell title={title} i={i} n={items.length} onQuit={()=>onDone('')} intro={intro}>
   <form className="drill-card" onSubmit={e=>void submit(e)}><div className="drill-q">
-   {conj&&verb&&tense&&person?<div className="pr-conj"><span><small>{tt('Werkwoord')}</small><b>{verb}</b></span><span><small>{tt('Tijd')}</small><b>{tense}</b></span><span><small>{tt('Persoon')}</small><b>{person}</b></span></div>:it.hint?<small className="muted">{it.hint}</small>:null}
-   <strong className={long?'long':''}>{conj&&it.prompt===verb?tt('Vervoeg: {0}',verb):it.prompt}</strong><BankTag on={it.source==='bank'}/></div>
+   {conj&&cj?<ConjInfo conj={cj} lang={ctx.lang} ex={ctx.ex} tr={tIn}/>:it.hint?<small className="muted">{it.hint}</small>:null}
+   <strong className={long?'long':''}>{conj&&cj&&it.prompt===cj.verb?<Gapped text={cj.person+' ___'}/>:<Gapped text={it.prompt}/>}</strong><BankTag on={it.source==='bank'}/></div>
    <div className="row">{long?<textarea ref={inp} autoFocus className="field grow" rows={2} spellCheck={false} aria-label={tt('Jouw antwoord')} value={val} readOnly={!!res} onChange={e=>setVal(e.target.value)} placeholder={tt("Schrijf de verbeterde zin…")}/>:<input ref={inp} autoFocus className="field grow" aria-label={tt('Jouw antwoord')} autoComplete="off" autoCapitalize="off" spellCheck={false} value={val} readOnly={!!res} onChange={e=>setVal(e.target.value)}/>}<button className="button" type="submit" disabled={!res&&!val.trim()}>{res?tt("Volgende"):tt("Controleer")}</button></div>
    {res&&<Feedback ok={res!=='wrong'} accent={res==='accent'} right={it.answers[0]} notes={it.notes} ex={ctx.ex}/>}</form>
  </GameShell>
@@ -318,7 +320,7 @@ async function saveSession(studentId:string,kind:string,score:number,total:numbe
 }
 
 /* ========================= Exercises (AI) ========================= */
-export type ExerciseItem={type:'multiple_choice'|'fill_in'|'translate'|'conjugate'|'correct_error'|'make_sentence'|'write'|'reading';prompt:string;passage:string;options:string[];answer:string;accept:string[];explanation:string;
+export type ExerciseItem={type:'multiple_choice'|'fill_in'|'translate'|'conjugate'|'correct_error'|'make_sentence'|'write'|'reading'|'order';prompt:string;passage:string;options:string[];answer:string;accept:string[];explanation:string;
  /* v64 */ block?:number;topic?:string|null;open?:boolean};
 export type ExerciseSection={title:string;instruction:string;example:string;passage:string;topic:string|null;start:number};
 export type PlanEntry={i:number;role:string;type:string;count:number;topic:string|null};
@@ -385,6 +387,8 @@ export function ExercisePlayer({set,studentId,kind='exercise',assignmentId,onFin
  const [fb,setFb]=useState<Record<number,Fb>>({});const [fbBusy,setFbBusy]=useState(false);
  const isOpen=(it:ExerciseItem)=>!!it.open||it.type==='write'||it.type==='make_sentence'||it.type==='reading';
  const results=set.items.map((it,i)=>!isOpen(it)?checkText(answers[i],[it.answer,...(it.accept||[])]):null);
+ // v102: word order = clickable tiles (truly shuffled once per item), never retyping the sentence
+ const tiles=useMemo(()=>set.items.map(it=>it.type==='order'?orderTiles(it.prompt,it.answer,it.accept||[],'',it.prompt+'|'+set.title):null),[set]);
  const openOk=Object.values(fb).filter(x=>x.ok).length,openN=Object.keys(fb).length;
  const score=results.filter(r=>r==='correct'||r==='accent').length+openOk,total=set.items.filter(it=>!isOpen(it)).length+openN;
  async function check(){setChecked(true);
@@ -400,8 +404,9 @@ export function ExercisePlayer({set,studentId,kind='exercise',assignmentId,onFin
    <div className={'ex-item'+(checked&&results[i]?' r-'+results[i]:'')+(f?' r-'+(f.ok?'correct':'wrong'):'')}>
    <div className="ex-num">{i+1}</div><div className="grow">
     {it.passage&&<blockquote className="passage">{it.passage}</blockquote>}
-    <p className="ex-prompt">{it.prompt}</p>
-    {it.type==='multiple_choice'&&it.options.length?<div className="quiz-opts small">{it.options.map(o=><button key={o} disabled={checked} className={'quiz-opt'+(answers[i]===o?' chosen':'')+(checked&&o===it.answer?' right':'')} onClick={()=>setAnswers(a=>a.map((x,j)=>j===i?o:x))}>{o}</button>)}</div>
+    {it.type!=='order'&&<p className="ex-prompt"><Gapped text={it.prompt}/></p>}
+    {it.type==='order'&&tiles[i]?<WordTiles words={tiles[i]!.tiles} end={tiles[i]!.end} disabled={checked} onChange={v=>setAnswers(a=>a.map((x,j)=>j===i?v:x))}/>
+     :it.type==='multiple_choice'&&it.options.length?<div className="quiz-opts small">{it.options.map(o=><button key={o} disabled={checked} className={'quiz-opt'+(answers[i]===o?' chosen':'')+(checked&&o===it.answer?' right':'')} onClick={()=>setAnswers(a=>a.map((x,j)=>j===i?o:x))}>{o}</button>)}</div>
      :(isOpen(it)||it.type==='correct_error')?<textarea className="field" rows={it.type==='write'?7:it.type==='reading'?3:2} disabled={checked} value={answers[i]} onChange={e=>setAnswers(a=>a.map((x,j)=>j===i?e.target.value:x))}/>
      :<input className="field" disabled={checked} value={answers[i]} onChange={e=>setAnswers(a=>a.map((x,j)=>j===i?e.target.value:x))}/>}
     {checked&&!isOpen(it)&&<p className="ex-feedback">{results[i]==='correct'?tt("✓ Goed"):results[i]==='accent'?tt("≈ Bijna (accenten)"):<>{tt("✗ Juist:")} <b>{it.answer}</b></>}{it.explanation&&<small className="block">{it.explanation}</small>}</p>}

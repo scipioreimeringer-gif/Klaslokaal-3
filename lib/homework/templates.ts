@@ -1,7 +1,8 @@
 // v66: reusable exercise templates per grammar topic (pure). The AI fills a proven structure instead of inventing one;
 // every template names what the context must make unambiguous. Matched by keywords in the topic title (Dutch NT2
 // topics and the memory's error categories). Other languages / unknown topics get the generic template.
-export type Template = {id: string; type: 'fill_in' | 'conjugate' | 'multiple_choice' | 'correct_error' | 'make_sentence'; how: string};
+import {ambiguityIssue, gapCount, promptTiles, sameWords} from '../exercise.ts';
+export type Template = {id: string; type: 'fill_in' | 'conjugate' | 'multiple_choice' | 'correct_error' | 'make_sentence' | 'order'; how: string};
 
 const T: [RegExp, Template][] = [
   [/perfectum|voltooid|hulpwerkwoord|hebben\/zijn|deelwoord|auxiliary|participle/i, {id: 'perfect', type: 'conjugate', how: 'A short coherent story about a recent day (yesterday / last weekend). Each item is one sentence with a gap for the COMPLETE perfect form (auxiliary + participle), the infinitive in brackets after the gap. Time words (gisteren, vorige week) make the perfect tense clear. Mix hebben and zijn verbs.'}],
@@ -10,7 +11,8 @@ const T: [RegExp, Template][] = [
   [/scheidbare|separable/i, {id: 'separable', type: 'conjugate', how: 'Sentences in main clause, with a modal verb and in the perfect, so the learner must split or keep the separable verb. Gap(s) for the verb parts, infinitive in brackets.'}],
   // bijzin before inversie: "Bijzinnen en woordvolgorde" is about subordinate clauses
   [/bijzin|voegwoord|subordinate|conjunction/i, {id: 'subclause', type: 'make_sentence', how: 'Prompt format: "Sentence A. + Sentence B. (conjunction)". Two short related sentences and a conjunction (omdat, dat, als, terwijl, …); the learner combines them into one sentence with the verb at the END of the subordinate clause. Accept main clause first or subordinate clause first.'}],
-  [/inversie|zinsbouw|woordvolgorde|word_order|inversion|plaats 2|plek 2|hoofdzin|vraagzin/i, {id: 'word_order', type: 'make_sentence', how: 'Prompt format: "<label meaning start with, in the interface language>: <word>. <complete normal sentence starting with the subject>". The given start word MUST change the order (time/place word or question word), so subject and verb swap; keep the tense and all words of the given sentence, only the order changes; the learner rewrites the whole sentence with the verb in second position. Accept every correct word order.'}],
+  // v102: word order with clickable word tiles instead of retyping a sentence
+  [/inversie|zinsbouw|woordvolgorde|word_order|inversion|plaats 2|plek 2|hoofdzin|vraagzin|\b(ordem|orden|ordre)\b|wortstellung/i, {id: 'word_order', type: 'order', how: 'type order. Prompt = ALL words of one natural sentence, scrambled, separated by " / ", without punctuation (e.g. "ik / morgen / naar / ga / Utrecht"). The sentence starts with a time/place word or question word so the word-order rule of the topic is practised (e.g. verb in second position, adverb or pronoun position, question word). answer = the most natural order that practises the rule; accept = EVERY other correct and natural order of exactly the same words (a correct order is never marked wrong). explanation = the word-order rule.'}],
   [/lidwoord|de\/het|article|gender/i, {id: 'articles', type: 'fill_in', how: 'Natural sentences with one gap for de or het ONLY (never een) before a noun the learner knows, in a context that makes the noun definite (already mentioned, deze/die situation, a unique thing), so een is impossible. The noun is visible; the answer is only de or het.'}],
   [/adjectief|bijvoeglijk|buigings|adjective/i, {id: 'adjective', type: 'fill_in', how: 'Sentences with a noun phrase where the adjective is given in brackets in its base form and the learner writes the correct form (with or without -e). Include een + het-word cases.'}],
   [/meervoud|plural/i, {id: 'plural', type: 'fill_in', how: 'A sentence that clearly needs a plural (twee, veel, alle …) with a gap; the singular noun in brackets.'}],
@@ -24,7 +26,7 @@ const T: [RegExp, Template][] = [
   [/reflexie|zich|reflexive/i, {id: 'reflexive', type: 'fill_in', how: 'Sentences with a reflexive verb and a gap for the reflexive pronoun (me, je, zich, ons); the subject is clear.'}],
   [/om … te|om\.\.\. te|te \+ infinitief|infinitive/i, {id: 'om_te', type: 'make_sentence', how: 'Give a goal in a few words; the learner writes one sentence with om … te + infinitive.'}],
 ];
-const GENERIC: Template = {id: 'generic', type: 'fill_in', how: 'Natural everyday sentences that all practise the SAME point; one clear gap per sentence; the context makes the single correct answer unambiguous.'};
+const GENERIC: Template = {id: 'generic', type: 'fill_in', how: 'Natural everyday sentences that all practise the SAME point; one clear gap per sentence; the context makes the single correct answer unambiguous; the base form or a translation in brackets after the gap tells which word is meant.'};
 /** Words never offered to the AI as "learner words" (slang/vulgar entries in a word bank make odd homework). */
 export const AVOID_WORDS = /\b(gezeik|zeiken|kut\w*|klote\w*|shit|fuck\w*|godver\w*|kanker\w*|tering\w*|lul\w*|porra|caralho|merda|puta\w*)\b/i;
 export function templateFor(topic: string | null | undefined): Template {
@@ -32,13 +34,26 @@ export function templateFor(topic: string | null | undefined): Template {
   return GENERIC;
 }
 
+/** v102: natural language — shared by homework and the daily challenge. */
+export const NATURAL_RULES = [
+  'Write what a native speaker would really say in that situation: weigh meaning, context, register (neutral everyday language unless the topic asks otherwise), word frequency and the CEFR level. Prefer the most common words and constructions; never a correct but forced sentence (e.g. "Hoje em dia, nós fazemos o jantar" → "Nós fazemos o jantar todos os dias").',
+  'Every gap is exactly "___" (three underscores): never one underscore per letter, never first letters or the number of letters.',
+  'Valid informal or regional forms are correct (pt: a gente, BP and PT-PT; nl: Flemish; es: vos/ustedes/vosotros; fr: on, spoken French without "ne"; de: Perfekt instead of Präteritum; en: contractions, UK/US): list them as accepted answers; style is never an error.',
+  'Time and situation cues: use the natural equivalent in the target language (every day, always, yesterday, last week …).',
+];
 /** Quality rules every block must follow (sent once per block; short). */
 export const QUALITY_RULES = [
+  ...NATURAL_RULES,
+  // v102 (owner feedback): "Hoje não colocaram ___ no quarto." → nobody can know "ar condicionado" is meant
+  'fill_in / conjugate: the learner must be able to know WHICH word is meant: put the base form (infinitive, singular noun, base adjective) or, for a vocabulary gap, the translation in the interface language in brackets right after the gap — never the answer itself. Only an article, preposition or pronoun gap may go without brackets, and then the block instruction names what to fill in.',
+  'When one construction is practised (a tense, inversion, a preposition …) the instruction says exactly which one, so other correct constructions are not marked as mistakes; put every other correct answer that ALSO uses the construction in accept.',
+  'conjugate: the infinitive in brackets after the gap and a clear subject; the instruction names the tense.',
+  'order: prompt = all words of the answer, scrambled, separated by " / "; accept = every other natural word order.',
   'Every item practises the block\'s learning goal in a natural, everyday situation (no random or odd sentences, no random lists of words from the word list).',
   'The expected answer must follow unambiguously from the item; give enough context (time words, subject, situation) for the tense/construction.',
   // v94
   "The sentence must sound like something a native speaker would really say, and its context must make the target form the ONLY natural choice: use a clear time or situation cue that fits that tense (habitual present: \"normalmente\", \"todos os dias\", \"altijd\"; past: \"ontem\", \"na semana passada\", \"gisteren\"). Never use vague or odd cues (e.g. \"Hoje em dia, eu ___ a verdade\") where a native would expect another tense.",
-  'Never put the answer (or the requested conjugated form) in the prompt or in brackets; for verbs only the infinitive may be in brackets.',
+  'Never put the answer (or the requested conjugated form) in the prompt or in brackets; brackets only hold the base form or a translation, never the answer.',
   'multiple_choice: EXACTLY FOUR options (separate strings, never several in one string), exactly one correct, all plausible, the same kind of word/form and different.',
   'Match the CEFR level: not too easy, not beyond the level.',
   'Open items: list several correct formulations in accept.',
@@ -60,7 +75,7 @@ export function levelStyle(level: string): string {
 }
 
 /** Programmatic quality check of one item (cheap, before any AI review). Returns a reason or '' when fine. */
-export function itemProblem(it: {type: string; prompt: string; options: string[]; answer: string; accept?: string[]}, opts: {open?: boolean} = {}): string {
+export function itemProblem(it: {type: string; prompt: string; options: string[]; answer: string; accept?: string[]}, opts: {open?: boolean; lang?: string; instruction?: string} = {}): string {
   const p = String(it.prompt || ''), a = String(it.answer || '').trim(), low = (x: string) => x.toLowerCase().replace(/\s+/g, ' ').trim();
   if (p.trim().length < 3 || !a) return 'leeg';
   if (opts.open || it.type === 'write' || it.type === 'reading' || it.type === 'make_sentence') return '';
@@ -70,6 +85,18 @@ export function itemProblem(it: {type: string; prompt: string; options: string[]
     if (!/_{2,}|…/.test(p)) return 'geen invulplek';
     const visible = low(p.replace(/\([^)]*\)/g, '').replace(/_{2,}|…/g, ' '));
     if (a.length > 3 && visible.split(/[^\p{L}']+/u).includes(low(a))) return 'antwoord staat al in de zin';
+  }
+  if (it.type === 'order') {
+    // v102: word tiles — the tiles are exactly the words of the answer and of every accepted order
+    if (promptTiles(p).length < 3) return 'te weinig woorden';
+    if (!sameWords(promptTiles(p).join(' '), a) || (it.accept || []).some(x => !sameWords(promptTiles(p).join(' '), x))) return 'woorden passen niet bij het antwoord';
+  }
+  if ((it.type === 'fill_in' || it.type === 'conjugate') && gapCount(p) !== 1) return 'niet precies één invulplek';
+  if (it.type === 'fill_in' || it.type === 'conjugate' || it.type === 'multiple_choice') {
+    // v102: deterministic ambiguity checks (open gap without base form/translation, gap shows the length …)
+    const why = ambiguityIssue({kind: it.type === 'multiple_choice' ? 'mc' : 'fill', prompt: p, answer: a, options: it.type === 'multiple_choice' ? it.options : [], instruction: opts.instruction}, opts.lang || '');
+    if (why === 'ambiguous gap: no cue (base form, translation or word bank)') return 'onduidelijke invulplek: geen grondvorm of vertaling tussen haakjes';
+    if (why === 'gap reveals the answer length') return 'invulplek verraadt de lengte van het antwoord';
   }
   if (it.type === 'multiple_choice') {
     const o = it.options.map(low);

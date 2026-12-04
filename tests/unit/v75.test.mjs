@@ -19,7 +19,7 @@ test('quality gate: exactly 4 unique options with ONE correct answer, real gaps,
   assert.equal(invalidReason(mc({answer: 'o mesma'})), 'answer must be exactly one option');
   assert.equal(invalidReason(mc({accept: ['a mesma']})), 'two correct options');
   assert.equal(invalidReason(mc({explanation: ' '})), 'no explanation');
-  assert.equal(invalidReason({...mc(), kind: 'fill', options: [], prompt: 'Nós temos ___ opinião.', answer: 'a mesma'}), null);
+  assert.equal(invalidReason({...mc(), kind: 'fill', options: [], prompt: 'Nós temos ___ opinião.', answer: 'a mesma', cue: 'o mesmo'}), null); // v102: an open gap needs a cue
   assert.equal(invalidReason({...mc(), kind: 'fill', options: [], prompt: 'Nós temos a mesma opinião.', answer: 'a mesma'}), 'fill needs one gap');
   assert.equal(invalidReason({...mc(), kind: 'correct', options: [], prompt: 'É a mesma tamanho.', answer: 'É o mesmo tamanho.'}, {forbidden: ['É a mesma tamanho.']}), 'repeats the student\'s own sentence');
   assert.equal(invalidReason({...mc(), kind: 'correct', options: [], prompt: 'Eles têm a mesmo problema.', answer: 'Eles têm o mesmo problema.'}, {forbidden: ['É a mesma tamanho.']}), null, 'same rule, new sentence');
@@ -60,7 +60,7 @@ test('generation: only on the student\'s click, one batch, compact context, vali
   assert.match(r, /if \(need && \(tTargets\.length \|\| eTargets\.length \|\| rTarget\)\)/, 'no call when the bank already has today\'s questions');
   assert.match(r, /e\.status !== 'rejected' && !e\.later && e\.certainty === 'certain' && e\.kind === 'error'/, 'only certain, teacher-kept mistakes (no style, slips or transcription doubts)');
   assert.match(r, /recommendTopics\(goals,/, 'targets from the personal learning line');
-  assert.match(r, /invalidReason\(q, \{forbidden\}\)/); assert.match(r, /await enforceLimit\(db, user\.id, 'exercises'\);/);
+  assert.match(r, /invalidReason\(q, \{forbidden, lang: subject\}\)/); assert.match(r, /await enforceLimit\(db, user\.id, 'exercises'\);/);
   assert.ok(!/transcript/.test(r.replace(/\/\/.*$/gm, '')), 'no transcripts sent');
   const p = read('components/DailyPractice.tsx');
   assert.match(p, /if \(!d\.doneToday && !run\.finished\) void supabase\(\)!\.from\('practice_sessions'\)\.insert/, 'the daily session (and its XP) once per day');

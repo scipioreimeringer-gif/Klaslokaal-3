@@ -1,9 +1,16 @@
 // Pure helpers for practice (no imports, unit-tested).
 
-/** Normalised answer comparison: exact (case/spaces/end-punctuation ignored), accent-only difference, or wrong. */
+/** v102: answer normalisation — case, spaces and punctuation (also inside a sentence) do not matter; apostrophes
+ *  inside words stay (d'água, l'eau), curly quotes count as straight ones. */
+export function normAnswer(s: string): string {
+  return String(s || '').normalize('NFC').toLowerCase().replace(/[’‘`´]/g, "'").replace(/[.,!?;:"“”«»„¿¡()[\]]/g, ' ')
+    .replace(/(^|\s)'+|'+(?=\s|$)/g, '$1').replace(/\s[-–—]\s/g, ' ').replace(/\s+/g, ' ').trim();
+}
+export const plainAnswer = (s: string) => normAnswer(s).normalize('NFD').replace(/[̀-ͯ]/g, '');
+
+/** Normalised answer comparison: exact (case/spaces/punctuation ignored), accent-only difference, or wrong. */
 export function checkText(given: string, answers: string[]): 'correct' | 'accent' | 'wrong' {
-  const norm = (s: string) => String(s || '').trim().toLowerCase().replace(/[.!?;:,"“”'’]+$/g, '').replace(/\s+/g, ' ');
-  const plain = (s: string) => norm(s).normalize('NFD').replace(/[̀-ͯ]/g, '');
+  const norm = normAnswer, plain = plainAnswer;
   const g = norm(given);
   if (!g) return 'wrong';
   const list = answers.filter(a => norm(a));
