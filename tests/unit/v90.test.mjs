@@ -20,7 +20,7 @@ test('devices: chosen mic/camera in every request, live switch via replaceTrack,
 
 test('background: MediaPipe loaded on demand, light/strong/own photo, camera stops with the image, hidden tab = normal camera', () => {
   assert.match(b, /import\(VISION \+ "\/vision_bundle\.mjs"\)/);
-  assert.match(b, /S\.bg === "strong" \? 16 : 7/);
+  assert.match(b, /S\.bg === "strong" \? 4 : 2/); // v105: same look, blurred at a quarter of the size
   assert.match(b, /track\.readyState === "ended"\)\{ me\.stop\(\)/);
   assert.match(b, /document\.hidden \? P\.raw : P\.out/);
   assert.match(b, /toDataURL\("image\/jpeg", \.8\)/, 'own photo is resized before it is stored');
