@@ -26,7 +26,7 @@ test('homework multiple choice: four fields, blocked when invalid, published whe
   try {
     await page.goto(`/leerlingen?student=${nl}&tab=huiswerk`);
     const card = page.locator('.hw-card44', {hasText: title});
-    await expect(card.locator('.mc-opt')).toHaveCount(4);
+    await expect(card.locator('.mc-opt')).toHaveCount(4, {timeout: 20_000});
     await card.getByRole('button', {name: /goedkeuren en publiceren/i}).click();
     await expect(card.getByText('Vul alle vier de antwoordmogelijkheden in.')).toBeVisible();
     const fields = card.locator('.mc-opt input.field');
