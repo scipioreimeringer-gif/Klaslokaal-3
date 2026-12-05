@@ -109,7 +109,9 @@ export function useAutoPrepare(studentId: string, explain: string, on: boolean) 
   useEffect(() => {
     if (!on || !studentId) return; const day = today(), k = 'teachy-prep-' + studentId + '-' + day;
     try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, '1'); } catch { /* private mode: the server lease still prevents duplicates */ }
-    void preparedQuestions(studentId, explain, day, 'auto').catch(() => { try { sessionStorage.removeItem(k); } catch { /* ignore */ } });
+    // the key stays even when the request fails or is aborted by leaving/reloading the page: the server lease and the
+    // explicit "Nu beginnen" still prepare the day, so a tab never asks twice (v106 e2e: abort → second call)
+    void preparedQuestions(studentId, explain, day, 'auto').catch(() => { /* prepared on start instead */ });
   }, [studentId, explain, on]);
 }
 

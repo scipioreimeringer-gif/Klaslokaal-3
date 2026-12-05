@@ -38,12 +38,14 @@ export async function POST(req: Request) {
 
     if (auto) {
       // inactive relations are skipped (before any lease, so a later explicit start still prepares normally):
-      // archived, or without any lesson or practice in the last 60 days
+      // archived, or without any lesson or practice (game rounds, daily challenge, practice log) in the last 60 days
       const since = new Date(Date.now() - 60 * 86400e3).toISOString();
-      const [arch, act, les] = await Promise.all([db.from('students').select('archived_at').eq('id', sid).maybeSingle(),
+      const [arch, ...seen] = await Promise.all([db.from('students').select('archived_at').eq('id', sid).maybeSingle(),
         db.from('practice_sessions').select('created_at').eq('student_id', sid).gte('created_at', since).limit(1),
+        db.from('daily_runs').select('day').eq('student_id', sid).gte('day', since.slice(0, 10)).limit(1),
+        db.from('practice_attempts').select('created_at').eq('student_id', sid).gte('created_at', since).limit(1),
         db.from('lesson_entries').select('lesson_date').eq('student_id', sid).gte('lesson_date', since.slice(0, 10)).limit(1)]);
-      if ((arch.data as {archived_at?: string | null} | null)?.archived_at || (!(act.data || []).length && !(les.data || []).length)) return Response.json({status: 'skipped', questions: []});
+      if ((arch.data as {archived_at?: string | null} | null)?.archived_at || !seen.some(x => (x.data || []).length)) return Response.json({status: 'skipped', questions: []});
     }
     // v106: one preparation per relation and day (lease in the database); without v106.sql only an explicit start prepares
     const claim = await db.rpc('claim_daily_prep', {p_student: sid, p_day: day, p_explain: explain});

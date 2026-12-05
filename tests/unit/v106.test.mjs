@@ -174,6 +174,8 @@ test('automatic preparation: lease, once per relation and day, inactive skipped,
   assert.match(r, /rpc\('claim_daily_prep'/); assert.match(r, /claim\.data !== 'claimed'/);
   assert.match(r, /if \(claim\.error && auto\) return Response\.json\(\{status: 'skipped'/, 'no automatic AI without the lease table');
   assert.match(r, /archived_at/); assert.ok(r.indexOf('archived_at') < r.indexOf("rpc('claim_daily_prep'"), 'inactive relations are skipped before any lease');
+  for (const t of ['practice_sessions', 'daily_runs', 'practice_attempts', 'lesson_entries']) assert.ok(r.includes(`from('${t}')`), `activity also from ${t}`);
+  assert.match(read('components/DailyPractice.tsx'), /'auto'\)\.catch\(\(\) => \{ \/\* prepared on start instead \*\/ \}\)/, 'an aborted request does not reopen the guard');
   assert.match(r, /failure = e instanceof HttpError && e\.status === 429 \? 'limit'/, 'the daily limit (enforceLimit) stays and is never retried the same day');
   assert.match(r, /await enforceLimit\(db, user\.id, 'exercises'\)/);
   assert.match(r, /const picks = pickBank\(rows, WANT, day, prefer\);\n[\s\S]*await finish\(!failure, questions/, 'good bank questions are the fallback');
