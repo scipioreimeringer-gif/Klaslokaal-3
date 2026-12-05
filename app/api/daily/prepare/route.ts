@@ -5,6 +5,12 @@
 // call is made with compact context (no transcripts, no full word list). Teacher assessments are never changed.
 // v80: the grammar and words of the LATEST LESSONS come first (lesson topics + covered topics + lesson vocabulary), and
 // every new batch is reviewed once by the stronger model (ambiguous / wrong / off-topic / hint mismatch → dropped).
+// v106: also called automatically when the student opens the dashboard (mode "auto"). A database lease (daily_prep,
+// v106.sql) makes sure there is at most ONE preparation per relation (= learning language) and local day, also with
+// several tabs or devices; the result is stored and reused on refresh, navigation and re-login. A day that already
+// started is never prepared again. When generation fails, the good questions already in the bank are stored as a
+// fallback (the built-in material fills the rest) and one retry is allowed later. Grammar topics the student keeps
+// getting wrong in ANY exercise (practice_items) become targets too.
 import {authUser, askFast, askStrong, enforceLimit, HttpError, jsonError, langName} from '../../../../lib/server/ai';
 import {studentAccess, subjectCode} from '../../../../lib/server/context';
 import {visibleGoals, recommendTopics, topicInfo} from '../../../../lib/curriculum/topics';
@@ -21,13 +27,37 @@ const WANT = {topic: 4, error: 2, review: 1};
 export async function POST(req: Request) {
   try {
     const {db, user} = await authUser(req);
-    const body = await req.json().catch(() => ({})) as {studentId?: string; explain?: string; day?: string};
+    const body = await req.json().catch(() => ({})) as {studentId?: string; explain?: string; day?: string; mode?: string};
+    const auto = body.mode === 'auto';
     const sid = String(body.studentId || '');
     if (!/^[0-9a-f-]{36}$/i.test(sid)) throw new HttpError(400, 'Ongeldige leerling');
     const {student} = await studentAccess(db, user.id, sid);
     const subject = subjectCode(student), level = String(student.level || 'A1').toUpperCase();
     const explain = /^(en|nl|pt|es|fr|de)$/.test(String(body.explain)) ? String(body.explain) : (subject === 'nl' ? 'en' : 'nl');
     const day = /^\d{4}-\d{2}-\d{2}$/.test(String(body.day)) ? String(body.day) : new Date().toISOString().slice(0, 10);
+
+    if (auto) {
+      // inactive relations are skipped (before any lease, so a later explicit start still prepares normally):
+      // archived, or without any lesson or practice in the last 60 days
+      const since = new Date(Date.now() - 60 * 86400e3).toISOString();
+      const [arch, act, les] = await Promise.all([db.from('students').select('archived_at').eq('id', sid).maybeSingle(),
+        db.from('practice_sessions').select('created_at').eq('student_id', sid).gte('created_at', since).limit(1),
+        db.from('lesson_entries').select('lesson_date').eq('student_id', sid).gte('lesson_date', since.slice(0, 10)).limit(1)]);
+      if ((arch.data as {archived_at?: string | null} | null)?.archived_at || (!(act.data || []).length && !(les.data || []).length)) return Response.json({status: 'skipped', questions: []});
+    }
+    // v106: one preparation per relation and day (lease in the database); without v106.sql only an explicit start prepares
+    const claim = await db.rpc('claim_daily_prep', {p_student: sid, p_day: day, p_explain: explain});
+    const leased = !claim.error;
+    if (claim.error && auto) return Response.json({status: 'skipped', questions: []});
+    if (leased && claim.data !== 'claimed') {
+      if (claim.data === 'started' || claim.data === 'running') return Response.json({status: claim.data, questions: []});
+      const st = await db.from('daily_prep').select('status,questions').eq('student_id', sid).eq('day', day).maybeSingle();
+      return Response.json({status: claim.data, questions: (st.data?.questions || []) as unknown[]});
+    }
+    const finish = async (ok: boolean, questions: unknown[], generated: number, error: string | null) => {
+      if (leased) await db.rpc('finish_daily_prep', {p_student: sid, p_day: day, p_ok: ok, p_questions: questions, p_generated: generated, p_error: error});
+    };
+    try {
 
     const bankQ = await db.from('practice_questions').select('id,topic,topic_key,source,payload,used_on,times_used,explain_lang').eq('student_id', sid).eq('lang', subject).order('created_at', {ascending: false}).limit(300);
     if (bankQ.error) throw new HttpError(400, /practice_questions/.test(bankQ.error.message) ? 'Voer eerst supabase/v75.sql uit.' : bankQ.error.message);
@@ -47,6 +77,11 @@ export async function POST(req: Request) {
       .filter(e => e.status !== 'rejected' && !e.later && e.certainty === 'certain' && e.kind === 'error' && e.original && e.corrected).map(e => ({...e, lesson_date: r.lesson_date})))
       .sort((a, b) => (b.repeats || 1) - (a.repeats || 1) || b.lesson_date.localeCompare(a.lesson_date)).slice(0, 8);
     const recs = recommendTopics(goals, {level, errorKeys: new Set(errs.map(e => e.category_key))}, 6);
+    // v106: learning-line topics answered wrong repeatedly in any exercise (daily challenge, games) come right after the lessons
+    const weakQ = await db.from('practice_items').select('item_key,wrong_count,correct_count').eq('student_id', sid).like('item_key', 'gr:tp:%').gt('wrong_count', 1).order('wrong_count', {ascending: false}).limit(6);
+    const weakT: Target[] = ((weakQ.error ? [] : weakQ.data || []) as {item_key: string; wrong_count: number; correct_count: number}[])
+      .filter(x => x.wrong_count >= x.correct_count).map(x => goals.find(g => (g.code || g.id) === x.item_key.slice(6))).filter((g): g is NonNullable<typeof g> => !!g && !g.hidden)
+      .map(x => ({id: x.id, code: x.code, title: x.title, level: x.level}));
     const byId = new Map(goals.map(x => [x.id, x]));
     const review = goals.filter(x => x.status === 'mastered' && !x.hidden).sort((a, b) => String(a.updated_at || '').localeCompare(String(b.updated_at || '')))[0];
 
@@ -57,7 +92,7 @@ export async function POST(req: Request) {
     const labels = [...lg.filter(x => lessonDays.includes(x.lesson_date) && x.outcome !== 'not_covered').map(x => x.custom_title || x.curriculum_goals?.title || ''), ...mat.grammar];
     const lessonT = lessonTargets(labels, goals.filter(x => !x.hidden), level, WANT.topic);
     const recT: Target[] = recs.map(r => byId.get(r.id)!).filter(Boolean).map(x => ({id: x.id, code: x.code, title: x.title, level: x.level}));
-    const allT = [...lessonT, ...recT.filter(x => !lessonT.some(l => (l.code || l.id) === (x.code || x.id)))].slice(0, WANT.topic + 2);
+    const allT = [...lessonT, ...weakT, ...recT].filter((x, i, a) => a.findIndex(y => (y.code || y.id) === (x.code || x.id)) === i).slice(0, WANT.topic + 2);
 
     const fresh = (src: BankRow['source'], key: string) => rows.some(r => r.source === src && (r.topic_key || r.topic) === key && (!r.used_on || (Date.parse(day) - Date.parse(r.used_on)) / 86400e3 >= 3));
     const tTargets = allT.filter(x => !fresh('topic', (x.code || x.id)!)).slice(0, WANT.topic);
@@ -69,8 +104,8 @@ export async function POST(req: Request) {
     const need = freshCount('topic') < Math.min(WANT.topic, allT.length) || freshCount('error') < Math.min(WANT.error, uniqErr.length) || (!!review && freshCount('review') < 1)
       || lessonT.some(x => !fresh('topic', (x.code || x.id)!));
 
-    let generated = 0, dropped = 0;
-    if (need && (tTargets.length || eTargets.length || rTarget)) {
+    let generated = 0, dropped = 0, failure: string | null = null;
+    if (need && (tTargets.length || eTargets.length || rTarget)) try {
       await enforceLimit(db, user.id, 'exercises');
       const bank = ((await db.from('vocab_items').select('term,status,due_at').eq('student_id', sid).order('updated_at', {ascending: false}).limit(40)).data || []) as {term: string; status: string}[];
       const words = [...new Set([...mat.vocab.slice(0, 12), ...bank.map(w => w.term)])].filter(Boolean).slice(0, 18); // lesson words first
@@ -122,9 +157,16 @@ export async function POST(req: Request) {
           payload: {kind: q.kind, prompt: q.prompt.trim(), instruction: q.instruction.trim(), options: q.kind === 'mc' ? q.options.map(o => o.trim()) : [], answer: q.answer.trim(), accept: q.accept.filter(Boolean), explanation: q.explanation.trim(), example: q.example.trim(), qv: BANK_QV, ...payloadOf(q)}});
       }
       if (ins.length) { const w = await db.from('practice_questions').insert(ins).select('id,topic,topic_key,source,payload,used_on,times_used,explain_lang'); if (!w.error) { rows = [...((w.data || []) as typeof rows), ...rows]; generated = ins.length; } }
+    } catch (e) {
+      // v106: AI failed (or the daily limit is reached) → the good questions already in the bank are used; never a dead end
+      if (!leased) throw e;
+      failure = e instanceof HttpError && e.status === 429 ? 'limit' : (e instanceof Error ? e.message : String(e)).slice(0, 200) || 'error';
     }
     const picks = pickBank(rows, WANT, day, prefer);
     await Promise.all(picks.map(q => db.from('practice_questions').update({used_on: day, times_used: (q.times_used || 0) + 1}).eq('id', q.id)));
-    return Response.json({questions: picks.map(({id, topic, topic_key, source, payload}) => ({id, topic, topic_key, source, payload})), generated, dropped});
+    const questions = picks.map(({id, topic, topic_key, source, payload}) => ({id, topic, topic_key, source, payload}));
+    await finish(!failure, questions, generated, failure);
+    return Response.json({status: failure ? 'failed' : 'ready', questions, generated, dropped});
+    } catch (e) { await finish(false, [], 0, (e instanceof Error ? e.message : 'error').slice(0, 200)); throw e; }
   } catch (e) { return jsonError(e); }
 }

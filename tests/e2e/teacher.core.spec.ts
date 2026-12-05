@@ -39,6 +39,16 @@ test('homework multiple choice: four fields, blocked when invalid, published whe
   } finally { await teacher.from('assignments').delete().eq('title', title); }
 });
 
+test('v106: Oefenresultaten in the student profile — four views, only stored data, no horizontal overflow', async ({page}) => {
+  const {nl} = await relations();
+  await page.goto(`/leerlingen?student=${nl}&tab=resultaten`);
+  await expect(page.getByRole('heading', {name: 'Oefenresultaten'})).toBeVisible();
+  for (const v of ['Overzicht', 'Grammatica', 'Woordenschat', 'Foutdetails']) { await page.locator('.pres-tabs').getByRole('tab', {name: v}).click(); await expect(page.locator('.pres')).toBeVisible(); }
+  await page.setViewportSize({width: 390, height: 800});
+  await page.locator('.pres-tabs').getByRole('tab', {name: 'Overzicht'}).click();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+});
+
 test('agenda opens (no lesson is created)', async ({page}) => {
   await page.goto('/agenda');
   await expect(page.locator('main')).toContainText(/Agenda|Vandaag|Week/);

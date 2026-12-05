@@ -10,10 +10,10 @@ const read = f => readFileSync(path.join(root, f), 'utf8');
 test('daily start: time limit for the AI step, button always released, waiting text', () => {
   const s = read('components/DailyPractice.tsx');
   assert.match(s, /const PREPARE_WAIT = 40_000;/);
-  assert.match(s, /Promise\.race\(\[authedPost/);
+  assert.match(s, /Promise\.race\(\[preparedQuestions\(/); // v106: stored preparation (or waiting for another tab), same time limit
   assert.match(s, /finally \{ setStarting\(false\); \}/);
   assert.doesNotMatch(s, /setRes\(\[\]\); setStarting\(false\);/, 'no longer only released on the happy path');
-  assert.match(s, /Dit kan tot een halve minuut duren/);
+  assert.match(s, /if \(!run && !extra && starting\) return <PrepLoader\/>;/); // v106: the animated loader replaces the waiting text
 });
 
 test('natural sentences whose context leaves one tense: generator, homework rules and reviewer; old bank retired', async () => {

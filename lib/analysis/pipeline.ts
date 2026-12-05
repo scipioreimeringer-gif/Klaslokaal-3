@@ -2,6 +2,7 @@
 // so the whole pipeline is testable without Supabase or OpenAI. One analysis = small bounded calls:
 //   chunk analyses (fast model, compact) → deterministic merge → one synthesis → one homework draft.
 import {z} from 'zod';
+import {EXPRESSION_RULE} from '../vocab/quality.ts';
 import {chunkUtterances, chunkText, mergeChunks, homeworkCategories, carryDecisions, guardSuggestions, legacyCategory, levelIndex, ERROR_TYPES,
   type Utterance, type RawChunk, type Topic, type HistoryItem, type Category, type Suggestion, type ErrorItem} from './core.ts';
 
@@ -20,12 +21,12 @@ export const ChunkSchema = z.object({
     certainty: z.enum(['certain', 'uncertain']),
     type: z.enum(ERROR_TYPES as [string, ...string[]]).describe('main category: grammar, conjugation (verb forms), word_order (word order/sentence structure), word_choice (wrong word), missing_word, article, preposition, pronunciation (only when the transcript makes it unmistakable), other'),
     why: z.string().describe('one short reason, max 15 words, in the explanation language'),
-    word: z.string().describe('for word_choice/article/preposition/missing_word: the correct word or expression the student needed (with article for nouns), else empty'),
+    word: z.string().describe('for word_choice/article/preposition/missing_word: the correct word or expression the student needed (with article for nouns; an expression complete with its preposition or negation), else empty'),
     word_en: z.string().describe('English meaning of \word\, else empty'),
   })).describe('ALL reliably recognisable mistakes of the student in this part (max 60), each mistake once per line; style remarks max 10'),
   covered: z.array(z.object({topic: z.string().nullable(), label: z.string()})).describe('max 6: topics the teacher explained or practised in this part'),
   positives: z.array(z.object({utterance_id: z.string(), note: z.string()})).describe('max 3: strong or correct student utterances worth praising'),
-  new_words: z.array(z.object({term: z.string().describe('exact spelling as used in the lesson'), translation: z.string(), status: z.enum(['introduced', 'practised', 'difficult']).describe('introduced = new word explained by the teacher; practised = a word used again; difficult = the student clearly struggled with it (asked, could not recall, used it wrongly)')}))
+  new_words: z.array(z.object({term: z.string().describe('exact spelling as used in the lesson; a fixed expression complete with its prepositions, particles and negations (v106)'), translation: z.string(), status: z.enum(['introduced', 'practised', 'difficult']).describe('introduced = new word explained by the teacher; practised = a word used again; difficult = the student clearly struggled with it (asked, could not recall, used it wrongly)')}))
     .describe('max 12: words/expressions the teacher explained or introduced, the student asked about, used wrongly or struggled with, or that were practised again (lesson material only: NOT every word that was said). A word written down is NOT proof that the student knows it.'),
 });
 export const SynthesisSchema = z.object({
@@ -140,6 +141,7 @@ export async function runPipeline(ctx: Context, ask: Ask, store: Store): Promise
       `Topic list (use the alias in "topic" when a mistake or covered topic belongs to it):\n${topicList || '(none)'}`,
       // v42: word translations are always English (the default flashcard back side), whatever the interface language
       'new_words: translations in English (natural meaning; for expressions the idiomatic English meaning, not word for word). status "difficult" only with evidence in the student lines.',
+      EXPRESSION_RULE, // v106
     ].join('\n');
     let i = 0; const conc = ctx.concurrency || 4;
     const worker = async () => {

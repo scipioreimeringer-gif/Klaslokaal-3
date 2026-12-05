@@ -43,12 +43,12 @@ test('progress and XP: shown per round with the same rules as the derived XP (no
 test('one central session: shared card, exact resume inside a round, existing games only', () => {
   const dr = read('components/DailyRoute.tsx');
   assert.match(dr, /from\('daily_runs'\)\.select\('route'\)/); assert.match(dr, /update\(\{route:next/);
-  assert.match(dr, /const items=\(rd\.items\|\|\[\]\)\.slice\(from\)/, 'continue exactly at the stored position');
-  assert.match(dr, /onStep:ok=>step\(ok,rd\.kind\)/);
+  assert.match(dr, /:\(rd\.items\|\|\[\]\)\.slice\(from\)/, 'continue exactly at the stored position');
+  assert.match(dr, /onStep:\(ok,k\)=>step\(ok,rd\.kind,k\)/); // v106: + the card key (flashcards come back inside a round)
   for (const g of ['<Flashcards', '<Typing', '<Quiz', '<Match', '<TypeGame', '<DailyPlayer']) assert.ok(dr.includes(g), 'existing component ' + g);
   assert.ok(!/askFast|\/api\/ai/.test(dr), 'resuming never generates again');
   const learning = read('components/Learning.tsx');
-  assert.match(learning, /ctx\.onStep\?\.\(ok\);/); assert.match(learning, /export function useGameSets\(/);
+  assert.match(learning, /if\(o\.step!==false\)ctx\.onStep\?\.\(ok,x\.key\);/); assert.match(learning, /export function useGameSets\(/);
   assert.match(read('components/StudentDash.tsx'), /<RouteCard studentId=\{studentId\}/);
   assert.match(read('app/oefenen/page.tsx'), /<RouteCard key=\{rel\.id\} studentId=\{rel\.id\}/);
   assert.match(read('app/oefenen/dagelijks/page.tsx'), /mode=\{mix\?'mixed':'daily'\}/);

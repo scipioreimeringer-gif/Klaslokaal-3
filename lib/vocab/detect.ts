@@ -6,6 +6,7 @@
 import {z} from 'zod';
 import {canvasBlocks, candidatesFrom, mergeCandidates, normTerm, pageHash, words, type Candidate} from './core.ts';
 import {grammarLabel} from './grammar.ts';
+import {EXPRESSION_RULE} from './quality.ts';
 
 const s = (d: string) => z.string().describe(d);
 export const VocabCheckSchema = z.object({
@@ -89,6 +90,7 @@ export async function checkBatch(batch: Candidate[], opts: {targetName: string; 
     'keep=false for: instructions, headings, names of people, dates, numbers, grammar terms or explanations, full sentences, exercise numbering, words in another language than the target language, single conjugated forms from a conjugation table.',
     `translation: short meaning in ${opts.explainName}. If the candidate already has a meaning written on the canvas, keep that meaning. Words with several different meanings: separate them with "; ".`,
     'Never change or correct the candidate itself. Decide the word class from the context (the same word can be a noun or a verb).',
+    EXPRESSION_RULE + ' base: for an expression, the whole expression (never only its verb).', // v106
     opts.targetCode === 'nl' ? 'Dutch verbs: base = infinitive (reflexive with "zich", e.g. "zich vergissen"); past_sg/past_pl as used with the separated prefix for separable verbs ("sprak af" / "spraken af"; participle "afgesproken"); strong, weak and irregular forms exactly right; aux H (hebben), Z (zijn) or H/Z only when both are used depending on meaning (e.g. zwemmen: Z with a direction) with a short aux_note; modal verbs: give the participle (gekund) and mention the replacing infinitive in aux_note ("Ik heb het niet kunnen doen"). Dutch nouns: article de/het and plural.' : '',
     `Grammar strictly following ${opts.targetName} grammar (never apply Dutch rules to another language): nouns article/plural${opts.targetCode === 'nl' ? '' : '/gender'}; verbs infinitive, present, past, participle${opts.targetCode === 'nl' ? ', hebben/zijn as H, Z or H/Z with a short note, separable' : ''}, full present and past conjugation; adjectives comparative/superlative${opts.targetCode === 'nl' ? ' and inflected form' : ''}. Leave fields empty when not applicable.`,
   ].filter(Boolean).join('\n'), JSON.stringify({candidates: batch.map((c, k) => ({index: k, text: c.term, meaning_on_canvas: c.translation || null, next_line: c.example || null}))}));

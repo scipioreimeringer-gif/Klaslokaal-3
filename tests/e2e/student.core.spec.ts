@@ -30,7 +30,7 @@ test('Oefenen: route card, Voor jou klaar, games grid with all seven games', asy
   await page.goto('/oefenen');
   await expect(page.locator('.oef-top .sd-daily')).toBeVisible();
   await expect(page.locator('.foryou')).toContainText('Start gemengde oefening');
-  await expect(page.locator('.games-card .game-tile')).toHaveCount(7);
+  await expect(page.locator('.games-card .game-tile:not(.whole)')).toHaveCount(7); // v106: + "Hele woordenbank" when the student has own words
 });
 
 test('daily route: starts with the stubbed preparation and resumes at the same question after reload', async ({page}) => {

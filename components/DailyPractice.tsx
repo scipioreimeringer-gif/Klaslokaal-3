@@ -18,6 +18,8 @@ import {hintFor,SECOND_CHANCE} from '../lib/feedback';
 import {errorsOf} from '../lib/analysis/core';
 import {practiceDays} from '../lib/motivation';
 import {streaks} from '../lib/progressStats';
+import {logPractice} from '../lib/practiceLog';
+import {PrepLoader} from './PrepLoader';
 import {buildDaily,checkAnswer,streakOf,summaryOf,type DailySet,type HwItem,type ItemState,type Mistake,type Question,type Word} from '../lib/daily';
 
 const today = () => new Date().toLocaleDateString('en-CA');
@@ -35,7 +37,7 @@ export function useDaily(studentId: string, level?: string | null, lang?: string
   const load = useCallback(async () => {
     const db = supabase()!, day = today();
     const [v, s, a, st, ps, mf, fk, allP] = await Promise.all([
-      db.from('vocab_items').select('id,term,translation,example,pos,status,due_at,difficult,wrong_count,streak,last_practiced_at,lesson_date').eq('student_id', studentId),
+      db.from('vocab_items').select('*').eq('student_id', studentId), // v106: + the spaced-repetition fields (present only after v106.sql)
       db.rpc('student_lesson_summaries', {sid: studentId}),
       db.from('assignments').select('id,title,exercises,published_at').eq('student_id', studentId).not('published_at', 'is', null),
       db.from('practice_items').select('item_key,streak,wrong_count,due_at,last_practiced_at').eq('student_id', studentId),
@@ -87,6 +89,30 @@ export function DailyCard({studentId, level, label}: {studentId: string; level?:
   </section>;
 }
 
+/* v106: the personal questions of the day are prepared ONCE per relation and local day (server lease, v106.sql) and
+   stored; every tab, refresh, re-login or device reuses them. */
+type Prep = {status: 'ready' | 'failed' | 'running' | 'started' | 'skipped' | 'claimed'; questions: BankRow[]};
+async function readPrep(studentId: string, day: string): Promise<Prep | null> {
+  const r = await supabase()!.from('daily_prep').select('status,questions').eq('student_id', studentId).eq('day', day).maybeSingle();
+  return r.error || !r.data ? null : r.data as Prep;
+}
+/** Ask for today's questions; when another tab/device is preparing them, wait (poll the stored row) up to maxWait ms. */
+export async function preparedQuestions(studentId: string, explain: string, day: string, mode: 'auto' | 'start', maxWait = 0): Promise<Prep> {
+  const r = await authedPost<Partial<Prep>>(supabase()!, '/api/daily/prepare', {studentId, explain, day, mode});
+  let p: Prep = {status: r.status || 'ready', questions: r.questions || []}; // before v106.sql: the questions directly
+  const until = Date.now() + maxWait;
+  while (p.status === 'running' && Date.now() < until) { await new Promise(ok => setTimeout(ok, 2500)); p = (await readPrep(studentId, day)) || p; }
+  return p;
+}
+/** Dashboard: prepare today's challenge in the background (once per tab and day; never blocks the page). */
+export function useAutoPrepare(studentId: string, explain: string, on: boolean) {
+  useEffect(() => {
+    if (!on || !studentId) return; const day = today(), k = 'teachy-prep-' + studentId + '-' + day;
+    try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, '1'); } catch { /* private mode: the server lease still prevents duplicates */ }
+    void preparedQuestions(studentId, explain, day, 'auto').catch(() => { try { sessionStorage.removeItem(k); } catch { /* ignore */ } });
+  }, [studentId, explain, on]);
+}
+
 type SR = {start(): void; stop(): void; abort(): void; lang: string; interimResults: boolean; onresult: ((e: {results: {0: {transcript: string}}[]}) => void) | null; onerror: (() => void) | null; onend: (() => void) | null};
 function speechApi(): (new () => SR) | null { const w = window as unknown as {SpeechRecognition?: new () => SR; webkitSpeechRecognition?: new () => SR}; return w.SpeechRecognition || w.webkitSpeechRecognition || null; }
 
@@ -110,13 +136,14 @@ export function DailyPlayer({studentId, level, lang, userId, autoStart = false, 
   const [other, setOther] = useState(false); const [complete, setComplete] = useState(false);
   const tx = (k: string, ...a: unknown[]) => tIn(ex, k, ...a); // instructions and feedback follow the explanation language
   const rec = useRef<SR | null>(null);
-  useEffect(() => { let off = false;
-    void supabase()!.from('daily_runs').select('questions,answers,finished_at').eq('student_id', studentId).eq('day', day).maybeSingle().then(r => {
-      if (off) return;
-      if (!r.error && r.data) { const x = r.data as {questions: Question[]; answers: {ok: boolean}[]; finished_at: string | null}; setRun({questions: x.questions, answers: (x.answers || []).map(a => !!a.ok), finished: !!x.finished_at, server: true}); setI((x.answers || []).length); return; }
-      try { const s = JSON.parse(localStorage.getItem(key) || 'null'); if (s && Array.isArray(s.questions)) { setRun({questions: s.questions, answers: s.ok || [], finished: false, server: false}); setI((s.ok || []).length); return; } } catch { /* fresh */ }
-      setRun(null); });
-    return () => { off = true; }; }, [studentId, day, key]);
+  const loadRun = useCallback(async (off: () => boolean = () => false) => {
+    const r = await supabase()!.from('daily_runs').select('questions,answers,finished_at').eq('student_id', studentId).eq('day', day).maybeSingle();
+    if (off()) return;
+    if (!r.error && r.data) { const x = r.data as {questions: Question[]; answers: {ok: boolean}[]; finished_at: string | null}; setRun({questions: x.questions, answers: (x.answers || []).map(a => !!a.ok), finished: !!x.finished_at, server: true}); setI((x.answers || []).length); return; }
+    try { const s = JSON.parse(localStorage.getItem(key) || 'null'); if (s && Array.isArray(s.questions)) { setRun({questions: s.questions, answers: s.ok || [], finished: false, server: false}); setI((s.ok || []).length); return; } } catch { /* fresh */ }
+    setRun(null);
+  }, [studentId, day, key]);
+  useEffect(() => { let off = false; void loadRun(() => off); return () => { off = true; }; }, [loadRun]);
   const qs = extra || run?.questions || [];
   const allRes = useMemo(() => extra ? res : (run?.answers || []).map((ok, n) => ({q: qs[n], ok})).filter(x => x.q), [run, res, qs, extra]);
   const q = qs[i];
@@ -124,11 +151,14 @@ export function DailyPlayer({studentId, level, lang, userId, autoStart = false, 
     if (!d || starting) return; setStarting(true); setNote('');
     // v94: the personal (AI) questions get at most PREPARE_WAIT ms; after that — or on any error — the day starts with the
     // built-in questions, and the button is always released (before v94 a slow or failed step left it disabled for good)
+    // v106: usually they are ready already (prepared when the dashboard opened); while another tab/device prepares them
+    // the loader is shown and the first question appears by itself as soon as they are stored
     try {
       let ai = {topic: [] as Question[], error: [] as Question[], review: [] as Question[]};
       try {
-        const r = await Promise.race([authedPost<{questions: BankRow[]}>(supabase()!, '/api/daily/prepare', {studentId, explain: ex, day}),
-          new Promise<never>((_, no) => setTimeout(() => no(new Error(t('Je persoonlijke vragen zijn nog niet klaar; je begint met de standaardvragen.'))), PREPARE_WAIT))]);
+        const r = await Promise.race([preparedQuestions(studentId, ex, day, 'start', PREPARE_WAIT),
+          new Promise<never>((_, no) => setTimeout(() => no(new Error(t('Je persoonlijke vragen zijn nog niet klaar; je begint met de standaardvragen.'))), PREPARE_WAIT + 2000))]);
+        if (r.status === 'started') { await loadRun(); return; } // another device started today's challenge: continue that one
         const got = {topic: [] as Question[], error: [] as Question[], review: [] as Question[]};
         (r.questions || []).forEach((x, n) => { const q = toQuestion(x, n, lang); (got[x.source] || got.topic).push(q); });
         ai = got;
@@ -136,6 +166,7 @@ export function DailyPlayer({studentId, level, lang, userId, autoStart = false, 
       const set = d.withAi(ai);
       const row = {student_id: studentId, day, questions: set.questions, answers: []};
       const w = await supabase()!.from('daily_runs').insert(row);
+      if (w.error && w.error.code === '23505') { await loadRun(); return; } // started at the same moment elsewhere: one set per day
       try { localStorage.setItem(key, JSON.stringify({questions: set.questions, ok: []})); } catch { /* private mode */ }
       setRun({questions: set.questions, answers: [], finished: false, server: !w.error}); setI(0); setRes([]);
     } catch (e) { setNote(e instanceof Error ? e.message : String(e)); }
@@ -144,13 +175,19 @@ export function DailyPlayer({studentId, level, lang, userId, autoStart = false, 
   // the dashboard's "Nu beginnen" is the student's own click: start right away (only when today's set does not exist yet)
   const auto = useRef(false);
   useEffect(() => { if (autoStart && run === null && d?.hasMaterial && !auto.current) { auto.current = true; void start(); } }, [autoStart, run, d]); // eslint-disable-line react-hooks/exhaustive-deps
-  async function record(qq: Question, ok: boolean) {
-    const db = supabase()!;
-    if (qq.source === 'word') await db.rpc('record_vocab_practice', {item: qq.ref, correct: ok});
-    else await db.rpc('record_practice_item', {p_student: studentId, p_key: qq.ref, p_kind: qq.source === 'mistake' ? 'error' : qq.source === 'grammar' ? 'grammar' : 'homework', p_label: qq.label, p_correct: ok});
+  const shownAt = useRef(Date.now());
+  /** v106: one call per answer — the attempt (first/second try, "Weet ik niet", self-assessment, hint, explanation) is
+   *  logged for the teacher's Oefenresultaten and the shared spaced repetition is updated. */
+  function record(qq: Question, practiceOk: boolean, ok: boolean, x: {text?: string; how?: 'unknown' | 'other'}) {
+    const result = qq.kind === 'flash' ? (ok ? 'self_known' : 'self_again') : x.how === 'unknown' ? 'unknown' : x.how === 'other' ? 'other' : ok ? (tried.length ? 'second' : 'correct') : 'wrong';
+    const prompt = qq.prompt || (qq.tiles || []).join(' / ');
+    void logPractice(supabase()!, studentId, {source: 'daily', result, item_kind: qq.source === 'word' ? 'word' : qq.source === 'mistake' ? 'mistake' : qq.source === 'homework' ? 'homework' : 'grammar',
+      vocab_id: qq.source === 'word' ? qq.ref : null, ref: qq.source === 'word' ? null : qq.ref, topic: qq.label || null, topic_key: qq.ref.startsWith('gr:tp:') ? qq.ref.slice(6) : null,
+      qtype: qq.kind, direction: qq.dir || null, prompt: qq.sub && prompt ? prompt : prompt || qq.sub, answer: tried.length ? tried[0] : x.text, answer2: tried.length ? x.text : undefined,
+      correct: qq.kind === 'flash' ? qq.flip : qq.answers[0], accepted: qq.answers.slice(1), hint: hint || null, explanation: qq.explain || null, seconds: (Date.now() - shownAt.current) / 1000}, practiceOk);
   }
   /** practiceOk: what the spaced repetition records (right only with the hint = comes back later); defaults to ok */
-  function answer(ok: boolean, info?: {state: 'correct' | 'accent' | 'wrong'; text?: string; corrected?: string}, practiceOk: boolean = ok) {
+  function answer(ok: boolean, info?: {state: 'correct' | 'accent' | 'wrong'; text?: string; corrected?: string}, practiceOk: boolean = ok, x: {text?: string; how?: 'unknown' | 'other'} = {}) {
     if (!q || fb) return;
     setFb(info || {state: ok ? 'correct' : 'wrong'});
     const next = [...res, {q, ok}]; setRes(next);
@@ -160,7 +197,7 @@ export function DailyPlayer({studentId, level, lang, userId, autoStart = false, 
       if (run.server) void supabase()!.from('daily_runs').update({answers: answers.map((a, n) => ({ok: a, ref: run.questions[n]?.ref, bank: run.questions[n]?.bank || null})), updated_at: new Date().toISOString()}).eq('student_id', studentId).eq('day', day);
       setRun({...run, answers});
     }
-    void record(q, practiceOk);
+    record(q, practiceOk, ok, {text: x.text ?? given, how: x.how});
   }
   /** first wrong answer on a closed question → hint + second try (returns true when the hint is shown) */
   function firstMiss(pick: string): boolean {
@@ -174,16 +211,16 @@ export function DailyPlayer({studentId, level, lang, userId, autoStart = false, 
     if (r === 'other') {
       const what = q.conj?.tense ? tenseLabel(q.conj.tense, ex, tIn) : q.hint || '';
       if (!other) { setOther(true); setHint(what ? tx('Wat je schrijft is correct, maar hier oefenen we iets anders: {0}. Probeer het nog een keer.', what) : tx('Wat je schrijft is correct, maar hier oefenen we een andere constructie. Probeer het nog een keer.')); setTried([text]); return; }
-      answer(true, {state: 'correct', text: tx('Ook correct! Hier oefenden we wel deze vorm:') + ' ' + q.answers[0]}, false); return;
+      answer(true, {state: 'correct', text: tx('Ook correct! Hier oefenden we wel deze vorm:') + ' ' + q.answers[0]}, false, {text, how: 'other'}); return;
     }
     if (r === 'wrong' && firstMiss(text)) return;
     // v102: after "correct, but another construction" the right answer is simply correct (no mistake was made)
-    if (r !== 'wrong' && hint !== null && !other) answer(true, withHint(), false); else answer(r !== 'wrong', {state: r});
+    if (r !== 'wrong' && hint !== null && !other) answer(true, withHint(), false, {text}); else answer(r !== 'wrong', {state: r}, r !== 'wrong', {text});
   }
   async function aiCheck(text: string) {
     if (!q || !text.trim()) return; setBusy(true);
     try { const r = await authedPost<{ok: boolean; corrected: string; feedback: string}>(supabase()!, '/api/practice/check', q.kind === 'answer' ? {studentId, question: q.prompt, grammar: q.topic, sentence: text} : {studentId, word: q.answers[0], grammar: q.topic, sentence: text});
-      answer(r.ok, {state: r.ok ? 'correct' : 'wrong', text: r.feedback, corrected: r.ok ? undefined : r.corrected}); }
+      answer(r.ok, {state: r.ok ? 'correct' : 'wrong', text: r.feedback, corrected: r.ok ? undefined : r.corrected}, r.ok, {text}); }
     catch (e) { setFb({state: 'wrong', text: e instanceof Error ? e.message : String(e)}); }
     setBusy(false);
   }
@@ -194,7 +231,7 @@ export function DailyPlayer({studentId, level, lang, userId, autoStart = false, 
     r.onerror = () => setListening(false); r.onend = () => setListening(false);
     setListening(true); r.start();
   }
-  function next() { setI(n => n + 1); setGiven(''); setFb(null); setFlipped(false); setHint(null); setTried([]); setOther(false); setComplete(false); }
+  function next() { shownAt.current = Date.now(); setI(n => n + 1); setGiven(''); setFb(null); setFlipped(false); setHint(null); setTried([]); setOther(false); setComplete(false); }
   const finished = !!d && qs.length > 0 && i >= qs.length;
   useEffect(() => {
     if (!finished || saved || !d || extra || !run) return; setSaved(true);
@@ -207,13 +244,13 @@ export function DailyPlayer({studentId, level, lang, userId, autoStart = false, 
   if (!d || run === undefined) return <div className="loader small"/>;
   if (!d.migration) return <p className="notice">{t('De dagelijkse oefening is nog niet ingesteld: voer supabase/v48.sql uit.')}</p>;
   if (!d.hasMaterial) return <div className="lc-empty"><Sparkles size={22} aria-hidden/><div><strong>{t('Nog niets om te oefenen')}</strong><p className="muted">{t('Nog geen lesmateriaal om te oefenen. Na je eerste lessen verschijnen hier je eigen woorden en verbeterpunten.')}</p></div></div>;
+  if (!run && !extra && starting) return <PrepLoader/>;
   if (!run && !extra) return <div className="dp-intro">
     <span className="dp-intro-ic" aria-hidden><Sparkles size={26}/></span>
     <h2>{t('Dagelijkse uitdaging')}</h2>
     <p className="muted">{t('Tien persoonlijke vragen: grammatica uit jouw leerlijn, jouw eigen woorden en de regels achter fouten uit je lessen.')}</p>
     <div className="dp-facts"><span>{t('{0} vragen', 10)}</span><span><Clock3 size={13} aria-hidden/> {t('± {0} min', 6)}</span><span>⚡ {t('+{0} XP', 20)}</span></div>
     <div className="row"><ExplainLangSelect value={ex} onChange={setEx}/><button className="button" disabled={starting} onClick={() => void start()}><Play size={15}/> {starting ? t('Vragen klaarzetten…') : t('Nu beginnen')}</button></div>
-    {starting && <p className="muted small" role="status">{t('Je persoonlijke vragen worden gemaakt. Dit kan tot een halve minuut duren.')}</p>}
   </div>;
   if (finished && onRoundDone && !extra) return <RoundDone d={d} res={allRes} done={onRoundDone}/>;
   if (finished) {
@@ -245,20 +282,20 @@ export function DailyPlayer({studentId, level, lang, userId, autoStart = false, 
       {q.hint && <p className="dp-hint">{q.kind === 'fill' && q.source === 'mistake' && !q.bank ? <><s>{q.hint}</s></> : q.hint}</p>}
       {hint !== null && !fb && <div className={'dp-hintbox' + (other ? ' other' : '')} role="status"><b>{other ? tx('Dat is correct — maar niet wat we hier oefenen.') : tx('Bijna! Probeer het nog een keer.')}</b>{hint && <p>{hint}</p>}</div>}
       {q.kind === 'mc' && <div className="dp-options">{(q.options || []).map(o => { const right = q.answers.includes(o), was = tried.includes(o); const cls = fb ? (right ? ' right' : given === o || was ? ' wrongpick' : '') : was ? ' tried' : '';
-        return <button key={o} type="button" className={'dp-opt' + cls} disabled={!!fb || was} aria-disabled={was || undefined} onClick={() => { setGiven(o); if (right) { if (hint !== null) answer(true, withHint(), false); else answer(true); } else if (!firstMiss(o)) answer(false); }}>{o}</button>; })}</div>}
+        return <button key={o} type="button" className={'dp-opt' + cls} disabled={!!fb || was} aria-disabled={was || undefined} onClick={() => { setGiven(o); if (right) { if (hint !== null) answer(true, withHint(), false, {text: o}); else answer(true, undefined, true, {text: o}); } else if (!firstMiss(o)) answer(false, undefined, false, {text: o}); }}>{o}</button>; })}</div>}
       {q.kind === 'flash' && (!flipped ? <button type="button" className="button dp-flip" onClick={() => setFlipped(true)}><Eye size={15}/> {t('Toon antwoord')}</button>
         : <><p className="dp-flipped">{q.flip}</p>{!fb && <div className="dp-options two"><button type="button" className="dp-opt" onClick={() => answer(false)}>{t('Nog niet')}</button><button type="button" className="dp-opt good" onClick={() => answer(true)}>{t('Ik wist het')}</button></div>}</>)}
       {q.kind === 'order' && !fb && <form className="dp-input" onSubmit={e => { e.preventDefault(); if (complete) check(); }}>
         <WordTiles key={q.id + '-' + tried.length} words={q.tiles || []} end={q.end} onChange={(v, c) => { setGiven(v); setComplete(c); }}/>
         <div className="row"><button type="submit" className="button" disabled={!complete}>{t('Controleren')}</button>
-          <button type="button" className="linklike" onClick={() => answer(false, {state: 'wrong'})}>{t('Weet ik niet')}</button></div>
+          <button type="button" className="linklike" onClick={() => answer(false, {state: 'wrong'}, false, {text: '', how: 'unknown'})}>{t('Weet ik niet')}</button></div>
       </form>}
       {(q.kind === 'fill' || q.kind === 'correct' || q.kind === 'write' || q.kind === 'speak' || q.kind === 'answer') && !fb && <form className="dp-input" onSubmit={e => { e.preventDefault(); if (q.kind === 'write' || q.kind === 'answer') void aiCheck(given); else check(); }}>
         {q.kind === 'fill' ? <input className="field" autoFocus value={given} onChange={e => setGiven(e.target.value)} placeholder={t('Jouw antwoord')} aria-label={t('Jouw antwoord')}/>
           : <textarea className="field" rows={2} autoFocus value={given} onChange={e => setGiven(e.target.value)} placeholder={q.kind === 'speak' ? t('Spreek in, of typ de zin') : q.kind === 'answer' ? t('Jouw antwoord in een hele zin') : t('Jouw zin')} aria-label={t('Jouw antwoord')}/>}
         <div className="row">{(q.kind === 'speak' || q.kind === 'write' || q.kind === 'answer') && SpeechOk && <button type="button" className={'button secondary' + (listening ? ' rec' : '')} onClick={() => listening ? rec.current?.stop() : listen()}>{listening ? <MicOff size={15}/> : <Mic size={15}/>} {listening ? t('Stop') : t('Inspreken')}</button>}
           <button type="submit" className="button" disabled={!given.trim() || busy}>{busy ? t('Bezig…') : t('Controleren')}</button>
-          {q.kind !== 'write' && q.kind !== 'answer' && <button type="button" className="linklike" onClick={() => answer(false, {state: 'wrong'})}>{t('Weet ik niet')}</button>}</div>
+          {q.kind !== 'write' && q.kind !== 'answer' && <button type="button" className="linklike" onClick={() => answer(false, {state: 'wrong'}, false, {text: '', how: 'unknown'})}>{t('Weet ik niet')}</button>}</div>
         {(q.kind === 'speak' || q.kind === 'write' || q.kind === 'answer') && !SpeechOk && <small className="muted">{t('Spraakherkenning is in deze browser niet beschikbaar: typ je antwoord.')}</small>}
       </form>}
       {fb && <div className={'dp-feedback ' + (fb.state === 'wrong' ? 'bad' : 'ok')} role="status">

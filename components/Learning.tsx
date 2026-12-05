@@ -16,6 +16,8 @@ import {orderTiles} from '../lib/exercise';
 import {grammarBank,type GItem,type Note} from '../lib/grammar';
 import {loadBank,type BankItem} from '../lib/wordbank';
 import {errorsOf} from '../lib/analysis/core';
+import {logPractice,type Attempt} from '../lib/practiceLog';
+import {flashStart,flashAnswer} from '../lib/wordSelect';
 const hasGrammar=(lang:string)=>grammarBank(lang).length>0;
 import {PenLine,Repeat,Wrench,CalendarDays,Clock3} from 'lucide-react';
 import {Select} from './Select';
@@ -129,20 +131,23 @@ export function VocabManager({studentId,viewer}:{studentId:string;viewer:'teache
    built-in word bank and grammar only when needed, and then marked as such. Results per student (= per language
    relation), per game, with language and level in the details. Nothing can start with an empty or broken question. */
 type GameKind='flashcards'|'quiz'|'typing'|'match'|'sentence'|'conjugate'|'errors';
+const WHOLE=20;
 const GAME_KINDS:GameKind[]=['flashcards','quiz','typing','match','sentence','conjugate','errors'];
-export type Ctx={studentId:string|null;lang:string;level:Lvl;/* v67: explanation language of the feedback */ex:string;/* v76: daily route — called once per answered item */onStep?:(ok:boolean)=>void};
+export type Ctx={studentId:string|null;lang:string;level:Lvl;/* v67: explanation language of the feedback */ex:string;/* v76: daily route — called once per answered item (v106: flashcards once per card that leaves the round, with its key) */onStep?:(ok:boolean,key?:string)=>void};
 async function saveGameSession(ctx:Ctx,kind:string,score:number,total:number,started:number,details:Record<string,unknown>,assignmentId?:string|null){
  if(!ctx.studentId)return; // self-study without a teacher: nothing to store results with (no student record)
  const db=supabase()!;const {data:{user}}=await db.auth.getUser();if(!user)return;
  await db.from('practice_sessions').insert({student_id:ctx.studentId,user_id:user.id,kind,score,total,duration_seconds:Math.round((Date.now()-started)/1000),details:{...details,lang:ctx.lang,level:ctx.level},assignment_id:assignmentId||null});
 }
-const record=(id:string,ok:boolean)=>supabase()!.rpc('record_vocab_practice',{item:id,correct:ok});
-/** spaced repetition for one answer: own word → word list; grammar / own mistake → practice_items (gr: / err:) */
-function recordItem(ctx:Ctx,x:{vocabId?:string;itemKey?:string;label?:string},ok:boolean){
- ctx.onStep?.(ok);
+type Info=Omit<Attempt,'source'|'result'>&{source:Attempt['source'];result?:Attempt['result']};
+/** v106: ONE call per answer — practice log + the shared spaced repetition (own word → word bank, passive or active;
+ *  grammar / own mistake → practice_items). Bank words are not in the student's list: nothing to remember. */
+function recordItem(ctx:Ctx,x:{vocabId?:string;itemKey?:string;label?:string;key?:string},ok:boolean,a:Info,o:{step?:boolean;srs?:boolean|null}={}){
+ if(o.step!==false)ctx.onStep?.(ok,x.key);
  if(!ctx.studentId)return;
- if(x.vocabId){void record(x.vocabId,ok);return}
- if(x.itemKey&&/^(gr|err):/.test(x.itemKey))void supabase()!.rpc('record_practice_item',{p_student:ctx.studentId,p_key:x.itemKey.slice(0,200),p_kind:x.itemKey.startsWith('err:')?'error':'grammar',p_label:(x.label||'').slice(0,120),p_correct:ok});
+ const item=x.itemKey&&/^(gr|err):/.test(x.itemKey)?x.itemKey.slice(0,200):null;
+ if(!x.vocabId&&!item)return;
+ void logPractice(supabase()!,ctx.studentId,{...a,result:a.result||(ok?'correct':'wrong'),vocab_id:x.vocabId||null,ref:x.vocabId?null:item,item_kind:x.vocabId?'word':item!.startsWith('err:')?'mistake':'grammar',topic:x.label||a.topic||null},o.srs===undefined?ok:o.srs);
 }
 const BankTag=({on}:{on:boolean})=>on?<span className="tag pr-bank" title={tt('Niet uit je eigen woordenlijst')}>{tt('uit de oefenbank')}</span>:null;
 
@@ -158,7 +163,7 @@ export function useGameSets(studentId:string|null,lang:string,level:Lvl,seed:num
   if(!studentId){setOwn([]);setErrs([]);setSessions([]);return}
   const r=await loadVocab(db,studentId);setDue(r.items.filter(i=>i.translation&&new Date(i.due_at).getTime()<=Date.now()).length);
   const gl=await loadGlosses(db,studentId,ex);const shown=withMeaning(r.items.filter(i=>i.translation||gl.glosses[i.id]),gl,level); // v95: A1 translation, from A2 meaning + translation as help
-  setOwn(practiceOrder(shown).map(i=>({id:i.id,term:i.term,translation:i.translation,help:i.help,example:i.example,pos:i.pos,level:i.level,grammar:(i as {grammar?:unknown}).grammar as never})));
+  setOwn(practiceOrder(shown).map(i=>({...i,grammar:(i as {grammar?:unknown}).grammar as never}))); // v106: + spaced-repetition fields for the shared word selector
   // own mistakes: only those the teacher approved (never "for later" material), each unique mistake once
   const s=await db.rpc('student_lesson_summaries',{sid:studentId});const seen=new Set<string>();
   setErrs(((s.data||[]) as {id:string;final:unknown}[]).flatMap(x=>errorsOf(x.final as never).filter(e=>e.status!=='rejected'&&!e.later&&e.original&&e.corrected).map(e=>({key:`err:${x.id}:${e.id}`.slice(0,200),original:e.original,corrected:e.corrected,why:e.why})))
@@ -169,7 +174,8 @@ export function useGameSets(studentId:string|null,lang:string,level:Lvl,seed:num
  useEffect(()=>{setOwn(null);void load()},[load]);
  // all sets for the chosen language and level; a new seed per round = different questions each time
  const sets=useMemo(()=>{if(!own)return null;const n=DECK[level];
-  const words=wordDeck(own,bank,level,n,seed),pairsRaw=wordDeck(own,bank,level,MATCH[level]*2,seed+1);
+  // v106: the matching game avoids the words of the flashcards/translation deck when the word bank is big enough
+  const words=wordDeck(own,bank,level,n,seed),pairsRaw=wordDeck(own,bank,level,MATCH[level]*2,seed+1,own.length>=n+MATCH[level]*2?{exclude:new Set(words.cards.map(c=>c.vocabId||''))}:{});
   // v67: match = unique, unambiguous pairs of one coherent group; quiz = vocabulary + grammar of the level (~40%)
   const pairs={...pairsRaw,cards:matchDeck(pairsRaw.cards,MATCH[level],seed+1)};
   return {words,pairs,quizPool:[...own.map(w=>({key:'v:'+w.id,term:w.term,meaning:w.translation,pos:w.pos||undefined,source:'own' as const})),...wordDeck([],bank,level,60,seed+2).cards],gquiz:grammarQuiz(lang,level,Math.round(n*0.4),seed,focusKeys),
@@ -181,16 +187,18 @@ export type GameSets=NonNullable<ReturnType<typeof useGameSets>['sets']>;
 export function VocabGames({studentId,lang,level,start}:{studentId:string|null;lang:string;level:Lvl;start?:string|null}){
  const [ex,setEx]=useExplainLang(lang);
  const ctx:Ctx={studentId,lang,level,ex};
- const [game,setGame]=useState<GameKind|null>(null);const [seed,setSeed]=useState(()=>Date.now()%2147483647);const [result,setResult]=useState('');
+ const [game,setGame]=useState<GameKind|null>(null);const [whole,setWhole]=useState<number|null>(null);const [page,setPage]=useState(0);const [seed,setSeed]=useState(()=>Date.now()%2147483647);const [result,setResult]=useState('');
  const {sets,own,errs,sessions,due,load}=useGameSets(studentId,lang,level,seed,ex);
  const autoStarted=useRef(false);
  // v76: a recommendation can open any game directly (?spel=flashcards|quiz|typing|match|sentence|conjugate|errors)
  useEffect(()=>{if(start&&(GAME_KINDS as string[]).includes(start)&&sets&&sets.words.cards.length>=2&&!autoStarted.current){autoStarted.current=true;setGame(start as GameKind)}},[start,sets]);
  if(!sets)return <div className="loader small"/>;
  const prog=progressOf(sessions,lang) as Record<string,{sessions:number;answered:number;correct:number;last:string;pct:number|null;often:string[]}>;
- const done=(label:string)=>{setResult(label);setGame(null);setSeed(x=>(x*48271+11)%2147483647);void load()};
+ const done=(label:string)=>{setResult(label);setGame(null);if(whole!==null){setPage(p=>(p+1)*WHOLE<(own?.length||0)?p+1:0);setWhole(null)}setSeed(x=>(x*48271+11)%2147483647);void load()};
  const W=sets.words.cards;
  if(game==='flashcards')return <Flashcards deck={W} ctx={ctx} onDone={done}/>;
+ // v106: manual practice of the whole word bank (mastered words included), 20 cards at a time, least recently seen first
+ if(whole!==null)return <Flashcards key={'w'+whole} deck={wordDeck(own||[],[],level,WHOLE,seed,{whole}).cards} ctx={ctx} onDone={done}/>;
  if(game==='quiz')return <Quiz deck={W.slice(0,Math.max(4,W.length-sets.gquiz.length))} pool={sets.quizPool} extra={sets.gquiz} ctx={ctx} onDone={done}/>;
  if(game==='typing')return <Typing deck={W} ctx={ctx} onDone={done}/>;
  if(game==='match')return <Match deck={sets.pairs.cards} ctx={ctx} onDone={done}/>;
@@ -210,6 +218,7 @@ export function VocabGames({studentId,lang,level,start}:{studentId:string|null;l
   <div className="row end"><ExplainLangSelect value={ex} onChange={setEx}/></div>
   <div className="game-grid">
    {tile('flashcards',<Layers size={24}/>,tt("Flashcards"),tt("Omdraaien en zelf beoordelen"),W.length>=2,tt("Nog niet genoeg woorden op dit niveau"))}
+   {studentId&&own!.length>0&&<button key="whole" className="game-tile whole" onClick={()=>setWhole(page)}><Layers size={24}/><b>{tt("Hele woordenbank")}</b><small>{tt("Alle woorden, ook beheerste: {0}–{1} van {2}",page*WHOLE+1,Math.min(own!.length,(page+1)*WHOLE),own!.length)}</small></button>}
    {tile('quiz',<ListChecks size={24}/>,tt("Meerkeuzequiz"),levelNum(level)>=4?tt("Betekenis, uitdrukkingen en register"):tt("Kies de juiste vertaling"),W.length>=4,tt("Minstens 4 woorden nodig"))}
    {tile('typing',<Keyboard size={24}/>,tt("Vertaalspel"),tt("Schrijf het woord bij de betekenis"),W.length>=2,tt("Nog niet genoeg woorden op dit niveau"))}
    {tile('match',<Puzzle size={24}/>,tt("Woorden koppelen"),tt("Verbind woord en betekenis"),sets.pairs.cards.length>=3,tt("Nog niet genoeg woorden op dit niveau"))}
@@ -226,21 +235,32 @@ function GameShell({title,i,n,onQuit,children,intro}:{title:string;i:number;n:nu
   <div className="game-progress" role="progressbar" aria-valuemin={0} aria-valuemax={n} aria-valuenow={i} aria-label={tt('Voortgang')}><span style={{width:`${(i/Math.max(1,n))*100}%`}}/></div>{intro&&<p className="muted small pr-intro">{intro}</p>}{children}</div>
 }
 
-/* v42: both directions — lesson language → meaning and meaning → lesson language; from B1 the harder direction by default */
+/* v42: both directions — lesson language → meaning (passive) and meaning → lesson language (active); from B1 the harder
+   direction by default. v106: spaced repetition per direction — "Ken ik" takes the card out of the round and lengthens
+   its interval (1 · 3 · 7 · 14 · 30 days …); "Nog oefenen" brings it back a few cards later (at most twice, so a round
+   always ends) and shortens the interval. The score counts cards known at first sight (no reward for retries). */
 export function Flashcards({deck,ctx,onDone}:{deck:Card[];ctx:Ctx;onDone:(s:string)=>void}){
- const [i,setI]=useState(0);const [flip,setFlip]=useState(false);
+ const [round,setRound]=useState(()=>flashStart(deck.map(c=>c.key)));const [flip,setFlip]=useState(false);
  const [rev,setRevRaw]=useState(()=>{try{const v=localStorage.getItem('teachy-flash-dir');return v?v==='from-en':levelNum(ctx.level)>=3}catch{return false}});
- const setRev=(r:boolean)=>{setRevRaw(r);setFlip(false);try{localStorage.setItem('teachy-flash-dir',r?'from-en':'to-en')}catch{}};const score=useRef(0);const started=useRef(Date.now());const wrong=useRef<string[]>([]);
- async function answer(ok:boolean){const v=deck[i];recordItem(ctx,v,ok);if(ok)score.current++;else wrong.current.push(v.term);setFlip(false);
-  if(i+1>=deck.length){await saveGameSession(ctx,'flashcards',score.current,deck.length,started.current,{wrong:wrong.current});onDone(tt('Flashcards: {0} van {1} gekend',score.current,deck.length))}else setI(i+1)}
- const v=deck[i];
+ const setRev=(r:boolean)=>{setRevRaw(r);setFlip(false);try{localStorage.setItem('teachy-flash-dir',r?'from-en':'to-en')}catch{}};const started=useRef(Date.now());const shownAt=useRef(Date.now());const busy=useRef(false);
+ const byKey=useMemo(()=>new Map(deck.map(c=>[c.key,c])),[deck]);
+ const k=round.queue[0];const v=k?byKey.get(k):undefined;
+ const seen=round.known.length+round.left.length;
  // v67: some cards ask a grammatical form of the word (past tense, participle + hebben/zijn, article, plural)
- const f=flashFace(v,ctx.level,i*7+v.term.length+deck.length,rev);
- return <GameShell title={tt("Flashcards")} i={i} n={deck.length} onQuit={()=>onDone('')} intro={tt("Bedenk het antwoord, draai de kaart om en wees eerlijk.")}>
+ const f=v?flashFace(v,ctx.level,deck.indexOf(v)*7+v.term.length+deck.length,rev):null;
+ async function answer(ok:boolean){if(!v||!f||busy.current)return;busy.current=true;
+  const again=(round.again[v.key]||0)>0,next=flashAnswer(round,v.key,ok),leaves=ok||next.left.includes(v.key);
+  // the repetition changes once per card and round outcome: the first "Nog oefenen" shortens, "Ken ik" after a miss = relearned (1 day)
+  recordItem(ctx,v,ok&&!again,{source:'flashcards',result:ok?'self_known':'self_again',qtype:'flash',direction:rev||f.ask!=='Woord → vertaling'?'active':'passive',prompt:f.front,correct:f.back,seconds:(Date.now()-shownAt.current)/1000},{step:leaves,srs:ok?true:again?null:false});
+  setRound(next);setFlip(false);shownAt.current=Date.now();busy.current=false;
+  if(!next.queue.length){const score=next.firstKnown.length;await saveGameSession(ctx,'flashcards',score,deck.length,started.current,{wrong:next.left.concat(Object.keys(next.again)).map(x=>byKey.get(x)?.term||'').filter((x,i,a)=>x&&a.indexOf(x)===i)});
+   onDone(tt('Flashcards: {0} van {1} gekend',score,deck.length))}}
+ if(!v||!f)return null;
+ return <GameShell title={tt("Flashcards")} i={seen} n={deck.length} onQuit={()=>onDone('')} intro={tt("Bedenk het antwoord, draai de kaart om en wees eerlijk.")}>
   <div className="seg flash-dir" role="group" aria-label={tt('Richting')}><button type="button" aria-pressed={!rev} onClick={()=>setRev(false)}>{tt('Woord → betekenis')}</button><button type="button" aria-pressed={rev} onClick={()=>setRev(true)}>{tt('Betekenis → woord')}</button></div>
-  <p className="muted small center pr-ask">{tt(f.ask)}</p>
+  <p className="muted small center pr-ask">{tt(f.ask)}{(round.again[v.key]||0)>0&&<span className="tag flash-again"> {tt('nog een keer')}</span>}</p>
   <button className={'flipcard'+(flip?' flipped':'')} onClick={()=>setFlip(!flip)} aria-live="polite"><span className="face front"><strong>{f.front}</strong><small><Eye size={14}/> {tt("tik om om te draaien")}</small></span><span className="face back"><strong>{f.back}</strong>{v.example&&<small>{v.example}</small>}</span></button>
-  <div className="row center"><BankTag on={v.source==='bank'}/></div>
+  <div className="row center"><BankTag on={v.source==='bank'}/>{v.state==='difficult'&&<span className="tag uncertain">{tt('moeilijk')}</span>}{v.state==='new'&&v.source==='own'&&<span className="tag">{tt('nieuw')}</span>}</div>
   <div className="row center"><button className="button secondary" onClick={()=>void answer(false)}><RotateCcw size={15}/> {tt("Nog oefenen")}</button><button className="button" onClick={()=>void answer(true)}><Check size={15}/> {tt("Ken ik")}</button></div>
  </GameShell>
 }
@@ -252,7 +272,7 @@ export function Quiz({deck,pool,extra,ctx,onDone}:{deck:Card[];pool:Card[];extra
   ...extra.map(g=>({key:g.key,q:g.prompt,ask:tt(g.sub)+(g.hint?' '+g.hint:''),options:g.options||[],right:g.answers[0],notes:g.notes,source:'bank' as const,itemKey:g.key,label:g.label}))].filter(x=>x.options.length===4&&x.options.filter(o=>o===x.right).length===1),rng(deck.length*13+extra.length)),[deck,pool,extra,ctx.level]);
  const [i,setI]=useState(0);const [picked,setPicked]=useState<string|null>(null);const score=useRef(0);const started=useRef(Date.now());const wrong=useRef<string[]>([]);
  const v=qs[i];
- function pick(o:string){if(picked)return;setPicked(o);const ok=o===v.right;recordItem(ctx,v.card||{itemKey:v.itemKey,label:v.label},ok);if(ok)score.current++;else wrong.current.push(v.q)}
+ function pick(o:string){if(picked)return;setPicked(o);const ok=o===v.right;recordItem(ctx,v.card||{itemKey:v.itemKey,label:v.label},ok,{source:'quiz',qtype:'mc',direction:v.card?'passive':null,prompt:v.q,answer:o,correct:v.right});if(ok)score.current++;else wrong.current.push(v.q)}
  async function next(){setPicked(null);if(i+1>=qs.length){await saveGameSession(ctx,'quiz',score.current,qs.length,started.current,{wrong:wrong.current});onDone(tt('Quiz: {0} van {1} goed',score.current,qs.length))}else setI(i+1)}
  if(!v)return null;
  return <GameShell title={tt("Meerkeuzequiz")} i={i} n={qs.length} onQuit={()=>onDone('')} intro={tt("Kies het juiste antwoord.")}>
@@ -274,7 +294,7 @@ export function Typing({deck,ctx,onDone}:{deck:Card[];ctx:Ctx;onDone:(s:string)=
  const [i,setI]=useState(0);const [val,setVal]=useState('');const [res,setRes]=useState<null|'correct'|'accent'|'wrong'>(null);const score=useRef(0);const started=useRef(Date.now());const wrong=useRef<string[]>([]);const inp=useRef<HTMLInputElement>(null);
  const v=deck[i];const L=levelNum(ctx.level);
  async function submit(e:React.FormEvent){e.preventDefault();if(res){setRes(null);setVal('');if(i+1>=deck.length){await saveGameSession(ctx,'typing',score.current,deck.length,started.current,{wrong:wrong.current});onDone(tt('Vertaalspel: {0} van {1} goed',score.current,deck.length))}else{setI(i+1);setTimeout(()=>inp.current?.focus(),0)}return}
-  if(!val.trim())return;const r=checkText(val,answerVariants(v.term));setRes(r);const ok=r!=='wrong';recordItem(ctx,v,ok);if(ok)score.current++;else wrong.current.push(v.term)}
+  if(!val.trim())return;const r=checkText(val,answerVariants(v.term));setRes(r);const ok=r!=='wrong';recordItem(ctx,v,ok,{source:'typing',qtype:'type',direction:'active',prompt:v.meaning,answer:val,correct:v.term,accepted:answerVariants(v.term)});if(ok)score.current++;else wrong.current.push(v.term)}
  return <GameShell title={tt("Vertaalspel")} i={i} n={deck.length} onQuit={()=>onDone('')} intro={tt("Schrijf het woord in de taal die je leert.")}>
   <form className="drill-card" onSubmit={e=>void submit(e)}><div className="drill-q"><small className="muted">{tt("Schrijf in de doeltaal")}</small><strong>{v.meaning}</strong>{L<=1&&!res&&<small className="muted">{tt('Begint met "{0}"',v.term.replace(/^(de|het|een|o|a|os|as|um|uma)\s+/i,'').charAt(0))}</small>}{v.example&&res&&<small className="muted">{v.example}</small>}<BankTag on={v.source==='bank'}/></div>
    <div className="row"><input ref={inp} autoFocus className="field grow" aria-label={tt('Jouw antwoord')} autoComplete="off" autoCapitalize="off" spellCheck={false} value={val} readOnly={!!res} onChange={e=>setVal(e.target.value)}/><button className="button" type="submit" disabled={!res&&!val.trim()}>{res?tt("Volgende"):tt("Controleer")}</button></div>
@@ -287,7 +307,7 @@ export function TypeGame({title,intro,kind,items,ctx,onDone,long,conj}:{title:st
  const it=items[i];
  const norm=(s:string)=>long?s.replace(/[.,!?;:"“”'’¿¡]/g,'').replace(/\s+/g,' ').trim():s;
  async function submit(e:React.FormEvent){e.preventDefault();if(res){setRes(null);setVal('');if(i+1>=items.length){await saveGameSession(ctx,kind,score.current,items.length,started.current,{wrong:wrong.current,own:items.filter(x=>x.source==='own').length,bank:items.filter(x=>x.source==='bank').length});onDone(tt('{0}: {1} van {2} goed',title,score.current,items.length))}else{setI(i+1);setTimeout(()=>inp.current?.focus(),0)}return}
-  if(!val.trim())return;const r=checkText(norm(val),it.answers.map(norm));setRes(r);const ok=r!=='wrong';recordItem(ctx,it,ok);if(ok)score.current++;else wrong.current.push(it.answers[0])}
+  if(!val.trim())return;const r=checkText(norm(val),it.answers.map(norm));setRes(r);const ok=r!=='wrong';recordItem(ctx,it,ok,{source:kind as Attempt['source'],qtype:long?'correct':'fill',direction:it.vocabId?'active':null,prompt:it.prompt,answer:val,correct:it.answers[0],accepted:it.answers.slice(1),hint:it.hint,explanation:it.explain});if(ok)score.current++;else wrong.current.push(it.answers[0])}
  if(!it)return null;
  const [verb,tense,person]=conj?it.hint.split(' · '):[];const cj=it.conj||(conj&&verb&&tense&&person?{verb,tense,person}:null); // v102: + meaning in the translation language
  return <GameShell title={title} i={i} n={items.length} onQuit={()=>onDone('')} intro={intro}>
@@ -302,7 +322,7 @@ export function TypeGame({title,intro,kind,items,ctx,onDone,long,conj}:{title:st
 export function Match({deck,ctx,onDone}:{deck:Card[];ctx:Ctx;onDone:(s:string)=>void}){
  const right=useMemo(()=>shuffle(deck.map(d=>d.meaning),rng(deck.length*97+deck[0].term.length)).filter((x,i,a)=>a.indexOf(x)===i),[deck]);
  const [sel,setSel]=useState<string|null>(null);const [matched,setMatched]=useState<string[]>([]);const [flash,setFlash]=useState('');const mistakes=useRef(0);const started=useRef(Date.now());const wrongs=useRef<string[]>([]);
- function pickRight(t:string){if(!sel)return;const v=deck.find(d=>d.key===sel)!;const ok=v.meaning===t;recordItem(ctx,v,ok);if(ok){const m=[...matched,v.key];setMatched(m);setSel(null);if(m.length===deck.length){void saveGameSession(ctx,'match',Math.max(0,deck.length-mistakes.current),deck.length,started.current,{mistakes:mistakes.current,wrong:wrongs.current}).then(()=>onDone(tt('Woorden koppelen klaar met {0} fout(en)',mistakes.current)))}}else{mistakes.current++;wrongs.current.push(v.term);setFlash(t);setTimeout(()=>setFlash(''),500)}}
+ function pickRight(t:string){if(!sel)return;const v=deck.find(d=>d.key===sel)!;const ok=v.meaning===t;recordItem(ctx,v,ok,{source:'match',qtype:'match',direction:'passive',prompt:v.term,answer:t,correct:v.meaning});if(ok){const m=[...matched,v.key];setMatched(m);setSel(null);if(m.length===deck.length){void saveGameSession(ctx,'match',Math.max(0,deck.length-mistakes.current),deck.length,started.current,{mistakes:mistakes.current,wrong:wrongs.current}).then(()=>onDone(tt('Woorden koppelen klaar met {0} fout(en)',mistakes.current)))}}else{mistakes.current++;wrongs.current.push(v.term);setFlash(t);setTimeout(()=>setFlash(''),500)}}
  const doneMeanings=deck.filter(d=>matched.includes(d.key)).map(d=>d.meaning);
  // v95: from A2 the meaning is a short explanation in the new language; the translation is there as help when really needed
  const helpOf=useMemo(()=>new Map(deck.filter(d=>d.help).map(d=>[d.meaning,d.help!])),[deck]);const [showHelp,setShowHelp]=useState(false);

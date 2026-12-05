@@ -6,8 +6,9 @@ import {judge, sentenceTiles, shuffleTiles, type Conj, type Verdict} from './exe
 import {firstMeaning, pickDistractors, placeAnswer, singleConcept, validMc, wordClass} from './quiz.ts';
 import {grammarBank, describe, CONVERSATION, TOPIC_GROUP, type Note} from './grammar.ts';
 import {categoryKey} from './analysis/core.ts';
+import {selectWords, type SrsWord} from './wordSelect.ts';
 
-export type Word = {id: string; term: string; translation: string; example?: string | null; pos?: string | null; status: string; due_at: string; difficult?: boolean;
+export type Word = SrsWord & {id: string; term: string; translation: string; example?: string | null; pos?: string | null; status: string; due_at: string; difficult?: boolean;
   wrong_count: number; streak: number; last_practiced_at?: string | null; lesson_date?: string | null};
 export type Mistake = {key: string; original: string; corrected: string; why: string; type: string; label: string; repeats: number; lesson_date: string};
 export type HwItem = {key: string; type: string; prompt: string; options: string[]; answer: string; accept: string[]; explanation: string; label: string};
@@ -24,6 +25,7 @@ export type Question = {
   /** v102: word order — shuffled tiles (+ the end mark) */ tiles?: string[]; end?: string;
   /** v102: correct, but not the construction being practised ("correct, but here we practise …") */ other?: string[];
   /** v102: conjugation — infinitive · (meaning) · tense · person, always shown */ conj?: Conj;
+  /** v106: word questions — passive (word → meaning) or active (meaning → word) for the spaced repetition */ dir?: 'passive' | 'active';
 };
 export type DailySet = {day: string; questions: Question[]; minutes: number; empty: boolean};
 
@@ -100,7 +102,10 @@ export function buildDaily(input: {studentId: string; day: string; level?: strin
   const convo = (CONVERSATION[(lang.startsWith('pt') ? 'pt' : lang.startsWith('nl') ? 'nl' : '') as 'pt' | 'nl'] || []).filter(([lv]) => lv <= Math.max(1, L));
   if (!words.length && !mistakes.length && !input.homework.length && !bank.length) return {day: input.day, questions: [], minutes: 0, empty: true};
   const defaultState = (key: string) => st.get(key) || {item_key: key, streak: 0, wrong_count: 0, due_at: new Date(0).toISOString(), last_practiced_at: null};
-  const rankW = shuffle(words, r).map(w => ({w, p: priority({due_at: w.due_at, wrong_count: w.wrong_count, difficult: w.difficult, last: w.last_practiced_at, streak: w.streak}, now)})).sort((a, b) => b.p - a.p).map(x => x.w);
+  // v106: the ONE word selector (difficult / varied own / new words, nothing shown today again unless it went wrong)
+  const picked = selectWords(words, {n: Math.min(words.length, 12), now, day: input.day, seed: seedOf(input.studentId + '|w|' + input.day), level: input.level}).list.map(w => words.find(x => x.id === w.id)!);
+  const pickedIds = new Set(picked.map(w => w.id));
+  const rankW = [...picked, ...shuffle(words.filter(w => !pickedIds.has(w.id)), r).map(w => ({w, p: priority({due_at: w.due_at, wrong_count: w.wrong_count, difficult: w.difficult, last: w.last_practiced_at, streak: w.streak}, now)})).sort((a, b) => b.p - a.p).map(x => x.w)];
   const rankM = shuffle(mistakes, r).map(m => { const s = defaultState(m.key); return {m, p: priority({due_at: s.due_at, wrong_count: s.wrong_count, repeats: m.repeats, last: s.last_practiced_at, streak: s.streak}, now) + Math.min(2, (m.repeats - 1) * 0.5)}; }).sort((a, b) => b.p - a.p).map(x => x.m);
   const rankH = shuffle(input.homework, r).map(h => { const s = defaultState(h.key); return {h, p: priority({due_at: s.due_at, wrong_count: s.wrong_count, last: s.last_practiced_at, streak: s.streak}, now)}; }).sort((a, b) => b.p - a.p).map(x => x.h);
 
@@ -164,12 +169,12 @@ export function buildDaily(input: {studentId: string; day: string; level?: strin
   if (L >= 2) {
     shuffle(convo, r).slice(0, 2).forEach(([, qText, topic], i) => prod.push({id: 'p' + i + 'a', kind: 'answer', source: 'grammar', ref: `gr:${lang.slice(0, 2)}:cv:${seedOf(qText).toString(36)}`, label: 'Gespreksvraag',
       prompt: qText, sub: 'Beantwoord de vraag in een hele zin', answers: [qText], explain: '', topic}));
-    (freeW.length ? freeW : rankW).slice(0, 1).forEach((w, i) => prod.push({id: 'p' + i + 'w', kind: 'write', source: 'word', ref: w.id, label: w.pos || '', prompt: w.term, hint: w.translation,
+    (freeW.length ? freeW : rankW).slice(0, 1).forEach((w, i) => prod.push({id: 'p' + i + 'w', kind: 'write', source: 'word', ref: w.id, dir: 'active', label: w.pos || '', prompt: w.term, hint: w.translation,
       sub: L >= 2 && lang ? 'Schrijf een zin met dit woord in de verleden tijd' : 'Schrijf een korte zin met dit woord', answers: [w.term], explain: w.example ? `${w.term} — ${w.example}` : `${w.term} = ${w.translation}`, topic: 'past_tense'}));
     (restM.length ? restM : []).slice(0, 1).forEach((m, i) => { if (spoken++ < 1) prod.push({id: 'p' + i + 's', kind: 'speak', source: 'mistake', ref: m.key, label: m.label, prompt: m.original, sub: 'Zeg de zin goed', answers: [m.corrected], explain: m.why ? `${m.corrected} — ${m.why}` : m.corrected}); });
   } else {
     words.filter(w => w.example).slice(0, 2).forEach((w, i) => { const t = w.term.replace(/^(de|het|een|o|a|os|as|um|uma)\s+/i, ''), re = new RegExp('\\b' + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i');
-      if (re.test(w.example!)) prod.push({id: 'p' + i + 'f', kind: 'fill', source: 'word', ref: w.id, label: w.pos || '', prompt: w.example!.replace(re, '_____'), sub: 'Vul het ontbrekende woord in', hint: w.translation, answers: [t], explain: `${w.term} — ${w.example}`}); });
+      if (re.test(w.example!)) prod.push({id: 'p' + i + 'f', kind: 'fill', source: 'word', ref: w.id, dir: 'active', label: w.pos || '', prompt: w.example!.replace(re, '_____'), sub: 'Vul het ontbrekende woord in', hint: w.translation, answers: [t], explain: `${w.term} — ${w.example}`}); });
   }
   qs.push(...shuffle(prod, r).slice(0, mix.p));
   // V: vocabulary — in context first (own example sentence), from A2 rarely a bare translation
@@ -187,13 +192,13 @@ export function buildDaily(input: {studentId: string; day: string; level?: strin
     const t = w.term.replace(/^(de|het|een|o|a|os|as|um|uma)\s+/i, ''), re = new RegExp('\\b' + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i');
     const hasEx = !!w.example && re.test(w.example);
     const roll = (seedOf(w.id + input.day) % 6), one = singleConcept(w.term), cls = wordClass({term: w.term, meaning: w.translation, pos: w.pos});
-    if (hasEx && (L >= 2 || roll <= 2)) { qs.push({...base, id: 'v' + i + 'f', kind: 'fill', prompt: w.example!.replace(re, '_____'), sub: 'Vul het ontbrekende woord in', hint: w.translation, answers: [t]}); return; }
+    if (hasEx && (L >= 2 || roll <= 2)) { qs.push({...base, dir: 'active', id: 'v' + i + 'f', kind: 'fill', prompt: w.example!.replace(re, '_____'), sub: 'Vul het ontbrekende woord in', hint: w.translation, answers: [t]}); return; }
     const or = one && (L >= 2 || roll % 3 === 0) ? mc4(w.term, cls, 'term', w.id, seedOf(w.term + input.day)) : null;
-    if (or) { qs.push({...base, id: 'v' + i + 'r', kind: 'mc', prompt: firstMeaning(w.translation), sub: 'Welk woord past?', options: or, answers: [w.term]}); return; }
+    if (or) { qs.push({...base, dir: 'passive', id: 'v' + i + 'r', kind: 'mc', prompt: firstMeaning(w.translation), sub: 'Welk woord past?', options: or, answers: [w.term]}); return; }
     const om = one && roll % 2 === 0 ? mc4(firstMeaning(w.translation), cls, 'translation', w.id, seedOf(w.id + input.day)) : null;
-    if (om) { qs.push({...base, id: 'v' + i + 'm', kind: 'mc', prompt: w.term, sub: 'Wat betekent dit?', options: om, answers: [firstMeaning(w.translation)]}); return; }
+    if (om) { qs.push({...base, dir: 'passive', id: 'v' + i + 'm', kind: 'mc', prompt: w.term, sub: 'Wat betekent dit?', options: om, answers: [firstMeaning(w.translation)]}); return; }
     const toEn = roll % 2 === 1;
-    qs.push({...base, id: 'v' + i + 'c', kind: 'flash', prompt: toEn ? w.term : w.translation, flip: toEn ? w.translation : w.term, answers: [toEn ? w.translation : w.term]});
+    qs.push({...base, dir: toEn ? 'passive' : 'active', id: 'v' + i + 'c', kind: 'flash', prompt: toEn ? w.term : w.translation, flip: toEn ? w.translation : w.term, answers: [toEn ? w.translation : w.term]});
   });
   rankH.slice(0, nH).forEach((h, i) => {
     const base = {source: 'homework' as const, ref: h.key, label: h.label, explain: h.explanation || h.answer};

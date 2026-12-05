@@ -82,7 +82,7 @@ test('progress per game and per language — Portuguese and Dutch never mixed', 
   assert.equal(progressOf(rows, 'nl').conjugate.pct, 20);
   const c = read('components/Learning.tsx');
   assert.match(c, /details:\{\.\.\.details,lang:ctx\.lang,level:ctx\.level\}/, 'language and level stored with every result');
-  assert.match(c, /p_kind:x\.itemKey\.startsWith\('err:'\)\?'error':'grammar'/, 'grammar answers use the existing spaced repetition');
+  assert.match(c, /item_kind:x\.vocabId\?'word':item!\.startsWith\('err:'\)\?'mistake':'grammar'/, 'grammar answers use the existing spaced repetition');
   assert.equal(levelNum('C2'), 5); assert.equal(asLvl(null), 'A1');
 });
 test('one active learning language: sidebar, practice page and language page share it; stored with the account', () => {
