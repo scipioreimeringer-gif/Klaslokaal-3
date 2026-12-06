@@ -17,7 +17,8 @@ import {visibleGoals, recommendTopics, topicInfo} from '../../../../lib/curricul
 import {errorsOf} from '../../../../lib/analysis/core';
 import {lessonMaterial} from '../../../../lib/analysis/material';
 import {levelStyle} from '../../../../lib/homework/templates';
-import {GenSchema, ReviewSchema, BANK_QV, applyReview, currentBank, invalidReason, lessonTargets, payloadOf, pickBank, reviewSystem, type BankRow, type GenQ, type Target} from '../../../../lib/dailyAi';
+import {GenSchema, ReviewSchema, BANK_QV, applyReview, currentBank, invalidReason, lessonTargets, nextNewTopic, payloadOf, pickBank, reviewOrNew, reviewSystem, type BankRow, type GenQ, type Target} from '../../../../lib/dailyAi';
+import {linkTopic} from '../../../../lib/curriculum/link';
 import {NATURAL_RULES} from '../../../../lib/homework/templates';
 import {LANG_GUIDE} from '../../../../lib/server/analysisRunner';
 
@@ -85,7 +86,12 @@ export async function POST(req: Request) {
       .filter(x => x.wrong_count >= x.correct_count).map(x => goals.find(g => (g.code || g.id) === x.item_key.slice(6))).filter((g): g is NonNullable<typeof g> => !!g && !g.hidden)
       .map(x => ({id: x.id, code: x.code, title: x.title, level: x.level}));
     const byId = new Map(goals.map(x => [x.id, x]));
-    const review = goals.filter(x => x.status === 'mastered' && !x.hidden).sort((a, b) => String(a.updated_at || '').localeCompare(String(b.updated_at || '')))[0];
+    const mastered = goals.filter(x => x.status === 'mastered' && !x.hidden).sort((a, b) => String(a.updated_at || '').localeCompare(String(b.updated_at || '')))[0];
+    // v107: the ~10% slot alternates between review of a mastered topic and ONE first encounter with the next topic
+    // of the learning line (only when its prior knowledge is there); 40% grammar · 30% own words · 20% own mistakes stay
+    const rn = reviewOrNew(mastered, nextNewTopic(goals, level), day), review = rn.target;
+    // v107: every mistake target is linked to ONE learning-line topic (title + level ground the question; practice counts there)
+    const linkOf = (key: string) => linkTopic(key, goals.filter(x => !x.hidden), {level});
 
     // v80: what the teacher treated in the latest 2 lessons (chosen lesson topics, not "not covered") + covered topics
     const lessonDays = [...new Set(lg.filter(x => x.outcome !== 'not_covered').map(x => x.lesson_date))].slice(0, 2);
@@ -112,13 +118,13 @@ export async function POST(req: Request) {
       const bank = ((await db.from('vocab_items').select('term,status,due_at').eq('student_id', sid).order('updated_at', {ascending: false}).limit(40)).data || []) as {term: string; status: string}[];
       const words = [...new Set([...mat.vocab.slice(0, 12), ...bank.map(w => w.term)])].filter(Boolean).slice(0, 18); // lesson words first
       const T = tTargets.map((x, i) => ({id: 'T' + (i + 1), level: x.level, topic: x.title, from_lesson: !!x.lesson, focus: (topicInfo(x.code)?.sub.length ? topicInfo(x.code)!.sub : topicInfo(x.code)?.ex || []).slice(0, 4)}));
-      const E = eTargets.map((e, i) => ({id: 'E' + (i + 1), rule: e.category, student_said: e.original, correct: e.corrected, why: e.why || ''}));
-      const R = rTarget ? [{id: 'R1', level: rTarget.level, topic: rTarget.title}] : [];
+      const E = eTargets.map((e, i) => { const lk = linkOf(e.category_key); return {id: 'E' + (i + 1), rule: e.category, student_said: e.original, correct: e.corrected, why: e.why || '', ...(lk ? {learning_line_topic: `${lk.title} (${lk.level})`} : {})}; });
+      const R = rTarget ? [{id: 'R1', level: rTarget.level, topic: rTarget.title, ...(rn.isNew ? {new: true} : {})}] : [];
       const target = langName(subject), ex = explain === 'pt' ? 'Brazilian Portuguese' : langName(explain);
       const system = [
         `You write short grammar APPLICATION exercises in ${target} for one learner at CEFR ${level}. ${LANG_GUIDE[subject] || ''}`,
         'T targets with from_lesson=true are exactly the grammar the teacher treated in the latest lessons: practise THAT grammar point, in the way it is used at this level.',
-        'For every T target: 2 questions practising that topic. For every E target: 2 questions that apply the SAME RULE in NEW sentences with other words (never repeat or quote the student\'s sentence). For R: 1 review question.',
+        'For every T target: 2 questions practising that topic. For every E target: 2 questions that apply the SAME RULE in NEW sentences with other words (never repeat or quote the student\'s sentence). For R: 1 review question; when R has new=true it is the NEXT topic of the learning line, not taught yet: one very easy first encounter with its most basic form, with a clear example in the explanation.',
         'Every question must clearly practise ITS OWN target topic (the topic is shown to the learner as the label) — never a question about another grammar point.',
         `Level: ${levelStyle(level)} Never clearly above or below ${level}. Prefer these lesson/known words in sentences when natural: ${words.join(', ') || '(none)'}.`,
         'Mix kinds (mc, fill, correct, order); from A2 prefer fill/correct/order over mc. mc: exactly 4 forms of the SAME word class (only articles, only verb forms, only prepositions …), exactly ONE correct in this context.',
@@ -154,9 +160,10 @@ export async function POST(req: Request) {
       for (const q of reviewed) {
         const t = T.find(x => x.id === q.target), e = E.find(x => x.id === q.target), rv = R.find(x => x.id === q.target);
         const goal = t ? tTargets[T.indexOf(t)] : rv ? rTarget : null, err = e ? eTargets[E.indexOf(e)] : null;
+        const lk = err ? linkOf(err.category_key) : null;
         ins.push({student_id: sid, lang: subject, level, explain_lang: explain, source: err ? 'error' : rv ? 'review' : 'topic',
-          topic: err ? err.category : goal!.title, topic_key: err ? err.category_key : (goal!.code || goal!.id), goal_id: goal ? goal.id : null, error_ref: err ? err.id : null,
-          payload: {kind: q.kind, prompt: q.prompt.trim(), instruction: q.instruction.trim(), options: q.kind === 'mc' ? q.options.map(o => o.trim()) : [], answer: q.answer.trim(), accept: q.accept.filter(Boolean), explanation: q.explanation.trim(), example: q.example.trim(), qv: BANK_QV, ...payloadOf(q)}});
+          topic: err ? err.category : goal!.title, topic_key: err ? err.category_key : (goal!.code || goal!.id), goal_id: goal ? goal.id : lk ? lk.id : null, error_ref: err ? err.id : null,
+          payload: {kind: q.kind, prompt: q.prompt.trim(), instruction: q.instruction.trim(), options: q.kind === 'mc' ? q.options.map(o => o.trim()) : [], answer: q.answer.trim(), accept: q.accept.filter(Boolean), explanation: q.explanation.trim(), example: q.example.trim(), qv: BANK_QV, ...payloadOf(q), ...(lk ? {link: lk.code || lk.id} : {}), ...(rv && rn.isNew ? {fresh: true} : {})}});
       }
       if (ins.length) { const w = await db.from('practice_questions').insert(ins).select('id,topic,topic_key,source,payload,used_on,times_used,explain_lang'); if (!w.error) { rows = [...((w.data || []) as typeof rows), ...rows]; generated = ins.length; } }
     } catch (e) {

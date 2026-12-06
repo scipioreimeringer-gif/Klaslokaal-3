@@ -49,6 +49,19 @@ test('v106: Oefenresultaten in the student profile — four views, only stored d
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
 });
 
+test('v107: Leertraject shows the learning line with practice and advice kept apart from the official status', async ({page}) => {
+  const {nl} = await relations();
+  const errors: string[] = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.goto(`/leerlingen?student=${nl}&tab=doelen`);
+  await expect(page.getByRole('heading', {name: 'Leertraject'})).toBeVisible();
+  await expect(page.locator('.learning-path .nt2-stage').first()).toBeVisible({timeout: 20000});
+  await expect(page.locator('.learning-path select.gsel').first()).toBeVisible();
+  await page.setViewportSize({width: 390, height: 800});
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+  expect(errors).toEqual([]);
+});
+
 test('agenda opens (no lesson is created)', async ({page}) => {
   await page.goto('/agenda');
   await expect(page.locator('main')).toContainText(/Agenda|Vandaag|Week/);

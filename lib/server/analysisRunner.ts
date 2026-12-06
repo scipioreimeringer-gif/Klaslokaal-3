@@ -44,7 +44,7 @@ export async function loadTopics(db: SupabaseClient, studentId: string, subject:
   // v68: Portuguese = the Brazilian-Portuguese curriculum (ptbr-*) in the same way
   return visibleGoals(goals, subject)
     .filter(t => !prog.get(t.id)?.hidden)
-    .map(t => { const x = prog.get(t.id); return {id: t.id, title: x?.title_override || t.title, level: x?.level_override || t.level, status: STATUS_ALIAS[x?.status || 'not_started'] || 'not_started'}; });
+    .map(t => { const x = prog.get(t.id); return {id: t.id, title: x?.title_override || t.title, level: x?.level_override || t.level, status: STATUS_ALIAS[x?.status || 'not_started'] || 'not_started', code: t.code || null}; });
 }
 
 export async function runAnalysisJob(db: SupabaseClient, analysisId: string, opts: {userId: string; ui: string; token: string; origin: string; started: number}) {

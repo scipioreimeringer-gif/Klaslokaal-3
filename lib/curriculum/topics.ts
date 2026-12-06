@@ -1,6 +1,7 @@
 // v68/v100: one view on the structured grammar curricula of all six learning languages (lib/curriculum/registry.ts)
 // + lesson-topic recommendations (pure, unit-tested, plain data from database queries — no AI call).
 import {BY_CODE, LEGACY_OLD, PREFIX, STAGES, STRUCTURED, titleIn} from './registry.ts';
+import {linkTopic} from './link.ts';
 export {STAGES};
 
 export type TopicInfo = {code: string; subject: string; level: string; stage: string; n: number; title: string; pt?: string;
@@ -41,10 +42,13 @@ const LV = ['A0', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 export function recommendTopics(topics: RecTopic[], o: {level: string; errorKeys?: Set<string>; exclude?: Set<string>; now?: number}, n = 5): Rec[] {
   const now = o.now ?? Date.now(), L = Math.max(1, LV.indexOf(String(o.level || 'A1').toUpperCase())), ex = o.exclude || new Set<string>(), err = o.errorKeys || new Set<string>();
   const out: Rec[] = [];
+  // v107: a mistake category also marks the ONE topic it is linked to (lib/curriculum/link.ts), e.g. "conjugation" →
+  // the present-tense topic being learned, in every language (before, only identical keys matched)
+  const linked = new Set([...err].map(k => linkTopic(k, topics, {level: o.level})?.id).filter((x): x is string => !!x));
   const nexts = topics.filter(t => t.status === 'not_started' && !t.hidden && t.level !== '-' && LV.indexOf(t.level) <= L && LV.indexOf(t.level) >= 0).sort((a, b) => LV.indexOf(a.level) - LV.indexOf(b.level) || a.sort - b.sort).slice(0, 2).map(t => t.id);
   for (const t of topics) {
     if (t.hidden || ex.has(t.id)) continue;
-    const keys = topicInfo(t.code)?.keys || [], hasErr = keys.some(k => err.has(k));
+    const keys = topicInfo(t.code)?.keys || [], hasErr = keys.some(k => err.has(k)) || linked.has(t.id);
     const age = (now - Date.parse(t.lesson_date || t.updated_at || '1970-01-01')) / 86400e3;
     let r: Rec | null = null;
     if (t.status === 'review') r = {id: t.id, reason: 'review', score: 100};

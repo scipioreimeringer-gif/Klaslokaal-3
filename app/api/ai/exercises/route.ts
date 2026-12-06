@@ -4,6 +4,9 @@ import {studentAccess, subjectCode} from '../../../../lib/server/context';
 import {lessonMaterial} from '../../../../lib/analysis/material';
 import {planBlocks, assignTopics, applyTemplates, cleanItems, textLength, validBlock, type Block, type Focus} from '../../../../lib/homework/plan';
 import {templateFor, levelStyle, QUALITY_RULES, AVOID_WORDS} from '../../../../lib/homework/templates';
+import {categoryKey} from '../../../../lib/analysis/core';
+import {linkTopic} from '../../../../lib/curriculum/link';
+import {topicInfo} from '../../../../lib/curriculum/topics';
 
 export const maxDuration = 60;
 
@@ -66,15 +69,15 @@ export async function POST(req: Request) {
     const [vocab, summaries, focusRows, prog, practice, entries, feedback, lgoals] = await Promise.all([
       db.from('vocab_items').select('term,translation,status,wrong_count,difficult,due_at,lesson_date,grammar').eq('student_id', student.id).limit(400).then(r => (r.data || []) as {term: string; translation: string; status: string; wrong_count: number; difficult?: boolean; due_at?: string; lesson_date?: string | null; grammar?: {pos?: string; past_sg?: string; past_pl?: string; participle?: string; aux?: string} | null}[]),
       db.rpc('student_lesson_summaries', {sid: student.id}).then(r => (r.data || []) as {lesson_date: string; final: unknown}[]),
-      db.rpc('memory_focus', {sid: student.id}).then(r => (r.error ? [] : r.data || []) as {label: string; status: string}[], () => []),
-      db.from('student_goal_progress').select('status,lesson_date,updated_at,curriculum_goals(title,code,subject)').eq('student_id', student.id).then(r => (r.error ? [] : r.data || []) as unknown as {status: string; lesson_date: string | null; updated_at: string; curriculum_goals: {title: string; code: string | null; subject: string} | null}[]),
+      db.rpc('memory_focus', {sid: student.id}).then(r => (r.error ? [] : r.data || []) as {key?: string; label: string; status: string}[], () => []),
+      db.from('student_goal_progress').select('goal_id,status,lesson_date,updated_at,hidden,title_override,curriculum_goals(title,code,subject,level)').eq('student_id', student.id).then(r => (r.error ? [] : r.data || []) as unknown as {goal_id: string; status: string; lesson_date: string | null; updated_at: string; hidden?: boolean | null; title_override?: string | null; curriculum_goals: {title: string; code: string | null; subject: string; level: string} | null}[]),
       db.from('practice_sessions').select('details').eq('student_id', student.id).order('created_at', {ascending: false}).limit(5).then(r => r.data || []),
       // v66: canvas text of the latest lessons and the teacher's feedback on recent homework (short excerpts only)
       db.from('lesson_entries').select('lesson_date,notes').eq('student_id', student.id).order('lesson_date', {ascending: false}).limit(3).then(r => (r.data || []) as {lesson_date: string; notes: string | null}[], () => []),
       db.from('homework_submissions').select('teacher_feedback,submitted_at,assignments!inner(student_id)').eq('assignments.student_id', student.id).not('teacher_feedback', 'is', null).order('submitted_at', {ascending: false}).limit(3).then(r => (r.error ? [] : r.data || []) as {teacher_feedback: string | null}[], () => []),
       // v68: lesson topics (selected before / covered in the lesson) of the latest lessons up to today
-      db.from('lesson_goals').select('lesson_date,outcome,custom_title,sub,curriculum_goals(title)').eq('student_id', student.id).lte('lesson_date', new Date(Date.now() + 86400e3).toISOString().slice(0, 10)).order('lesson_date', {ascending: false}).limit(12)
-        .then(r => (r.error ? [] : r.data || []) as unknown as {lesson_date: string; outcome: string; custom_title: string | null; sub?: string[] | null; curriculum_goals: {title: string} | null}[], () => []),
+      db.from('lesson_goals').select('lesson_date,outcome,custom_title,sub,curriculum_goals(title,code)').eq('student_id', student.id).lte('lesson_date', new Date(Date.now() + 86400e3).toISOString().slice(0, 10)).order('lesson_date', {ascending: false}).limit(12)
+        .then(r => (r.error ? [] : r.data || []) as unknown as {lesson_date: string; outcome: string; custom_title: string | null; sub?: string[] | null; curriculum_goals: {title: string; code?: string | null} | null}[], () => []),
     ]);
     // the latest lesson with topics; "not covered" topics are left out; sub-topics narrow the grammar point
     const lastDay = lgoals.find(g => g.outcome !== 'not_covered')?.lesson_date;
@@ -83,16 +86,25 @@ export async function POST(req: Request) {
     const picked = focus === 'last_lesson' ? (lessonDate ? summaries.filter(s => s.lesson_date === lessonDate) : summaries.slice(0, 1)) : summaries.slice(0, 3);
     const mat = lessonMaterial(picked.map(s => s.final));
     const goals = prog.filter(p => p.curriculum_goals && (p.curriculum_goals.subject === subject) && p.status !== 'not_started');
+    /* v107: lesson mistakes and memory points are linked to ONE topic of the learning line the student has been taught
+       (lib/curriculum/link.ts) — e.g. "Nós faz o jantar" (Werkwoordsvervoeging) → "Presente: verbos regulares". The block
+       then practises that topic with the learning line's own examples, and the mistakes it is built on. */
+    const taught = goals.filter(g => !g.hidden).map(g => ({id: g.goal_id, code: g.curriculum_goals!.code, level: g.curriculum_goals!.level, status: g.status, title: g.title_override || g.curriculum_goals!.title}));
+    const linkOf = (key: string) => linkTopic(key, taught, {level});
+    const codeOfTitle = new Map<string, string>();
+    for (const g of taught) if (g.code) codeOfTitle.set(g.title.toLowerCase(), g.code);
+    for (const g of lgoals) if (g.curriculum_goals?.code) codeOfTitle.set((g.custom_title || g.curriculum_goals.title).toLowerCase(), g.curriculum_goals.code);
+    const weakLabel = (f: {key?: string; label: string}) => linkOf(f.key || categoryKey(f.label).key)?.title || f.label;
     const recentCut = Date.now() - 35 * 86400e3;
     const lists = {
       recent: [...lessonTopics, ...mat.grammar, ...goals.filter(g => Date.parse(g.lesson_date || g.updated_at) > recentCut && g.status !== 'mastered').map(g => g.curriculum_goals!.title)],
-      weak: [...focusRows.filter(f => f.status === 'review' || f.status === 'learning').map(f => f.label), ...goals.filter(g => g.status === 'review').map(g => g.curriculum_goals!.title), ...mat.repeat],
+      weak: [...focusRows.filter(f => f.status === 'review' || f.status === 'learning').map(weakLabel), ...goals.filter(g => g.status === 'review').map(g => g.curriculum_goals!.title), ...mat.repeat],
       review: [...goals.filter(g => g.status === 'mastered' || Date.parse(g.lesson_date || g.updated_at) <= recentCut).map(g => g.curriculum_goals!.title), ...focusRows.filter(f => f.status === 'fair' || f.status === 'mastered').map(f => f.label)],
       topics: (focus === 'topics' || focus === 'choose') && topicReq ? topicReq.split(/;\s*/).filter(Boolean) : focus === 'lesson' ? lessonTopics : undefined,
     };
     if (focus === 'lesson' && !lessonTopics.length) throw new HttpError(400, 'Er zijn nog geen lesonderwerpen gekozen voor de laatste les.');
     // "Onderwerpen in ontwikkeling": topics in progress / to review in the learning line + the memory's open points
-    if (focus === 'developing') lists.weak = [...goals.filter(g => g.status === 'in_progress' || g.status === 'review' || g.status === 'covered').map(g => g.curriculum_goals!.title), ...focusRows.filter(f => f.status === 'review' || f.status === 'learning').map(f => f.label)];
+    if (focus === 'developing') lists.weak = [...goals.filter(g => g.status === 'in_progress' || g.status === 'review' || g.status === 'covered').map(g => g.curriculum_goals!.title), ...focusRows.filter(f => f.status === 'review' || f.status === 'learning').map(weakLabel)];
     const dedupe = (l: string[]) => [...new Set(l.map(x => x.trim()).filter(Boolean))].slice(0, 12);
     lists.recent = dedupe(lists.recent); lists.weak = dedupe(lists.weak); lists.review = dedupe(lists.review);
     const seed = Date.now() % 100000;
@@ -111,7 +123,7 @@ export async function POST(req: Request) {
     const wordsRanked = [...vocab].filter(v => v.term && v.translation && !AVOID_WORDS.test(v.term)).map((v, i) => ({v, k: (v.difficult ? -3 : 0) + (v.wrong_count > 0 ? -2 : 0) + (v.due_at && Date.parse(v.due_at) <= now ? -2 : 0) + (v.status === 'mastered' ? 3 : 0) + rnd(i) * 4}))
       .sort((a, b) => a.k - b.k).map(x => x.v);
     const words = (focus === 'last_lesson' && mat.vocab.length ? mat.vocab.map(t => ({term: t, translation: ''})) : wordsRanked).filter(w => !AVOID_WORDS.test(w.term)).slice(0, 24);
-    const errors = mat.errors.slice(0, 10);
+    const errors = mat.errors.slice(0, 10).map(e => ({...e, code: e.category && e.category !== 'teacher' ? linkOf(e.key || categoryKey(e.category).key)?.code || null : null}));
     const verbs = wordsRanked.filter(v => v.grammar?.pos === 'verb' && v.grammar.participle).slice(0, 30).map(v => `${v.term}: ${[v.grammar!.past_sg, v.grammar!.past_pl].filter(Boolean).join('/')}, ${v.grammar!.participle}${v.grammar!.aux ? ' (' + v.grammar!.aux + ')' : ''}`);
     const recentWrong = Array.from(new Set(practice.flatMap(p => ((p.details as {wrong?: string[]} | null)?.wrong) || []))).slice(0, 8);
     const [tMin, tMax] = textLength(level, minutes);
@@ -125,8 +137,12 @@ export async function POST(req: Request) {
       const tpl = templateFor(b.topic);
       const ws = words.slice((b.i * 5) % Math.max(1, words.length), (b.i * 5) % Math.max(1, words.length) + 6);
       const tplOn = b.role !== 'vocab' && b.type !== 'reading' && b.type !== 'write' && tpl.id !== 'generic', want = b.open ? b.count + 1 : b.count + 2;
-      const errs = errors.filter(e => !b.topic || (e.category || '').toLowerCase().includes(b.topic.toLowerCase().split(' ')[0]) || b.role === 'weak').slice(0, 4);
+      const code = b.topic ? codeOfTitle.get(b.topic.toLowerCase()) || null : null, info = topicInfo(code);
+      const errs = errors.filter(e => !b.topic || (code && e.code === code) || (e.category || '').toLowerCase().includes(b.topic.toLowerCase().split(' ')[0]) || b.role === 'weak')
+        .sort((x, y) => Number(!!code && y.code === code) - Number(!!code && x.code === code)).slice(0, 4);
       const base = [`Block ${b.i + 1}: role ${b.role}, item type ${b.type}, ${want} item(s).`, b.topic ? `Grammar topic: ${b.topic}.` : 'Focus: the learner\'s vocabulary.',
+        // v107: the learning-line topic itself (level, sub-points, target-language examples) grounds the block
+        info && b.role !== 'vocab' ? `Learning-line topic ${info.code} (${info.level === '-' ? 'continuous' : info.level}): ${info.target}${info.sub.length ? `; points: ${info.sub.slice(0, 4).join('; ')}` : ''}${info.ex.length ? `; examples: ${info.ex.slice(0, 2).join(' / ')}` : ''}. Practise exactly this point at this level.` : '',
         `Learner words (optional — only where they fit naturally): ${ws.map(w => w.translation ? `${w.term} (${w.translation})` : w.term).join(', ') || '(none)'}`,
         errs.length ? `Learner's own errors to model on: ${errs.map(e => `"${e.original}" → "${e.corrected}"`).join('; ')}` : '',
         recentWrong.length && b.role === 'weak' ? `Recently wrong in practice: ${recentWrong.join(', ')}` : '',
