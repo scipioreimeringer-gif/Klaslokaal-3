@@ -24,7 +24,7 @@ export const GenSchema = z.object({
 });
 export type GenQ = z.infer<typeof GenSchema>['questions'][number];
 export type BankPayload = {kind: GenQ['kind']; prompt: string; instruction: string; options: string[]; answer: string; accept: string[]; explanation: string; example: string; qv?: number;
-  /** v102 */ cue?: string; conj?: Conj; other?: string[]};
+  /** v102 */ cue?: string; conj?: Conj; other?: string[]; /** v107: learning-line topic (code or goal id) a mistake question practises */ link?: string; /** v107: first encounter with the next topic */ fresh?: boolean};
 
 /* v80: bank quality version. Questions from before v80 (not grounded in the lessons, no review pass) are no longer
    served — they stay in the table (nothing is deleted), the bank simply refills with reviewed questions. */
@@ -134,7 +134,7 @@ export function toQuestion(r: BankRow, i: number, lang = ''): Question {
   // v102: the cue is shown in brackets after the gap (when the prompt has none); every gap is the same "___"
   const prompt = p.kind === 'fill' ? normalizeGaps(p.prompt) + (p.cue && !/\([^)]+\)/.test(p.prompt) ? ` (${p.cue})` : '') : p.prompt;
   const tiles = p.kind === 'order' ? orderTiles(p.prompt, p.answer, [...(p.accept || []), ...(p.other || [])], lang, r.id) : null;
-  return {id: 'a' + i, kind: p.kind === 'mc' ? 'mc' : p.kind === 'fill' ? 'fill' : p.kind === 'order' ? 'order' : 'correct', source: r.source === 'error' ? 'mistake' : 'grammar', ref: ('gr:tp:' + (r.topic_key || n(r.topic).slice(0, 60))).slice(0, 190), // gr: = allowed practice_items key (v48); per TOPIC, so a wrong answer brings the rule back in a new sentence
+  return {id: 'a' + i, kind: p.kind === 'mc' ? 'mc' : p.kind === 'fill' ? 'fill' : p.kind === 'order' ? 'order' : 'correct', source: r.source === 'error' ? 'mistake' : 'grammar', ref: ('gr:tp:' + (p.link || r.topic_key || n(r.topic).slice(0, 60))).slice(0, 190), // v107: a mistake question counts for its learning-line topic // gr: = allowed practice_items key (v48); per TOPIC, so a wrong answer brings the rule back in a new sentence
     label: r.topic, prompt: p.kind === 'order' ? '' : prompt, sub: SUB[p.kind], hint: p.instruction || undefined,
     options: p.kind === 'mc' ? placed(p.options, r.id) : undefined, answers: [p.answer, ...(p.accept || [])], explain: [p.explanation, p.example ? '→ ' + p.example : ''].filter(Boolean).join(' '), bank: r.id,
     ...(p.conj ? {conj: p.conj} : {}), ...(p.other?.length ? {other: p.other} : {}), ...(tiles ? tiles : {})};
@@ -155,4 +155,24 @@ export function pickBank(rows: BankRow[], want: {topic: number; error: number; r
     }
   }
   return out;
+}
+
+/* v107: the ~10% "new material" slot of the daily challenge. The next topic of the learning line (at or below the level)
+   whose prior knowledge is there: the student has started the line and the topic just before it is not untouched.
+   No such topic (nothing started yet, everything done) → none (never forced). */
+const LVD = ['A0', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+export function nextNewTopic<G extends {id: string; level: string; sort: number; status: string; hidden?: boolean | null; code?: string | null}>(goals: G[], level: string): G | null {
+  const L = Math.max(1, LVD.indexOf(String(level || 'A1').toUpperCase()));
+  const line = goals.filter(g => !g.hidden && g.code && LVD.indexOf(g.level) >= 0).sort((a, b) => LVD.indexOf(a.level) - LVD.indexOf(b.level) || a.sort - b.sort);
+  if (!line.some(g => g.status !== 'not_started')) return null;
+  for (let i = 0; i < line.length; i++) {
+    const g = line[i]; if (LVD.indexOf(g.level) > L) break;
+    if (g.status === 'not_started' && (i === 0 || line[i - 1].status !== 'not_started')) return g;
+  }
+  return null;
+}
+/** Review of a mastered topic or one new topic: alternate per day when both exist (deterministic, flexible). */
+export function reviewOrNew<R, N>(review: R | null | undefined, fresh: N | null | undefined, day: string): {target: R | N | null; isNew: boolean} {
+  if (review && fresh) { const odd = Number(day.replace(/-/g, '')) % 2 === 1; return {target: odd ? fresh : review, isNew: odd}; }
+  return fresh ? {target: fresh, isNew: true} : {target: review || null, isNew: false};
 }

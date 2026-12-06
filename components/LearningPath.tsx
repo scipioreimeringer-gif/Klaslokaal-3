@@ -11,7 +11,8 @@ import {supabase} from '../lib/supabase';
 import Link from 'next/link';
 import {NT2} from '../lib/curriculum/nt2';
 const NT2_BIG=new Set(NT2.filter(t=>t.big).map(t=>t.code));
-import {goalTitle,isStaged,STAGES,topicInfo,visibleGoals} from '../lib/curriculum/topics';
+import {goalTitle,isStaged,REC_LABEL,STAGES,topicInfo,visibleGoals} from '../lib/curriculum/topics';
+import {learningProfile,type ItemLite} from '../lib/curriculum/profile';
 import {ExplainLangSelect,useExplainLang} from './ExplainLang';
 import {TopicExplain} from './TopicExplain';
 import {getLang} from '../lib/i18n';
@@ -35,7 +36,7 @@ export function LearningPath({student,viewer}:{student:Student;viewer:'teacher'|
  const [subject,setSubject]=useState(subjectOf(student));const [goals,setGoals]=useState<Goal[]>([]);const [prog,setProg]=useState<Record<string,GoalProgress>>({});
  const [err,setErr]=useState('');const [msg,setMsg]=useState('');const [level,setLevel]=useState(student.level||'A1');const [target,setTarget]=useState<string>('');
  const [q,setQ]=useState('');const [fLevel,setFLevel]=useState('all');const [fSkill,setFSkill]=useState('all');const [fStatus,setFStatus]=useState<'all'|GoalStatus>('all');const [showHidden,setShowHidden]=useState(false);
- const [sel,setSel]=useState<Set<string>>(new Set());const [bulk,setBulk]=useState<GoalStatus>('in_progress');const [mem,setMem]=useState<MemRow[]>([]);const [edit,setEdit]=useState<string|null>(null);
+ const [sel,setSel]=useState<Set<string>>(new Set());const [bulk,setBulk]=useState<GoalStatus>('in_progress');const [mem,setMem]=useState<MemRow[]>([]);const [items,setItems]=useState<ItemLite[]>([]);const [edit,setEdit]=useState<string|null>(null);
  const [nt,setNt]=useState({title:'',level:student.level||'A1',skill:'grammatica'});
  const [day,setDay]=useState(today());const [lgoals,setLgoals]=useState<LessonGoal[]>([]);const [lgPick,setLgPick]=useState('');const [lgCustom,setLgCustom]=useState('');
  const [intakeTo,setIntakeTo]=useState(student.level||'A1');const [reqs,setReqs]=useState<Req[]>([]);const [reqOk,setReqOk]=useState(false);
@@ -46,6 +47,8 @@ export function LearningPath({student,viewer}:{student:Student;viewer:'teacher'|
   // v64/v68: Dutch = NT2 (nt2-*), Portuguese = the Brazilian-Portuguese curriculum (ptbr-*), + own topics; older
   // standard goals of that language stay stored (their progress was carried over by v68.sql) but are not shown
   setGoals(visibleGoals((g.data||[]) as Goal[],subject));
+  // v107: practice per learning-line topic (daily challenge / games), one small query; shown next to covered + official status
+  void db.from('practice_items').select('item_key,correct_count,wrong_count,last_practiced_at').eq('student_id',student.id).like('item_key','gr:tp:%').limit(500).then(r=>setItems(r.error?[]:(r.data||[]) as ItemLite[]));
   if(teacher){const m=await db.from('memory_patterns').select('kind,key,label,status,teacher_status,lessons_seen,clean_lessons,first_seen,last_seen,last_clean,hidden').eq('student_id',student.id);setMem(m.error?[]:((m.data||[]) as MemRow[]).filter(x=>!x.hidden))}setProg(Object.fromEntries(((p.data||[]) as GoalProgress[]).map(x=>[x.goal_id,x])));
   const rq=await db.from('topic_requests').select('id,goal_id,status,lesson_goal_id').eq('student_id',student.id);setReqOk(!rq.error);setReqs(rq.error?[]:(rq.data||[]) as Req[]);
   const st=s.data as {level?:string|null;target_level?:string|null}|null;if(st){if(st.level)setLevel(st.level);setTarget(st.target_level||'')}else if(s.error&&v34Error(s.error.message))setErr(V34);
@@ -116,7 +119,8 @@ export function LearningPath({student,viewer}:{student:Student;viewer:'teacher'|
  const levelStats=LEVELS.map(l=>{const its=active.filter(x=>x.level===l);return {l,n:its.length,c:count('review',its),p:count('in_progress',its),m:count('mastered',its)}}).filter(x=>x.n);
  const nt2=goals.some(g=>isStaged((g as {code?:string|null}).code,subject));
  const info=(g:Goal)=>topicInfo((g as {code?:string|null}).code);
- const memFor=(code:string|null|undefined)=>{const t=topicInfo(code);if(!t?.keys.length)return {topic:[] as MemRow[],errors:[] as MemRow[]};return {topic:mem.filter(m=>m.kind==='topic'&&t.keys!.includes(m.key)),errors:mem.filter(m=>m.kind==='error'&&t.keys!.includes(m.key)&&m.lessons_seen>0)}};
+ // v107: covered / practised / official kept apart, mistakes linked to ONE topic (lib/curriculum/link.ts), advice only
+ const profile=useMemo(()=>learningProfile(goals.map(g=>({id:g.id,code:(g as {code?:string|null}).code,level:prog[g.id]?.level_override||g.level,status:prog[g.id]?.status||'not_started',hidden:!!prog[g.id]?.hidden,sort:(g as {sort?:number}).sort||0,updated_at:prog[g.id]?.updated_at,lesson_date:prog[g.id]?.lesson_date})),mem,items,{level}),[goals,prog,mem,items,level]);
  return <div className="goals learning-path">
   {err&&<div className="notice">{err}</div>}
   {msg&&<p className="muted" role="status">{msg}</p>}
@@ -180,7 +184,7 @@ export function LearningPath({student,viewer}:{student:Student;viewer:'teacher'|
   {nt2?<>{STAGES.map(stage=>{const its=shown.filter(x=>info(x.g)?.stage===stage).sort((a,b)=>info(a.g)!.n-info(b.g)!.n);if(!its.length)return null;
    const done=its.filter(x=>x.status==='mastered').length;
    return <details key={stage} className="nt2-stage" open={stage.endsWith(level)||stage.startsWith(level)}><summary><span className="nt2-stage-t">{tt(stage)}</span><span className="nt2-stage-n">{tt('{0} van {1} beheerst',done,its.length)}</span></summary>
-    <ol className="nt2-list">{its.map(x=>{const {g,p,status}=x;const t=info(g)!;const m=memFor(t.code);const lines=(g.description||'').split('\n').filter(Boolean);
+    <ol className="nt2-list">{its.map(x=>{const {g,p,status}=x;const t=info(g)!;const pr=profile.get(g.id);const lines=(g.description||'').split('\n').filter(Boolean);
      const extra=/^(Didactiek|Voorbeeld|Veelgemaakte fout):/;
      return <li key={g.id} className={'nt2-topic st-'+status}>
       <div className="nt2-head">{teacher&&<input type="checkbox" checked={sel.has(g.id)} onChange={()=>toggle(g.id)} aria-label={tt("Selecteren")}/>}<span className="nt2-num">{t.continuous?'∞':t.n}</span>
@@ -195,11 +199,13 @@ export function LearningPath({student,viewer}:{student:Student;viewer:'teacher'|
         {teacher&&<div className="row wrap nt2-acts"><button type="button" className="button small secondary" onClick={()=>void toNextLesson(g.id,x.title)}><CalendarDays size={13}/> {tt('Naar de volgende les')}</button>
          <Link className="button small secondary" href={`/leerlingen?student=${student.id}&tab=huiswerk&onderwerp=${encodeURIComponent(x.title)}`}>{tt('Huiswerk over dit onderwerp')}</Link></div>}</details>
        {teacher?<Sel className={'cell gsel gs-'+status} value={status} onChange={e=>void patch([g.id],{status:e.target.value as GoalStatus})} aria-label={tt("Status")}>{STATUSES.map(st=><option key={st} value={st}>{GOAL_STATUS_LABEL[st]}</option>)}</Sel>:<span className={'gstat gs-'+status}>{GOAL_STATUS_LABEL[status]}</span>}</div>
-      {(p&&status!=='not_started'||m.topic.length>0||m.errors.length>0)&&<div className="nt2-meta">
+      {(p&&status!=='not_started'||!!pr&&(!!pr.covered||!!pr.practised||teacher&&(pr.errors.length>0||!!pr.advice)))&&<div className="nt2-meta">
        {p&&status!=='not_started'&&<span>{p.basis==='ai_confirmed'?tt("AI-voorstel, bevestigd door docent"):p.basis==='intake'?tt("Intake"):tt("Docent")}{p.lesson_date?' · '+niceDate(p.lesson_date):''}</span>}
        {p?.lesson_refs?.length?<span>{tt("lessen: {0}",p.lesson_refs.slice(-3).map(d=>niceDate(d)).join(', '))}</span>:null}
-       {m.topic.map(z=><span key={z.key}>{tt('behandeld in {0} les(sen)',z.lessons_seen+z.clean_lessons)}{z.last_seen?' · '+tt('laatst {0}',niceDate(z.last_seen)):''}</span>)}
-       {m.errors.map(z=><span key={z.key} className="nt2-err">{tt('terugkerende fout: {0} ({1} lessen)',z.label,z.lessons_seen)}{z.last_clean?' · '+tt('daarna goed: {0}',niceDate(z.last_clean)):''}</span>)}
+       {pr?.covered&&<span>{tt('behandeld in {0} les(sen)',pr.covered.lessons)}{pr.covered.last?' · '+tt('laatst {0}',niceDate(pr.covered.last)):''}</span>}
+       {pr?.practised&&<span className={pr.practised.enough&&pr.practised.pct<60?'nt2-err':undefined}>{tt('geoefend: {0} antwoorden, {1}% goed',pr.practised.answers,pr.practised.pct)}{pr.practised.enough?'':' · '+tt('nog weinig gegevens')}</span>}
+       {teacher&&pr?.errors.map(z=><span key={z.key} className="nt2-err">{tt('terugkerende fout: {0} ({1} lessen)',z.label,z.lessons)}{z.last_clean?' · '+tt('daarna goed: {0}',niceDate(z.last_clean)):''}</span>)}
+       {teacher&&pr?.advice&&<span className="tag" title={tt('Aanbeveling op basis van lessen en oefenresultaten. Alleen jij stelt de status vast.')}>{tt('Aanbeveling')}: {tt(REC_LABEL[pr.advice])}</span>}
       </div>}
       {teacher&&p?.note&&<small className="block lp-note">{p.note}</small>}
      </li>})}</ol></details>})}

@@ -2,7 +2,7 @@
 // v1 stores loose `corrections`; v2 stores `categories` with verbatim examples (before v40 the exercise generator
 // only read v1 corrections, so v2 errors were silently ignored). Teacher-confirmed "Lesonderwerpen" come first.
 export type LessonTopics = {grammar: string[]; vocab: string[]; errors: string[]; repeat: string[]; instructions: string; confirmed_at?: string | null};
-export type Material = {errors: {original: string; corrected: string; category: string}[]; grammar: string[]; vocab: string[]; repeat: string[]; instructions: string; confirmed: boolean};
+export type Material = {errors: {original: string; corrected: string; category: string; /** v107 */ key?: string}[]; grammar: string[]; vocab: string[]; repeat: string[]; instructions: string; confirmed: boolean};
 
 type Doc = {
   version?: number;
@@ -10,7 +10,7 @@ type Doc = {
   grammar?: {topic?: string}[];
   vocabulary?: {term?: string}[];
   report?: {covered?: string[]} | null;
-  categories?: {label?: string; relevance?: string; recurring?: boolean; examples?: {original?: string; corrected?: string; certainty?: string}[]}[];
+  categories?: {key?: string; label?: string; relevance?: string; recurring?: boolean; examples?: {original?: string; corrected?: string; certainty?: string}[]}[];
   lesson_topics?: LessonTopics | null;
 };
 const uniq = (a: string[], n: number) => Array.from(new Set(a.map(s => String(s || '').trim()).filter(Boolean))).slice(0, n);
@@ -26,7 +26,7 @@ export function lessonMaterial(docs: unknown[]): Material {
       for (const c of d.categories || []) {
         if (c.relevance === 'later') continue; // not covered yet: never homework
         const e = (c.examples || []).find(x => x.certainty !== 'uncertain' && x.original && x.corrected);
-        if (e) errors.push({original: e.original!, corrected: e.corrected!, category: c.label || ''});
+        if (e) errors.push({original: e.original!, corrected: e.corrected!, category: c.label || '', ...(c.key ? {key: c.key} : {})});
         if (c.recurring && c.label) repeat.push(c.label);
       }
       grammar.push(...(d.report?.covered || []));

@@ -2,6 +2,8 @@
 // The model only proposes mistakes per transcript chunk; everything that must be exact
 // (quotes, speakers, counting, grouping, relevance, progress) is decided here in code.
 
+import {linkTopic} from '../curriculum/link.ts';
+
 export type Speaker = 'teacher' | 'student' | 'unknown';
 export type Utterance = {id: string; speaker: Speaker; text: string; start: number | null; pos: number};
 
@@ -149,7 +151,7 @@ export function verifyErrors(raw: RawError[], byId: Map<string, Utterance>, spea
   return {kept, dropped};
 }
 
-export type Topic = {id: string; title: string; level: string; status: 'not_started' | 'covered' | 'in_progress' | 'mastered'};
+export type Topic = {id: string; title: string; level: string; status: 'not_started' | 'covered' | 'in_progress' | 'mastered'; /** v107: structured learning-line code */ code?: string | null};
 const LEVELS = ['A0', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 export const levelIndex = (l: string | null | undefined) => Math.max(0, LEVELS.indexOf(String(l || 'A1').toUpperCase()));
 
@@ -195,6 +197,10 @@ export function mergeChunks(results: RawChunk[], utts: Utterance[], opts: {topic
   const topics = new Map(opts.topics.map(t => [t.id, t]));
   const today = new Set(opts.todayTopicIds);
   const coveredToday = new Set(results.flatMap(r => r.covered || []).map(c => c.topic_id).filter((x): x is string => !!x && topics.has(x)));
+  // v107: a mistake the model did not tie to a topic is linked deterministically to ONE learning-line topic of this
+  // student (category → topic keys, status, level; lib/curriculum/link.ts) — never to grammar far above the level
+  const linkable = opts.topics.filter(t => t.code);
+  if (linkable.length) for (const e of kept) if (!e.topic_id || !topics.has(e.topic_id)) e.topic_id = linkTopic(categoryKey(e.category).key, linkable, {level: opts.studentLevel, today})?.id || null;
   const groups = new Map<string, {label: string; topic_ids: Set<string>; errs: typeof kept; self: number; slips: number}>();
   for (const e of kept) {
     const {key, label} = categoryKey(e.category);
