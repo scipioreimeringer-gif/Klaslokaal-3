@@ -15,7 +15,8 @@ import {SelfPractice,VocabGames,VocabManager} from './Learning';
 import {asLvl} from '../lib/practice';
 import {LearningPath} from './LearningPath';
 import {subjectOf,authedPost} from '../lib/learning';
-import {Sparkles,Target,Gamepad2,TrendingUp,Video} from 'lucide-react';
+import {Sparkles,Target,Gamepad2,TrendingUp,Video,Dumbbell} from 'lucide-react';
+import {PracticeResults} from './PracticeResults';
 import {cumulativeWords,isEmptySeries,lessonsPerMonth,mergeLessons} from '../lib/stats';
 import {t, locale} from '../lib/i18n';
 import {compactAnalysis} from '../lib/analysis/compact';
@@ -145,14 +146,14 @@ export function PrivateNotes({studentId}:{studentId:string}){
  return <div className="private-notes"><div className="row between"><h3><Lock size={16}/> {t("Privénotities")}</h3><small className="muted" role="status">{status}</small></div><textarea className="field" disabled={!ready} value={notes} onChange={e=>setNotes(e.target.value)} placeholder={t("Observaties, aandachtspunten, plan voor de volgende les… De leerling kan dit nooit zien.")}/></div>
 }
 
-type Tab='overzicht'|'lessen'|'woorden'|'huiswerk'|'doelen'|'voortgang'|'oefenen'|'bord'|'opnames'|'prive'|'geheugen'|'stats';
+type Tab='overzicht'|'lessen'|'woorden'|'huiswerk'|'doelen'|'voortgang'|'oefenen'|'bord'|'opnames'|'prive'|'geheugen'|'stats'|'resultaten';
 type WsStudent={id:string;subject:string;level:string|null;lesson_language:string|null;curriculum_subject?:string|null};
 type TabDef=[Tab,string,typeof History];
 /** v44: five main tabs per role; everything else under "Meer" (no function removed). */
 export function workspaceTabs(viewer:'teacher'|'student'):{main:TabDef[];more:TabDef[]}{
  return viewer==='teacher'
   ?{main:[['overzicht','Home',House],['lessen','Lessen',History],['woorden','Woorden',Languages],['huiswerk','Huiswerk',ClipboardList],['doelen','Leerlijn',Route]],
-    more:[['stats','Statistieken',TrendingUp],['geheugen','AI-geheugen',Brain],['bord','Bord',PenLine],['opnames','Opnames',Mic],['prive','Privé',Lock]]}
+    more:[['resultaten','Oefenresultaten',Dumbbell],['stats','Statistieken',TrendingUp],['geheugen','AI-geheugen',Brain],['bord','Bord',PenLine],['opnames','Opnames',Mic],['prive','Privé',Lock]]}
   :{main:[['overzicht','Home',House],['lessen','Mijn lessen',History],['woorden','Woorden',Languages],['huiswerk','Huiswerk',ClipboardList],['voortgang','Voortgang',TrendingUp]],
     more:[['oefenen','Oefenen',Gamepad2],['bord','Bord',PenLine],['opnames','Opnames',Mic]]};
 }
@@ -161,7 +162,7 @@ export function normalizeTab(t:string|null|undefined,viewer:'teacher'|'student')
  const x=t==='analyses'?'lessen':t==='taken'?'huiswerk':t||'overzicht';
  if(viewer==='student'&&x==='doelen')return 'voortgang';
  if(viewer==='teacher'&&(x==='voortgang'||x==='oefenen'))return x==='voortgang'?'doelen':'overzicht';
- if(viewer==='student'&&(x==='prive'||x==='geheugen'))return 'overzicht';
+ if(viewer==='student'&&(x==='prive'||x==='geheugen'||x==='resultaten'))return 'overzicht';
  const {main,more}=workspaceTabs(viewer);return [...main,...more].some(d=>d[0]===x)?x as Tab:'overzicht';
 }
 export function StudentWorkspace({studentId,viewer,intro,student,initialTab}:{studentId:string;viewer:'teacher'|'student';intro?:React.ReactNode;student?:WsStudent;initialTab?:string|null}){
@@ -198,6 +199,8 @@ export function StudentWorkspace({studentId,viewer,intro,student,initialTab}:{st
    {tab==='voortgang'&&viewer==='student'&&<ProgressHub student={ws}/>}
    {/* v73: the teacher sees the SAME statistics (one calculation) plus the recurring points */}
    {tab==='stats'&&viewer==='teacher'&&<><section className="card"><h3><TrendingUp size={17}/> {t("Statistieken")}</h3><StatsView ids={[studentId]}/></section><section className="card"><h3><Target size={17}/> {t("Werkpunten")}</h3><Werkpunten studentId={studentId}/></section></>}
+  {/* v106: what the student practised on their own — own teacher only (API + RLS) */}
+  {tab==='resultaten'&&viewer==='teacher'&&<section className="card"><h3><Dumbbell size={17}/> {t("Oefenresultaten")}</h3><PracticeResults studentId={studentId}/></section>}
   {tab==='oefenen'&&viewer==='student'&&<><section className="card"><h3><Gamepad2 size={17}/> {t("Oefenen & spelletjes")}</h3><VocabGames studentId={studentId} lang={lang} level={asLvl(ws.level)}/></section><section className="card"><h3><Sparkles size={17}/> {t("Maak mijn huiswerk")}</h3><SelfPractice studentId={studentId} level={ws.level}/></section></>}
   {tab==='huiswerk'&&<Homework studentId={studentId} teacher={viewer==='teacher'}/>}
   {tab==='bord'&&<div className="grid2"><section className="card"><h3>{t("Whiteboard")}</h3><BoardPreview board={b.state?.board||null}/></section><section className="card"><h3>{t("Canvas")}</h3><CanvasPreview state={b.state}/></section></div>}

@@ -6,6 +6,7 @@
 import {grammarBank, describe, type GItem, type Note} from './grammar.ts';
 import type {BankItem} from './wordbank/types.ts';
 import {firstMeaning, pickDistractors, placeAnswer, singleConcept, validMc, wordClass} from './quiz.ts';
+import {selectWords, wholeBank, type SrsWord, type WordState} from './wordSelect.ts';
 
 export type Lvl = 'A1' | 'A2' | 'B1' | 'B2' | 'C1';
 export const LVLS: Lvl[] = ['A1', 'A2', 'B1', 'B2', 'C1'];
@@ -18,8 +19,10 @@ export const asLvl = (l: string | null | undefined): Lvl => LVLS[levelNum(l) - 1
 export const isLvl = (x: unknown): x is Lvl => (LVLS as unknown[]).includes(x);
 
 export type Gram = {pos?: string; article?: string; plural?: string; past_sg?: string; past_pl?: string; participle?: string; aux?: string; separable?: string; conj_present?: string[]; conj_past?: string[]};
-export type OwnWord = {id: string; term: string; translation: string; help?: string; example?: string | null; pos?: string | null; level?: string | null; grammar?: Gram | null};
-export type Card = {key: string; vocabId?: string; term: string; meaning: string; /** v95: translation as help when meaning is a definition */ help?: string; example?: string; pos?: string; source: 'own' | 'bank'; gram?: Gram | null};
+/** v106: + the shared spaced-repetition fields of vocab_items (lib/wordSelect) */
+export type OwnWord = SrsWord & {id: string; term: string; translation: string; help?: string; example?: string | null; pos?: string | null; level?: string | null; grammar?: Gram | null};
+export type Card = {key: string; vocabId?: string; term: string; meaning: string; /** v95: translation as help when meaning is a definition */ help?: string; example?: string; pos?: string; source: 'own' | 'bank'; gram?: Gram | null;
+  /** v106: new · known · difficult · mastered (own words) */ state?: WordState};
 export type TItem = {key: string; vocabId?: string; itemKey?: string; prompt: string; hint: string; answers: string[]; notes: Note[]; explain?: string; source: 'own' | 'bank'; label: string;
   /** v102: infinitive · meaning · tense · person, always shown with conjugation */ conj?: {verb: string; tense: string; person: string; meaning?: string}};
 
@@ -35,22 +38,26 @@ const key = (s: string) => String(s || '').toLowerCase().trim().replace(/^(de|he
 export const validCard = (c: Card) => !bad(c.term) && !bad(c.meaning) && key(c.term) !== key(c.meaning);
 export const validItem = (t: TItem) => !bad(t.prompt) && t.prompt.replace(/[_\s.·—-]/g, '').length >= 2 && t.answers.length > 0 && t.answers.every(a => !bad(a));
 
-/** Own words that suit the level (a word marked B2 is not practised at A1), then bank words of that level. */
-export function wordDeck(own: OwnWord[], bank: BankItem[], level: Lvl, n: number, seed: number): {cards: Card[]; fromBank: number} {
+/** Own words that suit the level (a word marked B2 is not practised at A1), chosen by the ONE word selector (v106:
+ *  50% varied own words · 30% difficult · 20% new, nothing shown today again unless it went wrong), then bank words of the
+ *  level: when the own list is too small, and (v106) for part of the "new" share when the own list has no new words left. */
+export function wordDeck(own: OwnWord[], bank: BankItem[], level: Lvl, n: number, seed: number, o: {exclude?: Set<string>; dir?: 'passive' | 'active'; whole?: number; now?: number} = {}): {cards: Card[]; fromBank: number} {
   const L = levelNum(level), r = rng(seed);
   // v67: records with several unrelated concepts ("Receita Federal / está aberta / …") are not practised as one word
-  const mine = own.filter(w => (!w.level || levelNum(w.level) <= L) && singleConcept(w.term, /expr|uitdr/i.test(w.pos || '') ? 'expression' : null))
-    .map(w => ({key: 'v:' + w.id, vocabId: w.id, term: w.term.trim(), meaning: (w.translation || '').trim(), help: w.help || undefined, example: w.example || undefined, pos: w.pos || undefined, source: 'own' as const, gram: w.grammar || null}))
-    .filter(validCard);
-  // the most urgent own words first (the list arrives in practice order), a little variety among them
-  const head = shuffle(mine.slice(0, n * 2), r).slice(0, n);
-  const have = new Set(head.map(c => key(c.term)));
+  const fit = own.filter(w => (!w.level || levelNum(w.level) <= L) && singleConcept(w.term, /expr|uitdr/i.test(w.pos || '') ? 'expression' : null) && !bad(w.term) && !bad(w.translation) && key(w.term) !== key(w.translation));
+  const toCard = (w: OwnWord & {state?: WordState}): Card => ({key: 'v:' + w.id, vocabId: w.id, term: w.term.trim(), meaning: (w.translation || '').trim(), help: w.help || undefined, example: w.example || undefined, pos: w.pos || undefined, source: 'own' as const, gram: w.grammar || null, state: w.state});
+  // v106: manual practice of the whole bank (mastered words included), page by page — no bank words mixed in
+  if (o.whole !== undefined) return {cards: wholeBank(own.filter(w => !bad(w.term) && !bad(w.translation)), o.whole, n, o.now).map(toCard), fromBank: 0};
+  const sel = selectWords(fit, {n, seed, exclude: o.exclude, dir: o.dir, level, now: o.now});
+  const newBank = fit.length >= n && sel.have.fresh < Math.round(n * 0.2) ? Math.min(n >= 8 ? 2 : 1, Math.round(n * 0.2) - sel.have.fresh) : 0;
+  const head = sel.list.slice(0, n - newBank).map(toCard).filter(validCard);
+  const have = new Set(own.map(c => key(c.term)));
   const need = n - head.length;
   let extra: Card[] = [];
   if (need > 0) {
     // v67: only bank words with an English translation (a Dutch description as "meaning" would mix languages)
     const pool = bankForLevel(bank, level).filter(b => !have.has(key(b.term)) && (b.en || '').trim())
-      .map(b => ({key: 'b:' + b.id, term: b.term, meaning: b.en.trim(), example: undefined, pos: b.cat, source: 'bank' as const})).filter(validCard);
+      .map(b => ({key: 'b:' + b.id, term: b.term, meaning: b.en.trim(), example: undefined, pos: b.cat, source: 'bank' as const, state: 'new' as const})).filter(validCard);
     extra = shuffle(pool, r).slice(0, need);
   }
   return {cards: [...head, ...extra], fromBank: extra.length};

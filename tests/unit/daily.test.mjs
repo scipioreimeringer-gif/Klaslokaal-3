@@ -68,8 +68,9 @@ test('summary: correct/wrong, words and grammar that need attention', () => {
 test('wiring: own data via RLS, mistakes not removed by the teacher, results stored, one AI call only for free sentences', () => {
   const c = read('components/DailyPractice.tsx');
   assert.match(c, /errorsOf\(r\.final as never\)\.filter\(e => e\.status !== 'rejected' && !e\.later/); // v56: no approval step; removed errors stay out
-  assert.match(c, /db\.rpc\('record_vocab_practice', \{item: qq\.ref, correct: ok\}\)/);
-  assert.match(c, /db\.rpc\('record_practice_item', \{p_student: studentId, p_key: qq\.ref/);
+  // v106: one call per answer — log + shared spaced repetition (record_practice), words by vocab id, the rest by item key
+  assert.match(c, /logPractice\(supabase\(\)!, studentId, \{source: 'daily'/);
+  assert.match(c, /vocab_id: qq\.source === 'word' \? qq\.ref : null, ref: qq\.source === 'word' \? null : qq\.ref/);
   assert.match(c, /kind: 'daily', score: s\.correct, total: s\.correct \+ s\.wrong/);
   assert.equal((c.match(/authedPost/g) || []).length, 3, 'import + the one feedback call + v75: the one prepare call when the student starts');
   assert.match(c, /if \(!d\.hasMaterial\) return <div className="lc-empty">/);

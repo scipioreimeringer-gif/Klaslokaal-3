@@ -19,8 +19,8 @@ test('second chance: the hint never shows the answer; only closed questions get 
   assert.equal(hintFor({explain: 'ga', answers: ['ga']}), '', 'nothing useful left → empty');
   assert.ok(SECOND_CHANCE.has('mc') && SECOND_CHANCE.has('fill') && !SECOND_CHANCE.has('write') && !SECOND_CHANCE.has('flash'));
   const c = read('components/DailyPractice.tsx');
-  assert.match(c, /answer\(true, withHint\(\), false\)/, 'right only with the hint: score yes, but it comes back (practice = false)');
-  assert.match(c, /void record\(q, practiceOk\)/);
+  assert.match(c, /answer\(true, withHint\(\), false(, \{text(: o)?\})?\)/, 'right only with the hint: score yes, but it comes back (practice = false)');
+  assert.match(c, /record\(q, practiceOk, ok, \{text: x\.text \?\? given, how: x\.how\}\)/); // v106: + first/second attempt for the log
 });
 
 test('names never go to the AI: replaced before the call, restored in the answer', () => {

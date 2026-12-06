@@ -10,7 +10,7 @@ import {t} from '../lib/i18n';
 import {supabase} from '../lib/supabase';
 import {useExplainLang} from './ExplainLang';
 import {useGameSets,Flashcards,Quiz,Typing,TypeGame,Match,type Ctx,type GameSets} from './Learning';
-import {DailyPlayer,useDaily} from './DailyPractice';
+import {DailyPlayer,useDaily,useAutoPrepare} from './DailyPractice';
 import {useStats} from './Progress';
 import {motivationOf,useWeekGoal} from './Motivation';
 import {asLvl} from '../lib/practice';
@@ -21,7 +21,7 @@ import type {Card,TItem} from '../lib/practice';
 
 const today=()=>new Date().toLocaleDateString('en-CA');
 const lsKey=(sid:string,day:string)=>'teachy-route-'+sid+'-'+day;
-type R=RouteState&{rs?:number;topics?:string[];words?:string[]};
+type R=RouteState&{rs?:number;topics?:string[];words?:string[];/* v106: cards of the current round already done (flashcards come back inside a round) */dk?:string[]};
 
 /** Today's route of one relation: the server copy (daily_runs.route) first, this device as fallback. */
 export function useRoute(studentId:string){
@@ -53,15 +53,15 @@ export function DailyRoute({studentId,lang,level,userId,mode='daily',autoStart=f
  const [between,setBetween]=useState<{kind:RoundKind;score:number;total:number;xp:number}|null>(null);
  // plan once: today's route is stored and reused; a mixed practice gets a fresh plan (new seed) every time
  useEffect(()=>{if(!sets)return;if(mode==='daily'&&daily.route===null)save(planRoute(day,available(sets),{level:lvl}));if(mode==='mixed'&&!mixed)setMixed(planRoute(day,available(sets),{level:lvl,mixed:true}))},[sets,daily.route,mixed]);// eslint-disable-line react-hooks/exhaustive-deps
- const startPos=useRef<{cur:number;pos:number}|null>(null);
- if(r&&(!startPos.current||startPos.current.cur!==r.cur))startPos.current={cur:r.cur,pos:r.pos};
+ const startPos=useRef<{cur:number;pos:number;dk?:string[]}|null>(null);
+ if(r&&(!startPos.current||startPos.current.cur!==r.cur))startPos.current={cur:r.cur,pos:r.pos,dk:r.dk};
  const live=useRef(r);live.current=r;
- function step(ok:boolean,kind:RoundKind){const x=live.current;if(!x||x.done)return;if(kind==='match'&&!ok)return;
-  const next={...x,pos:x.pos+1,rs:(x.rs||0)+(ok?1:0)};live.current=next;save(next)}
+ function step(ok:boolean,kind:RoundKind,key?:string){const x=live.current;if(!x||x.done)return;if(kind==='match'&&!ok)return;
+  const next={...x,pos:x.pos+1,rs:(x.rs||0)+(ok?1:0),...(key?{dk:[...(x.dk||[]),key]}:{})};live.current=next;save(next)}
  function finish(score:number,total:number,first=false,topics?:string[]){const x=live.current;if(!x||x.done)return;const rd=x.rounds[x.cur];
   const xp=roundXp(rd.kind,total,first);const cur=x.cur+1;const done=cur>=x.rounds.length;
   const words=rd.kind==='flashcards'||rd.kind==='match'||rd.kind==='typing'?(rd.items as Card[]).map(c=>c.term):[];
-  const next:R={...x,cur,pos:0,rs:0,done,res:[...x.res,{score,total,xp}],topics:[...(x.topics||[]),...(topics||[])],words:[...(x.words||[]),...words]};
+  const next:R={...x,cur,pos:0,rs:0,dk:[],done,res:[...x.res,{score,total,xp}],topics:[...(x.topics||[]),...(topics||[])],words:[...(x.words||[]),...words]};
   live.current=next;save(next);setBetween({kind:rd.kind,score,total,xp})}
  if(!r||!sets)return <div className="loader small"/>;
  const prog=routeProgress(r);const rd=r.rounds[r.cur];
@@ -76,10 +76,13 @@ export function DailyRoute({studentId,lang,level,userId,mode='daily',autoStart=f
   <p className="muted">{t('Volgende: {0}',t(ROUND_LABEL[nx.kind]))}</p>
   <button className="button big" autoFocus onClick={()=>setBetween(null)}>{t('Volgende ronde')} <ArrowRight size={16}/></button></div></div>}
  if(r.done)return <div className="route">{head}<RouteEnd studentId={studentId} lang={lang} r={r} mode={mode} again={()=>{setBetween(null);setSeed(s=>(s*48271+11)%2147483647);setMixed(null)}}/></div>;
- const ctx:Ctx={studentId,lang,level:lvl,ex,onStep:ok=>step(ok,rd.kind)};
- const from=startPos.current?.pos||0;const items=(rd.items||[]).slice(from);const quit=(label:string)=>{if(label==='')window.location.assign('/oefenen');};
+ const ctx:Ctx={studentId,lang,level:lvl,ex,onStep:(ok,k)=>step(ok,rd.kind,k)};
+ const from=startPos.current?.pos||0;const doneKeys=new Set(startPos.current?.dk||[]); // snapshot at the start of the round (the deck stays stable while playing)
+ const items=rd.kind==='flashcards'&&startPos.current?.dk?(rd.items as Card[]).filter(c=>!doneKeys.has(c.key)):(rd.items||[]).slice(from);const quit=(label:string)=>{if(label==='')window.location.assign('/oefenen');};
  const done=(label:string)=>{if(label===''){quit('');return}finish(live.current?.rs||0,rd.n)};
  const key=r.cur+'-'+from;
+ // v106: a flashcard round whose cards were all done before a refresh simply continues with the next round
+ if(rd.kind!=='daily'&&!items.length)return <div className="route">{head}<AutoNext go={()=>finish(live.current?.rs||0,rd.n)}/></div>;
  return <div className="route">{head}
   {rd.kind==='daily'?<DailyPlayer studentId={studentId} level={level} lang={lang} userId={userId} autoStart={autoStart} onRoundDone={(s,tot,first,topics)=>finish(s,tot,first,topics)}/>
   :rd.kind==='flashcards'?<Flashcards key={key} deck={items as Card[]} ctx={ctx} onDone={done}/>
@@ -91,6 +94,8 @@ export function DailyRoute({studentId,lang,level,userId,mode='daily',autoStart=f
   :<TypeGame key={key} title={t('Fouten verbeteren')} intro={t('Schrijf de hele zin opnieuw, zonder fout.')} kind="errors" items={items as TItem[]} ctx={ctx} onDone={done} long/>}
  </div>
 }
+
+function AutoNext({go}:{go:()=>void}){const once=useRef(false);useEffect(()=>{if(!once.current){once.current=true;go()}},[go]);return <div className="loader small"/>}
 
 function RouteEnd({studentId,lang,r,mode,again}:{studentId:string;lang:string;r:R;mode:'daily'|'mixed';again:()=>void}){
  const {d}=useStats([studentId]);const [goal]=useWeekGoal(lang);const m=useMemo(()=>d?motivationOf(d,goal):null,[d,goal]);
@@ -110,7 +115,9 @@ function RouteEnd({studentId,lang,r,mode,again}:{studentId:string;lang:string;r:
 
 /** The same route card on Overzicht and Oefenen: not started · in progress · done (green, compact). */
 export function RouteCard({studentId,lang,level}:{studentId:string;lang:string;level?:string|null}){
- const {route}=useRoute(studentId);const {d}=useDaily(studentId,level,lang);
+ const {route}=useRoute(studentId);const {d}=useDaily(studentId,level,lang);const [ex]=useExplainLang(lang,studentId);
+ // v106: today's personal questions are prepared in the background as soon as the dashboard opens (once per day)
+ useAutoPrepare(studentId,ex,route!==undefined&&!!d?.hasMaterial&&!d.doneToday&&!(route&&(route.cur>0||route.pos>0)));
  const href='/oefenen/dagelijks?student='+encodeURIComponent(studentId);
  if(route===undefined||!d)return <section className="sd-card sd-daily"><div className="loader small"/></section>;
  if(!d.hasMaterial)return <section className="sd-card sd-daily"><Sparkles size={20}/><p>{t('Na je eerste lessen verschijnt hier je dagelijkse leerroute.')}</p></section>;

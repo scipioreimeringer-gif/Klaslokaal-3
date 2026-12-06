@@ -100,7 +100,7 @@ test('report: identical errors once (capitals/punctuation ignored), with count a
 test('daily practice uses deduplicated, approved report errors; one AI call per free answer only', () => {
   const c = read('components/DailyPractice.tsx');
   assert.match(c, /errorsOf\(r\.final as never\)\.filter\(e => e\.status !== 'rejected'/);
-  assert.match(c, /p_kind: qq\.source === 'mistake' \? 'error' : qq\.source === 'grammar' \? 'grammar' : 'homework'/, 'grammar items use the existing spaced repetition');
+  assert.match(c, /item_kind: qq\.source === 'word' \? 'word' : qq\.source === 'mistake' \? 'mistake' : qq\.source === 'homework' \? 'homework' : 'grammar'/, 'grammar items use the existing spaced repetition');
   assert.match(c, /\{!!q\.notes\?\.length && <NoteList className="dp-notes"/, 'feedback explains why (v67: in the explanation language)');
   assert.equal((c.match(/authedPost</g) || []).length, 2, 'one feedback call + v75: one prepare call on start');
   const r = read('app/api/practice/check/route.ts'); assert.match(r, /The learner answers this question/); assert.match(r, /await enforceLimit\(db, user\.id, 'exercises'\);/);

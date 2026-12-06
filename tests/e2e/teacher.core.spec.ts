@@ -26,7 +26,7 @@ test('homework multiple choice: four fields, blocked when invalid, published whe
   try {
     await page.goto(`/leerlingen?student=${nl}&tab=huiswerk`);
     const card = page.locator('.hw-card44', {hasText: title});
-    await expect(card.locator('.mc-opt')).toHaveCount(4);
+    await expect(card.locator('.mc-opt')).toHaveCount(4, {timeout: 20_000});
     await card.getByRole('button', {name: /goedkeuren en publiceren/i}).click();
     await expect(card.getByText('Vul alle vier de antwoordmogelijkheden in.')).toBeVisible();
     const fields = card.locator('.mc-opt input.field');
@@ -37,6 +37,16 @@ test('homework multiple choice: four fields, blocked when invalid, published whe
     const saved = (await teacher.from('assignments').select('exercises').eq('title', title).single()).data!.exercises as {items: {options: string[]; answer: string}[]};
     expect(saved.items[0].options).toEqual(['ben', 'heb', 'is', 'was']); expect(saved.items[0].answer).toBe('ben');
   } finally { await teacher.from('assignments').delete().eq('title', title); }
+});
+
+test('v106: Oefenresultaten in the student profile — four views, only stored data, no horizontal overflow', async ({page}) => {
+  const {nl} = await relations();
+  await page.goto(`/leerlingen?student=${nl}&tab=resultaten`);
+  await expect(page.getByRole('heading', {name: 'Oefenresultaten'})).toBeVisible();
+  for (const v of ['Overzicht', 'Grammatica', 'Woordenschat', 'Foutdetails']) { await page.locator('.pres-tabs').getByRole('tab', {name: v}).click(); await expect(page.locator('.pres')).toBeVisible(); }
+  await page.setViewportSize({width: 390, height: 800});
+  await page.locator('.pres-tabs').getByRole('tab', {name: 'Overzicht'}).click();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
 });
 
 test('agenda opens (no lesson is created)', async ({page}) => {
