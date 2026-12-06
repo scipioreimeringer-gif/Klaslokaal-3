@@ -56,7 +56,7 @@ test('v107: Leertraject shows the learning line with practice and advice kept ap
   await page.goto(`/leerlingen?student=${nl}&tab=doelen`);
   await expect(page.getByRole('heading', {name: 'Leertraject'})).toBeVisible();
   await expect(page.locator('.learning-path .nt2-stage').first()).toBeVisible({timeout: 20000});
-  await expect(page.locator('.learning-path select.gsel').first()).toBeVisible();
+  expect(await page.locator('.learning-path').getByRole('combobox', {name: 'Status'}).count()).toBeGreaterThan(0); // official status: teacher's select per topic (stages may be collapsed)
   await page.setViewportSize({width: 390, height: 800});
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
   expect(errors).toEqual([]);
