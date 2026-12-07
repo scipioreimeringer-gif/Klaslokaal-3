@@ -240,3 +240,42 @@ export function tenseLabel(raw: string, ex: string, tr: (lang: string, key: stri
   const name = tr(ex, k[0]);
   return normAnswer(name) === normAnswer(k[1]) ? name : `${name} (${k[1]})`;
 }
+
+/* ------------------------------------------------------------------ v109: less typing — spot the wrong word */
+/** A correction item where exactly ONE word is wrong (replaced by 1–3 words) becomes "click the wrong word and type
+ *  only the correction" instead of retyping the whole sentence. */
+export function spotEligible(prompt: string, answer: string): boolean {
+  const p = String(prompt || '').trim(), a = String(answer || '').trim();
+  if (!p || !a || hasGap(p) || p.split(/\s+/).length < 3) return false;
+  const d = diffSpan(p, a);
+  return d.from.split(' ').filter(Boolean).length === 1 && d.to.split(' ').filter(Boolean).length >= 1 && d.to.split(' ').length <= 3;
+}
+/** The sentence with word k replaced by the learner's correction (punctuation glued to the word is kept). */
+export function spotSentence(sentence: string, k: number, fix: string): string {
+  const w = String(sentence || '').trim().split(/\s+/);
+  if (k < 0 || k >= w.length) return '';
+  const lead = (/^[¿¡"“«(]+/.exec(w[k]) || [''])[0], end = (/[.?!…,;:"”»)]+$/.exec(w[k]) || [''])[0];
+  w[k] = lead + String(fix || '').trim() + end;
+  return w.join(' ');
+}
+
+/* ------------------------------------------------------------------ v109: translation help for difficult words */
+export type Gloss = {term: string; tr: string};
+/** Keeps only safe glosses: the word is visible in the sentence, is not (part of) what is tested (answer, accepted
+ *  answers, options, cue), is not a name (capital letter in the middle of the sentence), max 2. */
+export function cleanGloss(list: {term: string; translation: string}[] | undefined, q: {prompt: string; answer: string; accept?: string[]; options?: string[]; cue?: string; other?: string[]}, lang = ''): Gloss[] {
+  const out: Gloss[] = [], p = String(q.prompt || ''), tested = [q.answer, ...(q.accept || []), ...(q.options || []), ...(q.other || []), q.cue || ''].map(normAnswer).filter(Boolean);
+  for (const g of list || []) {
+    const term = String(g?.term || '').trim(), tr = String(g?.translation || '').trim();
+    if (!term || !tr || term.length > 40 || tr.length > 60 || normAnswer(term) === normAnswer(tr)) continue;
+    const m = new RegExp('(^|[^\\p{L}])(' + term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')(?=$|[^\\p{L}])', 'iu').exec(p);
+    if (!m) continue;
+    const at = m.index + m[1].length, word = m[2];
+    if (/^\p{Lu}/u.test(word) && at > 0 && !/[.?!:]\s*$/.test(p.slice(0, at)) && !String(lang).startsWith('de')) continue; // a name
+    const t = normAnswer(term);
+    if (tested.some(x => x === t || x.split(' ').includes(t) || t.split(' ').includes(x))) continue; // would give the answer away
+    if (out.some(x => normAnswer(x.term) === t)) continue;
+    out.push({term, tr}); if (out.length >= 2) break;
+  }
+  return out;
+}

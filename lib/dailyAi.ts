@@ -3,7 +3,7 @@
 // here before it is stored or shown. Invalid questions are dropped (only those), never repaired by guessing.
 import {z} from 'zod';
 import type {Question} from './daily.ts';
-import {ambiguityIssue, normalizeGaps, orderTiles, tooClose, type Conj} from './exercise.ts';
+import {ambiguityIssue, cleanGloss, normalizeGaps, orderTiles, tooClose, type Conj, type Gloss} from './exercise.ts';
 
 export const AI_KINDS = ['mc', 'fill', 'correct', 'order'] as const;
 export const GenSchema = z.object({
@@ -20,11 +20,13 @@ export const GenSchema = z.object({
     other_correct: z.array(z.string()).describe('answers that are grammatically correct and natural here but do NOT use the practised form/construction (another tense, another word order, a synonym construction); the learner is told "correct, but here we practise …". Empty when none'),
     explanation: z.string().describe('1–2 short sentences in the explanation language: the rule + why the answer is right'),
     example: z.string().describe('one extra correct example sentence in the target language with the same rule'),
+    gloss: z.array(z.object({term: z.string(), translation: z.string()})).describe('0–2 words of the prompt sentence a learner at this level may not know, each with its translation in the TRANSLATION language (e.g. "retomar" → "hervatten"). Never the tested word, an option, a word of the answer, or a name. Usually empty'),
   })),
 });
 export type GenQ = z.infer<typeof GenSchema>['questions'][number];
 export type BankPayload = {kind: GenQ['kind']; prompt: string; instruction: string; options: string[]; answer: string; accept: string[]; explanation: string; example: string; qv?: number;
-  /** v102 */ cue?: string; conj?: Conj; other?: string[]; /** v107: learning-line topic (code or goal id) a mistake question practises */ link?: string; /** v107: first encounter with the next topic */ fresh?: boolean};
+  /** v102 */ cue?: string; conj?: Conj; other?: string[]; /** v107: learning-line topic (code or goal id) a mistake question practises */ link?: string; /** v107: first encounter with the next topic */ fresh?: boolean;
+  /** v109: translation of difficult words in the sentence (translation language) */ gloss?: Gloss[]};
 
 /* v80: bank quality version. Questions from before v80 (not grounded in the lessons, no review pass) are no longer
    served — they stay in the table (nothing is deleted), the bank simply refills with reviewed questions. */
@@ -129,16 +131,18 @@ export function invalidReason(q: GenQ, ctx: {forbidden?: string[]; lang?: string
 export function bankIssue(p: BankPayload, ctx: {forbidden?: string[]; lang?: string} = {}): string | null {
   if (!p || !p.kind) return 'empty';
   return invalidReason({target: '', kind: p.kind, prompt: p.prompt, cue: p.cue || '', verb: {infinitive: '', meaning: '', tense: '', person: ''}, instruction: p.instruction || '',
-    options: p.options || [], answer: p.answer, accept: p.accept || [], other_correct: p.other || [], explanation: p.explanation || '', example: p.example || ''}, ctx);
+    options: p.options || [], answer: p.answer, accept: p.accept || [], other_correct: p.other || [], explanation: p.explanation || '', example: p.example || '', gloss: []}, ctx);
 }
 /** Deterministic option placement (the correct answer is not always first). */
 function placed(options: string[], seed: string) { let h = 2166136261; for (let i = 0; i < seed.length; i++) { h ^= seed.charCodeAt(i); h = Math.imul(h, 16777619); } const o = options.slice(); for (let i = o.length - 1; i > 0; i--) { h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0; const j = h % (i + 1); [o[i], o[j]] = [o[j], o[i]]; } return o; }
 /** v102: a stored question → its shared parts (cue after the gap, verb info, "other" answers, word tiles). */
-export function payloadOf(q: GenQ): Pick<BankPayload, 'cue' | 'conj' | 'other'> {
-  const v = q.verb, out: Pick<BankPayload, 'cue' | 'conj' | 'other'> = {};
+export function payloadOf(q: GenQ, lang = ''): Pick<BankPayload, 'cue' | 'conj' | 'other' | 'gloss'> {
+  const v = q.verb, out: Pick<BankPayload, 'cue' | 'conj' | 'other' | 'gloss'> = {};
   if (String(q.cue || '').trim()) out.cue = q.cue.trim();
   if (v && v.infinitive?.trim()) out.conj = {verb: v.infinitive.trim(), meaning: v.meaning?.trim() || undefined, tense: v.tense?.trim() || '', person: v.person?.trim() || ''};
   if ((q.other_correct || []).length) out.other = q.other_correct.map(x => String(x).trim()).filter(Boolean);
+  const gl = cleanGloss(q.gloss, {prompt: q.prompt, answer: q.answer, accept: q.accept, options: q.options, cue: q.cue, other: q.other_correct}, lang);
+  if (gl.length) out.gloss = gl;
   return out;
 }
 const SUB: Record<BankPayload['kind'], string> = {mc: 'Kies het juiste antwoord', fill: 'Vul de juiste vorm in', correct: 'Verbeter de zin', order: 'Zet de woorden in de goede volgorde'};
@@ -151,24 +155,40 @@ export function toQuestion(r: BankRow, i: number, lang = ''): Question {
   return {id: 'a' + i, kind: p.kind === 'mc' ? 'mc' : p.kind === 'fill' ? 'fill' : p.kind === 'order' ? 'order' : 'correct', source: r.source === 'error' ? 'mistake' : 'grammar', ref: ('gr:tp:' + (p.link || r.topic_key || n(r.topic).slice(0, 60))).slice(0, 190), // v107: a mistake question counts for its learning-line topic // gr: = allowed practice_items key (v48); per TOPIC, so a wrong answer brings the rule back in a new sentence
     label: r.topic, prompt: p.kind === 'order' ? '' : prompt, sub: SUB[p.kind], hint: p.instruction || undefined,
     options: p.kind === 'mc' ? placed(p.options, r.id) : undefined, answers: [p.answer, ...(p.accept || [])], explain: [p.explanation, p.example ? '→ ' + p.example : ''].filter(Boolean).join(' '), bank: r.id,
-    ...(p.conj ? {conj: p.conj} : {}), ...(p.other?.length ? {other: p.other} : {}), ...(tiles ? tiles : {})};
+    ...(p.conj ? {conj: p.conj} : {}), ...(p.other?.length ? {other: p.other} : {}), ...(tiles ? tiles : {}), ...(p.gloss?.length ? {gloss: p.gloss} : {})};
 }
 
 /** Which bank questions to use today: per source the targets in priority order, at most one question per target,
- *  nothing used in the last 3 days. */
+ *  nothing used in the last 3 days. v109: a sentence the learner saw in the last 7 days does not come back through
+ *  another bank row (duplicates the generator made), no sentence twice on one day, and the kinds alternate (the least used kind first, after the lesson-topic priority). */
+const sentenceKey = (r: BankRow) => (n(r.payload?.prompt || '') ? n(r.payload.prompt) + '|' + n(r.payload.answer) : 'id:' + r.id);
 export function pickBank(rows: BankRow[], want: {topic: number; error: number; review: number}, today: string, prefer: Set<string> = new Set()): BankRow[] {
-  const fresh = rows.filter(r => !r.used_on || (Date.parse(today) - Date.parse(r.used_on)) / 86400e3 >= 3);
-  const out: BankRow[] = [], usedTopic = new Set<string>();
+  const age = (r: BankRow) => (r.used_on ? (Date.parse(today) - Date.parse(r.used_on)) / 86400e3 : Infinity);
+  // a row returns after 3 days (its own spaced rhythm); the same sentence in ANOTHER row waits 7 days
+  const seen = new Map<string, string[]>();
+  for (const r of rows) if (age(r) < 7) seen.set(sentenceKey(r), [...(seen.get(sentenceKey(r)) || []), r.id]);
+  const fresh = rows.filter(r => age(r) >= 3 && !(seen.get(sentenceKey(r)) || []).some(id => id !== r.id));
+  const out: BankRow[] = [], usedTopic = new Set<string>(), usedSentence = new Set<string>(), kinds = new Map<string, number>();
   const pri = (r: BankRow) => (prefer.has(r.topic_key || r.topic) ? 0 : 1); // v80: topics of the latest lessons first
   for (const src of ['error', 'topic', 'review'] as const) {
+    const pool = fresh.filter(x => x.source === src);
     let k = 0;
-    for (const r of fresh.filter(x => x.source === src).sort((a, b) => pri(a) - pri(b) || (a.times_used || 0) - (b.times_used || 0))) {
-      if (k >= want[src]) break; const t = (r.topic_key || r.topic) + '|' + src;
-      if (usedTopic.has(t) && fresh.filter(x => x.source === src).length > want[src]) continue;
-      usedTopic.add(t); out.push(r); k++;
+    while (k < want[src]) {
+      const left = pool.filter(r => !out.includes(r) && !usedSentence.has(sentenceKey(r)) && !(usedTopic.has((r.topic_key || r.topic) + '|' + src) && pool.length > want[src]));
+      if (!left.length) break;
+      const over = (r: BankRow) => kinds.get(r.payload?.kind) || 0; // the least used kind first: mc, gap, correction, word order
+      left.sort((a, b) => pri(a) - pri(b) || over(a) - over(b) || (a.times_used || 0) - (b.times_used || 0));
+      const r = left[0];
+      usedTopic.add((r.topic_key || r.topic) + '|' + src); usedSentence.add(sentenceKey(r)); kinds.set(r.payload?.kind, (kinds.get(r.payload?.kind) || 0) + 1);
+      out.push(r); k++;
     }
   }
   return out;
+}
+/** v109: sentences the learner saw recently (for the generator: never again, and other situations). */
+export function recentPrompts(rows: BankRow[], today: string, days = 14, max = 12): string[] {
+  return rows.filter(r => r.used_on && (Date.parse(today) - Date.parse(r.used_on)) / 86400e3 < days)
+    .sort((a, b) => String(b.used_on).localeCompare(String(a.used_on))).map(r => String(r.payload?.prompt || '').slice(0, 90)).filter(Boolean).slice(0, max);
 }
 
 /* v107: the ~10% "new material" slot of the daily challenge. The next topic of the learning line (at or below the level)

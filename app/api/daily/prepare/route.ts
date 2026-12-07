@@ -17,9 +17,10 @@ import {visibleGoals, recommendTopics, topicInfo} from '../../../../lib/curricul
 import {errorsOf} from '../../../../lib/analysis/core';
 import {lessonMaterial} from '../../../../lib/analysis/material';
 import {levelStyle} from '../../../../lib/homework/templates';
-import {GenSchema, ReviewSchema, BANK_QV, applyReview, bankIssue, currentBank, invalidReason, lessonTargets, nextNewTopic, payloadOf, pickBank, reviewOrNew, reviewSystem, type BankRow, type GenQ, type Target} from '../../../../lib/dailyAi';
+import {GenSchema, ReviewSchema, BANK_QV, applyReview, bankIssue, currentBank, invalidReason, lessonTargets, nextNewTopic, payloadOf, pickBank, recentPrompts, reviewOrNew, reviewSystem, type BankRow, type GenQ, type Target} from '../../../../lib/dailyAi';
 import {linkTopic} from '../../../../lib/curriculum/link';
 import {notAnError} from '../../../../lib/exercise';
+import {trLang} from '../../../../lib/gloss';
 import {NATURAL_RULES} from '../../../../lib/homework/templates';
 import {LANG_GUIDE} from '../../../../lib/server/analysisRunner';
 
@@ -138,12 +139,15 @@ export async function POST(req: Request) {
         // v94: natural sentences whose context leaves exactly one tense
         "The sentence must sound like something a native speaker would really say, and its context must make the target form the ONLY natural choice: use a clear time or situation cue that fits that tense (habitual present: \"normalmente\", \"todos os dias\", \"altijd\"; past: \"ontem\", \"na semana passada\", \"gisteren\"). Never use vague or odd cues (e.g. \"Hoje em dia, eu ___ a verdade\") where a native would expect another tense.",
         ...NATURAL_RULES,
+        // v109: variation between days — the learner saw the "recent" sentences lately
+        'recent = sentences this learner practised lately: never repeat them or their situation; use other subjects, verbs, places and situations for the same rule.',
+        `gloss: only for a difficult word that is NOT being tested, translated into ${langName(trLang(explain, subject)) || 'English'}; leave it empty when the sentence is easy for ${level}.`,
         'instruction: name exactly what is practised (e.g. "Use the pretérito perfeito", "Start with the time word: inversion"), so a learner who uses another correct construction knows why it is not the one asked; put such answers in other_correct, never in accept.',
         'fill: always give a cue (base form or translation) unless the gap is an article/preposition/pronoun the instruction names. order: prompt = all words of the answer scrambled, separated by " / "; accept = every other natural order that also practises the point.',
         'Verb forms: always fill verb (infinitive, meaning in the explanation language, tense name in the explanation language, person).',
         `instruction, explanation, cue translations and verb meaning/tense in ${ex}; prompt, options, answer, accept, other_correct and example in ${target}.`,
       ].join('\n');
-      const r = await askFast(GenSchema, system, JSON.stringify({level, T, E, R}), {maxTokens: 8000, log: {db, userId: user.id, kind: 'exercises', studentId: sid}, names: [student.name]});
+      const r = await askFast(GenSchema, system, JSON.stringify({level, T, E, R, recent: recentPrompts(rows, day)}), {maxTokens: 8000, log: {db, userId: user.id, kind: 'exercises', studentId: sid}, names: [student.name]});
       const forbidden = own;
       const valid: (GenQ & {topicLabel: string})[] = [];
       for (const q of r.questions as GenQ[]) {
@@ -167,7 +171,7 @@ export async function POST(req: Request) {
         const lk = err ? linkOf(err.category_key) : null;
         ins.push({student_id: sid, lang: subject, level, explain_lang: explain, source: err ? 'error' : rv ? 'review' : 'topic',
           topic: err ? err.category : goal!.title, topic_key: err ? err.category_key : (goal!.code || goal!.id), goal_id: goal ? goal.id : lk ? lk.id : null, error_ref: err ? err.id : null,
-          payload: {kind: q.kind, prompt: q.prompt.trim(), instruction: q.instruction.trim(), options: q.kind === 'mc' ? q.options.map(o => o.trim()) : [], answer: q.answer.trim(), accept: q.accept.filter(Boolean), explanation: q.explanation.trim(), example: q.example.trim(), qv: BANK_QV, ...payloadOf(q), ...(lk ? {link: lk.code || lk.id} : {}), ...(rv && rn.isNew ? {fresh: true} : {})}});
+          payload: {kind: q.kind, prompt: q.prompt.trim(), instruction: q.instruction.trim(), options: q.kind === 'mc' ? q.options.map(o => o.trim()) : [], answer: q.answer.trim(), accept: q.accept.filter(Boolean), explanation: q.explanation.trim(), example: q.example.trim(), qv: BANK_QV, ...payloadOf(q, subject), ...(lk ? {link: lk.code || lk.id} : {}), ...(rv && rn.isNew ? {fresh: true} : {})}});
       }
       if (ins.length) { const w = await db.from('practice_questions').insert(ins).select('id,topic,topic_key,source,payload,used_on,times_used,explain_lang'); if (!w.error) { rows = [...((w.data || []) as typeof rows), ...rows]; generated = ins.length; } }
     } catch (e) {

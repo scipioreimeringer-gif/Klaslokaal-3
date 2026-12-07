@@ -8,8 +8,8 @@ import Link from 'next/link';
 import {Flame,Play,CheckCircle2,XCircle,ArrowRight,Mic,MicOff,RotateCcw,Sparkles,Clock3,PartyPopper,Eye} from 'lucide-react';
 import {supabase} from '../lib/supabase';
 import {t,tIn,locale} from '../lib/i18n';
-import {Gapped,WordTiles,ConjInfo} from './ExerciseBits';
-import {tenseLabel} from '../lib/exercise';
+import {Gapped,WordTiles,ConjInfo,SpotFix,GlossLine} from './ExerciseBits';
+import {spotEligible,tenseLabel} from '../lib/exercise';
 import {authedPost,loadGlosses,withMeaning} from '../lib/learning';
 import {useExplainLang, ExplainLangSelect, NoteList} from './ExplainLang';
 import {focusKeysOf} from '../lib/curriculum/focus';
@@ -149,6 +149,8 @@ export function DailyPlayer({studentId, level, lang, userId, autoStart = false, 
   const qs = extra || run?.questions || [];
   const allRes = useMemo(() => extra ? res : (run?.answers || []).map((ok, n) => ({q: qs[n], ok})).filter(x => x.q), [run, res, qs, extra]);
   const q = qs[i];
+  // v109: one wrong word → click it and type only the correction (no retyping of the whole sentence)
+  const spot = !!q && q.kind === 'correct' && spotEligible(q.prompt, q.answers[0]);
   async function start() {
     if (!d || starting) return; setStarting(true); setNote('');
     // v94: the personal (AI) questions get at most PREPARE_WAIT ms; after that — or on any error — the day starts with the
@@ -204,7 +206,7 @@ export function DailyPlayer({studentId, level, lang, userId, autoStart = false, 
   /** first wrong answer on a closed question → hint + second try (returns true when the hint is shown) */
   function firstMiss(pick: string): boolean {
     if (!q || hint !== null || !SECOND_CHANCE.has(q.kind)) return false;
-    setHint(hintFor(q) || t('Kijk nog eens goed naar de zin en de regel.')); setTried([pick]); if (q.kind === 'mc') setGiven('');
+    setHint(hintFor(q) || t('Kijk nog eens goed naar de zin en de regel.')); setTried([pick]); setComplete(false); if (q.kind === 'mc') setGiven('');
     return true;
   }
   const withHint = () => ({state: 'correct' as const, text: tx('Goed, met hulp van de hint! Deze vraag komt later nog eens terug.')});
@@ -278,9 +280,10 @@ export function DailyPlayer({studentId, level, lang, userId, autoStart = false, 
     <div className="dp-top"><div className="dp-bar big" role="progressbar" aria-valuemin={0} aria-valuemax={qs.length} aria-valuenow={i} aria-label={t('Vraag {0} van {1}', i + 1, qs.length)}><span style={{width: pct + '%'}}/></div><small className="muted">{i + 1}/{qs.length}</small><ExplainLangSelect value={ex} onChange={setEx}/></div>
     <div className={'dp-q k-' + q.kind} key={q.id}>
       {q.label && q.source !== 'word' && <span className="dp-topic">{q.label}</span>}
-      {q.sub && <p className="dp-sub">{tx(q.sub)}</p>}
+      {q.sub && <p className="dp-sub">{spot ? tx('Klik op het foute woord en typ alleen de verbetering.') : tx(q.sub)}</p>}
       {q.conj && <ConjInfo conj={q.conj} lang={lang} ex={ex} tr={tIn}/>}
-      {q.prompt && <p className={'dp-prompt' + (q.kind === 'correct' || q.kind === 'speak' ? ' wrong' : q.kind === 'answer' ? ' ask' : '')}><Gapped text={q.prompt}/></p>}
+      {q.prompt && !(spot && !fb) && <p className={'dp-prompt' + (q.kind === 'correct' || q.kind === 'speak' ? ' wrong' : q.kind === 'answer' ? ' ask' : '')}><Gapped text={q.prompt}/></p>}
+      <GlossLine gloss={q.gloss}/>
       {q.hint && <p className="dp-hint">{q.kind === 'fill' && q.source === 'mistake' && !q.bank ? <><s>{q.hint}</s></> : q.hint}</p>}
       {hint !== null && !fb && <div className={'dp-hintbox' + (other ? ' other' : '')} role="status"><b>{other ? tx('Dat is correct — maar niet wat we hier oefenen.') : tx('Bijna! Probeer het nog een keer.')}</b>{hint && <p>{hint}</p>}</div>}
       {q.kind === 'mc' && <div className="dp-options">{(q.options || []).map(o => { const right = q.answers.includes(o), was = tried.includes(o); const cls = fb ? (right ? ' right' : given === o || was ? ' wrongpick' : '') : was ? ' tried' : '';
@@ -292,7 +295,12 @@ export function DailyPlayer({studentId, level, lang, userId, autoStart = false, 
         <div className="row"><button type="submit" className="button" disabled={!complete}>{t('Controleren')}</button>
           <button type="button" className="linklike" onClick={() => answer(false, {state: 'wrong'}, false, {text: '', how: 'unknown'})}>{t('Weet ik niet')}</button></div>
       </form>}
-      {(q.kind === 'fill' || q.kind === 'correct' || q.kind === 'write' || q.kind === 'speak' || q.kind === 'answer') && !fb && <form className="dp-input" onSubmit={e => { e.preventDefault(); if (q.kind === 'write' || q.kind === 'answer') void aiCheck(given); else check(); }}>
+      {spot && !fb && <form className="dp-input" onSubmit={e => { e.preventDefault(); if (complete) check(); }}>
+        <SpotFix key={q.id + '-' + tried.length} sentence={q.prompt} onChange={(v, c) => { setGiven(v); setComplete(c); }}/>
+        <div className="row"><button type="submit" className="button" disabled={!complete}>{t('Controleren')}</button>
+          <button type="button" className="linklike" onClick={() => answer(false, {state: 'wrong'}, false, {text: '', how: 'unknown'})}>{t('Weet ik niet')}</button></div>
+      </form>}
+      {(q.kind === 'fill' || (q.kind === 'correct' && !spot) || q.kind === 'write' || q.kind === 'speak' || q.kind === 'answer') && !fb && <form className="dp-input" onSubmit={e => { e.preventDefault(); if (q.kind === 'write' || q.kind === 'answer') void aiCheck(given); else check(); }}>
         {q.kind === 'fill' ? <input className="field" autoFocus value={given} onChange={e => setGiven(e.target.value)} placeholder={t('Jouw antwoord')} aria-label={t('Jouw antwoord')}/>
           : <textarea className="field" rows={2} autoFocus value={given} onChange={e => setGiven(e.target.value)} placeholder={q.kind === 'speak' ? t('Spreek in, of typ de zin') : q.kind === 'answer' ? t('Jouw antwoord in een hele zin') : t('Jouw zin')} aria-label={t('Jouw antwoord')}/>}
         <div className="row">{(q.kind === 'speak' || q.kind === 'write' || q.kind === 'answer') && SpeechOk && <button type="button" className={'button secondary' + (listening ? ' rec' : '')} onClick={() => listening ? rec.current?.stop() : listen()}>{listening ? <MicOff size={15}/> : <Mic size={15}/>} {listening ? t('Stop') : t('Inspreken')}</button>}

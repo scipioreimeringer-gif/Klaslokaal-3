@@ -5,7 +5,7 @@
 import {Fragment, useMemo, useRef, useState} from 'react';
 import {RotateCcw} from 'lucide-react';
 import {t} from '../lib/i18n';
-import {gapParts, tenseLabel, verbMeaning, type Conj} from '../lib/exercise';
+import {gapParts, spotSentence, tenseLabel, verbMeaning, type Conj, type Gloss} from '../lib/exercise';
 
 export function Gapped({text}: {text: string}) {
   const parts = gapParts(text);
@@ -50,4 +50,27 @@ export function WordTiles({words, end = '', disabled, onChange}: {words: string[
     </div>
     <button type="button" className="linklike tiles-reset" disabled={disabled || !placed.length} onClick={() => set([])}><RotateCcw size={14}/> {t('Opnieuw beginnen')}</button>
   </div>;
+}
+
+/** v109: "find the wrong word, type only its correction" — the sentence as clickable words; onChange gets the whole
+ *  corrected sentence (judged like a typed sentence). */
+export function SpotFix({sentence, disabled, onChange}: {sentence: string; disabled?: boolean; onChange: (sentence: string, complete: boolean) => void}) {
+  const words = useMemo(() => String(sentence || '').trim().split(/\s+/), [sentence]);
+  const [pick, setPick] = useState<number | null>(null), [fix, setFix] = useState('');
+  const bare = (w: string) => w.replace(/^[¿¡"“«(]+|[.?!…,;:"”»)]+$/g, '');
+  const emit = (k: number | null, v: string) => onChange(k === null ? '' : spotSentence(sentence, k, v), k !== null && !!v.trim());
+  return <div className={'spot' + (disabled ? ' off' : '')}>
+    <div className="spot-words" role="group" aria-label={t('Klik op het foute woord')}>
+      {words.map((w, k) => <button key={k} type="button" className={'tile' + (pick === k ? ' picked' : '')} aria-pressed={pick === k} disabled={disabled}
+        onClick={() => { const next = pick === k ? null : k; setPick(next); const v = next === null ? '' : fix; emit(next, v); }}>{w}</button>)}
+    </div>
+    {pick !== null && <label className="spot-fix"><span>{t('Vervang „{0}” door:', bare(words[pick]))}</span>
+      <input className="field" autoFocus disabled={disabled} value={fix} onChange={e => { setFix(e.target.value); emit(pick, e.target.value); }} aria-label={t('Verbetering')}/></label>}
+  </div>;
+}
+
+/** v109: difficult words of an exercise sentence with their translation (translation language). */
+export function GlossLine({gloss}: {gloss?: Gloss[]}) {
+  if (!gloss?.length) return null;
+  return <p className="dp-gloss" aria-label={t('Moeilijke woorden')}>{gloss.map((g, i) => <span key={i}><b lang="">{g.term}</b> – {g.tr}</span>)}</p>;
 }

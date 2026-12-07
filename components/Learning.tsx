@@ -11,8 +11,8 @@ import {wordDeck,quizOptions,quizAnswer,grammarQuiz,matchDeck,flashFace,sentence
 import {answerVariants} from '../lib/quiz';
 import {focusKeysOf} from '../lib/curriculum/focus';
 import {useExplainLang,ExplainLangSelect,NoteList} from './ExplainLang';
-import {Gapped,WordTiles,ConjInfo} from './ExerciseBits';
-import {orderTiles} from '../lib/exercise';
+import {Gapped,WordTiles,ConjInfo,SpotFix} from './ExerciseBits';
+import {orderTiles,spotEligible} from '../lib/exercise';
 import {grammarBank,type GItem,type Note} from '../lib/grammar';
 import {loadBank,type BankItem} from '../lib/wordbank';
 import {errorsOf} from '../lib/analysis/core';
@@ -428,9 +428,10 @@ export function ExercisePlayer({set,studentId,kind='exercise',assignmentId,onFin
    <div className={'ex-item'+(checked&&results[i]&&!f?' r-'+results[i]:'')+(f?' r-'+(f.ok?'correct':'wrong'):'')}>
    <div className="ex-num">{i+1}</div><div className="grow">
     {it.passage&&<blockquote className="passage">{it.passage}</blockquote>}
-    {it.type!=='order'&&<p className="ex-prompt"><Gapped text={it.prompt}/></p>}
+    {it.type!=='order'&&!(it.type==='correct_error'&&!checked&&spotEligible(it.prompt,it.answer))&&<p className="ex-prompt"><Gapped text={it.prompt}/></p>}
     {it.type==='order'&&tiles[i]?<WordTiles words={tiles[i]!.tiles} end={tiles[i]!.end} disabled={checked} onChange={v=>setAnswers(a=>a.map((x,j)=>j===i?v:x))}/>
      :it.type==='multiple_choice'&&it.options.length?<div className="quiz-opts small">{it.options.map(o=><button key={o} disabled={checked} className={'quiz-opt'+(answers[i]===o?' chosen':'')+(checked&&o===it.answer?' right':'')} onClick={()=>setAnswers(a=>a.map((x,j)=>j===i?o:x))}>{o}</button>)}</div>
+     :it.type==='correct_error'&&!checked&&spotEligible(it.prompt,it.answer)?<><small className="muted block">{tt("Klik op het foute woord en typ alleen de verbetering.")}</small><SpotFix sentence={it.prompt} onChange={v=>setAnswers(a=>a.map((x,j)=>j===i?v:x))}/></>
      :(isOpen(it)||it.type==='correct_error')?<textarea className="field" rows={it.type==='write'?7:it.type==='reading'?3:2} disabled={checked} value={answers[i]} onChange={e=>setAnswers(a=>a.map((x,j)=>j===i?e.target.value:x))}/>
      :<input className="field" disabled={checked} value={answers[i]} onChange={e=>setAnswers(a=>a.map((x,j)=>j===i?e.target.value:x))}/>}
     {checked&&!isOpen(it)&&!(results[i]==='wrong'&&(f||fbBusy)&&RECHECK.has(it.type))&&<p className="ex-feedback">{results[i]==='correct'?tt("✓ Goed"):results[i]==='accent'?tt("≈ Bijna (accenten)"):<>{tt("✗ Juist:")} <b>{it.answer}</b></>}{it.explanation&&<small className="block">{it.explanation}</small>}</p>}
