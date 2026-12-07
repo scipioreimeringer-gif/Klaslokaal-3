@@ -129,21 +129,30 @@ export function ambiguityIssue(q: QLike, lang: string): string | null {
 // subject pronouns and question words (comma separated: entries may be several words). "het", "die", "das" … are left
 // out on purpose: as articles at the start of a sentence they are clear (de/het, der/die/das gaps).
 const SLOT: Record<string, string> = {
-  nl: 'ik,jij,je,u,hij,zij,ze,wij,we,jullie,wie,wat,welke,waar,wanneer,hoe,waarom,hoeveel',
-  pt: 'eu,tu,você,voce,ele,ela,nós,nos,a gente,vocês,eles,elas,quem,que,o que,qual,quais,onde,aonde,quando,como,por que,quanto,quantos,quantas',
-  en: 'i,you,he,she,it,we,they,who,what,which,where,when,how,why,how many,how much',
-  es: 'yo,tú,tu,usted,él,ella,nosotros,nosotras,vosotros,vosotras,ustedes,ellos,ellas,quién,quien,quiénes,qué,que,cuál,cuáles,dónde,donde,cuándo,cómo,por qué,cuánto,cuántos',
-  fr: 'je,j,tu,il,elle,on,nous,vous,ils,elles,qui,que,qu,quoi,quel,quelle,quels,quelles,où,quand,comment,pourquoi,combien',
-  de: 'ich,du,er,sie,es,wir,ihr,wer,was,welche,welcher,welches,wo,wohin,woher,wann,wie,warum,wieso',
+  nl: 'ik,jij,je,u,hij,zij,ze,wij,we,jullie,wie,wat,welk,welke,waar,waarheen,wanneer,hoe,waarom,hoeveel',
+  pt: 'eu,tu,você,ele,ela,nós,a gente,vocês,eles,elas,quem,de quem,que,o que,qual,quais,onde,aonde,quando,como,por que,quanto,quanta,quantos,quantas',
+  en: 'i,you,he,she,it,we,they,who,whom,whose,what,which,where,when,how,why,how many,how much',
+  es: 'yo,tú,tu,usted,él,ella,nosotros,nosotras,vosotros,vosotras,ustedes,ellos,ellas,quién,quien,quiénes,qué,que,cuál,cuáles,dónde,donde,adónde,cuándo,cómo,por qué,cuánto,cuánta,cuántos,cuántas',
+  fr: "je,j,tu,il,elle,on,nous,vous,ils,elles,qui,que,qu,quoi,quel,quelle,quels,quelles,lequel,laquelle,où,d'où,quand,comment,pourquoi,combien",
+  de: 'ich,du,er,sie,es,wir,ihr,wer,wen,wem,wessen,was,welche,welcher,welches,wo,wohin,woher,wann,wie,wieviel,warum,wieso',
 };
 const slotSets: Record<string, Set<string>> = {};
+// the verb right after the gap leaves only one subject (eu moro, yo vivo, I am, nós moramos)
+// relative pronouns stay clear inside a question ("O livro ___ você comprou é caro?"); question words do not
+const REL = new Set(['que', 'qui', 'qu', 'that', 'die', 'dat']);
+const SURE: Record<string, [string, RegExp][]> = {
+  pt: [['eu', /^\S+(o|ou)$/], ['nós', /^\S+mos$/]], es: [['yo', /^\S+(o|oy)$/]], en: [['i', /^am$/]],
+};
 /** The answer is a subject pronoun / question word in a place where several of them fit. */
 export function isOpenSlot(prompt: string, answer: string, lang: string): boolean {
   const l = String(lang || '').slice(0, 2), set = slotSets[l] || (slotSets[l] = new Set((SLOT[l] || '').split(',')));
-  if (!set.has(normAnswer(answer))) return false;
-  const p = String(prompt || ''), before = gapParts(p)[0] || '';
+  const a = normAnswer(answer);
+  if (!set.has(a)) return false;
+  const p = String(prompt || ''), parts = gapParts(p), before = parts[0] || '', next = normAnswer(parts[1] || '').split(' ')[0] || '';
+  if ((SURE[l] || []).some(([w, re]) => w === a && re.test(next))) return false;
   const atStart = !/\p{L}/u.test(before.split(/[.?!:;—–"“«]\s*/).pop() || '');
-  return atStart || /[?¿]/.test(p);
+  // a relative pronoun inside a question ("O livro ___ você comprou é caro?") is still clear
+  return atStart || (/[?¿]/.test(p) && !REL.has(a));
 }
 
 const toks = (s: string) => normAnswer(String(s || '').replace(new RegExp(GAP_SRC, 'g'), ' ')).split(' ').filter(Boolean);
@@ -167,28 +176,56 @@ export function diffSpan(a: string, b: string): {from: string; to: string; at: n
   let j = 0; while (j < x.length - i && j < y.length - i && x[x.length - 1 - j] === y[y.length - 1 - j]) j++;
   return {from: x.slice(i, x.length - j).join(' '), to: y.slice(i, y.length - j).join(' '), at: i};
 }
-// valid informal / regional variants a teacher does not want drilled as "mistakes" ([learner's form, standard form])
+// valid informal / regional variants a teacher does not want drilled as "mistakes" ([learner's form, standard form]).
+// v110 (didactics review): pronoun-only pairs are left out — "a gente vamos", "on sommes", "vos tienes" are real
+// agreement errors; a pronoun pair only counts together with its own (different) verb form.
 const VARIANT: Record<string, [RegExp, RegExp][]> = {
-  pt: [[/^a gente( \S+)?$/, /^nós( \S+)?$/], [/^pra$/, /^para$/], [/^pro$/, /^para o$/], [/^tá$/, /^está$/], [/^tô$/, /^estou$/], [/^cê$/, /^você$/], [/^tu$/, /^você$/],
-    [/^me (\S+)$/, /^(\S+)-me$/], [/^(\S+) ele$/, /^o (\S+)$/], [/^(\S+) ela$/, /^a (\S+)$/], [/^ter$/, /^haver$/], [/^tem$/, /^há$/]],
-  nl: [[/^ze$/, /^zij$/], [/^we$/, /^wij$/], [/^je$/, /^jij$/], [/^'?m$/, /^hem$/], [/^d'r$/, /^haar$/], [/^z'n$/, /^zijn$/], [/^m'n$/, /^mijn$/]],
-  en: [[/^gonna$/, /^going to$/], [/^wanna$/, /^want to$/], [/^who$/, /^whom$/]],
-  es: [[/^vos$/, /^tú$/], [/^ustedes$/, /^vosotros$/], [/^ustedes$/, /^vosotras$/]],
-  fr: [[/^on$/, /^nous$/], [/^ça$/, /^cela$/]],
-  de: [[/^'?s$/, /^es$/], [/^nen$/, /^einen$/], [/^ne$/, /^eine$/]],
+  pt: [[/^a gente \S+$/, /^nós \S+$/], [/^pra$/, /^para$/], [/^pro$/, /^para o$/], [/^pras$/, /^para as$/], [/^pros$/, /^para os$/], [/^tá$/, /^está$/], [/^tô$/, /^estou$/], [/^tava$/, /^estava$/],
+    [/^tamo$/, /^estamos$/], [/^né$/, /^não é$/], [/^cê$/, /^você$/], [/^tu$/, /^você$/], [/^(me|te|se|nos|lhe) \S+$/, /^\S+-(me|te|se|nos|lhe)$/], [/^\S+ ele$/, /^o \S+$/], [/^\S+ ela$/, /^a \S+$/],
+    [/^ter$/, /^haver$/], [/^tem$/, /^há$/], [/^a \S+r$/, /^\S+ndo$/], [/^\S+ndo$/, /^a \S+r$/]],
+  nl: [[/^ze$/, /^zij$/], [/^we$/, /^wij$/], [/^je$/, /^jij$/], [/^'?m$/, /^hem$/], [/^d'r$/, /^haar$/], [/^z'n$/, /^zijn$/], [/^m'n$/, /^mijn$/], [/^'?t$/, /^het$/], [/^'?n$/, /^een$/],
+    [/^'?k$/, /^ik$/], [/^ie$/, /^hij$/], [/^me$/, /^mij$/], [/^je$/, /^jou$/], [/^ze$/, /^(hen|hun)$/]],
+  en: [[/^gonna$/, /^going to$/], [/^wanna$/, /^want to$/], [/^gotta$/, /^(have )?got to$/], [/^who$/, /^whom$/]],
+  es: [[/^vos \S+$/, /^tú \S+$/], [/^le$/, /^lo$/], [/^pa'?$/, /^para$/]],
+  fr: [[/^ça$/, /^cela$/]],
+  de: [[/^nen$/, /^einen$/], [/^ne$/, /^eine$/]],
 };
-const EN_FULL: [RegExp, string][] = [[/n't\b/g, ' not'], [/\bcan not\b/g, 'cannot'], [/\bwo not\b/g, 'will not'], [/'m\b/g, ' am'], [/'re\b/g, ' are'], [/'ll\b/g, ' will'], [/'ve\b/g, ' have']];
-const frNoNe = (s: string) => normAnswer(s).replace(/(^| )([jmtsldc])'/g, '$1$2e ').replace(/(^| )n'/g, '$1').replace(/(^| )ne(?= |$)/g, '$1').replace(/\s+/g, ' ').trim();
-const enFull = (s: string) => EN_FULL.reduce((t, [re, to]) => t.replace(re, to), normAnswer(s)).replace(/\bca not\b/g, 'cannot').replace(/\s+/g, ' ').trim();
+// accent-only differences that ARE grammar (different word / mood) — never hidden as a transcription detail
+const ACCENT_REAL: Record<string, string> = {
+  pt: 'e|é esta|está tem|têm nos|nós da|dá ha|há por|pôr pode|pôde',
+  es: 'el|él tu|tú mas|más si|sí que|qué como|cómo de|dé se|sé te|té mi|mí donde|dónde cuando|cuándo',
+  fr: 'a|à ou|où la|là sur|sûr du|dû',
+  de: 'schon|schön konnte|könnte wurde|würde hatte|hätte war|wär mochte|möchte musste|müsste',
+};
+const accentReal = (l: string, a: string, b: string) => (ACCENT_REAL[l] || '').split(' ').some(p => { const [x, y] = p.split('|'); return (a === x && b === y) || (a === y && b === x); });
+const EN_FULL: [RegExp, string][] = [[/n't\b/g, ' not'], [/\bcan not\b/g, 'cannot'], [/\bwo not\b/g, 'will not'], [/'m\b/g, ' am'], [/'re\b/g, ' are'], [/'ll\b/g, ' will'], [/'ve\b/g, ' have'],
+  [/\b(it|that|there|here|what|who|where|he|she)'s\b/g, '$1 is'], [/\blet's\b/g, 'let us']];
+// UK ↔ US spelling and forms are both correct
+const enUs = (s: string) => s.replace(/\b(col|fav|hon|lab|neighb|behavi|flav|hum|harb|rum|vap|arm|rig|od|savi)our/g, '$1or').replace(/(\S{3})tre\b/g, '$1ter').replace(/(\S{2})is(e|ed|es|ing)\b/g, '$1iz$2').replace(/isation\b/g, 'ization').replace(/\blearnt\b/g, 'learned').replace(/\bgotten\b/g, 'got');
+const enFull = (s: string) => enUs(EN_FULL.reduce((t, [re, to]) => t.replace(re, to), normAnswer(s)).replace(/\bca not\b/g, 'cannot')).replace(/\s+/g, ' ').trim();
+// spoken French without "ne" (only n' and ne are dropped; elision itself stays checked: "je ai" is a real error)
+const frNoNe = (s: string, std = false) => (std ? normAnswer(s).replace(/(^| )([jmtsldc])e n'(?=\S)/g, "$1$2'") : normAnswer(s)).replace(/(^| )t'as\b/g, '$1tu as').replace(/(^| )n'/g, '$1').replace(/(^| )ne(?= |$)/g, '$1').replace(/(^| )il y a\b/g, '$1y a').replace(/\s+/g, ' ').trim();
+// German: Swiss ß/ss and umlauts typed as ae/oe/ue; "geht's" = "geht es"
+const deFold = (s: string) => normAnswer(s).replace(/(\S+)'s\b/g, '$1 es').replace(/ß/g, 'ss').replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue');
+const deWords = (s: string) => String(s || '').normalize('NFC').replace(/[.,!?;:"“”«»„()]/g, ' ').split(/\s+/).filter(Boolean);
 /** v108: why a lesson "mistake" must not become an exercise target: only punctuation/capitals/accents differ (a
- *  transcription detail), or the learner used a valid informal/regional variant. null = a real error. */
+ *  transcription detail), or the learner used a valid informal/regional variant. null = a real error.
+ *  v110: accent pairs that are grammar (é/e, tú/tu, à/a, schön/schon …) and German noun capitals stay real errors. */
 export function notAnError(original: string, corrected: string, lang: string): 'same' | 'accents' | 'variant' | null {
   const l = String(lang || '').slice(0, 2);
-  if (normAnswer(original) === normAnswer(corrected)) return 'same';
-  if (plainAnswer(original) === plainAnswer(corrected)) return 'accents';
-  if (l === 'en' && enFull(original) === enFull(corrected)) return 'variant';
-  if (l === 'fr' && frNoNe(corrected) === frNoNe(original)) return 'variant'; // spoken French without "ne"
+  if (normAnswer(original) === normAnswer(corrected)) {
+    if (l === 'de') { const x = deWords(original), y = deWords(corrected); if (x.length === y.length && x.some((w, i) => i > 0 && w !== y[i])) return null; } // "einen hund" → Hund
+    return 'same';
+  }
   const d = diffSpan(original, corrected);
+  if (l === 'de' && deFold(original) === deFold(corrected)) return 'variant';
+  if (plainAnswer(original) === plainAnswer(corrected)) {
+    const xs = normAnswer(original).split(' '), ys = normAnswer(corrected).split(' ');
+    if (xs.some((w, i) => w !== ys[i] && accentReal(l, w, ys[i]))) return null;
+    return 'accents';
+  }
+  if (l === 'en' && enFull(original) === enFull(corrected)) return 'variant';
+  if (l === 'fr' && frNoNe(corrected, true) === frNoNe(original)) return 'variant'; // "je n'ai" → "j'ai" only on the standard side
   if ((VARIANT[l] || []).some(([a, b]) => a.test(d.from) && b.test(d.to))) return 'variant';
   return null;
 }
@@ -274,6 +311,8 @@ export function cleanGloss(list: {term: string; translation: string}[] | undefin
     if (/^\p{Lu}/u.test(word) && at > 0 && !/[.?!:]\s*$/.test(p.slice(0, at)) && !String(lang).startsWith('de')) continue; // a name
     const t = normAnswer(term);
     if (tested.some(x => x === t || x.split(' ').includes(t) || t.split(' ').includes(x))) continue; // would give the answer away
+    const trw = normAnswer(tr).split(' ');
+    if (tested.some(x => x.split(' ').some(w => w.length > 2 && trw.includes(w)))) continue; // v110: nor through its translation
     if (out.some(x => normAnswer(x.term) === t)) continue;
     out.push({term, tr}); if (out.length >= 2) break;
   }

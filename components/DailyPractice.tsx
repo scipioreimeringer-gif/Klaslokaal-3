@@ -190,17 +190,34 @@ export function DailyPlayer({studentId, level, lang, userId, autoStart = false, 
       qtype: qq.kind, direction: qq.dir || null, prompt: qq.sub && prompt ? prompt : prompt || qq.sub, answer: tried.length ? tried[0] : x.text, answer2: tried.length ? x.text : undefined,
       correct: qq.kind === 'flash' ? qq.flip : qq.answers[0], accepted: qq.answers.slice(1), hint: hint || null, explanation: qq.explain || null, seconds: (Date.now() - shownAt.current) / 1000}, practiceOk);
   }
+  /** the answer of question i in today's run (local copy + daily_runs) */
+  function saveRun(ok: boolean) {
+    if (extra || !run) return;
+    const answers = [...run.answers.slice(0, i), ok];
+    try { localStorage.setItem(key, JSON.stringify({questions: run.questions, ok: answers})); } catch { /* private mode */ }
+    if (run.server) void supabase()!.from('daily_runs').update({answers: answers.map((a, n) => ({ok: a, ref: run.questions[n]?.ref, bank: run.questions[n]?.bank || null})), updated_at: new Date().toISOString()}).eq('student_id', studentId).eq('day', day);
+    setRun({...run, answers});
+  }
+  /** v110: "my answer is also correct" — one check on the learner's click (stored in the bank question; never twice) */
+  const [rechecked, setRechecked] = useState(false);
+  async function recheck() {
+    if (!q?.bank || busy || rechecked) return; setBusy(true);
+    try {
+      const r = await authedPost<{verdict: 'correct' | 'other' | 'wrong'; explanation: string}>(supabase()!, '/api/daily/recheck', {studentId, bank: q.bank, given, explain: ex});
+      setRechecked(true);
+      if (r.verdict === 'wrong') { setFb(f => f && {...f, text: r.explanation || tx('Gecontroleerd: dit antwoord klopt hier niet.')}); return; }
+      setFb({state: 'correct', text: (r.verdict === 'other' ? tx('Ook correct! Hier oefenden we wel deze vorm:') + ' ' + q.answers[0] : tx('Je antwoord is ook goed. Het wordt voortaan goedgekeurd.')) + (r.explanation ? ' ' + r.explanation : '')});
+      setRes(x => x.map((y, k) => (k === x.length - 1 ? {...y, ok: true} : y)));
+      saveRun(true);
+    } catch { setRechecked(true); setFb(f => f && {...f, text: tx('Controleren lukte nu niet. Probeer het later opnieuw.')}); }
+    finally { setBusy(false); }
+  }
   /** practiceOk: what the spaced repetition records (right only with the hint = comes back later); defaults to ok */
   function answer(ok: boolean, info?: {state: 'correct' | 'accent' | 'wrong'; text?: string; corrected?: string}, practiceOk: boolean = ok, x: {text?: string; how?: 'unknown' | 'other'} = {}) {
     if (!q || fb) return;
     setFb(info || {state: ok ? 'correct' : 'wrong'});
     const next = [...res, {q, ok}]; setRes(next);
-    if (!extra && run) {
-      const answers = [...run.answers.slice(0, i), ok];
-      try { localStorage.setItem(key, JSON.stringify({questions: run.questions, ok: answers})); } catch { /* private mode */ }
-      if (run.server) void supabase()!.from('daily_runs').update({answers: answers.map((a, n) => ({ok: a, ref: run.questions[n]?.ref, bank: run.questions[n]?.bank || null})), updated_at: new Date().toISOString()}).eq('student_id', studentId).eq('day', day);
-      setRun({...run, answers});
-    }
+    saveRun(ok);
     record(q, practiceOk, ok, {text: x.text ?? given, how: x.how});
   }
   /** first wrong answer on a closed question → hint + second try (returns true when the hint is shown) */
@@ -235,7 +252,7 @@ export function DailyPlayer({studentId, level, lang, userId, autoStart = false, 
     r.onerror = () => setListening(false); r.onend = () => setListening(false);
     setListening(true); r.start();
   }
-  function next() { shownAt.current = Date.now(); setI(n => n + 1); setGiven(''); setFb(null); setFlipped(false); setHint(null); setTried([]); setOther(false); setComplete(false); }
+  function next() { shownAt.current = Date.now(); setI(n => n + 1); setGiven(''); setFb(null); setFlipped(false); setHint(null); setTried([]); setOther(false); setComplete(false); setRechecked(false); }
   const finished = !!d && qs.length > 0 && i >= qs.length;
   useEffect(() => {
     if (!finished || saved || !d || extra || !run) return; setSaved(true);
@@ -315,6 +332,8 @@ export function DailyPlayer({studentId, level, lang, userId, autoStart = false, 
         {q.kind === 'answer' && fb.corrected && <p className="dp-right">{t('Beter:')} <b>{fb.corrected}</b></p>}
         {!!q.notes?.length && <NoteList className="dp-notes" notes={fb.state === 'correct' ? q.notes.slice(0, 1) : q.notes} ex={ex}/>}
         {q.explain && (fb.state !== 'correct' || !!q.bank) && <p className="muted small">{q.explain}</p>}
+        {fb.state === 'wrong' && !!q.bank && !rechecked && !!given.trim() && (q.kind === 'fill' || q.kind === 'correct' || q.kind === 'order') &&
+          <button type="button" className="linklike dp-recheck" disabled={busy} onClick={() => void recheck()}>{busy ? t('Bezig…') : tx('Ik denk dat mijn antwoord ook goed is')}</button>}
         <button type="button" className="button" autoFocus onClick={next}>{i + 1 < qs.length ? <>{t('Doorgaan')} <ArrowRight size={15}/></> : t('Afronden')}</button>
       </div>}
     </div>

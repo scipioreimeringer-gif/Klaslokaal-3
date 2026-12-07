@@ -17,7 +17,7 @@ test('daily start: time limit for the AI step, button always released, waiting t
 });
 
 test('natural sentences whose context leaves one tense: generator, homework rules and reviewer; old bank retired', async () => {
-  assert.match(read('app/api/daily/prepare/route.ts'), /ONLY natural choice/);
+  assert.match((read('app/api/daily/prepare/route.ts') + read('lib/dailyAi.ts')), /ONLY natural choice/);
   assert.match(read('lib/homework/templates.ts'), /ONLY natural choice/);
   assert.match(read('lib/dailyAi.ts'), /does not clearly call for the expected tense/);
   const {BANK_QV, currentBank} = await import('../../lib/dailyAi.ts');

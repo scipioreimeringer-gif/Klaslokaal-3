@@ -2061,3 +2061,5 @@ html:has(.pub){scroll-behavior:smooth}
 .spot.off{opacity:.8}
 .dp-gloss{display:flex;flex-wrap:wrap;gap:6px 14px;margin:2px 0 8px;font-size:14px;color:var(--muted,#567)}
 .dp-gloss span{background:var(--tone-teal-bg,#eaf6f4);border-radius:8px;padding:2px 8px}
+.dp-recheck{display:block;margin:4px 0 10px;font-size:14px}
+.hw-why{margin:4px 0 8px}

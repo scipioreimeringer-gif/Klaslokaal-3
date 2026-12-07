@@ -35,7 +35,7 @@ test('variation: the kinds alternate (least used kind first) when other kinds ar
 test('variation: the generator gets the sentences of the last two weeks (never again, other situations)', () => {
   const rows = [{id: '1', payload: P('Ontem eu ___ ao mercado. (ir)', 'fui'), used_on: '2026-12-05'}, {id: '2', payload: P('Old.', 'x'), used_on: '2026-11-01'}, {id: '3', payload: P('New ___.', 'y')}];
   assert.deepEqual(recentPrompts(rows, '2026-12-07'), ['Ontem eu ___ ao mercado. (ir)']);
-  const r = read('app/api/daily/prepare/route.ts');
+  const r = (read('app/api/daily/prepare/route.ts') + read('lib/dailyAi.ts'));
   assert.match(r, /JSON\.stringify\(\{level, T, E, R, recent: recentPrompts\(rows, day\)\}\)/);
   assert.match(r, /never repeat them or their situation/);
 });
@@ -86,4 +86,9 @@ test('translation help: difficult words with their translation, never the tested
   assert.deepEqual(dq.gloss, [{term: 'férias', tr: 'vakantie'}]);
   assert.match(read('components/DailyPractice.tsx'), /<GlossLine gloss=\{q\.gloss\}\/>/);
   assert.match(read('lib/dailyAi.ts'), /gloss: z\.array\(z\.object\(\{term: z\.string\(\), translation: z\.string\(\)\}\)\)/);
+});
+
+test('v110 review: a gloss never gives the answer away through its translation either', () => {
+  assert.deepEqual(cleanGloss([{term: 'trabalho', translation: 'work (ik werk)'}], {prompt: 'Eu ___ no trabalho todos os dias. (werken)', answer: 'trabalho', cue: 'werken'}, 'pt'), []);
+  assert.deepEqual(cleanGloss([{term: 'escritório', translation: 'kantoor'}], {prompt: 'Eu ___ no escritório. (werken)', answer: 'trabalho', cue: 'werken'}, 'pt'), [{term: 'escritório', tr: 'kantoor'}]);
 });

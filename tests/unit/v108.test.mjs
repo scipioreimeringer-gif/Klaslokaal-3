@@ -83,9 +83,10 @@ test('lesson "mistakes" that are valid variants or transcription details are not
   assert.equal(notAnError("I don't know.", 'I do not know.', 'en'), 'variant');
   assert.equal(notAnError('Je sais pas.', 'Je ne sais pas.', 'fr'), 'variant');
   assert.equal(notAnError("J'ai pas faim.", "Je n'ai pas faim.", 'fr'), 'variant');
-  assert.equal(notAnError('¿Vos venís mañana?', '¿Tú venís mañana?', 'es'), 'variant');
+  assert.equal(notAnError('¿Vos venís mañana?', '¿Tú vienes mañana?', 'es'), 'variant', 'voseo with its own verb form');
   assert.equal(notAnError('ik ga morgen naar huis', 'Ik ga morgen naar huis.', 'nl'), 'same');
-  assert.equal(notAnError('Ele esta em casa.', 'Ele está em casa.', 'pt'), 'accents');
+  assert.equal(notAnError('Eu nao sei.', 'Eu não sei.', 'pt'), 'accents');
+  assert.equal(notAnError('Ele esta em casa.', 'Ele está em casa.', 'pt'), null, 'esta/está are different words');
   // real errors stay
   assert.equal(notAnError('Nós faz o jantar.', 'Nós fazemos o jantar.', 'pt'), null);
   assert.equal(notAnError('Ik werkt morgen.', 'Ik werk morgen.', 'nl'), null);
@@ -120,4 +121,31 @@ test('homework player: a correct rewrite or translation that differs from the mo
   const route = read('app/api/ai/exercises/route.ts');
   assert.match(route, /TASK: Record<string, string> = \{correct_error: 'correction', translate: 'translation'\}/);
   assert.match(route, /task "correction"/);
+});
+
+test('v110 didactics review: real errors stay real (elision, accent pairs, agreement, German capitals), more valid variants', () => {
+  // real errors that must NOT be hidden
+  assert.equal(notAnError('Je ai faim.', "J'ai faim.", 'fr'), null, 'elision is an A1 error');
+  assert.equal(notAnError('Ele e alto.', 'Ele é alto.', 'pt'), null);
+  assert.equal(notAnError('Tu eres mi amigo.', 'Tú eres mi amigo.', 'es'), null);
+  assert.equal(notAnError('Il va a Paris.', 'Il va à Paris.', 'fr'), null);
+  assert.equal(notAnError('Das ist schon.', 'Das ist schön.', 'de'), null);
+  assert.equal(notAnError('A gente vamos amanhã.', 'Nós vamos amanhã.', 'pt'), null, 'agreement error behind a pronoun pair');
+  assert.equal(notAnError('On sommes contents.', 'Nous sommes contents.', 'fr'), null);
+  assert.equal(notAnError('Vos tienes razón.', 'Tú tienes razón.', 'es'), null);
+  assert.equal(notAnError('Ich habe einen hund.', 'Ich habe einen Hund.', 'de'), null, 'German noun capital');
+  // valid variants
+  assert.equal(notAnError('A gente faz o jantar.', 'Nós fazemos o jantar.', 'pt'), 'variant');
+  assert.equal(notAnError('Te vejo amanhã.', 'Vejo-te amanhã.', 'pt'), 'variant');
+  assert.equal(notAnError('Ela está a trabalhar.', 'Ela está trabalhando.', 'pt'), 'variant');
+  assert.equal(notAnError("Ik heb 't gezien.", 'Ik heb het gezien.', 'nl'), 'variant');
+  assert.equal(notAnError('My favourite colour is blue.', 'My favorite color is blue.', 'en'), 'variant');
+  assert.equal(notAnError("It's late.", 'It is late.', 'en'), 'variant');
+  assert.equal(notAnError('Ich esse gerne Strasse.', 'Ich esse gerne Straße.', 'de'), 'variant');
+  assert.equal(notAnError('Y a pas de pain.', "Il n'y a pas de pain.", 'fr'), 'variant');
+  // open slots: a verb form that leaves one subject, a relative pronoun inside a question
+  assert.equal(isOpenSlot('___ moro em Lisboa.', 'Eu', 'pt'), false);
+  assert.equal(isOpenSlot('___ am happy today.', 'I', 'en'), false);
+  assert.equal(isOpenSlot('O livro ___ você comprou é caro?', 'que', 'pt'), false);
+  assert.equal(isOpenSlot('___ mora em Lisboa?', 'Quem', 'pt'), true);
 });

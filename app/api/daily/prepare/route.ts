@@ -16,12 +16,10 @@ import {studentAccess, subjectCode} from '../../../../lib/server/context';
 import {visibleGoals, recommendTopics, topicInfo} from '../../../../lib/curriculum/topics';
 import {errorsOf} from '../../../../lib/analysis/core';
 import {lessonMaterial} from '../../../../lib/analysis/material';
-import {levelStyle} from '../../../../lib/homework/templates';
-import {GenSchema, ReviewSchema, BANK_QV, applyReview, bankIssue, currentBank, invalidReason, lessonTargets, nextNewTopic, payloadOf, pickBank, recentPrompts, reviewOrNew, reviewSystem, type BankRow, type GenQ, type Target} from '../../../../lib/dailyAi';
+import {GenSchema, ReviewSchema, BANK_QV, applyReview, bankIssue, genSystem, currentBank, invalidReason, lessonTargets, nextNewTopic, payloadOf, pickBank, recentPrompts, reviewOrNew, reviewSystem, type BankRow, type GenQ, type Target} from '../../../../lib/dailyAi';
 import {linkTopic} from '../../../../lib/curriculum/link';
 import {notAnError} from '../../../../lib/exercise';
 import {trLang} from '../../../../lib/gloss';
-import {NATURAL_RULES} from '../../../../lib/homework/templates';
 import {LANG_GUIDE} from '../../../../lib/server/analysisRunner';
 
 export const maxDuration = 60;
@@ -126,27 +124,7 @@ export async function POST(req: Request) {
       const E = eTargets.map((e, i) => { const lk = linkOf(e.category_key); return {id: 'E' + (i + 1), rule: e.category, student_said: e.original, correct: e.corrected, why: e.why || '', ...(lk ? {learning_line_topic: `${lk.title} (${lk.level})`} : {})}; });
       const R = rTarget ? [{id: 'R1', level: rTarget.level, topic: rTarget.title, ...(rn.isNew ? {new: true} : {})}] : [];
       const target = langName(subject), ex = explain === 'pt' ? 'Brazilian Portuguese' : langName(explain);
-      const system = [
-        `You write short grammar APPLICATION exercises in ${target} for one learner at CEFR ${level}. ${LANG_GUIDE[subject] || ''}`,
-        'T targets with from_lesson=true are exactly the grammar the teacher treated in the latest lessons: practise THAT grammar point, in the way it is used at this level.',
-        'For every T target: 2 questions practising that topic. For every E target: 2 questions that apply the SAME RULE in NEW sentences with other words (never repeat or quote the student\'s sentence). For R: 1 review question; when R has new=true it is the NEXT topic of the learning line, not taught yet: one very easy first encounter with its most basic form, with a clear example in the explanation.',
-        'Every question must clearly practise ITS OWN target topic (the topic is shown to the learner as the label) — never a question about another grammar point.',
-        `Level: ${levelStyle(level)} Never clearly above or below ${level}. Prefer these lesson/known words in sentences when natural: ${words.join(', ') || '(none)'}.`,
-        'Mix kinds (mc, fill, correct, order); from A2 prefer fill/correct/order over mc. mc: exactly 4 forms of the SAME word class (only articles, only verb forms, only prepositions …), exactly ONE correct in this context.',
-        'Before you finalise each question, try every other option and every other natural word in the gap: if it also gives a correct sentence (e.g. "door/naar het park", "de/een appel"), add context that excludes it or write another sentence; for fill you may instead put it in accept.',
-        'A hint in the instruction (e.g. a base form in brackets) must be EXACTLY the word whose form is the answer ("(gaan)" → "ga", never "(zijn)" → "ga").',
-        'Sentences must be natural, correct (except the deliberate error in "correct" kind). Valid informal or regional variants are accepted answers (put them in accept).',
-        // v94: natural sentences whose context leaves exactly one tense
-        "The sentence must sound like something a native speaker would really say, and its context must make the target form the ONLY natural choice: use a clear time or situation cue that fits that tense (habitual present: \"normalmente\", \"todos os dias\", \"altijd\"; past: \"ontem\", \"na semana passada\", \"gisteren\"). Never use vague or odd cues (e.g. \"Hoje em dia, eu ___ a verdade\") where a native would expect another tense.",
-        ...NATURAL_RULES,
-        // v109: variation between days — the learner saw the "recent" sentences lately
-        'recent = sentences this learner practised lately: never repeat them or their situation; use other subjects, verbs, places and situations for the same rule.',
-        `gloss: only for a difficult word that is NOT being tested, translated into ${langName(trLang(explain, subject)) || 'English'}; leave it empty when the sentence is easy for ${level}.`,
-        'instruction: name exactly what is practised (e.g. "Use the pretérito perfeito", "Start with the time word: inversion"), so a learner who uses another correct construction knows why it is not the one asked; put such answers in other_correct, never in accept.',
-        'fill: always give a cue (base form or translation) unless the gap is an article/preposition/pronoun the instruction names. order: prompt = all words of the answer scrambled, separated by " / "; accept = every other natural order that also practises the point.',
-        'Verb forms: always fill verb (infinitive, meaning in the explanation language, tense name in the explanation language, person).',
-        `instruction, explanation, cue translations and verb meaning/tense in ${ex}; prompt, options, answer, accept, other_correct and example in ${target}.`,
-      ].join('\n');
+      const system = genSystem({target, level, guide: LANG_GUIDE[subject] || '', words, ex, tl: langName(trLang(explain, subject)) || 'English'});
       const r = await askFast(GenSchema, system, JSON.stringify({level, T, E, R, recent: recentPrompts(rows, day)}), {maxTokens: 8000, log: {db, userId: user.id, kind: 'exercises', studentId: sid}, names: [student.name]});
       const forbidden = own;
       const valid: (GenQ & {topicLabel: string})[] = [];
@@ -159,7 +137,7 @@ export async function POST(req: Request) {
       let reviewed: GenQ[] = [];
       if (valid.length) {
         try {
-          const rv = await askStrong(ReviewSchema, reviewSystem(target, level), JSON.stringify(valid.map((q, i) => ({index: i, topic: q.topicLabel, kind: q.kind, instruction: q.instruction, prompt: q.prompt, cue: q.cue, options: q.options, answer: q.answer, accept: q.accept, other_correct: q.other_correct, explanation: q.explanation}))),
+          const rv = await askStrong(ReviewSchema, reviewSystem(target, level, ex), JSON.stringify(valid.map((q, i) => ({index: i, topic: q.topicLabel, kind: q.kind, instruction: q.instruction, prompt: q.prompt, cue: q.cue, options: q.options, answer: q.answer, accept: q.accept, other_correct: q.other_correct, explanation: q.explanation}))),
             {maxTokens: 1500 + valid.length * 170, log: {db, userId: user.id, kind: 'exercises', studentId: sid}, names: [student.name]});
           const res = applyReview(valid, rv.items); reviewed = res.keep; dropped += res.dropped.length;
         } catch (e) { if (e instanceof HttpError) throw e; dropped += valid.length; }

@@ -137,7 +137,7 @@ test('natural sentences: no forced "Hoje em dia", present tense practised withou
   assert.ok(!nl.some(g => g.kind === 'fill' && g.hint && g.hint === `(${g.answers[0]})`), 'no cue that equals the answer (wij werken)');
   assert.ok(nl.some(g => g.prompt === 'Ik _____ vandaag thuis.'));
   assert.ok(NATURAL_RULES.some(r => /register/.test(r) && /frequency/.test(r) && /CEFR/.test(r)));
-  const r = read('app/api/daily/prepare/route.ts');
+  const r = (read('app/api/daily/prepare/route.ts') + read('lib/dailyAi.ts'));
   assert.match(r, /\.\.\.NATURAL_RULES/); assert.match(r, /other_correct, never in accept/); assert.match(r, /invalidReason\(q, \{forbidden, lang: subject\}\)/);
   assert.match(r, /qv: BANK_QV, \.\.\.payloadOf\(q(, subject)?\)/);
   assert.equal(BANK_QV, 4, 'questions without cue/verb info/ambiguity check are no longer served');

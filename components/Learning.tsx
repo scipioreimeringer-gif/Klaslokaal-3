@@ -1,5 +1,5 @@
 'use client';
-import {planBlocks,type Focus} from '../lib/homework/plan';
+import {planBlocks,type Focus,type Why} from '../lib/homework/plan';
 import {Sel} from './Dropdown';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {Plus,Trash2,Search,Check,X,RotateCcw,Shuffle,Eye,Sparkles,Layers,ListChecks,Keyboard,Puzzle,Trophy,Flag} from 'lucide-react';
@@ -342,7 +342,7 @@ async function saveSession(studentId:string,kind:string,score:number,total:numbe
 /* ========================= Exercises (AI) ========================= */
 export type ExerciseItem={type:'multiple_choice'|'fill_in'|'translate'|'conjugate'|'correct_error'|'make_sentence'|'write'|'reading'|'order';prompt:string;passage:string;options:string[];answer:string;accept:string[];explanation:string;
  /* v64 */ block?:number;topic?:string|null;open?:boolean};
-export type ExerciseSection={title:string;instruction:string;example:string;passage:string;topic:string|null;start:number};
+export type ExerciseSection={title:string;instruction:string;example:string;passage:string;topic:string|null;start:number;/* v110 */why?:Why[]};
 export type PlanEntry={i:number;role:string;type:string;count:number;topic:string|null};
 export type ExerciseSet={title:string;items:ExerciseItem[];sections?:ExerciseSection[];/* v66 */plan?:PlanEntry[];level?:string;minutes?:number;focus?:string};
 const KIND_LABELS:Record<string,string>=translated({woordenschat:'Woordenschat',grammatica:'Grammatica',vertalen:'Vertalen',invullen:'Invulzinnen',meerkeuze:'Meerkeuze',werkwoorden:'Werkwoorden vervoegen',fouten:'Fouten verbeteren',zinnen:'Zinnen maken',schrijven:'Schrijven',lezen:'Begrijpend lezen',gemengd:'Gemengde herhaling'});void KIND_LABELS;
