@@ -119,6 +119,77 @@ export function ambiguityIssue(q: QLike, lang: string): string | null {
   }
   const ins = normAnswer(q.instruction || '');
   if (kind !== 'order' && kind !== 'correct' && a.length > 2 && ins && new RegExp('(^| )' + normAnswer(a).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '( |$)').test(ins)) return 'instruction gives the answer';
+  // v108: "___ mora aqui?" → Quem? Ele? Você? A subject pronoun or question word at the start of a sentence, or a
+  // question word in a question, is never clear without a cue (the reply to the question, a word bank, options)
+  if (kind === 'fill' && !cue && !(q.options || []).length && !/\([^)]+\)/.test(p) && isOpenSlot(p, a, lang)) return 'ambiguous gap: subject or question word';
+  return null;
+}
+
+/* ------------------------------------------------------------------ v108: open slots, own sentences, real errors */
+// subject pronouns and question words (comma separated: entries may be several words). "het", "die", "das" … are left
+// out on purpose: as articles at the start of a sentence they are clear (de/het, der/die/das gaps).
+const SLOT: Record<string, string> = {
+  nl: 'ik,jij,je,u,hij,zij,ze,wij,we,jullie,wie,wat,welke,waar,wanneer,hoe,waarom,hoeveel',
+  pt: 'eu,tu,você,voce,ele,ela,nós,nos,a gente,vocês,eles,elas,quem,que,o que,qual,quais,onde,aonde,quando,como,por que,quanto,quantos,quantas',
+  en: 'i,you,he,she,it,we,they,who,what,which,where,when,how,why,how many,how much',
+  es: 'yo,tú,tu,usted,él,ella,nosotros,nosotras,vosotros,vosotras,ustedes,ellos,ellas,quién,quien,quiénes,qué,que,cuál,cuáles,dónde,donde,cuándo,cómo,por qué,cuánto,cuántos',
+  fr: 'je,j,tu,il,elle,on,nous,vous,ils,elles,qui,que,qu,quoi,quel,quelle,quels,quelles,où,quand,comment,pourquoi,combien',
+  de: 'ich,du,er,sie,es,wir,ihr,wer,was,welche,welcher,welches,wo,wohin,woher,wann,wie,warum,wieso',
+};
+const slotSets: Record<string, Set<string>> = {};
+/** The answer is a subject pronoun / question word in a place where several of them fit. */
+export function isOpenSlot(prompt: string, answer: string, lang: string): boolean {
+  const l = String(lang || '').slice(0, 2), set = slotSets[l] || (slotSets[l] = new Set((SLOT[l] || '').split(',')));
+  if (!set.has(normAnswer(answer))) return false;
+  const p = String(prompt || ''), before = gapParts(p)[0] || '';
+  const atStart = !/\p{L}/u.test(before.split(/[.?!:;—–"“«]\s*/).pop() || '');
+  return atStart || /[?¿]/.test(p);
+}
+
+const toks = (s: string) => normAnswer(String(s || '').replace(new RegExp(GAP_SRC, 'g'), ' ')).split(' ').filter(Boolean);
+/** v108: the exercise sentence is (almost) the learner's own sentence — same words with one or two changed — instead
+ *  of the same rule in a NEW context ("Nós faz o almoço" for the learner's "Nós faz o jantar"). Own sentences of fewer
+ *  than four words are too generic to compare. */
+export function tooClose(prompt: string, own: string[]): boolean {
+  const P = new Set(toks(prompt));
+  if (P.size < 3) return false;
+  return own.some(o => {
+    const O = new Set(toks(o)); if (O.size < 4) return false;
+    let inter = 0; for (const w of O) if (P.has(w)) inter++;
+    return inter / (P.size + O.size - inter) >= 0.6;
+  });
+}
+
+/** v108: the changed part between two sentences (word level, case and punctuation ignored). */
+export function diffSpan(a: string, b: string): {from: string; to: string; at: number} {
+  const x = normAnswer(a).split(' ').filter(Boolean), y = normAnswer(b).split(' ').filter(Boolean);
+  let i = 0; while (i < x.length && i < y.length && x[i] === y[i]) i++;
+  let j = 0; while (j < x.length - i && j < y.length - i && x[x.length - 1 - j] === y[y.length - 1 - j]) j++;
+  return {from: x.slice(i, x.length - j).join(' '), to: y.slice(i, y.length - j).join(' '), at: i};
+}
+// valid informal / regional variants a teacher does not want drilled as "mistakes" ([learner's form, standard form])
+const VARIANT: Record<string, [RegExp, RegExp][]> = {
+  pt: [[/^a gente( \S+)?$/, /^nós( \S+)?$/], [/^pra$/, /^para$/], [/^pro$/, /^para o$/], [/^tá$/, /^está$/], [/^tô$/, /^estou$/], [/^cê$/, /^você$/], [/^tu$/, /^você$/],
+    [/^me (\S+)$/, /^(\S+)-me$/], [/^(\S+) ele$/, /^o (\S+)$/], [/^(\S+) ela$/, /^a (\S+)$/], [/^ter$/, /^haver$/], [/^tem$/, /^há$/]],
+  nl: [[/^ze$/, /^zij$/], [/^we$/, /^wij$/], [/^je$/, /^jij$/], [/^'?m$/, /^hem$/], [/^d'r$/, /^haar$/], [/^z'n$/, /^zijn$/], [/^m'n$/, /^mijn$/]],
+  en: [[/^gonna$/, /^going to$/], [/^wanna$/, /^want to$/], [/^who$/, /^whom$/]],
+  es: [[/^vos$/, /^tú$/], [/^ustedes$/, /^vosotros$/], [/^ustedes$/, /^vosotras$/]],
+  fr: [[/^on$/, /^nous$/], [/^ça$/, /^cela$/]],
+  de: [[/^'?s$/, /^es$/], [/^nen$/, /^einen$/], [/^ne$/, /^eine$/]],
+};
+const EN_FULL: [RegExp, string][] = [[/n't\b/g, ' not'], [/\bcan not\b/g, 'cannot'], [/\bwo not\b/g, 'will not'], [/'m\b/g, ' am'], [/'re\b/g, ' are'], [/'ll\b/g, ' will'], [/'ve\b/g, ' have']];
+const frNoNe = (s: string) => normAnswer(s).replace(/(^| )([jmtsldc])'/g, '$1$2e ').replace(/(^| )n'/g, '$1').replace(/(^| )ne(?= |$)/g, '$1').replace(/\s+/g, ' ').trim();
+const enFull = (s: string) => EN_FULL.reduce((t, [re, to]) => t.replace(re, to), normAnswer(s)).replace(/\bca not\b/g, 'cannot').replace(/\s+/g, ' ').trim();
+/** v108: why a lesson "mistake" must not become an exercise target: only punctuation/capitals/accents differ (a
+ *  transcription detail), or the learner used a valid informal/regional variant. null = a real error. */
+export function notAnError(original: string, corrected: string, lang: string): 'same' | 'accents' | 'variant' | null {
+  const l = String(lang || '').slice(0, 2);
+  if (normAnswer(original) === normAnswer(corrected)) return 'same';
+  if (plainAnswer(original) === plainAnswer(corrected)) return 'accents';
+  if (l === 'en' && enFull(original) === enFull(corrected)) return 'variant';
+  if (l === 'fr' && frNoNe(corrected) === frNoNe(original)) return 'variant'; // spoken French without "ne"
+  const d = diffSpan(original, corrected);
+  if ((VARIANT[l] || []).some(([a, b]) => a.test(d.from) && b.test(d.to))) return 'variant';
   return null;
 }
 

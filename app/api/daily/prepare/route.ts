@@ -17,8 +17,9 @@ import {visibleGoals, recommendTopics, topicInfo} from '../../../../lib/curricul
 import {errorsOf} from '../../../../lib/analysis/core';
 import {lessonMaterial} from '../../../../lib/analysis/material';
 import {levelStyle} from '../../../../lib/homework/templates';
-import {GenSchema, ReviewSchema, BANK_QV, applyReview, currentBank, invalidReason, lessonTargets, nextNewTopic, payloadOf, pickBank, reviewOrNew, reviewSystem, type BankRow, type GenQ, type Target} from '../../../../lib/dailyAi';
+import {GenSchema, ReviewSchema, BANK_QV, applyReview, bankIssue, currentBank, invalidReason, lessonTargets, nextNewTopic, payloadOf, pickBank, reviewOrNew, reviewSystem, type BankRow, type GenQ, type Target} from '../../../../lib/dailyAi';
 import {linkTopic} from '../../../../lib/curriculum/link';
+import {notAnError} from '../../../../lib/exercise';
 import {NATURAL_RULES} from '../../../../lib/homework/templates';
 import {LANG_GUIDE} from '../../../../lib/server/analysisRunner';
 
@@ -77,8 +78,11 @@ export async function POST(req: Request) {
     const goals = visibleGoals((g.data || []) as {id: string; level: string; title: string; code: string | null; sort: number}[], subject)
       .map(x => ({...x, status: prog.get(x.id)?.status || 'not_started', updated_at: prog.get(x.id)?.updated_at, lesson_date: prog.get(x.id)?.lesson_date, hidden: !!prog.get(x.id)?.hidden, title: prog.get(x.id)?.title_override || x.title}));
     const errs = ((s.data || []) as {lesson_date: string; final: unknown}[]).flatMap(r => errorsOf(r.final as never)
-      .filter(e => e.status !== 'rejected' && !e.later && e.certainty === 'certain' && e.kind === 'error' && e.original && e.corrected).map(e => ({...e, lesson_date: r.lesson_date})))
+      .filter(e => e.status !== 'rejected' && !e.later && e.certainty === 'certain' && e.kind === 'error' && e.original && e.corrected && !notAnError(e.original, e.corrected, subject)).map(e => ({...e, lesson_date: r.lesson_date})))
       .sort((a, b) => (b.repeats || 1) - (a.repeats || 1) || b.lesson_date.localeCompare(a.lesson_date)).slice(0, 8);
+    // v108: stored questions go through today's gate again (new checks also protect questions made before them)
+    const own = errs.flatMap(e => [e.original, e.corrected]);
+    rows = rows.filter(r => !bankIssue(r.payload, {forbidden: own, lang: subject}));
     const recs = recommendTopics(goals, {level, errorKeys: new Set(errs.map(e => e.category_key))}, 6);
     // v106: learning-line topics answered wrong repeatedly in any exercise (daily challenge, games) come right after the lessons
     const weakQ = await db.from('practice_items').select('item_key,wrong_count,correct_count').eq('student_id', sid).like('item_key', 'gr:tp:%').gt('wrong_count', 1).order('wrong_count', {ascending: false}).limit(6);
@@ -140,7 +144,7 @@ export async function POST(req: Request) {
         `instruction, explanation, cue translations and verb meaning/tense in ${ex}; prompt, options, answer, accept, other_correct and example in ${target}.`,
       ].join('\n');
       const r = await askFast(GenSchema, system, JSON.stringify({level, T, E, R}), {maxTokens: 8000, log: {db, userId: user.id, kind: 'exercises', studentId: sid}, names: [student.name]});
-      const forbidden = errs.map(e => e.original);
+      const forbidden = own;
       const valid: (GenQ & {topicLabel: string})[] = [];
       for (const q of r.questions as GenQ[]) {
         const t = T.find(x => x.id === q.target), e = E.find(x => x.id === q.target), rv = R.find(x => x.id === q.target);
@@ -151,8 +155,8 @@ export async function POST(req: Request) {
       let reviewed: GenQ[] = [];
       if (valid.length) {
         try {
-          const rv = await askStrong(ReviewSchema, reviewSystem(target, level), JSON.stringify(valid.map((q, i) => ({index: i, topic: q.topicLabel, kind: q.kind, instruction: q.instruction, prompt: q.prompt, cue: q.cue, options: q.options, answer: q.answer, accept: q.accept, other_correct: q.other_correct}))),
-            {maxTokens: 1500 + valid.length * 150, log: {db, userId: user.id, kind: 'exercises', studentId: sid}, names: [student.name]});
+          const rv = await askStrong(ReviewSchema, reviewSystem(target, level), JSON.stringify(valid.map((q, i) => ({index: i, topic: q.topicLabel, kind: q.kind, instruction: q.instruction, prompt: q.prompt, cue: q.cue, options: q.options, answer: q.answer, accept: q.accept, other_correct: q.other_correct, explanation: q.explanation}))),
+            {maxTokens: 1500 + valid.length * 170, log: {db, userId: user.id, kind: 'exercises', studentId: sid}, names: [student.name]});
           const res = applyReview(valid, rv.items); reviewed = res.keep; dropped += res.dropped.length;
         } catch (e) { if (e instanceof HttpError) throw e; dropped += valid.length; }
       }

@@ -76,7 +76,7 @@ test('focus: five options; mix spreads all roles; developing uses topics in prog
 
 test('pipeline: programmatic checks, one batched AI review, only rejected blocks regenerated; one block on request', () => {
   const r = read('app/api/ai/exercises/route.ts');
-  assert.match(r, /const c = cleanItems\(r\.items, b\.open, subject, r\.instruction\)/); // v102: + the language (ambiguity checks)
+  assert.match(r, /const c = cleanItems\(r\.items, b\.open, subject, r\.instruction, own\)/); // v102: + the language (ambiguity checks); v108: + the learner's own sentences
   assert.match(r, /const rv = await askStrong\(Review,/); // v80: the stronger model reviews homework items
   assert.match(r, /const again = await runAll\(redo\.map\(k => blocks\[k\]\)/);
   assert.match(r, /if \(one\) return Response\.json\(\{section: sections\[0\], items, spec: blocks\[0\]\}\)/);

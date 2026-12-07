@@ -94,11 +94,11 @@ export function applyTemplates(blocks: Block[]): Block[] {
 }
 
 /** v66: drop items that break the quality rules (answer in brackets, ambiguous options, duplicates …). */
-export function cleanItems<T extends GenItem>(items: T[], open = false, lang = '', instruction = ''): {kept: T[]; dropped: {item: T; why: string}[]} {
+export function cleanItems<T extends GenItem>(items: T[], open = false, lang = '', instruction = '', own: string[] = []): {kept: T[]; dropped: {item: T; why: string}[]} {
   const kept: T[] = [], dropped: {item: T; why: string}[] = [], seen = new Set<string>();
   for (const it of items) {
     const key = String(it.prompt || '').trim().toLowerCase();
-    const why = seen.has(key) ? 'dubbel' : itemProblem({...it, options: it.options || []}, {open, lang, instruction});
+    const why = seen.has(key) ? 'dubbel' : itemProblem({...it, options: it.options || []}, {open, lang, instruction, own});
     if (why) dropped.push({item: it, why}); else { kept.push(it); seen.add(key); }
   }
   return {kept, dropped};

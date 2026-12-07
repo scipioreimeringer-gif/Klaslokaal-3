@@ -3,7 +3,7 @@
 // here before it is stored or shown. Invalid questions are dropped (only those), never repaired by guessing.
 import {z} from 'zod';
 import type {Question} from './daily.ts';
-import {ambiguityIssue, normalizeGaps, orderTiles, type Conj} from './exercise.ts';
+import {ambiguityIssue, normalizeGaps, orderTiles, tooClose, type Conj} from './exercise.ts';
 
 export const AI_KINDS = ['mc', 'fill', 'correct', 'order'] as const;
 export const GenSchema = z.object({
@@ -66,7 +66,10 @@ export function reviewSystem(target: string, level: string) {
     // v102: an open gap must make clear WHICH word is meant ("Hoje não colocaram ___ no quarto." → which word?)
     'fill: ok=false when a learner who knows the grammar could not tell from the sentence, the cue and the instruction which word is meant (several different words fit), or when the cue or instruction gives the answer away. ' +
     'order: list every other natural word order in also_correct (or in correct_but_other when it avoids the practised construction). ' +
-    'correct: ok=false unless the given sentence is really wrong in the target variety (not merely informal, regional or a matter of style). Be strict but fair.';
+    'correct: ok=false unless the given sentence is really wrong in the target variety (not merely informal, regional or a matter of style). ' +
+    // v108: the explanation and the distractors are checked too
+    'ok=false when the explanation is wrong, does not explain THIS answer/error, or is not in the explanation language; mc: every distractor must be clearly wrong in this exact sentence (not merely less common). ' +
+    'Names of people are never translated or changed. Be strict but fair.';
 }
 /** Drops rejected questions, adds the alternatives the reviewer found to `accept` (mc with a second correct option is dropped). */
 export function applyReview<T extends GenQ>(qs: T[], items: {index: number; ok: boolean; also_correct: string[]; reason: string; correct_but_other?: string[]}[]): {keep: T[]; dropped: {q: T; reason: string}[]} {
@@ -96,16 +99,20 @@ export function invalidReason(q: GenQ, ctx: {forbidden?: string[]; lang?: string
   if (p.length > 260 || a.length > 200) return 'too long';
   if (!String(q.explanation || '').trim()) return 'no explanation';
   if ((ctx.forbidden || []).some(f => n(f) && (n(p) === n(f) || n(p).includes(n(f)) && n(f).split(' ').length >= 4))) return 'repeats the student\'s own sentence';
+  // v108: the same sentence with one word changed is still the learner's own sentence — practise the rule in a NEW context
+  if (tooClose(p, ctx.forbidden || [])) return 'too close to the student\'s own sentence';
   if (q.kind === 'mc') {
     const o = (q.options || []).map(x => String(x).trim());
     if (o.length !== 4 || o.some(x => !x)) return 'mc needs 4 options';
     if (new Set(o.map(n)).size !== 4) return 'duplicate options';
     if (o.filter(x => n(x) === n(a)).length !== 1) return 'answer must be exactly one option';
     if ((q.accept || []).some(x => o.some(y => n(y) === n(x) && n(y) !== n(a)))) return 'two correct options';
+    if ((q.other_correct || []).some(x => o.some(y => n(y) === n(x)))) return 'two correct options'; // v108: a distractor that is also correct
     if (!/_{2,}|…|\.\.\./.test(p) && o.some(x => n(p).includes(n(x)))) return 'answer visible in prompt';
   } else if ((q.options || []).length) return 'options only for mc';
   if (q.kind === 'fill') { if ((p.match(/_{2,}/g) || []).length !== 1) return 'fill needs one gap'; if (n(p).includes(n(a)) && n(a).length > 2) return 'answer visible in prompt'; }
-  if (q.kind === 'correct' && n(p) === n(a)) return 'nothing to correct';
+  // v108: a "correct the sentence" item whose sentence is already one of the correct answers has nothing to correct
+  if (q.kind === 'correct' && [a, ...(q.accept || []), ...(q.other_correct || [])].some(x => n(x) && n(p) === n(x))) return 'nothing to correct';
   if (q.kind === 'order') {
     const words = p.split('/').map(x => n(x)).filter(Boolean).join(' ').split(' ').sort().join(' '), want = n(a).split(' ').sort().join(' ');
     if (words !== want) return 'order words do not match the answer';
@@ -117,6 +124,13 @@ export function invalidReason(q: GenQ, ctx: {forbidden?: string[]; lang?: string
   return null;
 }
 
+/** v108: a STORED bank question through today's gate — questions stored before a check existed are not shown when
+ *  they fail it (they stay in the table; the bank refills). */
+export function bankIssue(p: BankPayload, ctx: {forbidden?: string[]; lang?: string} = {}): string | null {
+  if (!p || !p.kind) return 'empty';
+  return invalidReason({target: '', kind: p.kind, prompt: p.prompt, cue: p.cue || '', verb: {infinitive: '', meaning: '', tense: '', person: ''}, instruction: p.instruction || '',
+    options: p.options || [], answer: p.answer, accept: p.accept || [], other_correct: p.other || [], explanation: p.explanation || '', example: p.example || ''}, ctx);
+}
 /** Deterministic option placement (the correct answer is not always first). */
 function placed(options: string[], seed: string) { let h = 2166136261; for (let i = 0; i < seed.length; i++) { h ^= seed.charCodeAt(i); h = Math.imul(h, 16777619); } const o = options.slice(); for (let i = o.length - 1; i > 0; i--) { h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0; const j = h % (i + 1); [o[i], o[j]] = [o[j], o[i]]; } return o; }
 /** v102: a stored question → its shared parts (cue after the gap, verb info, "other" answers, word tiles). */
