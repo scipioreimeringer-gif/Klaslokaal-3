@@ -16,10 +16,10 @@ import {studentAccess, subjectCode} from '../../../../lib/server/context';
 import {visibleGoals, recommendTopics, topicInfo} from '../../../../lib/curriculum/topics';
 import {errorsOf} from '../../../../lib/analysis/core';
 import {lessonMaterial} from '../../../../lib/analysis/material';
-import {levelStyle} from '../../../../lib/homework/templates';
-import {GenSchema, ReviewSchema, BANK_QV, applyReview, currentBank, invalidReason, lessonTargets, nextNewTopic, payloadOf, pickBank, reviewOrNew, reviewSystem, type BankRow, type GenQ, type Target} from '../../../../lib/dailyAi';
+import {GenSchema, ReviewSchema, BANK_QV, applyReview, bankIssue, genSystem, currentBank, invalidReason, lessonTargets, nextNewTopic, payloadOf, pickBank, recentPrompts, reviewOrNew, reviewSystem, type BankRow, type GenQ, type Target} from '../../../../lib/dailyAi';
 import {linkTopic} from '../../../../lib/curriculum/link';
-import {NATURAL_RULES} from '../../../../lib/homework/templates';
+import {notAnError} from '../../../../lib/exercise';
+import {trLang} from '../../../../lib/gloss';
 import {LANG_GUIDE} from '../../../../lib/server/analysisRunner';
 
 export const maxDuration = 60;
@@ -77,8 +77,11 @@ export async function POST(req: Request) {
     const goals = visibleGoals((g.data || []) as {id: string; level: string; title: string; code: string | null; sort: number}[], subject)
       .map(x => ({...x, status: prog.get(x.id)?.status || 'not_started', updated_at: prog.get(x.id)?.updated_at, lesson_date: prog.get(x.id)?.lesson_date, hidden: !!prog.get(x.id)?.hidden, title: prog.get(x.id)?.title_override || x.title}));
     const errs = ((s.data || []) as {lesson_date: string; final: unknown}[]).flatMap(r => errorsOf(r.final as never)
-      .filter(e => e.status !== 'rejected' && !e.later && e.certainty === 'certain' && e.kind === 'error' && e.original && e.corrected).map(e => ({...e, lesson_date: r.lesson_date})))
+      .filter(e => e.status !== 'rejected' && !e.later && e.certainty === 'certain' && e.kind === 'error' && e.original && e.corrected && !notAnError(e.original, e.corrected, subject)).map(e => ({...e, lesson_date: r.lesson_date})))
       .sort((a, b) => (b.repeats || 1) - (a.repeats || 1) || b.lesson_date.localeCompare(a.lesson_date)).slice(0, 8);
+    // v108: stored questions go through today's gate again (new checks also protect questions made before them)
+    const own = errs.flatMap(e => [e.original, e.corrected]);
+    rows = rows.filter(r => !bankIssue(r.payload, {forbidden: own, lang: subject}));
     const recs = recommendTopics(goals, {level, errorKeys: new Set(errs.map(e => e.category_key))}, 6);
     // v106: learning-line topics answered wrong repeatedly in any exercise (daily challenge, games) come right after the lessons
     const weakQ = await db.from('practice_items').select('item_key,wrong_count,correct_count').eq('student_id', sid).like('item_key', 'gr:tp:%').gt('wrong_count', 1).order('wrong_count', {ascending: false}).limit(6);
@@ -121,26 +124,9 @@ export async function POST(req: Request) {
       const E = eTargets.map((e, i) => { const lk = linkOf(e.category_key); return {id: 'E' + (i + 1), rule: e.category, student_said: e.original, correct: e.corrected, why: e.why || '', ...(lk ? {learning_line_topic: `${lk.title} (${lk.level})`} : {})}; });
       const R = rTarget ? [{id: 'R1', level: rTarget.level, topic: rTarget.title, ...(rn.isNew ? {new: true} : {})}] : [];
       const target = langName(subject), ex = explain === 'pt' ? 'Brazilian Portuguese' : langName(explain);
-      const system = [
-        `You write short grammar APPLICATION exercises in ${target} for one learner at CEFR ${level}. ${LANG_GUIDE[subject] || ''}`,
-        'T targets with from_lesson=true are exactly the grammar the teacher treated in the latest lessons: practise THAT grammar point, in the way it is used at this level.',
-        'For every T target: 2 questions practising that topic. For every E target: 2 questions that apply the SAME RULE in NEW sentences with other words (never repeat or quote the student\'s sentence). For R: 1 review question; when R has new=true it is the NEXT topic of the learning line, not taught yet: one very easy first encounter with its most basic form, with a clear example in the explanation.',
-        'Every question must clearly practise ITS OWN target topic (the topic is shown to the learner as the label) — never a question about another grammar point.',
-        `Level: ${levelStyle(level)} Never clearly above or below ${level}. Prefer these lesson/known words in sentences when natural: ${words.join(', ') || '(none)'}.`,
-        'Mix kinds (mc, fill, correct, order); from A2 prefer fill/correct/order over mc. mc: exactly 4 forms of the SAME word class (only articles, only verb forms, only prepositions …), exactly ONE correct in this context.',
-        'Before you finalise each question, try every other option and every other natural word in the gap: if it also gives a correct sentence (e.g. "door/naar het park", "de/een appel"), add context that excludes it or write another sentence; for fill you may instead put it in accept.',
-        'A hint in the instruction (e.g. a base form in brackets) must be EXACTLY the word whose form is the answer ("(gaan)" → "ga", never "(zijn)" → "ga").',
-        'Sentences must be natural, correct (except the deliberate error in "correct" kind). Valid informal or regional variants are accepted answers (put them in accept).',
-        // v94: natural sentences whose context leaves exactly one tense
-        "The sentence must sound like something a native speaker would really say, and its context must make the target form the ONLY natural choice: use a clear time or situation cue that fits that tense (habitual present: \"normalmente\", \"todos os dias\", \"altijd\"; past: \"ontem\", \"na semana passada\", \"gisteren\"). Never use vague or odd cues (e.g. \"Hoje em dia, eu ___ a verdade\") where a native would expect another tense.",
-        ...NATURAL_RULES,
-        'instruction: name exactly what is practised (e.g. "Use the pretérito perfeito", "Start with the time word: inversion"), so a learner who uses another correct construction knows why it is not the one asked; put such answers in other_correct, never in accept.',
-        'fill: always give a cue (base form or translation) unless the gap is an article/preposition/pronoun the instruction names. order: prompt = all words of the answer scrambled, separated by " / "; accept = every other natural order that also practises the point.',
-        'Verb forms: always fill verb (infinitive, meaning in the explanation language, tense name in the explanation language, person).',
-        `instruction, explanation, cue translations and verb meaning/tense in ${ex}; prompt, options, answer, accept, other_correct and example in ${target}.`,
-      ].join('\n');
-      const r = await askFast(GenSchema, system, JSON.stringify({level, T, E, R}), {maxTokens: 8000, log: {db, userId: user.id, kind: 'exercises', studentId: sid}, names: [student.name]});
-      const forbidden = errs.map(e => e.original);
+      const system = genSystem({target, level, guide: LANG_GUIDE[subject] || '', words, ex, tl: langName(trLang(explain, subject)) || 'English'});
+      const r = await askFast(GenSchema, system, JSON.stringify({level, T, E, R, recent: recentPrompts(rows, day)}), {maxTokens: 8000, log: {db, userId: user.id, kind: 'exercises', studentId: sid}, names: [student.name]});
+      const forbidden = own;
       const valid: (GenQ & {topicLabel: string})[] = [];
       for (const q of r.questions as GenQ[]) {
         const t = T.find(x => x.id === q.target), e = E.find(x => x.id === q.target), rv = R.find(x => x.id === q.target);
@@ -151,8 +137,8 @@ export async function POST(req: Request) {
       let reviewed: GenQ[] = [];
       if (valid.length) {
         try {
-          const rv = await askStrong(ReviewSchema, reviewSystem(target, level), JSON.stringify(valid.map((q, i) => ({index: i, topic: q.topicLabel, kind: q.kind, instruction: q.instruction, prompt: q.prompt, cue: q.cue, options: q.options, answer: q.answer, accept: q.accept, other_correct: q.other_correct}))),
-            {maxTokens: 1500 + valid.length * 150, log: {db, userId: user.id, kind: 'exercises', studentId: sid}, names: [student.name]});
+          const rv = await askStrong(ReviewSchema, reviewSystem(target, level, ex), JSON.stringify(valid.map((q, i) => ({index: i, topic: q.topicLabel, kind: q.kind, instruction: q.instruction, prompt: q.prompt, cue: q.cue, options: q.options, answer: q.answer, accept: q.accept, other_correct: q.other_correct, explanation: q.explanation}))),
+            {maxTokens: 1500 + valid.length * 170, log: {db, userId: user.id, kind: 'exercises', studentId: sid}, names: [student.name]});
           const res = applyReview(valid, rv.items); reviewed = res.keep; dropped += res.dropped.length;
         } catch (e) { if (e instanceof HttpError) throw e; dropped += valid.length; }
       }
@@ -163,7 +149,7 @@ export async function POST(req: Request) {
         const lk = err ? linkOf(err.category_key) : null;
         ins.push({student_id: sid, lang: subject, level, explain_lang: explain, source: err ? 'error' : rv ? 'review' : 'topic',
           topic: err ? err.category : goal!.title, topic_key: err ? err.category_key : (goal!.code || goal!.id), goal_id: goal ? goal.id : lk ? lk.id : null, error_ref: err ? err.id : null,
-          payload: {kind: q.kind, prompt: q.prompt.trim(), instruction: q.instruction.trim(), options: q.kind === 'mc' ? q.options.map(o => o.trim()) : [], answer: q.answer.trim(), accept: q.accept.filter(Boolean), explanation: q.explanation.trim(), example: q.example.trim(), qv: BANK_QV, ...payloadOf(q), ...(lk ? {link: lk.code || lk.id} : {}), ...(rv && rn.isNew ? {fresh: true} : {})}});
+          payload: {kind: q.kind, prompt: q.prompt.trim(), instruction: q.instruction.trim(), options: q.kind === 'mc' ? q.options.map(o => o.trim()) : [], answer: q.answer.trim(), accept: q.accept.filter(Boolean), explanation: q.explanation.trim(), example: q.example.trim(), qv: BANK_QV, ...payloadOf(q, subject), ...(lk ? {link: lk.code || lk.id} : {}), ...(rv && rn.isNew ? {fresh: true} : {})}});
       }
       if (ins.length) { const w = await db.from('practice_questions').insert(ins).select('id,topic,topic_key,source,payload,used_on,times_used,explain_lang'); if (!w.error) { rows = [...((w.data || []) as typeof rows), ...rows]; generated = ins.length; } }
     } catch (e) {

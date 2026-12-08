@@ -1,7 +1,8 @@
 // v66: reusable exercise templates per grammar topic (pure). The AI fills a proven structure instead of inventing one;
 // every template names what the context must make unambiguous. Matched by keywords in the topic title (Dutch NT2
 // topics and the memory's error categories). Other languages / unknown topics get the generic template.
-import {ambiguityIssue, gapCount, promptTiles, sameWords} from '../exercise.ts';
+import {ambiguityIssue, gapCount, promptTiles, sameWords, tooClose} from '../exercise.ts';
+import {normAnswer} from '../answers.ts';
 export type Template = {id: string; type: 'fill_in' | 'conjugate' | 'multiple_choice' | 'correct_error' | 'make_sentence' | 'order'; how: string};
 
 const T: [RegExp, Template][] = [
@@ -36,16 +37,19 @@ export function templateFor(topic: string | null | undefined): Template {
 
 /** v102: natural language — shared by homework and the daily challenge. */
 export const NATURAL_RULES = [
-  'Write what a native speaker would really say in that situation: weigh meaning, context, register (neutral everyday language unless the topic asks otherwise), word frequency and the CEFR level. Prefer the most common words and constructions; never a correct but forced sentence (e.g. "Hoje em dia, nós fazemos o jantar" → "Nós fazemos o jantar todos os dias").',
+  'Write what a native speaker would really say in that situation: weigh meaning, context, register (neutral everyday language unless the topic asks otherwise), word frequency and the CEFR level. Prefer the most common words and constructions; never a correct but forced sentence with a vague cue (e.g. "Na semana passada, eu ___ a verdade": which past tense?).',
   'Every gap is exactly "___" (three underscores): never one underscore per letter, never first letters or the number of letters.',
   'Valid informal or regional forms are correct (pt: a gente, BP and PT-PT; nl: Flemish; es: vos/ustedes/vosotros; fr: on, spoken French without "ne"; de: Perfekt instead of Präteritum; en: contractions, UK/US): list them as accepted answers; style is never an error.',
   'Time and situation cues: use the natural equivalent in the target language (every day, always, yesterday, last week …).',
+  // v108
+  'Names of people stay exactly as they are (never translated or adapted). A gap for a subject pronoun or question word needs a cue that leaves one answer (e.g. the reply: "___ mora aqui? — A Ana." with the word class named), otherwise several words fit.',
+  'A learner\'s own mistake is practised through its RULE in NEW sentences (other subject and situation; keep the verb or structure where the rule needs it: "Nós faz o jantar" → "Nós trabalhamos …", "Nós fazemos compras …"), never by copying the learner\'s sentence with one word changed.',
 ];
 /** Quality rules every block must follow (sent once per block; short). */
 export const QUALITY_RULES = [
   ...NATURAL_RULES,
   // v102 (owner feedback): "Hoje não colocaram ___ no quarto." → nobody can know "ar condicionado" is meant
-  'fill_in / conjugate: the learner must be able to know WHICH word is meant: put the base form (infinitive, singular noun, base adjective) or, for a vocabulary gap, the translation in the interface language in brackets right after the gap — never the answer itself. Only an article, preposition or pronoun gap may go without brackets, and then the block instruction names what to fill in.',
+  'fill_in / conjugate: the learner must be able to know WHICH word is meant: put the base form (infinitive, singular noun, base adjective) or, for a vocabulary gap, the translation in the interface language in brackets right after the gap — never the answer itself. Only an article, preposition + article contraction, relative or reflexive pronoun gap may go without brackets; a preposition or personal pronoun gap only when the block instruction names that word class.',
   'When one construction is practised (a tense, inversion, a preposition …) the instruction says exactly which one, so other correct constructions are not marked as mistakes; put every other correct answer that ALSO uses the construction in accept.',
   'conjugate: the infinitive in brackets after the gap and a clear subject; the instruction names the tense.',
   'order: prompt = all words of the answer, scrambled, separated by " / "; accept = every other natural word order.',
@@ -75,10 +79,14 @@ export function levelStyle(level: string): string {
 }
 
 /** Programmatic quality check of one item (cheap, before any AI review). Returns a reason or '' when fine. */
-export function itemProblem(it: {type: string; prompt: string; options: string[]; answer: string; accept?: string[]}, opts: {open?: boolean; lang?: string; instruction?: string} = {}): string {
+export function itemProblem(it: {type: string; prompt: string; options: string[]; answer: string; accept?: string[]}, opts: {open?: boolean; lang?: string; instruction?: string; own?: string[]} = {}): string {
   const p = String(it.prompt || ''), a = String(it.answer || '').trim(), low = (x: string) => x.toLowerCase().replace(/\s+/g, ' ').trim();
   if (p.trim().length < 3 || !a) return 'leeg';
+  // v108: the learner's own sentence with a word changed is not a new context (also for open items)
+  if (it.type !== 'reading' && it.type !== 'write' && tooClose(p, opts.own || [])) return 'te dicht bij de eigen zin van de leerling';
   if (opts.open || it.type === 'write' || it.type === 'reading' || it.type === 'make_sentence') return '';
+  // v108: a correction item whose sentence is already correct
+  if (it.type === 'correct_error' && [a, ...(it.accept || [])].some(x => !!normAnswer(x) && normAnswer(x) === normAnswer(p))) return 'de zin is al correct';
   const brackets = [...p.matchAll(/\(([^)]{1,80})\)/g)].map(m => low(m[1]));
   if (brackets.some(b => b === low(a) || (a.includes(' ') && b.includes(low(a))))) return 'antwoord staat tussen haakjes';
   if (it.type === 'fill_in' || it.type === 'conjugate') {
@@ -97,6 +105,7 @@ export function itemProblem(it: {type: string; prompt: string; options: string[]
     const why = ambiguityIssue({kind: it.type === 'multiple_choice' ? 'mc' : 'fill', prompt: p, answer: a, options: it.type === 'multiple_choice' ? it.options : [], instruction: opts.instruction}, opts.lang || '');
     if (why === 'ambiguous gap: no cue (base form, translation or word bank)') return 'onduidelijke invulplek: geen grondvorm of vertaling tussen haakjes';
     if (why === 'gap reveals the answer length') return 'invulplek verraadt de lengte van het antwoord';
+    if (why === 'ambiguous gap: subject or question word') return 'onduidelijke invulplek: meerdere voornaamwoorden of vraagwoorden passen';
   }
   if (it.type === 'multiple_choice') {
     const o = it.options.map(low);

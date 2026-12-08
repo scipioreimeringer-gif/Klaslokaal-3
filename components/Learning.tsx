@@ -1,5 +1,5 @@
 'use client';
-import {planBlocks,type Focus} from '../lib/homework/plan';
+import {planBlocks,type Focus,type Why} from '../lib/homework/plan';
 import {Sel} from './Dropdown';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {Plus,Trash2,Search,Check,X,RotateCcw,Shuffle,Eye,Sparkles,Layers,ListChecks,Keyboard,Puzzle,Trophy,Flag} from 'lucide-react';
@@ -11,8 +11,8 @@ import {wordDeck,quizOptions,quizAnswer,grammarQuiz,matchDeck,flashFace,sentence
 import {answerVariants} from '../lib/quiz';
 import {focusKeysOf} from '../lib/curriculum/focus';
 import {useExplainLang,ExplainLangSelect,NoteList} from './ExplainLang';
-import {Gapped,WordTiles,ConjInfo} from './ExerciseBits';
-import {orderTiles} from '../lib/exercise';
+import {Gapped,WordTiles,ConjInfo,SpotFix} from './ExerciseBits';
+import {orderTiles,spotEligible} from '../lib/exercise';
 import {grammarBank,type GItem,type Note} from '../lib/grammar';
 import {loadBank,type BankItem} from '../lib/wordbank';
 import {errorsOf} from '../lib/analysis/core';
@@ -342,7 +342,7 @@ async function saveSession(studentId:string,kind:string,score:number,total:numbe
 /* ========================= Exercises (AI) ========================= */
 export type ExerciseItem={type:'multiple_choice'|'fill_in'|'translate'|'conjugate'|'correct_error'|'make_sentence'|'write'|'reading'|'order';prompt:string;passage:string;options:string[];answer:string;accept:string[];explanation:string;
  /* v64 */ block?:number;topic?:string|null;open?:boolean};
-export type ExerciseSection={title:string;instruction:string;example:string;passage:string;topic:string|null;start:number};
+export type ExerciseSection={title:string;instruction:string;example:string;passage:string;topic:string|null;start:number;/* v110 */why?:Why[]};
 export type PlanEntry={i:number;role:string;type:string;count:number;topic:string|null};
 export type ExerciseSet={title:string;items:ExerciseItem[];sections?:ExerciseSection[];/* v66 */plan?:PlanEntry[];level?:string;minutes?:number;focus?:string};
 const KIND_LABELS:Record<string,string>=translated({woordenschat:'Woordenschat',grammatica:'Grammatica',vertalen:'Vertalen',invullen:'Invulzinnen',meerkeuze:'Meerkeuze',werkwoorden:'Werkwoorden vervoegen',fouten:'Fouten verbeteren',zinnen:'Zinnen maken',schrijven:'Schrijven',lezen:'Begrijpend lezen',gemengd:'Gemengde herhaling'});void KIND_LABELS;
@@ -402,6 +402,7 @@ export function ExerciseForm({studentId,defaultLevel,onReady,teacher,initialTopi
  *  open answers checked by AI (several correct formulations accepted) with what went well / what to improve / a
  *  correct example / the rule. */
 type Fb={index:number;ok:boolean;good:string;improve:string;example:string;rule:string};
+const RECHECK=new Set(['correct_error','translate']);
 export function ExercisePlayer({set,studentId,kind='exercise',assignmentId,onFinish}:{set:ExerciseSet;studentId:string;kind?:'exercise'|'homework';assignmentId?:string|null;onFinish:(score:number,total:number,answers:string[])=>void}){
  const [answers,setAnswers]=useState<string[]>(set.items.map(()=>''));const [checked,setChecked]=useState(false);const started=useRef(Date.now());
  const [fb,setFb]=useState<Record<number,Fb>>({});const [fbBusy,setFbBusy]=useState(false);
@@ -409,28 +410,32 @@ export function ExercisePlayer({set,studentId,kind='exercise',assignmentId,onFin
  const results=set.items.map((it,i)=>!isOpen(it)?checkText(answers[i],[it.answer,...(it.accept||[])]):null);
  // v102: word order = clickable tiles (truly shuffled once per item), never retyping the sentence
  const tiles=useMemo(()=>set.items.map(it=>it.type==='order'?orderTiles(it.prompt,it.answer,it.accept||[],'',it.prompt+'|'+set.title):null),[set]);
- const openOk=Object.values(fb).filter(x=>x.ok).length,openN=Object.keys(fb).length;
- const score=results.filter(r=>r==='correct'||r==='accent').length+openOk,total=set.items.filter(it=>!isOpen(it)).length+openN;
+ // v108: a closed SENTENCE answer (correction, translation) that matches none of the stored answers is not marked wrong
+ // right away: it goes to the same batched feedback check as the open answers (other correct formulations count)
+ const recheck=(it:ExerciseItem,i:number,r=results)=>!isOpen(it)&&RECHECK.has(it.type)&&r[i]==='wrong'&&!!answers[i].trim();
+ const verdict=(i:number,f:Record<number,Fb>)=>{const it=set.items[i];if(isOpen(it))return f[i]?f[i].ok:null;if(results[i]!=='wrong')return true;return f[i]?f[i].ok:false};
+ const count=(f:Record<number,Fb>)=>{let sc=0,tot=0;set.items.forEach((it,i)=>{const v=verdict(i,f);if(v===null)return;tot++;if(v)sc++});return{sc,tot}};
+ const {sc:score,tot:total}=count(fb);
  async function check(){setChecked(true);
-  const open=set.items.map((it,i)=>({it,i})).filter(({it,i})=>isOpen(it)&&answers[i].trim());let fbs:Record<number,Fb>={};
-  if(open.length){setFbBusy(true);try{const r=await authedPost<{feedback:Fb[]}>(supabase()!,'/api/ai/exercises',{studentId,action:'feedback',items:open.map(({it,i})=>({prompt:(set.sections?.[it.block??-1]?.passage?'['+tt('leestekst')+'] ':'')+it.prompt,answer:it.answer,given:answers[i]}))});
+  const open=set.items.map((it,i)=>({it,i})).filter(({it,i})=>(isOpen(it)&&answers[i].trim())||recheck(it,i));let fbs:Record<number,Fb>={};
+  if(open.length){setFbBusy(true);try{const r=await authedPost<{feedback:Fb[]}>(supabase()!,'/api/ai/exercises',{studentId,action:'feedback',items:open.map(({it,i})=>({type:it.type,accept:it.accept||[],prompt:(set.sections?.[it.block??-1]?.passage?'['+tt('leestekst')+'] ':'')+it.prompt,answer:it.answer,given:answers[i]}))});
    for(const x of r.feedback||[]){const o=open[x.index];if(o)fbs[o.i]=x}setFb(fbs)}catch{/* model answers are still shown */}setFbBusy(false)}
-  const ok=Object.values(fbs).filter(x=>x.ok).length;
-  const sc=results.filter(r=>r==='correct'||r==='accent').length+ok,tot=set.items.filter(it=>!isOpen(it)).length+Object.keys(fbs).length;
-  await saveSession(studentId,kind,sc,tot,started.current,{title:set.title,items:set.items.map((it,i)=>({prompt:it.prompt,given:answers[i],answer:it.answer,topic:it.topic||null,result:results[i]??(fbs[i]?(fbs[i].ok?'correct':'wrong'):null)}))},assignmentId);onFinish(sc,tot,answers)}
+  const {sc,tot}=count(fbs);
+  await saveSession(studentId,kind,sc,tot,started.current,{title:set.title,items:set.items.map((it,i)=>({prompt:it.prompt,given:answers[i],answer:it.answer,topic:it.topic||null,result:results[i]==='wrong'&&fbs[i]?(fbs[i].ok?'correct':'wrong'):results[i]??(fbs[i]?(fbs[i].ok?'correct':'wrong'):null)}))},assignmentId);onFinish(sc,tot,answers)}
  return <div className="exercise-player"><h3>{set.title}</h3>
   {set.items.map((it,i)=>{const sec=it.block!=null&&set.sections?set.sections[it.block]:null;const first=sec&&set.sections!.findIndex(x=>x===sec)===it.block&&(i===0||set.items[i-1].block!==it.block);const f=fb[i];
    return <div key={i}>{first&&<div className="ex-section"><h4>{sec!.title}</h4><p>{sec!.instruction}</p>{sec!.example&&<p className="ex-example"><b>{tt("Voorbeeld:")}</b> {sec!.example}</p>}{sec!.passage&&<blockquote className="passage">{sec!.passage}</blockquote>}</div>}
-   <div className={'ex-item'+(checked&&results[i]?' r-'+results[i]:'')+(f?' r-'+(f.ok?'correct':'wrong'):'')}>
+   <div className={'ex-item'+(checked&&results[i]&&!f?' r-'+results[i]:'')+(f?' r-'+(f.ok?'correct':'wrong'):'')}>
    <div className="ex-num">{i+1}</div><div className="grow">
     {it.passage&&<blockquote className="passage">{it.passage}</blockquote>}
-    {it.type!=='order'&&<p className="ex-prompt"><Gapped text={it.prompt}/></p>}
+    {it.type!=='order'&&!(it.type==='correct_error'&&!checked&&spotEligible(it.prompt,it.answer))&&<p className="ex-prompt"><Gapped text={it.prompt}/></p>}
     {it.type==='order'&&tiles[i]?<WordTiles words={tiles[i]!.tiles} end={tiles[i]!.end} disabled={checked} onChange={v=>setAnswers(a=>a.map((x,j)=>j===i?v:x))}/>
      :it.type==='multiple_choice'&&it.options.length?<div className="quiz-opts small">{it.options.map(o=><button key={o} disabled={checked} className={'quiz-opt'+(answers[i]===o?' chosen':'')+(checked&&o===it.answer?' right':'')} onClick={()=>setAnswers(a=>a.map((x,j)=>j===i?o:x))}>{o}</button>)}</div>
+     :it.type==='correct_error'&&!checked&&spotEligible(it.prompt,it.answer)?<><small className="muted block">{tt("Klik op het foute woord en typ alleen de verbetering.")}</small><SpotFix sentence={it.prompt} onChange={v=>setAnswers(a=>a.map((x,j)=>j===i?v:x))}/></>
      :(isOpen(it)||it.type==='correct_error')?<textarea className="field" rows={it.type==='write'?7:it.type==='reading'?3:2} disabled={checked} value={answers[i]} onChange={e=>setAnswers(a=>a.map((x,j)=>j===i?e.target.value:x))}/>
      :<input className="field" disabled={checked} value={answers[i]} onChange={e=>setAnswers(a=>a.map((x,j)=>j===i?e.target.value:x))}/>}
-    {checked&&!isOpen(it)&&<p className="ex-feedback">{results[i]==='correct'?tt("✓ Goed"):results[i]==='accent'?tt("≈ Bijna (accenten)"):<>{tt("✗ Juist:")} <b>{it.answer}</b></>}{it.explanation&&<small className="block">{it.explanation}</small>}</p>}
-    {checked&&isOpen(it)&&(f?<div className="ex-fb">{f.ok?<b className="ok">{tt("✓ Goed")}</b>:<b className="bad">{tt("Nog niet helemaal")}</b>}{f.good&&<p><b>{tt("Wat goed ging:")}</b> {f.good}</p>}{f.improve&&<p><b>{tt("Wat beter kan:")}</b> {f.improve}</p>}{f.example&&<p><b>{tt("Voorbeeld:")}</b> <i>{f.example}</i></p>}{f.rule&&<p className="muted small">{f.rule}</p>}</div>
+    {checked&&!isOpen(it)&&!(results[i]==='wrong'&&(f||fbBusy)&&RECHECK.has(it.type))&&<p className="ex-feedback">{results[i]==='correct'?tt("✓ Goed"):results[i]==='accent'?tt("≈ Bijna (accenten)"):<>{tt("✗ Juist:")} <b>{it.answer}</b></>}{it.explanation&&<small className="block">{it.explanation}</small>}</p>}
+    {checked&&(isOpen(it)||(results[i]==='wrong'&&RECHECK.has(it.type)&&(f||fbBusy)))&&(f?<div className="ex-fb">{f.ok?<b className="ok">{tt("✓ Goed")}</b>:<b className="bad">{tt("Nog niet helemaal")}</b>}{f.good&&<p><b>{tt("Wat goed ging:")}</b> {f.good}</p>}{f.improve&&<p><b>{tt("Wat beter kan:")}</b> {f.improve}</p>}{f.example&&<p><b>{tt("Voorbeeld:")}</b> <i>{f.example}</i></p>}{f.rule&&<p className="muted small">{f.rule}</p>}</div>
      :<p className="ex-feedback">{fbBusy?tt("Feedback wordt gemaakt…"):<>{tt("Voorbeeldantwoord:")} <i>{it.answer}</i></>}{it.explanation&&<small className="block">{it.explanation}</small>}</p>)}
    </div></div></div>})}
   {!checked?<button className="button" onClick={()=>void check()}><Check size={16}/> {tt("Nakijken")}</button>:<div className="game-result"><Trophy size={18}/> {tt("{0} van {1} goed",score,total)}</div>}

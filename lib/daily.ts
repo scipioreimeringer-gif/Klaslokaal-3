@@ -26,6 +26,7 @@ export type Question = {
   /** v102: correct, but not the construction being practised ("correct, but here we practise …") */ other?: string[];
   /** v102: conjugation — infinitive · (meaning) · tense · person, always shown */ conj?: Conj;
   /** v106: word questions — passive (word → meaning) or active (meaning → word) for the spaced repetition */ dir?: 'passive' | 'active';
+  /** v109: translation of difficult words in the sentence (never the tested word) */ gloss?: {term: string; tr: string}[];
 };
 export type DailySet = {day: string; questions: Question[]; minutes: number; empty: boolean};
 

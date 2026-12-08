@@ -94,11 +94,11 @@ export function applyTemplates(blocks: Block[]): Block[] {
 }
 
 /** v66: drop items that break the quality rules (answer in brackets, ambiguous options, duplicates …). */
-export function cleanItems<T extends GenItem>(items: T[], open = false, lang = '', instruction = ''): {kept: T[]; dropped: {item: T; why: string}[]} {
+export function cleanItems<T extends GenItem>(items: T[], open = false, lang = '', instruction = '', own: string[] = []): {kept: T[]; dropped: {item: T; why: string}[]} {
   const kept: T[] = [], dropped: {item: T; why: string}[] = [], seen = new Set<string>();
   for (const it of items) {
     const key = String(it.prompt || '').trim().toLowerCase();
-    const why = seen.has(key) ? 'dubbel' : itemProblem({...it, options: it.options || []}, {open, lang, instruction});
+    const why = seen.has(key) ? 'dubbel' : itemProblem({...it, options: it.options || []}, {open, lang, instruction, own});
     if (why) dropped.push({item: it, why}); else { kept.push(it); seen.add(key); }
   }
   return {kept, dropped};
@@ -111,4 +111,21 @@ export function validBlock(b: {items: GenItem[]; passage: string} | null | undef
   if (!b || !Array.isArray(b.items) || b.items.length < Math.max(1, Math.ceil(spec.count * 0.6))) return false;
   if (spec.type === 'reading' && String(b.passage || '').trim().split(/\s+/).length < 40) return false;
   return b.items.every(it => String(it.prompt || '').trim().length > 2 && String(it.answer || '').trim() !== '' && (it.type !== 'multiple_choice' || (it.options.length === 4 && it.options.includes(it.answer))) && (it.type !== 'fill_in' || /_{2,}|…/.test(it.prompt)));
+}
+
+/* v110: WHY a block's topic was chosen — shown to the teacher in the draft before publishing. Only facts from the data
+   that chose it (no AI): chosen by the teacher, treated in the latest lesson, own lesson mistakes on it, its learning-
+   line status, an open point of the learner memory, or due words for a vocabulary block. */
+export type Why = {k: 'chosen' | 'lesson' | 'errors' | 'review' | 'in_progress' | 'mastered' | 'memory' | 'vocab'; n?: number; d?: string};
+export function blockWhy(b: {role: string; topic?: string}, c: {chosen?: string[]; lesson?: {title: string; date: string}[]; errors?: number; status?: string | null; memory?: string[]; dueWords?: number}): Why[] {
+  const low = (x: string) => String(x || '').toLowerCase().replace(/\s*\([^)]*\)\s*$/, '').trim(), t = low(b.topic || '');
+  if (b.role === 'vocab' || !t) return c.dueWords ? [{k: 'vocab', n: c.dueWords}] : [{k: 'vocab'}];
+  const out: Why[] = [];
+  if ((c.chosen || []).some(x => low(x) === t)) out.push({k: 'chosen'});
+  const les = (c.lesson || []).find(x => low(x.title) === t);
+  if (les) out.push({k: 'lesson', d: les.date});
+  if (c.errors) out.push({k: 'errors', n: c.errors});
+  if (c.status === 'review' || c.status === 'in_progress' || c.status === 'mastered') out.push({k: c.status});
+  if ((c.memory || []).some(x => low(x) === t)) out.push({k: 'memory'});
+  return out;
 }

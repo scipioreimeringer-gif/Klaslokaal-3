@@ -10,8 +10,17 @@ import {t} from '../lib/i18n';
 import {McEditor} from './McEditor';
 import {itemIssues} from '../lib/homeworkCheck';
 import type {ExerciseSet, ExerciseItem, ExerciseSection} from './Learning';
+import type {Why} from '../lib/homework/plan';
 
 type Props = {set: ExerciseSet; studentId: string; onChange: (s: ExerciseSet) => void};
+
+/** v110: the facts behind a block's topic, in the interface language (no AI). */
+function whyText(why: Why[]): string {
+  const date = (d?: string) => (d ? new Date(d + 'T12:00:00').toLocaleDateString(undefined, {day: 'numeric', month: 'short'}) : '');
+  return why.map(w => w.k === 'chosen' ? t('door jou gekozen') : w.k === 'lesson' ? t('behandeld in de les van {0}', date(w.d)) : w.k === 'errors' ? t('{0} eigen fout(en) uit de lessen', w.n ?? 0)
+    : w.k === 'review' ? t('leerlijn: extra oefenen') : w.k === 'in_progress' ? t('leerlijn: in ontwikkeling') : w.k === 'mastered' ? t('herhaling van een beheerst onderwerp')
+    : w.k === 'memory' ? t('werkpunt uit eerdere lessen') : w.n ? t('woordenschat: {0} woorden om te herhalen', w.n) : t('woordenschat')).join(' · ');
+}
 
 /** Remove block k and renumber the remaining blocks (the player finds a block's section by its index). */
 export function dropBlock(set: ExerciseSet, k: number): ExerciseSet {
@@ -61,6 +70,7 @@ export function HomeworkDraft({set, studentId, onChange}: Props) {
           {set.plan?.[k!] && <button type="button" className="button secondary small" disabled={busy != null} onClick={() => void regen(k!)}><RefreshCw size={14} className={busy === k ? 'spin' : ''}/> {busy === k ? t('Bezig…') : t('Opnieuw maken')}</button>}
           <button type="button" className="iconbtn danger" title={t('Oefening verwijderen')} onClick={() => onChange(dropBlock(set, k!))}><Trash2 size={15}/></button>
         </header>}
+        {!!sec?.why?.length && <p className="hw-why muted small"><b>{t('Waarom dit onderwerp:')}</b> {whyText(sec.why)}</p>}
         {sec && <textarea className="field small" rows={2} value={sec.instruction} onChange={e => editSec(k!, {instruction: e.target.value})} aria-label={t('Instructie')}/>}
         {sec?.example && <p className="muted small hw-draft-ex">{t('Voorbeeld')}: {sec.example}</p>}
         {sec?.passage && <details className="hw-draft-passage"><summary>{t('Leestekst')}</summary><textarea className="field" rows={6} value={sec.passage} onChange={e => editSec(k!, {passage: e.target.value})}/></details>}

@@ -72,7 +72,7 @@ test('wiring: own data via RLS, mistakes not removed by the teacher, results sto
   assert.match(c, /logPractice\(supabase\(\)!, studentId, \{source: 'daily'/);
   assert.match(c, /vocab_id: qq\.source === 'word' \? qq\.ref : null, ref: qq\.source === 'word' \? null : qq\.ref/);
   assert.match(c, /kind: 'daily', score: s\.correct, total: s\.correct \+ s\.wrong/);
-  assert.equal((c.match(/authedPost/g) || []).length, 3, 'import + the one feedback call + v75: the one prepare call when the student starts');
+  assert.equal((c.match(/authedPost/g) || []).length, 4, 'import + the one feedback call + v75: the one prepare call when the student starts + v110: the recheck on the learner click');
   assert.match(c, /if \(!d\.hasMaterial\) return <div className="lc-empty">/);
   assert.match(c, /Spraakherkenning is in deze browser niet beschikbaar: typ je antwoord\./, 'alternative without microphone');
   const r = read('app/api/practice/check/route.ts');

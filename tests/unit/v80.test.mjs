@@ -48,8 +48,8 @@ test('old bank questions (before v80) are no longer served; lesson topics are pi
 });
 
 test('prepare route uses lesson material, the level style and a stronger review; homework rules and review too', () => {
-  const r = read('app/api/daily/prepare/route.ts');
-  for (const s of ['lessonMaterial(', 'lesson_goals', 'lessonTargets(', 'levelStyle(level)', 'askStrong(ReviewSchema', 'qv: BANK_QV', 'currentBank(']) assert.ok(r.includes(s), s);
+  const r = (read('app/api/daily/prepare/route.ts') + read('lib/dailyAi.ts'));
+  for (const s of ['lessonMaterial(', 'lesson_goals', 'lessonTargets(', 'levelStyle(o.level)', 'askStrong(ReviewSchema', 'qv: BANK_QV', 'currentBank(']) assert.ok(r.includes(s), s);
   assert.ok(QUALITY_RULES.some(x => /door\/naar/.test(x)) && QUALITY_RULES.some(x => /\(zijn\)/.test(x)));
   assert.match(read('app/api/ai/exercises/route.ts'), /askStrong\(Review,/);
 });

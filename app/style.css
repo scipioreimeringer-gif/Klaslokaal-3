@@ -2051,3 +2051,15 @@ html:has(.pub){scroll-behavior:smooth}
 .pres-legacy summary{cursor:pointer;color:var(--muted,#5b6b6a)}
 @media (max-width:640px){.pres-focus li{grid-template-columns:auto 1fr}.pres-focus li .button{grid-column:1/-1;justify-self:start}.pres-trend th,.pres-trend td{padding:4px 6px}}
 .pres .tag.soft{background:var(--mint-100);color:var(--petrol-800)}
+
+/* v109: spot the wrong word (click, then type only the correction) + translation of difficult words */
+.spot{display:grid;gap:10px}
+.spot-words{display:flex;flex-wrap:wrap;gap:8px}
+.tile.picked{background:#fff1f0;border-color:#e8a29b;text-decoration:line-through;text-decoration-color:#c0392b}
+.spot-fix{display:grid;gap:4px;max-width:420px}
+.spot-fix span{font-size:14px;color:var(--muted,#567)}
+.spot.off{opacity:.8}
+.dp-gloss{display:flex;flex-wrap:wrap;gap:6px 14px;margin:2px 0 8px;font-size:14px;color:var(--muted,#567)}
+.dp-gloss span{background:var(--tone-teal-bg,#eaf6f4);border-radius:8px;padding:2px 8px}
+.dp-recheck{display:block;margin:4px 0 10px;font-size:14px}
+.hw-why{margin:4px 0 8px}

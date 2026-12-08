@@ -137,16 +137,16 @@ test('natural sentences: no forced "Hoje em dia", present tense practised withou
   assert.ok(!nl.some(g => g.kind === 'fill' && g.hint && g.hint === `(${g.answers[0]})`), 'no cue that equals the answer (wij werken)');
   assert.ok(nl.some(g => g.prompt === 'Ik _____ vandaag thuis.'));
   assert.ok(NATURAL_RULES.some(r => /register/.test(r) && /frequency/.test(r) && /CEFR/.test(r)));
-  const r = read('app/api/daily/prepare/route.ts');
+  const r = (read('app/api/daily/prepare/route.ts') + read('lib/dailyAi.ts'));
   assert.match(r, /\.\.\.NATURAL_RULES/); assert.match(r, /other_correct, never in accept/); assert.match(r, /invalidReason\(q, \{forbidden, lang: subject\}\)/);
-  assert.match(r, /qv: BANK_QV, \.\.\.payloadOf\(q\)/);
+  assert.match(r, /qv: BANK_QV, \.\.\.payloadOf\(q(, subject)?\)/);
   assert.equal(BANK_QV, 4, 'questions without cue/verb info/ambiguity check are no longer served');
 });
 
 test('instructions and feedback follow the explanation language; exercise sentences stay in the target language', () => {
   const p = read('components/DailyPractice.tsx');
   assert.match(p, /const tx = \(k: string, \.\.\.a: unknown\[\]\) => tIn\(ex, k, \.\.\.a\)/);
-  assert.match(p, /<p className="dp-sub">\{tx\(q\.sub\)\}<\/p>/);
+  assert.match(p, /<p className="dp-sub">\{(spot \? tx\([^)]*\) : )?tx\(q\.sub\)\}<\/p>/);
   assert.match(p, /tx\('Goed!'\)/); assert.match(p, /tx\('Goed is:'\)/);
   assert.match(p, /toQuestion\(x, n, lang\)/);
   for (const k of ['(invulplek)', 'Jouw zin', 'Klik op de woorden in de goede volgorde', 'Beschikbare woorden', 'Alle woorden staan in je zin.', 'Begint met "{0}"', 'Ook correct! Hier oefenden we wel deze vorm:', 'Dat is correct — maar niet wat we hier oefenen.'])
