@@ -64,6 +64,7 @@ for (const model of models) {
   const [pi, po] = pricePerMTok(model);
   out.push({model, cases: SET.length, failures: fails, questions: total, gate_pass: total ? +(gate / total).toFixed(3) : 0, judge_pass: total ? +(judged / total).toFixed(3) : 0,
     avg_seconds: +(ms / SET.length / 1000).toFixed(1), input_tokens: tin, output_tokens: tout, usd: +((tin * pi + tout * po) / 1e6).toFixed(4), gate_reasons: reasons, rejected_samples: samples});
-  console.log(`${model}: ${gate}/${total} pass the gate, ${judged}/${total} accepted by ${judge}; ${(ms / SET.length / 1000).toFixed(1)} s per case; $${((tin * pi + tout * po) / 1e6).toFixed(4)}; ${fails} failed calls`);
+  const cost = pi || po ? '$' + ((tin * pi + tout * po) / 1e6).toFixed(4) : `price unknown (${tin} in / ${tout} out tokens; set OPENAI_PRICES)`;
+  console.log(`${model}: ${gate}/${total} pass the gate, ${judged}/${total} accepted by ${judge}; ${(ms / SET.length / 1000).toFixed(1)} s per case; ${cost}; ${fails} failed calls`);
 }
 const file = arg('--out', ''); if (file) writeFileSync(file, JSON.stringify(out, null, 2));
