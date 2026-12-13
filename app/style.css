@@ -2116,5 +2116,12 @@ html body .agenda-title{font-size:19px;font-weight:600}
 .lf-opt input{width:17px;height:17px;accent-color:var(--teal-500)}
 .lf-more{margin:0}.lf-more[open]{gap:14px}
 .lf-foot{flex-direction:row-reverse;position:sticky;bottom:-22px;margin:0 -24px -22px;padding:14px 24px;background:#fff;border-top:1px solid #e6efed}
-@media(max-width:640px){.agenda-grid.month .agenda-day{min-height:64px;padding:3px}.agenda-grid.month .agenda-item,.agenda-grid.month .agenda-item.is-done{padding:3px 4px}.agenda-grid.month .ai-time{font-size:10.5px;gap:3px}.agenda-grid.month .ai-name{font-size:11px}.agenda-grid.month .done-check,.agenda-grid.month .ag-money,.agenda-grid.month .iconbtn.tiny,.agenda-grid.month .ai-time>:not(:first-child){display:none}.agenda-grid.week .agenda-day{min-height:0}.lesson-form .grid2{grid-template-columns:1fr 1fr}.modal.lesson-form,.modal.lesson-detail{padding:18px}.lf-foot{margin:0 -18px -18px;padding:12px 18px;bottom:-18px}}
+@media(max-width:640px){.agenda-grid.month .agenda-day{min-height:64px;padding:3px}.agenda-grid.month .agenda-item,.agenda-grid.month .agenda-item.is-done{padding:3px 4px}.agenda-grid.month .ai-time{font-size:10.5px;gap:3px}.agenda-grid.month .ai-name{font-size:11px}.agenda-grid.month .done-check,.agenda-grid.month .ag-money,.agenda-grid.month .iconbtn.tiny,.agenda-grid.month .ai-time>*{display:none}.agenda-grid.week .agenda-day{min-height:0}.lesson-form .grid2{grid-template-columns:1fr 1fr}.modal.lesson-form,.modal.lesson-detail{padding:18px}.lf-foot{margin:0 -18px -18px;padding:12px 18px;bottom:-18px}}
 @media(prefers-reduced-motion:reduce){.agenda-item,.agenda-dhead .iconbtn.tiny{transition:none}}
+.agenda-dhead .ad-num{white-space:nowrap}.agenda-grid.week .agenda-dhead{flex-wrap:wrap;gap:2px 6px;min-height:52px;align-content:flex-start}.agenda-grid.week .agenda-dhead .ag-money{order:3;margin:0}.agenda-grid.week .agenda-dhead .iconbtn.tiny{margin-left:auto}
+.agenda-item .ai-price{padding:0;background:none;color:inherit;font-weight:600}
+.agenda-grid.week .today .ad-num{color:var(--teal-600)}
+.lesson-detail .who-name{font-size:18px;font-weight:600}
+.lesson-detail .ld-meta{font-size:14px;gap:8px}.lesson-detail .ld-when{font-size:15px;padding:11px 14px;border-radius:12px;background:var(--teal-50)}.lesson-detail .ld-when::first-letter{text-transform:uppercase}
+.lesson-detail .ld-links li{font-size:14px}
+@media(max-width:900px){.agenda-grid.week .agenda-dhead{min-height:26px;flex-wrap:nowrap}}
