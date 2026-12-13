@@ -53,3 +53,16 @@ export function overlaps(items: AgendaItem[], start: number, end: number, ignore
     return Date.parse(i.starts_at) < end && Date.parse(i.ends_at) > start;
   });
 }
+
+/** v111: may I drag this to another day? Only lessons I give that still have to start, and my own one-day appointments. */
+export function dragInfo(i: AgendaItem, now: number, tz: string, dayKeyFn: (iso: string | number, tz: string) => string) {
+  if (i.kind === 'learn') return false;
+  if (i.kind === 'teach') return i.lesson.status === 'scheduled' && Date.parse(i.starts_at) > now;
+  return dayKeyFn(i.starts_at, tz) === dayKeyFn(Date.parse(i.ends_at) - 1, tz);
+}
+/** New local start after a drag from one shown day to another: same wall-clock time in the appointment's OWN zone,
+ *  shifted by whole days (so a lesson keeps its hour across summer/winter time and in another viewing zone). */
+export function movedStart(startIso: string, zone: string, from: string, to: string, dayKeyFn: (iso: string, tz: string) => string, addDaysFn: (d: string, n: number) => string, clockFn: (iso: string, tz: string) => string) {
+  const days = Math.round((Date.parse(to + 'T00:00:00Z') - Date.parse(from + 'T00:00:00Z')) / 86400e3);
+  return addDaysFn(dayKeyFn(startIso, zone), days) + ' ' + clockFn(startIso, zone);
+}

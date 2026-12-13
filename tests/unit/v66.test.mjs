@@ -10,9 +10,9 @@ const read = f => readFileSync(path.join(root, f), 'utf8');
 import {templateFor, itemProblem, AVOID_WORDS} from '../../lib/homework/templates.ts';
 import {planBlocks, assignTopics, applyTemplates, cleanItems, blocksFor} from '../../lib/homework/plan.ts';
 
-test('duration: 30/60/90 or own minutes, end time shown, used for lessons and bookings', () => {
+test('duration: standard 50 (v111), 30/45/60/90 or own minutes, end time shown, used for lessons and bookings', () => {
   const a = read('components/Agenda.tsx');
-  assert.match(a, /const DURATIONS=\[30,60,90\]/);
+  assert.match(a, /const DURATIONS=\[30,45,50,60,90\]/);
   assert.match(a, /export function DurationPicker/);
   assert.ok((a.match(/<DurationPicker /g) || []).length >= 2, 'lesson form and booking form');
   assert.match(a, /t\('Zelf bepalen'\)/); assert.match(a, /t\('tot \{0\}'/);
