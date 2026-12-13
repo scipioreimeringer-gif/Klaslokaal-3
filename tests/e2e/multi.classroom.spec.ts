@@ -1,18 +1,25 @@
 // Live classroom with TWO browser contexts (teacher + Dutch student) and fake camera/microphone/screen.
 // Checks the parts that broke before: panels, ⋯/✕ header, games mount width (v78), teacher-only reactions, local layout.
-// Peer-to-peer connection is attempted; when the network does not allow it within the time limit, that check is skipped.
+// The peer-to-peer connection must come up (until v112 a test header blocked the signalling server and this was skipped).
 import {test, expect, type Page, type FrameLocator} from '@playwright/test';
 import {relations} from './db';
 import {statePath} from './env';
 
 async function open(browser: import('@playwright/test').Browser, role: 'teacher' | 'studentNl', sid: string) {
-  const ctx = await browser.newContext({storageState: statePath(role), permissions: ['camera', 'microphone']});
+  // v112: no extra headers here — the Vercel bypass header on requests to the signalling server fails its CORS check, so
+  // the two never connected; the bypass cookie stored at sign-in is enough for the Preview itself
+  const ctx = await browser.newContext({storageState: statePath(role), extraHTTPHeaders: {}, permissions: ['camera', 'microphone']});
   const page = await ctx.newPage(); await page.goto(`/klaslokaal/live?student=${sid}`);
   const f = page.frameLocator('iframe.live-frame');
   await expect(f.locator('.dock')).toBeVisible({timeout: 30_000});
   return {ctx, page, f};
 }
-const join = async (f: FrameLocator) => { const b = f.getByRole('button', {name: /Deelnemen/}).first(); if (await b.isVisible().catch(() => false)) await b.click(); };
+const join = async (f: FrameLocator) => {
+  const b = f.locator('#preJoin');
+  if (!await b.waitFor({timeout: 8_000}).then(() => true, () => false)) await f.locator('#joinBtn').click();
+  await expect(f.locator('#preCam option').first()).toBeAttached(); await expect(f.locator('#preMic')).toBeVisible(); // v112: choose devices
+  await b.click();
+};
 
 test('classroom: panels, header, games mount, teacher-only reactions', async ({browser}) => {
   const {nl} = await relations();
@@ -35,8 +42,8 @@ test('classroom: panels, header, games mount, teacher-only reactions', async ({b
     await expect(s.f.locator('#pCv.v72max')).toHaveCount(0);
     // reaction reaches the student when the peer connection is up
     const connected = await expect.poll(async () => t.f.locator('.conn.ok').count(), {timeout: 20_000}).toBeGreaterThan(0).then(() => true, () => false);
-    test.skip(!connected, 'peer connection not established on this network (checked manually)');
+    expect(connected, 'teacher and student are connected').toBe(true);
     await t.f.locator('#rxBtn').click(); await t.f.locator('.rx-fav').first().click();
-    await expect(s.f.locator('.rx-layer .rx')).toHaveCount(1, {timeout: 5_000});
+    await expect(s.f.locator('.fx-host .fx-badge').first()).toBeAttached({timeout: 5_000});
   } finally { await t.ctx.close(); await s.ctx.close(); }
 });
