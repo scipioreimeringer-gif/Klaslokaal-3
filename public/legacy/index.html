@@ -3700,6 +3700,7 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
     }catch(e){}
   }
   function fail(msg){ window.__preMedia = null; window.__noMedia = true; $("preMsg").textContent = msg; $("prePh").hidden = false; $("prePh").textContent = "Geen camera"; $("preNoCam").textContent = "Deelnemen zonder camera en microfoon"; }
+  window.__preMeter = meter;
   window.__klasPrecheck = function(){
     $("preOv").hidden = false; $("prePh").hidden = false; $("prePh").textContent = "Camera wordt gestart…"; $("preNoCam").textContent = "Zonder camera deelnemen";
     $("preMsg").textContent = "Je browser vraagt toestemming voor je camera en microfoon."; window.__noMedia = false;
@@ -5918,7 +5919,20 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
     return c;
   }
   /* every camera request in the classroom (check before joining, joining) gets the chosen devices + background */
-  md.getUserMedia = function(c){ return raw(withDev(c)).then(function(st){ startBg(st); return st; }); };
+  /* v112: when the chosen or standard camera does not start (often: another program is using it), the other cameras
+     are tried before the classroom continues with sound only. A refused permission is never retried. */
+  function otherCam(c, e){
+    if(!c || !c.video || !e || e.name === "NotAllowedError" || e.name === "SecurityError") throw e;
+    return md.enumerateDevices().then(function(ds){
+      var ids = ds.filter(function(d){ return d.kind === "videoinput" && d.deviceId && d.deviceId !== S.cam; }).slice(0, 4).map(function(d){ return d.deviceId; });
+      return (function next(i){
+        if(i >= ids.length) throw e;
+        var k = withDev(c); k.video = Object.assign({}, k.video === true ? {} : k.video, {deviceId:{exact:ids[i]}}); delete k.video.facingMode;
+        return raw(k).catch(function(){ return next(i + 1); });
+      })(0);
+    });
+  }
+  md.getUserMedia = function(c){ return raw(withDev(c)).catch(function(e){ return otherCam(c, e); }).then(function(st){ startBg(st); return st; }); };
 
   /* ---- replace a track in a stream AND in every running connection (the call itself is not touched) ---- */
   function pcs(){ var out = []; try{ Object.keys(calls || {}).forEach(function(k){ var x = calls[k]; if(x && x.peerConnection) out.push(x.peerConnection); }); }catch(e){} try{ if(tCall && tCall.peerConnection) out.push(tCall.peerConnection); }catch(e){} return out; }
@@ -6020,14 +6034,32 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
     raw({audio:{echoCancellation:true, noiseSuppression:true, deviceId:{exact:id}}}).then(function(ns){ swap(st, "audio", ns.getAudioTracks()[0]).forEach(function(t){ t.stop(); }); toast("Microfoon gewisseld"); })
       .catch(function(){ toast("Deze microfoon kan niet worden gestart."); });
   }
+  function camC(id){ return {width:{ideal:640, max:640}, height:{ideal:480, max:480}, frameRate:{ideal:24, max:24}, deviceId:{exact:id}}; }
   function switchCam(id){
     S.cam = id; save(); var st = target(); if(!st || !st.getVideoTracks().length) return;
-    raw({video:{width:{ideal:640, max:640}, height:{ideal:480, max:480}, frameRate:{ideal:24, max:24}, deviceId:{exact:id}}}).then(function(ns){
+    raw({video:camC(id)}).then(function(ns){
       var nv = ns.getVideoTracks()[0]; stopBg();
       swap(st, "video", nv).forEach(function(t){ t.stop(); });
       startBg(st); toast("Camera gewisseld");
     }).catch(function(){ toast("Deze camera kan niet worden gestart."); });
   }
+  /* v112: choose a device in the check before joining; only a device that really starts is remembered */
+  window.__v90pre = {
+    current: function(kind){ var st = window.__preMedia, t = kind === "video" && P ? P.raw : st && st.getTracks().filter(function(x){ return x.kind === kind && x.readyState === "live"; })[0]; return t && t.getSettings ? (t.getSettings().deviceId || "?") : ""; },
+    choose: function(kind, id){
+      return raw(kind === "video" ? {video:camC(id)}
+        : {audio:{echoCancellation:true, noiseSuppression:true, deviceId:{exact:id}}}).then(function(ns){
+        var nt = ns.getTracks()[0];
+        if($("preOv").hidden){ nt.stop(); return null; }   /* joined in the meantime */
+        S[kind === "video" ? "cam" : "mic"] = id; save();
+        var st = window.__preMedia; if(!st || !st.active){ st = window.__preMedia = new MediaStream(); window.__noMedia = false; }
+        if(kind === "video") stopBg();
+        swap(st, kind, nt).forEach(function(t){ t.stop(); });
+        if(kind === "video") startBg(st);
+        render(); return st;
+      });
+    }
+  };
   function setBg(mode){
     S.bg = mode; save(); render();
     var st = target(); if(!st || !st.getVideoTracks().length) return;
@@ -6419,6 +6451,65 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
     "body.v101-cvonly #vwin,body.v101-cvonly #vShow,body.v101-cvonly .dock,body.v101-cvonly #joinBtn,body.v101-cvonly #copyLink,body.v101-cvonly #conn,body.v101-cvonly .v84status,body.v101-cvonly #timer,body.v101-cvonly #recBadge,body.v101-cvonly #focusBtn,body.v101-cvonly #gamesBtn,body.v101-cvonly #topStudent,body.v101-cvonly .v84who,body.v101-cvonly #v51Link,body.v101-cvonly .v79pill{display:none!important}",
     ".v101cvtag{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:999px;background:#dff5ee;color:#0b5c52;font-size:12.5px;font-weight:750;white-space:nowrap}",
     "body:not(.v84l) .v101cvtag{background:rgba(83,190,179,.14);color:#9fe1cb}"
+  ].join("\n");
+  document.head.appendChild(css);
+})();
+/* ==================================================================== v112: CAMERA EN MICROFOON KIEZEN VOOR JE BINNENGAAT
+   Het venster "Camera en microfoon" krijgt twee keuzelijsten. Kiezen start dat apparaat meteen in het voorbeeld; de keuze
+   wordt onthouden (zelfde instelling als "Apparaten" in de les). Zonder toestemming geeft de browser geen namen: dan
+   blijven de lijsten verborgen. De verbinding zelf verandert niet. */
+(function(){
+  var md = navigator.mediaDevices, V = window.__v90pre, ov = $("preOv"), msg = $("preMsg"); if(!V || !ov || !msg || !md) return;
+  var box = document.createElement("div"); box.className = "v112"; box.hidden = true;
+  box.innerHTML = '<label><span>' + esc112(T("Camera")) + '</span><select id="preCam"></select></label><label><span>' + esc112(T("Microfoon")) + '</span><select id="preMic"></select></label>';
+  function esc112(x){ var d = document.createElement("i"); d.textContent = x; return d.innerHTML; }
+  msg.parentNode.insertBefore(box, msg);
+  var cam = $("preCam"), mic = $("preMic"), busy = false;
+  function opt(sel, value, text){ var o = document.createElement("option"); o.value = value; o.textContent = text; sel.appendChild(o); }
+  function fill(sel, list, kind, pick, none){
+    var cur = V.current(kind); sel.innerHTML = "";
+    if(!list.length){ opt(sel, "", T(none)); sel.disabled = true; return; }
+    sel.disabled = busy;
+    var known = list.some(function(d){ return d.deviceId === cur; });
+    if(!known) opt(sel, "", T(pick));   /* nothing is running: every choice is a fresh try */
+    list.forEach(function(d, i){ opt(sel, d.deviceId, d.label || (i + 1) + "."); });
+    sel.value = known ? cur : "";
+  }
+  function show(){
+    if(ov.hidden) return;
+    md.enumerateDevices().then(function(ds){
+      box.hidden = !ds.some(function(d){ return d.label; });
+      fill(cam, ds.filter(function(d){ return d.kind === "videoinput" && d.deviceId; }), "video", "Kies een camera", "Geen camera gevonden");
+      fill(mic, ds.filter(function(d){ return d.kind === "audioinput" && d.deviceId && d.deviceId !== "communications"; }), "audio", "Kies een microfoon", "Geen microfoon gevonden");
+    }).catch(function(){});
+  }
+  function choose(sel, kind){
+    var id = sel.value; if(!id || busy) return;
+    busy = true; cam.disabled = mic.disabled = true;
+    V.choose(kind, id).then(function(st){
+      if(!st) return;
+      $("preV").srcObject = st; var has = st.getVideoTracks().length > 0; $("prePh").hidden = has; if(!has) $("prePh").textContent = T("Geen camera");
+      $("preNoCam").textContent = T("Zonder camera deelnemen");
+      msg.textContent = T(has && st.getAudioTracks().length ? "Je camera en microfoon werken. Klik op Deelnemen." : has ? "Je camera werkt. Kies ook een microfoon." : "Je microfoon werkt. Kies ook een camera of neem deel met alleen geluid.");
+      if(kind === "audio" && window.__preMeter) window.__preMeter(st);
+    }, function(){
+      msg.textContent = T(kind === "video" ? "Deze camera start niet. Sluit andere programma’s die hem gebruiken (Zoom, Teams) of kies een andere camera." : "Deze microfoon kan niet worden gestart.");
+    }).then(function(){ busy = false; show(); });
+  }
+  cam.addEventListener("change", function(){ choose(cam, "video"); });
+  mic.addEventListener("change", function(){ choose(mic, "audio"); });
+  /* the check writes its result in the message: that is the moment the names are known */
+  new MutationObserver(show).observe(msg, {childList:true, characterData:true, subtree:true});
+  if(md.addEventListener) md.addEventListener("devicechange", show);
+  show();
+  var css = document.createElement("style"); css.setAttribute("data-v112", "");
+  css.textContent = [
+    ".v112{display:grid;grid-template-columns:1fr 1fr;gap:10px}.v112[hidden]{display:none}",
+    ".v112 label{display:grid;gap:4px;min-width:0;font-size:.82rem;font-weight:600}",
+    ".v112 select{width:100%;min-width:0;min-height:42px;padding:8px 10px;border:1px solid #cfe0dc;border-radius:11px;background:#fff;color:inherit;font:inherit;font-size:.88rem;font-weight:500;text-overflow:ellipsis}",
+    ".v112 select:focus-visible{outline:0;border-color:#12a594;box-shadow:0 0 0 3px rgba(18,165,148,.18)}",
+    ".precheck{max-height:calc(100vh - 24px);overflow:auto}.precheck .previd{max-height:46vh;width:100%}",
+    "@media(max-width:480px){.v112{grid-template-columns:1fr}}"
   ].join("\n");
   document.head.appendChild(css);
 })();

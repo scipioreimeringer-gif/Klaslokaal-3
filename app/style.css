@@ -2125,3 +2125,16 @@ html body .agenda-title{font-size:19px;font-weight:600}
 .lesson-detail .ld-meta{font-size:14px;gap:8px}.lesson-detail .ld-when{font-size:15px;padding:11px 14px;border-radius:12px;background:var(--teal-50)}.lesson-detail .ld-when::first-letter{text-transform:uppercase}
 .lesson-detail .ld-links li{font-size:14px}
 @media(max-width:900px){.agenda-grid.week .agenda-dhead{min-height:26px;flex-wrap:nowrap}}
+
+/* v112: "Volgende les" on the dashboard — calm petrol on top, the lessons after it on white with readable colours */
+.th-hero .next-lesson:has(.next-main){padding:0;overflow:hidden;background:#fff;color:var(--ink);border:1px solid var(--line);box-shadow:var(--shadow)}
+.th-hero .next-lesson .next-main{padding:20px 24px;color:#fff;background:linear-gradient(120deg,var(--petrol-800),var(--petrol-600))}
+.th-hero .next-lesson .next-when{color:#e3f3f0}
+.th-hero .next-lesson .next-after{margin:0;padding:14px 18px 6px;border:0;color:var(--ink)}
+.th-hero .next-lesson .next-after h4{margin:0 0 4px;padding:0 6px;color:var(--muted)}
+.th-hero .next-lesson .next-after a,.th-hero .next-lesson .next-after li{color:var(--ink)}
+.th-hero .next-lesson .after-rows{gap:0}.th-hero .next-lesson .after-rows li+li{border-top:1px solid #e6efed}
+.th-hero .next-lesson .after-row{border-radius:10px}.th-hero .next-lesson .after-row .ar-when{font-size:14px;color:var(--ink-2)}
+.th-hero .next-lesson .after-row .ar-count{font-size:12.5px;font-weight:600;color:var(--petrol-700);background:var(--teal-50);border-radius:999px;padding:3px 10px}
+.th-hero .next-lesson .after-row .ar-open{color:var(--teal-600)}
+.th-hero .next-lesson .next-foot{margin:0;padding:4px 24px 14px;font-size:14px}.th-hero .next-lesson .next-foot a{color:var(--teal-600)}
