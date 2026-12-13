@@ -66,3 +66,34 @@ test('agenda opens (no lesson is created)', async ({page}) => {
   await page.goto('/agenda');
   await expect(page.locator('main')).toContainText(/Agenda|Vandaag|Week/);
 });
+
+// v111: a fictional lesson next month is dragged one day further, moved back with "Ongedaan maken", and removed again.
+test('agenda: drag a lesson to another day and undo; a chosen student closes the list; 50 minutes is standard', async ({page}) => {
+  const db = await as('teacher'), {nl} = await relations();
+  const d = new Date(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() + 1); const month = d.toISOString().slice(0, 7);
+  const {data, error} = await db.rpc('schedule_lessons', {p_student: nl, p_local_start: `${month}-14 06:10`, p_tz: 'Europe/Amsterdam', p_minutes: 50, p_weeks: 1, p_language: 'nl', p_notes: ''});
+  expect(error, error?.message).toBeNull();
+  const id = (data as {id: string}[])[0].id;
+  const day = async () => new Intl.DateTimeFormat('en-CA', {timeZone: 'Europe/Amsterdam', dateStyle: 'short'}).format(new Date((await db.from('lessons').select('starts_at').eq('id', id).single()).data!.starts_at));
+  try {
+    await page.addInitScript(() => {localStorage.setItem('teachy-agenda-view', 'month'); localStorage.setItem('teachy-agenda-tz', 'Europe/Amsterdam')});
+    await page.goto('/agenda');
+    await page.getByRole('button', {name: 'Volgende', exact: true}).click();
+    const item = page.locator(`[data-day="${month}-14"] .agenda-item.can-drag`, {hasText: '06:10'});
+    await item.dragTo(page.locator(`[data-day="${month}-15"]`));
+    await expect(page.locator('.agenda-moved')).toContainText('Verplaatst naar');
+    await expect(page.locator(`[data-day="${month}-15"] .agenda-item`, {hasText: '06:10'})).toBeVisible();
+    expect(await day()).toBe(`${month}-15`);
+    await page.getByRole('button', {name: 'Ongedaan maken'}).click();
+    await expect(item).toBeVisible();
+    expect(await day()).toBe(`${month}-14`);
+    await page.goto('/agenda?nieuw=1');
+    const form = page.getByRole('dialog', {name: 'Les inplannen'});
+    await expect(form.locator('.dur-chips [aria-pressed=true]')).toHaveText('50');
+    await form.getByText('Meer opties').click();
+    await form.getByRole('combobox').nth(1).click(); // language: a list inside a <label>
+    await page.getByRole('option').nth(1).click();
+    await page.waitForTimeout(300);
+    await expect(page.getByRole('listbox')).toHaveCount(0);
+  } finally { await db.from('lessons').delete().eq('id', id); }
+});

@@ -45,7 +45,8 @@ export function Select<T extends string|number>({value,options,onChange,label,pl
    aria-activedescendant={open?`${id}-o${active}`:undefined} disabled={disabled} onClick={()=>open?setOpen(false):openList()} onKeyDown={onKey} title={label||undefined}>
    {chosen.length===1&&chosen[0].icon?<span className="trs-ico">{chosen[0].icon}</span>:icon?<span className="trs-ico">{icon}</span>:null}
    <span className={'trs-val'+(chosen.length?'':' placeholder')}>{shown}</span><ChevronDown size={15} className="trs-chev" aria-hidden/></button>
-  {open&&<ul ref={list} id={id+'-list'} role="listbox" aria-label={label||undefined} aria-multiselectable={multi?true:undefined} className={'trs-list'+(up?' up':'')} style={pos} tabIndex={-1}>
+  {open&&<ul ref={list} id={id+'-list'} role="listbox" aria-label={label||undefined} aria-multiselectable={multi?true:undefined} className={'trs-list'+(up?' up':'')} style={pos} tabIndex={-1}
+   /* v111: inside a <label> the browser would pass this click on to the button and open the list again */ onClick={e=>e.preventDefault()}>
    {options.map((o,i)=>{const sel=multi?multi.values.includes(o.value):o.value===value;return <li key={String(o.value)} id={`${id}-o${i}`} data-i={i} role="option" aria-selected={sel} aria-disabled={o.disabled||undefined}
     className={'trs-opt'+(i===active?' active':'')+(sel?' sel':'')} onMouseEnter={()=>setActive(i)} onMouseDown={e=>e.preventDefault()} onClick={()=>choose(i)}>
     {o.icon&&<span className="trs-ico">{o.icon}</span>}<span className="trs-lbl">{o.label}{o.hint&&<small>{o.hint}</small>}</span>{sel&&<Check size={15} className="trs-check" aria-hidden/>}</li>})}
