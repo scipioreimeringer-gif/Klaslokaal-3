@@ -21,3 +21,8 @@ test('texts are translated', () => {
   const i = read('public/legacy/i18n.js');
   for (const k of [...b.matchAll(/"((?:Kies een|Je camera werkt|Je microfoon werkt|Deze camera start|Deze microfoon kan)[^"]*)"/g)].map(m => m[1])) assert.ok(i.includes(JSON.stringify(k) + ':'), k);
 });
+test('a virtual camera is never the automatic replacement', () => {
+  const re = new RegExp(/VIRTUAL = \/(.+?)\/i;/.exec(h)[1], 'i');
+  for (const l of ['OBS Virtual Camera', 'LSVCam', 'ManyCam Virtual Webcam']) assert.match(l, re);
+  for (const l of ['Integrated Camera (174f:244c)', 'Logitech HD Webcam C270', 'FaceTime HD Camera']) assert.doesNotMatch(l, re);
+});

@@ -5921,10 +5921,11 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
   /* every camera request in the classroom (check before joining, joining) gets the chosen devices + background */
   /* v112: when the chosen or standard camera does not start (often: another program is using it), the other cameras
      are tried before the classroom continues with sound only. A refused permission is never retried. */
+  var VIRTUAL = /virtual|\bobs\b|vcam|manycam|snap camera/i;   /* a virtual camera shows a logo, not the person: only by own choice */
   function otherCam(c, e){
     if(!c || !c.video || !e || e.name === "NotAllowedError" || e.name === "SecurityError") throw e;
     return md.enumerateDevices().then(function(ds){
-      var ids = ds.filter(function(d){ return d.kind === "videoinput" && d.deviceId && d.deviceId !== S.cam; }).slice(0, 4).map(function(d){ return d.deviceId; });
+      var ids = ds.filter(function(d){ return d.kind === "videoinput" && d.deviceId && d.deviceId !== S.cam && !VIRTUAL.test(d.label || ""); }).slice(0, 4).map(function(d){ return d.deviceId; });
       return (function next(i){
         if(i >= ids.length) throw e;
         var k = withDev(c); k.video = Object.assign({}, k.video === true ? {} : k.video, {deviceId:{exact:ids[i]}}); delete k.video.facingMode;
