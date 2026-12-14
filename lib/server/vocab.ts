@@ -6,7 +6,8 @@ import {askFast, langName, type UsageCtx} from './ai';
 import {subjectCode, type StudentCtx} from './context';
 import {detectPages, cleanGrammar, checkBatch, VocabCheckSchema, type Page, type Grammar} from '../vocab/detect';
 import {grammarLabel} from '../vocab/grammar';
-import {cleanTaboo, canvasBlocks, candidatesFrom, mergeCandidates, normTerm, pageHash} from '../vocab/core';
+import {practisable} from '../vocab/unit';
+import {cleanTaboo, canvasBlocks, candidatesFrom, mergeCandidates, normTerm, pageHash, type Candidate} from '../vocab/core';
 
 /** Scan this student's canvas pages (stored per student → words can never end up with another student)
  *  and store new words as suggestions for the teacher. Unchanged pages are skipped (no AI cost). */
@@ -34,6 +35,7 @@ export async function detectCanvasVocab(db: SupabaseClient, student: StudentCtx,
     explainName: langName('en'), explainCode: opts.ui === subject ? 'en' : opts.ui, targetCode: subject, level: student.level || 'A1',
     ask: (schema, system, user) => askFast(schema, system, user, {maxTokens: 3000, effort: 'low', log}) as never,
   });
+  await toReview(db, student.id, res.review, subject, opts);
   let added = 0;
   // v46 phase 2: canvas words go straight into the central word list (one row per word, linked to the lesson)
   if (res.suggestions.length) {
@@ -58,11 +60,18 @@ export async function detectCanvasVocab(db: SupabaseClient, student: StudentCtx,
   return {added, scannedPages: res.hashes.length, aiCalls: res.aiCalls};
 }
 
+/** v113: a sentence the teacher wrote on the canvas as "term = meaning" is not put in the word list, and not dropped
+ *  silently either: it waits in "Voorgestelde woorden", where the teacher shortens, adds or rejects it. */
+async function toReview(db: SupabaseClient, studentId: string, list: Candidate[], subject: string, opts: {lessonDate?: string | null; lessonId?: string | null}) {
+  for (const c of list.slice(0, 40)) await db.from('vocab_suggestions').insert({student_id: studentId, term: c.term, translation: c.translation, example: c.example, kind: 'expression', lang: subject.length === 2 ? subject : null,
+    origin: 'canvas', lesson_date: opts.lessonDate || new Date().toISOString().slice(0, 10), lesson_id: opts.lessonId || null, source_page: c.page.slice(0, 120) || null}); // 23505 = already there: harmless
+}
+
 /** v62: the vocabulary of these pages as stored in the bank (with grammar) — for the word list on the canvas. */
 async function pageList(db: SupabaseClient, studentId: string, pages: Page[]) {
   const keys = new Set(pages.flatMap(p => mergeCandidates(candidatesFrom(canvasBlocks(p.html), p.title || '')).map(c => normTerm(c.term))));
   const {data} = await db.from('vocab_items').select('*').eq('student_id', studentId);
-  return ((data || []) as {term: string; translation: string; pos: string | null; kind: string; grammar: unknown}[]).filter(v => keys.has(normTerm(v.term)))
+  return practisable((data || []) as {term: string; lang?: string | null; source?: string | null; translation: string; pos: string | null; kind: string; grammar: unknown}[]).filter(v => keys.has(normTerm(v.term)))
     .map(v => ({term: v.term, translation: v.translation, pos: v.pos, kind: v.kind, grammar: v.grammar || null}));
 }
 
@@ -94,7 +103,8 @@ export async function importBatch(db: SupabaseClient, student: StudentCtx, opts:
   const subject = subjectCode(student);
   try {
     const res = toCheck.length ? await checkBatch(toCheck, {targetName: langName(subject), explainName: langName('en'), explainCode: opts.ui === subject ? 'en' : opts.ui, targetCode: subject, level: student.level || 'A1',
-      ask: (schema, system, user) => askFast(schema, system, user, {maxTokens: 6000, effort: 'low', log: {db, userId: opts.userId, kind: 'vocab', studentId: student.id}}) as never}) : {kept: [], dropped: []};
+      ask: (schema, system, user) => askFast(schema, system, user, {maxTokens: 6000, effort: 'low', log: {db, userId: opts.userId, kind: 'vocab', studentId: student.id}}) as never}) : {kept: [], dropped: [], review: []};
+    await toReview(db, student.id, res.review.filter(c => !have.has(normTerm(c.term))), subject, opts);
     let added = 0;
     if (res.kept.length) {
       const m = await db.rpc('vocab_merge', {p_student: student.id, p_source: 'canvas', p_lesson_date: new Date().toISOString().slice(0, 10), p_lesson_id: opts.lessonId || null,

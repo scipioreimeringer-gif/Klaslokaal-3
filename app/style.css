@@ -437,7 +437,7 @@ textarea.field{width:100%;resize:vertical;line-height:1.55}
 .flipcard .face{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:6px;border-radius:18px;backface-visibility:hidden;transition:transform .45s cubic-bezier(.2,.8,.2,1);box-shadow:0 10px 26px rgba(12,72,83,.12);padding:16px}
 .flipcard .front{background:linear-gradient(140deg,#fff,var(--mint-100))}.flipcard .back{background:linear-gradient(140deg,var(--teal-500),#0f8f86);color:#fff;transform:rotateY(180deg)}
 .flipcard.flipped .front{transform:rotateY(-180deg)}.flipcard.flipped .back{transform:rotateY(0)}
-.flipcard strong{font-size:26px}.flipcard small{display:flex;gap:5px;align-items:center;opacity:.8}
+.flipcard strong{font-size:26px;overflow-wrap:anywhere;max-width:100%;text-align:center}.flipcard small{display:flex;gap:5px;align-items:center;opacity:.8}
 .quiz-q{display:grid;gap:2px;text-align:center}.quiz-q strong{font-size:26px}
 .quiz-opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}.quiz-opts.small{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
 .quiz-opt{border:1px solid var(--line-2);background:#fff;border-radius:12px;padding:12px;font-weight:600;transition:transform .12s,background .15s}
@@ -716,6 +716,7 @@ details.later{margin:8px 0}details.later>summary{cursor:pointer;color:var(--mute
 .game-card b{font-size:17px}.game-card.done{opacity:.5;text-decoration:line-through}
 .game-card .forbidden{color:var(--coral-600);display:flex;align-items:center;gap:4px}
 .game-guess{text-align:center;padding:18px 8px;border-radius:14px;background:var(--panel-2)}.game-guess strong{font-size:22px}
+.phrase-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}.phrase-list li{display:grid;gap:8px;padding:10px;border:1px solid var(--line);border-radius:12px;background:#fff}.phrase-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:8px}.vocab-phrases p{margin:0}
 .vocab-suggest{margin:0 0 14px;padding:12px;border-radius:14px;background:var(--panel-2);display:grid;gap:8px}.vocab-suggest h4{margin:0;display:flex;align-items:center;gap:6px}
 @media (max-width:640px){.games-panel{left:8px;right:8px;bottom:8px;width:auto;max-height:70vh;border-radius:16px}}
 
@@ -929,16 +930,21 @@ details.danger-zone>summary h3{font-size:14px;color:var(--ink-2)}
 .gx-ring.low .bar{stroke:#d9603f}.gx-ring.low b{color:#d9603f;animation:gx-pulse 1s ease-in-out infinite}
 @keyframes gx-pulse{50%{opacity:.55}}
 .gx-cards{display:grid;gap:8px}
-.gx-card{display:flex;align-items:center;gap:10px;padding:12px 14px;border:1.5px solid #e3ecea;border-radius:14px;background:#fff;transition:background-color .18s,border-color .18s,opacity .18s}
-.gx-card.done{background:#eefaf4;border-color:#bfe8d4;opacity:.75}.gx-card.done .gx-word{text-decoration:line-through;text-decoration-color:#1aa37a}
-.gx-word{font-size:clamp(20px,3vw,26px);font-weight:800;letter-spacing:-.01em;color:var(--ink);line-height:1.2}
+.gx-card{display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;gap:10px;padding:12px 14px;border:1.5px solid #e3ecea;border-radius:14px;background:#fff;transition:background-color .18s,border-color .18s,opacity .18s}
+.gx-card.done{background:#eefaf4;border-color:#bfe8d4}
+/* v113: the whole word, always — its size follows the width of the card and the longest part of the word (--len); the button stands below it */
+.gx-wordbox{container-type:inline-size;width:100%;min-width:0}
+.gx-card .gx-good.small,.gx-card .gx-ticked{justify-content:center;width:100%;min-height:40px}
+.gx-ticked{display:inline-flex;align-items:center;gap:7px;padding:0 12px;border:1.5px solid #1aa37a;border-radius:12px;background:#fff;color:#137a5b;font:inherit;font-size:13px;font-weight:750;cursor:pointer}.gx-ticked svg:last-child{opacity:.6}
+.gx-ticked:hover{background:#f1faf6}
+.gx-word{display:block;font-size:clamp(13px,calc(150cqi / var(--len,10)),34px);overflow-wrap:anywhere;font-weight:800;letter-spacing:-.01em;color:var(--ink);line-height:1.2}
 .gx-forbidden{display:flex;align-items:center;gap:5px;margin-top:4px;font-size:13px;color:#c2512f;font-weight:600}
 .gx-guess,.gx-wait{display:grid;justify-items:center;gap:6px;padding:22px 12px;border-radius:16px;background:var(--gx-soft);text-align:center}.gx-guess strong{font-size:26px;color:var(--ink)}.gx-wait p{margin:0;color:var(--ink-2)}
 .gx-deco{width:96px;height:32px}
 .gx-result{margin:0;padding:10px 12px;border-radius:12px;background:#fffbe9;color:#6b5410;font-weight:650;text-align:center}
 .gx-progress{height:6px;border-radius:99px;background:#eef3f2;overflow:hidden}.gx-progress span{display:block;height:100%;background:var(--gx-acc);border-radius:99px;transition:width .2s}
 .gx-counter{margin:0;text-align:center;font-size:12.5px;font-weight:650;color:var(--muted)}
-.gx-flip .face strong{font-size:clamp(24px,4vw,34px)}
+.gx-flip .face{container-type:inline-size;overflow:hidden;text-align:center}.gx-flip .face strong{font-size:clamp(14px,min(150cqi / var(--len,10),900px / var(--tot,20) + 16px),34px);overflow-wrap:anywhere;max-width:100%}
 @media(max-width:560px){.gx-kinds{grid-template-columns:1fr}.gx-kind{min-height:50px}.gx-kind-txt small{display:none}.gx-top{gap:10px}.gx-ring{width:56px;height:56px}}
 @media(prefers-reduced-motion:reduce){.gx-kind,.gx-start,.gx-good,.gx-bad,.gx-card,.gx-ring .bar,.gx-progress span{transition:none}.gx-ring.low b{animation:none}.gx-kind:hover,.gx-start:hover{transform:none}}
 /* v53: fresher game colours — soft gradient header, coloured score dots, a calm "round done" card, the round's words */

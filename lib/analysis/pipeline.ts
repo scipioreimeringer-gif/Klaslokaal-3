@@ -2,7 +2,7 @@
 // so the whole pipeline is testable without Supabase or OpenAI. One analysis = small bounded calls:
 //   chunk analyses (fast model, compact) → deterministic merge → one synthesis → one homework draft.
 import {z} from 'zod';
-import {EXPRESSION_RULE} from '../vocab/quality.ts';
+import {EXPRESSION_RULE, VOCAB_RULE} from '../vocab/quality.ts';
 import {chunkUtterances, chunkText, mergeChunks, homeworkCategories, carryDecisions, guardSuggestions, legacyCategory, levelIndex, ERROR_TYPES,
   type Utterance, type RawChunk, type Topic, type HistoryItem, type Category, type Suggestion, type ErrorItem} from './core.ts';
 
@@ -26,7 +26,7 @@ export const ChunkSchema = z.object({
   })).describe('ALL reliably recognisable mistakes of the student in this part (max 60), each mistake once per line; style remarks max 10'),
   covered: z.array(z.object({topic: z.string().nullable(), label: z.string()})).describe('max 6: topics the teacher explained or practised in this part'),
   positives: z.array(z.object({utterance_id: z.string(), note: z.string()})).describe('max 3: strong or correct student utterances worth praising'),
-  new_words: z.array(z.object({term: z.string().describe('exact spelling as used in the lesson; a fixed expression complete with its prepositions, particles and negations (v106)'), translation: z.string(), status: z.enum(['introduced', 'practised', 'difficult']).describe('introduced = new word explained by the teacher; practised = a word used again; difficult = the student clearly struggled with it (asked, could not recall, used it wrongly)')}))
+  new_words: z.array(z.object({term: z.string().describe('dictionary form of one word, or a fixed expression; never a sentence or a piece of a sentence (v113); an expression complete with its prepositions, particles and negations (v106)'), translation: z.string(), kind: z.enum(['word', 'expression', 'phrase']).describe('word = one word in dictionary form; expression = a fixed expression as listed in a dictionary; phrase = a sentence or free combination (leave those out)'), status: z.enum(['introduced', 'practised', 'difficult']).describe('introduced = new word explained by the teacher; practised = a word used again; difficult = the student clearly struggled with it (asked, could not recall, used it wrongly)')}))
     .describe('max 12: words/expressions the teacher explained or introduced, the student asked about, used wrongly or struggled with, or that were practised again (lesson material only: NOT every word that was said). A word written down is NOT proof that the student knows it.'),
 });
 export const SynthesisSchema = z.object({
@@ -60,7 +60,7 @@ export type AnalysisV2 = {
   later_note: string;
   covered: {topic_id: string | null; label: string}[];
   positives: {utterance_id: string; text: string; note: string}[];
-  vocabulary: {term: string; translation: string; status?: 'introduced' | 'practised' | 'difficult'}[];
+  vocabulary: {term: string; translation: string; kind?: 'word' | 'expression'; status?: 'introduced' | 'practised' | 'difficult'}[];
   checklist_suggestions: Suggestion[];
   homework: {assignment_id: string | null; items: number; skipped_reason: string | null} | null;
   speakers_separated: boolean; student_utterances: number; chunks: number; dropped_unverified: number;
@@ -142,6 +142,7 @@ export async function runPipeline(ctx: Context, ask: Ask, store: Store): Promise
       // v42: word translations are always English (the default flashcard back side), whatever the interface language
       'new_words: translations in English (natural meaning; for expressions the idiomatic English meaning, not word for word). status "difficult" only with evidence in the student lines.',
       EXPRESSION_RULE, // v106
+      VOCAB_RULE + ' This holds for new_words and for "word" of an error.', // v113
     ].join('\n');
     let i = 0; const conc = ctx.concurrency || 4;
     const worker = async () => {
@@ -179,7 +180,7 @@ export async function runPipeline(ctx: Context, ask: Ask, store: Store): Promise
     }
     /* 2. merge (deterministic) */
     await store.stage('merge', {total: chunks.length});
-    const merged = mergeChunks(done.sort((a, b) => a.index - b.index).map(p => p.result!), utts, {topics: ctx.topics, studentLevel: ctx.level, todayTopicIds: ctx.lessonGoals.map(g => g.topic_id).filter(Boolean) as string[], history: ctx.history, knownWords: ctx.knownWords});
+    const merged = mergeChunks(done.sort((a, b) => a.index - b.index).map(p => p.result!), utts, {topics: ctx.topics, studentLevel: ctx.level, todayTopicIds: ctx.lessonGoals.map(g => g.topic_id).filter(Boolean) as string[], history: ctx.history, knownWords: ctx.knownWords, lang: ctx.targetLang});
     draft = {
       version: 2, report: null, categories: merged.categories, errors: ctx.previous?.length ? carryDecisions(merged.errors, ctx.previous) : merged.errors, later_note: '', covered: merged.covered,
       positives: merged.positives.map(p => ({utterance_id: p.utterance_id, text: byId.get(p.utterance_id)?.text || '', note: p.note})),

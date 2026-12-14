@@ -108,9 +108,10 @@ test('8. a 30 Seconds round with five words: timer runs out, score counts guesse
   for (const i of [0, 2, 2, 4]) s = reduce(s, {a: 'guessed', index: i}, 'teacher', 5000);
   assert.equal(s.guessed.length, 3, 'a word counts once');
   assert.equal(remaining(s, 21000), 10000);
-  s = reduce(s, {a: 'tick'}, 'teacher', 31001); assert.equal(s.phase, 'between'); assert.equal(s.score.teacher, 3); assert.deepEqual(s.rounds[0], {explainer: 'teacher', guessed: 3, of: 5});
+  s = reduce(s, {a: 'tick'}, 'teacher', 31001); assert.equal(s.phase, 'review', 'v113: first check the words'); assert.equal(s.score.teacher, 0);
+  s = reduce(s, {a: 'confirm'}, 'teacher', 35000); assert.equal(s.phase, 'between'); assert.equal(s.score.teacher, 3); assert.deepEqual(s.rounds[0], {explainer: 'teacher', guessed: 3, of: 5});
   let t = reduce(round(newGame('g', 'thirty')), {a: 'begin'}, 'teacher', 0); for (let i = 0; i < 5; i++) t = reduce(t, {a: 'guessed', index: i}, 'teacher', 1000);
-  assert.equal(t.phase, 'between', 'all five guessed → round ends early');
+  assert.equal(t.phase, 'review', 'all five guessed → the clock stops early');
   assert.equal(reduce(newGame('g', 'thirty', {duration: 90}), {a: 'duration', seconds: 60}, 'teacher', 0).remainingMs, 60000, '30/60/90 seconds');
 });
 test('10–11. only the explainer (student or teacher) can mark words as guessed', () => {
@@ -138,7 +139,7 @@ test('13. shared timer: the other player continues from the remaining time on re
 test('14. switching roles between rounds', () => {
   let s = reduce(round(newGame('g', 'thirty')), {a: 'begin'}, 'teacher', 0);
   assert.equal(reduce(s, {a: 'switch'}, 'student', 1).explainer, 'teacher', 'not during a round');
-  s = reduce(s, {a: 'tick'}, 'teacher', 40000);
+  s = reduce(reduce(s, {a: 'tick'}, 'teacher', 40000), {a: 'confirm'}, 'teacher', 40001);
   s = reduce(s, {a: 'switch'}, 'student', 40001); assert.equal(s.explainer, 'student'); assert.equal(s.roundId, null);
   s = reduce(s, {a: 'switch'}, 'teacher', 40002); assert.equal(s.explainer, 'teacher');
 });

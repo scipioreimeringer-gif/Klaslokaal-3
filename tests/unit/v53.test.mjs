@@ -9,11 +9,11 @@ const read = f => readFileSync(path.join(root, f), 'utf8');
 const games = read('components/Games.tsx'), html = read('public/legacy/index.html'), css = read('app/style.css');
 
 test('games: after the round the explainer shares the words (guessed / not) — never while the round runs', () => {
-  assert.match(games, /if\(!s\|\|s\.kind==='flash'\|\|!s\.roundId\|\|!explaining\|\|\(s\.phase!=='between'&&s\.phase!=='ended'\)\)return;/, 'only after the time is up');
+  assert.match(games, /if\(!s\|\|s\.kind==='flash'\|\|!s\.roundId\|\|!explaining\|\|\(s\.phase!=='review'&&s\.phase!=='between'&&s\.phase!=='ended'\)\)return;/, 'only after the time is up');
   assert.match(games, /ok:s\.guessed\.includes\(i\)/);
   assert.match(games, /send\(m\);setTimeout\(\(\)=>send\(m\),2500\)/, 'sent twice over both routes');
   assert.match(games, /cur\.roundId===m\.roundId&&\(cur\.phase==='running'\|\|cur\.phase==='ready'\|\|cur\.phase==='paused'\)\)\)return;/, 'a reveal for a running round is ignored');
-  assert.match(games, /\(s\.phase==='between'\|\|s\.phase==='ended'\)&&revealed&&!!revealed\.words\.length&&<div className="gx-reveal-list"/);
+  assert.match(games, /\(s\.phase==='between'\|\|s\.phase==='ended'\|\|s\.phase==='review'&&!explaining\)&&revealed&&!!revealed\.words\.length&&<div className="gx-reveal-list"/);
   assert.match(read('lib/games/state.ts'), /The shared state NEVER contains the cards/, 'the game state itself still has no cards');
   assert.match(css, /\.gx-reveal-list li\.ok\{/); assert.match(css, /\.gx-score span::before\{/);
 });

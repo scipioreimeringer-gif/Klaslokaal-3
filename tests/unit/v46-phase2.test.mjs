@@ -55,7 +55,7 @@ test('report: "Fouten en verbeteringen" grouped with details; student never sees
 test('central word list: canvas, AI report and corrected mistakes → one list via vocab_merge; old behaviour without v47', () => {
   const a = read('lib/server/analysisRunner.ts');
   assert.match(a, /db\.rpc\('vocab_merge', \{\.\.\.base, p_source: 'ai', p_items: \(doc\.vocabulary \|\| \[\]\)/);
-  assert.match(a, /\(doc\.errors \|\| \[\]\)\.filter\(e => e\.word && e\.certainty === 'certain' && !e\.later\)/);
+  assert.match(a, /\(doc\.errors \|\| \[\]\)\.filter\(e => e\.word && e\.certainty === 'certain' && !e\.later && vocabUnit\(e\.word, \{lang\}\) !== 'phrase'\)/);
   assert.match(a, /p_source: 'error', p_items: errWords/);
   assert.match(a, /\/\/ database update v47 not run yet: the previous behaviour/);
   assert.match(read('lib/server/vocab.ts'), /db\.rpc\('vocab_merge', \{p_student: student\.id, p_source: 'canvas'/);
@@ -68,6 +68,6 @@ test('Woorden: grouped per word class; lesson filter covers every lesson a word 
   assert.deepEqual(filterVocab(items, {lesson: '2026-11-01'}).map(i => i.term), ['lopen']);
   assert.deepEqual(vocabFacets(items).lessons, ['2026-11-20', '2026-11-01']);
   const l = read('components/Learning.tsx');
-  assert.match(l, /\{\/\* v46: grouped per word class \*\/\}\{POS_GROUP_ORDER\.map\(k=>\[k,shown\.filter\(v=>posKindOf\(v\.pos\)===k\)\] as const\)/);
+  assert.match(l, /\{\/\* v46: grouped per word class \*\/\}\{POS_GROUP_ORDER\.map\(k=>\[k,shown\.filter\(v=>v\.group===k\)\] as const\)/);
   assert.match(l, /db\.from\('vocab_lessons'\)\.select\('vocab_id,lesson_date'\)\.eq\('student_id',studentId\)/);
 });

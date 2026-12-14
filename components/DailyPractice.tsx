@@ -19,6 +19,7 @@ import {errorsOf} from '../lib/analysis/core';
 import {practiceDays} from '../lib/motivation';
 import {streaks} from '../lib/progressStats';
 import {logPractice} from '../lib/practiceLog';
+import {practisable} from '../lib/vocab/unit';
 import {PrepLoader} from './PrepLoader';
 import {buildDaily,checkAnswer,streakOf,summaryOf,type DailySet,type HwItem,type ItemState,type Mistake,type Question,type Word} from '../lib/daily';
 
@@ -60,7 +61,7 @@ export function useDaily(studentId: string, level?: string | null, lang?: string
       .flatMap(x => (x.exercises?.items || []).map((it, i) => ({it, i, x})))
       .filter(({it}) => ['multiple_choice', 'fill_in', 'conjugate', 'translate'].includes(it.type) && (it.answer || '').trim() && it.prompt)
       .map(({it, i, x}) => ({key: `hw:${x.id}:${i}`, type: it.type, prompt: it.prompt, options: it.options || [], answer: it.answer!.trim(), accept: it.accept || [], explanation: it.explanation || '', label: x.title.slice(0, 60)}));
-    const words = withMeaning(((v.data || []) as Word[]).filter(w => w.translation || gl.glosses[w.id]), gl, level); // v95: A1 translation, from A2 meaning
+    const words = withMeaning(practisable((v.data || []) as (Word & {source?: string | null})[], lang).filter(w => w.translation || gl.glosses[w.id]), gl, level); // v95: A1 translation, from A2 meaning
     const sessions = (ps.error ? [] : ps.data || []) as Session[];
     const days = sessions.map(x => x.details?.day || x.created_at.slice(0, 10));
     const inp = {studentId, day, level, lang, words, mistakes, homework, state: (st.error ? [] : st.data || []) as ItemState[], topics: fk.known, focusTopics: fk.focus};

@@ -8,7 +8,7 @@ export type Kind = 'flash' | 'thirty' | 'taboo';
 export type FlashCard = {id: string; term: string; back: string; example: string};
 export type GameState = {
   v: 1; id: string; kind: Kind;
-  phase: 'ready' | 'running' | 'paused' | 'between' | 'ended';
+  phase: 'ready' | 'running' | 'paused' | /* v113: time is up, words can still be ticked or unticked */ 'review' | 'between' | 'ended';
   explainer: Role; round: number; roundId: string | null; cardCount: number; guessed: number[];
   duration: 30 | 60 | 90; remainingMs: number; runningSince: number | null;
   score: {teacher: number; student: number}; rounds: {explainer: Role; guessed: number; of: number}[];
@@ -19,7 +19,7 @@ export type GameState = {
 export type Action =
   | {a: 'round'; roundId: string; cardCount: number}   // host, after the server created the round
   | {a: 'begin'} | {a: 'pause'} | {a: 'resume'} | {a: 'tick'}
-  | {a: 'guessed'; index: number} | {a: 'undo'; index: number}
+  | {a: 'guessed'; index: number} | {a: 'undo'; index: number} | {a: 'confirm'}
   | {a: 'switch'} | {a: 'duration'; seconds: 30 | 60 | 90} | {a: 'end'} | {a: 'error'; message: string}
   | {a: 'flip'} | {a: 'next'} | {a: 'prev'} | {a: 'mark'; result: 'good' | 'bad'};
 
@@ -30,6 +30,8 @@ export function newGame(id: string, kind: Kind, opts: {explainer?: Role; duratio
 }
 export const remaining = (s: GameState, now: number) => Math.max(0, s.remainingMs - (s.runningSince === null ? 0 : now - s.runningSince));
 const other = (r: Role): Role => (r === 'teacher' ? 'student' : 'teacher');
+/** v113: the time is up (or every word is guessed) → first check the words together; the points count after 'confirm'. */
+const toReview = (s: GameState, now: number): GameState => ({...s, phase: 'review', remainingMs: remaining(s, now), runningSince: null, error: null});
 function finishRound(s: GameState, _now: number): GameState {
   const n = s.guessed.length;
   return {...s, phase: 'between', remainingMs: 0, runningSince: null, score: {...s.score, [s.explainer]: s.score[s.explainer] + n}, rounds: [...s.rounds, {explainer: s.explainer, guessed: n, of: s.cardCount}].slice(-50), error: null};
@@ -39,7 +41,8 @@ function finishRound(s: GameState, _now: number): GameState {
 export function allowed(s: GameState, act: Action, actor: Role): boolean {
   switch (act.a) {
     case 'round': case 'tick': case 'error': return actor === 'teacher'; // host-internal
-    case 'guessed': case 'undo': return actor === s.explainer && s.phase === 'running';
+    case 'guessed': case 'undo': return actor === s.explainer && (s.phase === 'running' || s.phase === 'review');
+    case 'confirm': return s.phase === 'review' && (actor === s.explainer || actor === 'teacher'); // the teacher too: the game never gets stuck
     case 'begin': return s.phase === 'ready';
     case 'switch': case 'duration': return s.phase === 'between' || s.phase === 'ready';
     default: return true;
@@ -53,16 +56,17 @@ export function reduce(s: GameState, act: Action, actor: Role, now: number): Gam
     case 'begin': return {...s, phase: 'running', runningSince: now};
     case 'pause': return s.phase === 'running' ? {...s, phase: 'paused', remainingMs: remaining(s, now), runningSince: null} : s;
     case 'resume': return s.phase === 'paused' ? {...s, phase: 'running', runningSince: now} : s;
-    case 'tick': return s.phase === 'running' && s.kind !== 'flash' && remaining(s, now) <= 0 ? finishRound(s, now) : s;
+    case 'tick': return s.phase === 'running' && s.kind !== 'flash' && remaining(s, now) <= 0 ? toReview(s, now) : s;
     case 'guessed': {
       if (act.index < 0 || act.index >= s.cardCount || s.guessed.includes(act.index)) return s;
       const g = {...s, guessed: [...s.guessed, act.index]};
-      return g.guessed.length >= s.cardCount ? finishRound({...g, remainingMs: remaining(g, now)}, now) : g;
+      return s.phase === 'running' && g.guessed.length >= s.cardCount ? toReview(g, now) : g;
     }
     case 'undo': return {...s, guessed: s.guessed.filter(i => i !== act.index)};
+    case 'confirm': return finishRound(s, now);
     case 'switch': return {...s, explainer: other(s.explainer), phase: 'between', roundId: null, cardCount: 0, guessed: []};
     case 'duration': return {...s, duration: act.seconds, remainingMs: act.seconds * 1000};
-    case 'end': return {...s, phase: 'ended', runningSince: null, remainingMs: remaining(s, now)};
+    case 'end': { const e = s.phase === 'review' ? finishRound(s, now) : s; return {...e, phase: 'ended', runningSince: null, remainingMs: remaining(s, now)}; } // v113: ticked words are never lost
     case 'error': return {...s, error: act.message.slice(0, 300)};
     case 'flip': return s.flash ? {...s, flash: {...s.flash, flipped: !s.flash.flipped}} : s;
     case 'next': case 'prev': {

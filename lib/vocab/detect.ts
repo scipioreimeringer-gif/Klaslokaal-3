@@ -6,7 +6,8 @@
 import {z} from 'zod';
 import {canvasBlocks, candidatesFrom, mergeCandidates, normTerm, pageHash, words, type Candidate} from './core.ts';
 import {grammarLabel} from './grammar.ts';
-import {EXPRESSION_RULE} from './quality.ts';
+import {EXPRESSION_RULE, VOCAB_RULE} from './quality.ts';
+import {vocabUnit} from './unit.ts';
 
 const s = (d: string) => z.string().describe(d);
 export const VocabCheckSchema = z.object({
@@ -31,7 +32,7 @@ export const VocabCheckSchema = z.object({
     inflected: s('adjectives: inflected form when the language has one (Dutch "mooie"); else empty'),
     comparative: s('adjectives: comparative; else empty'),
     superlative: s('adjectives: superlative; else empty'),
-    kind: z.enum(['word', 'expression']),
+    kind: z.enum(['word', 'expression', 'phrase']),
   })),
 });
 export type Ask = <S extends z.ZodType>(schema: S, system: string, user: string) => Promise<z.infer<S>>;
@@ -42,7 +43,7 @@ export type Page = {id?: string; title: string; html: string};
 
 const BATCH = 40, MAX_PER_PAGE = 600;
 /** No AI needed: every candidate is an explicit "term = translation" pair of at most 3 words without digits. */
-const obvious = (c: Candidate[]) => c.length > 0 && c.every(x => x.reason === 'pair' && x.translation && words(x.term).length <= 3 && !/\d/.test(x.term));
+const obvious = (c: Candidate[], lang?: string) => c.length > 0 && c.every(x => vocabUnit(x.term, {lang}) !== 'phrase' &&  x.reason === 'pair' && x.translation && words(x.term).length <= 3 && !/\d/.test(x.term));
 const cap = (v: unknown, n = 80) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
 
 /** Server-side validation of the AI grammar: only short strings, only fields that fit the word class and language. */
@@ -63,7 +64,7 @@ export function cleanGrammar(x: z.infer<typeof VocabCheckSchema>['items'][number
 
 export async function detectPages(pages: Page[], opts: {existing: string[]; scanned: Set<string>; targetName: string; explainName: string; level: string; ask: Ask;
   maxCandidates?: number; explainCode?: string; targetCode?: string; force?: boolean; enrich?: Set<string>}) {
-  const hashes: {hash: string; found: number}[] = []; let all: Suggestion[] = []; let aiCalls = 0, known = 0;
+  const hashes: {hash: string; found: number}[] = []; let all: Suggestion[] = []; let aiCalls = 0, known = 0; const review: Candidate[] = [];
   const have = new Set(opts.existing.map(normTerm));
   for (const p of pages) {
     const blocks = canvasBlocks(p.html); const text = blocks.map(b => b.text).join('\n');
@@ -74,31 +75,39 @@ export async function detectPages(pages: Page[], opts: {existing: string[]; scan
     const cands = merged.filter(c => { const k = normTerm(c.term); if (all.some(a => normTerm(a.term) === k)) return false; if (have.has(k)) { known++; return !!opts.enrich?.has(k); } return true; })
       .slice(0, opts.maxCandidates || MAX_PER_PAGE);
     let kept: Suggestion[] = [];
-    if (cands.length && obvious(cands) && !opts.enrich?.size) kept = cands.map(c => ({...c, pos: ''}));
-    else for (let i = 0; i < cands.length; i += BATCH) { aiCalls++; kept = [...kept, ...(await checkBatch(cands.slice(i, i + BATCH), opts)).kept]; }
+    if (cands.length && obvious(cands, opts.targetCode) && !opts.enrich?.size) kept = cands.map(c => ({...c, pos: ''}));
+    else for (let i = 0; i < cands.length; i += BATCH) { const part = cands.slice(i, i + BATCH); if (part.some(c => !loose(c, opts.targetCode))) aiCalls++; const r = await checkBatch(part, opts); kept = [...kept, ...r.kept]; review.push(...r.review); }
     all = [...all, ...kept]; hashes.push({hash, found: kept.length});
   }
-  return {suggestions: all, hashes, aiCalls, known};
+  return {suggestions: all, hashes, aiCalls, known, review: review.filter(c => !have.has(normTerm(c.term)))};
 }
 
+/** v113: surely a sentence or loose combination (even if it were labelled an expression) → no AI call for it. */
+const loose = (c: Candidate, lang?: string) => vocabUnit(c.term, {lang, pos: 'expression'}) === 'phrase';
+
 /** v65: ONE AI check of at most 40 candidates (shared by the canvas scan and the batched import of big lists).
- *  Returns the kept words (with grammar) AND the dropped ones, so nothing is skipped silently. */
-export async function checkBatch(batch: Candidate[], opts: {targetName: string; explainName: string; level: string; ask: Ask; explainCode?: string; targetCode?: string}): Promise<{kept: Suggestion[]; dropped: Candidate[]}> {
-  if (!batch.length) return {kept: [], dropped: []};
+ *  Returns the kept words (with grammar) AND the dropped ones, so nothing is skipped silently. v113: sentences are not
+ *  vocabulary; the ones written as "term = meaning" (a deliberate choice of the teacher) come back in `review`. */
+export async function checkBatch(all: Candidate[], opts: {targetName: string; explainName: string; level: string; ask: Ask; explainCode?: string; targetCode?: string}): Promise<{kept: Suggestion[]; dropped: Candidate[]; review: Candidate[]}> {
+  const lang = opts.targetCode, batch = all.filter(c => !loose(c, lang)), dropped: Candidate[] = all.filter(c => loose(c, lang));
+  const review = dropped.filter(c => c.reason === 'pair');
+  if (!batch.length) return {kept: [], dropped, review};
   const r = await opts.ask(VocabCheckSchema, [
     `You check text from a ${opts.targetName} lesson canvas (student level ${opts.level}). Decide for each numbered candidate whether it is vocabulary to study (a word or a fixed expression).`,
     'keep=false for: instructions, headings, names of people, dates, numbers, grammar terms or explanations, full sentences, exercise numbering, words in another language than the target language, single conjugated forms from a conjugation table.',
     `translation: short meaning in ${opts.explainName}. If the candidate already has a meaning written on the canvas, keep that meaning. Words with several different meanings: separate them with "; ".`,
     'Never change or correct the candidate itself. Decide the word class from the context (the same word can be a noun or a verb).',
+    VOCAB_RULE + ' keep=false for every "phrase".', // v113
     EXPRESSION_RULE + ' base: for an expression, the whole expression (never only its verb).', // v106
     opts.targetCode === 'nl' ? 'Dutch verbs: base = infinitive (reflexive with "zich", e.g. "zich vergissen"); past_sg/past_pl as used with the separated prefix for separable verbs ("sprak af" / "spraken af"; participle "afgesproken"); strong, weak and irregular forms exactly right; aux H (hebben), Z (zijn) or H/Z only when both are used depending on meaning (e.g. zwemmen: Z with a direction) with a short aux_note; modal verbs: give the participle (gekund) and mention the replacing infinitive in aux_note ("Ik heb het niet kunnen doen"). Dutch nouns: article de/het and plural.' : '',
     `Grammar strictly following ${opts.targetName} grammar (never apply Dutch rules to another language): nouns article/plural${opts.targetCode === 'nl' ? '' : '/gender'}; verbs infinitive, present, past, participle${opts.targetCode === 'nl' ? ', hebben/zijn as H, Z or H/Z with a short note, separable' : ''}, full present and past conjugation; adjectives comparative/superlative${opts.targetCode === 'nl' ? ' and inflected form' : ''}. Leave fields empty when not applicable.`,
   ].filter(Boolean).join('\n'), JSON.stringify({candidates: batch.map((c, k) => ({index: k, text: c.term, meaning_on_canvas: c.translation || null, next_line: c.example || null}))}));
   const byIdx = new Map(r.items.map(x => [x.index, x]));
   const early = /^(A0|A1)$/.test(opts.level);
-  const kept: Suggestion[] = [], dropped: Candidate[] = [];
+  const kept: Suggestion[] = [];
   batch.forEach((c, k) => { const x = byIdx.get(k);
-    if (x?.keep) kept.push({...c, translation: c.translation || x.translation.trim().slice(0, 300), pos: grammarLabel({pos: x.pos, article: x.article, plural: early ? '' : x.plural}, opts.explainCode || 'en', opts.targetCode || ''), kind: x.kind, grammar: cleanGrammar(x, opts.targetCode || '')});
-    else dropped.push(c); });
-  return {kept, dropped};
+    const unit = !x ? 'phrase' : x.kind === 'phrase' || x.pos === 'sentence' ? 'phrase' : vocabUnit(c.term, {lang, pos: x.pos === 'expression' || x.kind === 'expression' ? 'expression' : null});
+    if (x?.keep && unit !== 'phrase') kept.push({...c, translation: c.translation || x.translation.trim().slice(0, 300), pos: grammarLabel({pos: x.pos, article: x.article, plural: early ? '' : x.plural}, opts.explainCode || 'en', opts.targetCode || ''), kind: unit, grammar: cleanGrammar(x, opts.targetCode || '')});
+    else { dropped.push(c); if (x?.keep && c.reason === 'pair') review.push(c); } });
+  return {kept, dropped, review};
 }

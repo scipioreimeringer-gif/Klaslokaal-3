@@ -3,6 +3,7 @@
 // (quotes, speakers, counting, grouping, relevance, progress) is decided here in code.
 
 import {linkTopic} from '../curriculum/link.ts';
+import {vocabUnit} from '../vocab/unit.ts';
 
 export type Speaker = 'teacher' | 'student' | 'unknown';
 export type Utterance = {id: string; speaker: Speaker; text: string; start: number | null; pos: number};
@@ -98,7 +99,7 @@ export type ErrorItem = {id: string; utterance_id: string; original: string; cor
   word: string | null; word_en: string | null; status: 'pending' | 'approved' | 'rejected'; edited?: boolean;
   /** v51: one entry per unique error — the moments it was made (repeats = how often) and the merged entries */ times?: (number | null)[]; ids?: string[]};
 const shortHash = (s: string) => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
-export type RawChunk = {errors: RawError[]; covered: {topic_id: string | null; label: string}[]; positives: {utterance_id: string; note: string}[]; new_words: {term: string; translation: string; status?: WordStatus}[]};
+export type RawChunk = {errors: RawError[]; covered: {topic_id: string | null; label: string}[]; positives: {utterance_id: string; note: string}[]; new_words: {term: string; translation: string; status?: WordStatus; /* v113 */ kind?: 'word' | 'expression' | 'phrase'}[]};
 export type WordStatus = 'introduced' | 'practised' | 'difficult';
 
 const norm = (s: string) => String(s || '').toLowerCase().replace(/[“”"‘’'`.,!?;:()…\-–—]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -183,7 +184,7 @@ export function trendFor(key: string, count: number, studentUtts: number, histor
 }
 
 /** Merge all chunk results into grouped categories (max 2 examples each), sorted by relevance then frequency. */
-export function mergeChunks(results: RawChunk[], utts: Utterance[], opts: {topics: Topic[]; studentLevel: string; todayTopicIds: string[]; history: HistoryItem[]; knownWords?: string[]}) {
+export function mergeChunks(results: RawChunk[], utts: Utterance[], opts: {topics: Topic[]; studentLevel: string; todayTopicIds: string[]; history: HistoryItem[]; knownWords?: string[]; /* v113 */ lang?: string}) {
   const byId = new Map(utts.map(u => [u.id, u]));
   const separated = speakersKnown(utts);
   const every = results.flatMap(r => r.errors || []);
@@ -238,12 +239,14 @@ export function mergeChunks(results: RawChunk[], utts: Utterance[], opts: {topic
   // vocabulary: one entry per word; "difficult" wins over "introduced" over "practised". Known words (already in the list) are never "introduced".
   const rank: Record<WordStatus, number> = {difficult: 3, introduced: 2, practised: 1};
   const known = new Set((opts.knownWords || []).map(norm));
-  const words = new Map<string, {term: string; translation: string; status: WordStatus}>();
+  const words = new Map<string, {term: string; translation: string; status: WordStatus; kind: 'word' | 'expression'}>();
   for (const w of results.flatMap(r => r.new_words || [])) {
     const k = norm(w.term); if (!k) continue;
+    // v113: only words and fixed expressions — a sentence or loose combination from the lesson never enters the list
+    const unit = w.kind === 'phrase' ? 'phrase' : vocabUnit(w.term, {lang: opts.lang, pos: w.kind}); if (unit === 'phrase') continue;
     let st: WordStatus = w.status || 'introduced'; if (st === 'introduced' && known.has(k)) st = 'practised';
     const prev = words.get(k);
-    if (!prev) words.set(k, {term: w.term.trim(), translation: w.translation.trim(), status: st}); else if (rank[st] > rank[prev.status]) prev.status = st;
+    if (!prev) words.set(k, {term: w.term.trim(), translation: w.translation.trim(), status: st, kind: unit}); else if (rank[st] > rank[prev.status]) prev.status = st;
   }
   // v46: ALL verified errors (not only 2 examples per category); the same correction in different sentences = a pattern
   const relOf = new Map(categories.map(c => [c.key, c.relevance]));

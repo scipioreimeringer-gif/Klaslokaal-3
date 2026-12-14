@@ -1,6 +1,7 @@
 'use client';
 // v73: the dashboard data loader, shared by the overview, Oefenen ("Voor jou") and Voortgang (statistics).
 // One query per table for all relations the user may see (RLS decides); no AI.
+import {practisable} from '../lib/vocab/unit';
 import {useEffect,useState} from 'react';
 import {supabase} from '../lib/supabase';
 import {loadStudents,isMissingMigration,MIGRATION_HINT,type StudentRecord} from '../lib/data';
@@ -24,8 +25,8 @@ export function useDashboard(filter:{teacherId?:string;userId?:string}|null){
   const A=(a.data||[]) as Dash['assignments'];const pub=A.filter(x=>x.published_at).map(x=>x.id);
   const s=pub.length?await db.from('homework_submissions').select('assignment_id').in('assignment_id',pub):{data:[]};
   let v28:V28={vocab:[],progress:[],practice:[],analyses:[],summaries:[]};
-  if(r.v28){const [vv,pp,pr,an]=await Promise.all([db.from('vocab_items').select('student_id,status,due_at,translation,term').in('student_id',ids),db.from('student_goal_progress').select('student_id,status,goal_id,curriculum_goals(level)').in('student_id',ids),db.from('practice_sessions').select('student_id,kind,score,total,created_at').in('student_id',ids).order('created_at',{ascending:false}).limit(500),filter.teacherId?db.from('lesson_analyses').select('*').in('student_id',ids).in('status',['ready','processing','failed']).order('created_at',{ascending:false}):Promise.resolve({data:[]})]);
-   v28={vocab:(vv.data||[]) as V28['vocab'],progress:(pp.data||[]) as unknown as V28['progress'],practice:(pr.data||[]) as V28['practice'],analyses:(an.data||[]) as V28['analyses'],summaries:filter.userId?(await Promise.all(ids.map(id=>db.rpc('student_lesson_summaries',{sid:id}).then(x=>((x.data||[]) as Omit<V28['summaries'][number],'student_id'>[]).map(s=>({...s,student_id:id})))))).flat():[]};}
+  if(r.v28){const [vv,pp,pr,an]=await Promise.all([db.from('vocab_items').select('student_id,status,due_at,translation,term,pos,lang,source').in('student_id',ids),db.from('student_goal_progress').select('student_id,status,goal_id,curriculum_goals(level)').in('student_id',ids),db.from('practice_sessions').select('student_id,kind,score,total,created_at').in('student_id',ids).order('created_at',{ascending:false}).limit(500),filter.teacherId?db.from('lesson_analyses').select('*').in('student_id',ids).in('status',['ready','processing','failed']).order('created_at',{ascending:false}):Promise.resolve({data:[]})]);
+   v28={vocab:practisable((vv.data||[]) as V28['vocab']),progress:(pp.data||[]) as unknown as V28['progress'],practice:(pr.data||[]) as V28['practice'],analyses:(an.data||[]) as V28['analyses'],summaries:filter.userId?(await Promise.all(ids.map(id=>db.rpc('student_lesson_summaries',{sid:id}).then(x=>((x.data||[]) as Omit<V28['summaries'][number],'student_id'>[]).map(s=>({...s,student_id:id})))))).flat():[]};}
   if(!cancelled)setD({students:r.data,lessons:mergeLessons((l.data||[]) as LessonLike[],sessions),sessions,assignments:A,submissions:(s.data||[]) as Dash['submissions'],error,loaded:true,...v28});
  })();return()=>{cancelled=true}},[key]);// eslint-disable-line react-hooks/exhaustive-deps
  return d;

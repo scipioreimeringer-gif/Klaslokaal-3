@@ -47,8 +47,8 @@ test('slides toolbar: one row, compact in a narrow panel, full screen button', (
 test('games: bigger stage inside the classroom only; translations for new texts', () => {
   const p = read('app/klaslokaal/live/page.tsx');
   assert.match(p, /\+GAME_STAGE\}/);
-  assert.match(p, /\[data-mount\] \.gx-word\{font-size:clamp\(22px,3\.4cqi,40px\)\}/);
-  assert.match(p, /\[data-mount\] \.gx-flip \.face strong\{font-size:clamp\(28px,5\.4cqi,64px\)\}/);
+  assert.match(p, /\[data-mount\] \.gx-word\{font-size:clamp\(13px,calc\(150cqi \/ var\(--len,10\)\),40px\)\}/);
+  assert.match(p, /\[data-mount\] \.gx-flip \.face strong\{font-size:clamp\(14px,min\(150cqi \/ var\(--len,10\),900px \/ var\(--tot,20\) \+ 16px\),64px\)\}/);
   const i18n = read('public/legacy/i18n.js');
   for (const k of ['Camerapaneel sluiten', 'Slides op volledig scherm', 'Zwevend venster openen']) assert.ok(i18n.includes(`"${k}":[`), k);
 });

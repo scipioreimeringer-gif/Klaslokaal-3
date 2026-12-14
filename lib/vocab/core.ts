@@ -1,6 +1,8 @@
 // Vocabulary core (no AI, no database; unit-tested): canvas text → word candidates,
 // duplicate handling, word selection for games, taboo-card validation.
 
+import {fitsGame} from './unit.ts';
+
 export type Block = {type: 'h' | 'p' | 'li'; text: string};
 const decode = (s: string) => s.replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'");
 
@@ -105,9 +107,10 @@ export function pickRound(pool: Word[], n: number, used: Set<string>, seed: numb
   }
   return out;
 }
-/** v62: words that can really be described in 30 Seconds / Taboo (no sentences, no grammar words, not too long). */
-export function describable(w: {term: string; pos?: string | null; kind?: string | null}) {
-  const t = String(w.term || '').trim(); if (!t || isSentence(t) || words(t).length > 3) return false;
+/** v62: words that can really be described in 30 Seconds / Taboo (no sentences, no grammar words, not too long).
+ *  v113: the shared rule — a word or short fixed expression that fits on a card (lib/vocab/unit). */
+export function describable(w: {term: string; pos?: string | null; kind?: string | null; lang?: string | null}, lang?: string | null) {
+  if (!fitsGame(w, lang)) return false;
   return !/^(vz|vw|prep|conj|präp|konj|voorbeeldzin|example sentence|frase)/i.test(String(w.pos || '').trim());
 }
 

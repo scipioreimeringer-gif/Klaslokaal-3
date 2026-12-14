@@ -1,6 +1,7 @@
 import {z} from 'zod';
 import {askFast, authUser, enforceLimit, HttpError, jsonError, langName, uiLanguage} from '../../../../lib/server/ai';
 import {studentAccess, subjectCode} from '../../../../lib/server/context';
+import {practisable} from '../../../../lib/vocab/unit';
 
 export const maxDuration = 60;
 
@@ -29,7 +30,7 @@ export async function POST(req: Request) {
     const [analyses, lessons, vocab, goals, notes] = await Promise.all([
       db.from('lesson_analyses').select('lesson_date,final').eq('student_id', student.id).eq('status', 'approved').order('lesson_date', {ascending: false}).limit(3).then(r => r.data || []),
       db.from('lesson_entries').select('lesson_date,notes,homework').eq('student_id', student.id).order('lesson_date', {ascending: false}).limit(3).then(r => r.data || []),
-      db.from('vocab_items').select('term,status,wrong_count').eq('student_id', student.id).neq('status', 'mastered').order('wrong_count', {ascending: false}).limit(30).then(r => r.data || []),
+      db.from('vocab_items').select('term,status,wrong_count,pos,source').eq('student_id', student.id).neq('status', 'mastered').order('wrong_count', {ascending: false}).limit(50).then(r => practisable(r.data || [], subject).slice(0, 30)),
       db.from('student_goal_progress').select('status,curriculum_goals(title,level)').eq('student_id', student.id).in('status', ['in_progress', 'covered']).then(r => r.data || []),
       db.from('teacher_private_notes').select('notes').eq('student_id', student.id).maybeSingle().then(r => r.data?.notes || ''),
     ]);
