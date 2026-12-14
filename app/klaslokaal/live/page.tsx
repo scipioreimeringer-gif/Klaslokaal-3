@@ -13,7 +13,7 @@ function appCss(){let css='';for(const sh of Array.from(document.styleSheets)){t
 const GAME_STAGE=`
 [data-mount]{container-type:inline-size}
 [data-mount] .games-panel{max-width:min(1160px,100%);min-height:100%;box-sizing:border-box;padding:clamp(14px,2.6cqi,34px);display:flex;flex-direction:column;gap:clamp(10px,1.6cqi,20px)}
-[data-mount] .gx-top{padding:clamp(10px,1.6cqi,18px) clamp(12px,2cqi,22px);gap:clamp(12px,2cqi,24px)}
+[data-mount] .gx-top{padding:clamp(8px,1.1cqi,14px) clamp(12px,2cqi,22px);gap:clamp(12px,2cqi,24px)}
 [data-mount] .gx-ring{width:clamp(64px,9cqi,104px);height:clamp(64px,9cqi,104px)}
 [data-mount] .gx-ring svg{width:100%;height:100%}
 [data-mount] .gx-ring b{font-size:clamp(20px,3cqi,34px)}
@@ -21,8 +21,9 @@ const GAME_STAGE=`
 [data-mount] .gx-score span{font-size:clamp(12.5px,1.4cqi,15px);padding:4px 12px}
 [data-mount] .gx-score b{font-size:clamp(15px,2.2cqi,24px)}
 [data-mount] .gx-cards{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:clamp(8px,1.2cqi,14px)}
-[data-mount] .gx-card{padding:clamp(12px,1.8cqi,20px) clamp(14px,2cqi,22px)}
-[data-mount] .gx-word{font-size:clamp(13px,calc(150cqi / var(--len,10)),40px)}
+[data-mount] .gx-card{padding:clamp(9px,1.3cqi,14px) clamp(12px,1.8cqi,18px);gap:8px}
+[data-mount] .games-panel{overflow:visible}[data-mount] .gx-top{position:sticky;top:0;z-index:3}
+[data-mount] .gx-word{font-size:clamp(13px,calc(150cqi / var(--len,10)),28px)}
 [data-mount] .gx-forbidden{font-size:clamp(12.5px,1.4cqi,15px)}
 [data-mount] .gx-guess{padding:clamp(22px,5cqi,64px) 16px}
 [data-mount] .gx-guess strong{font-size:clamp(26px,4.4cqi,48px)}
