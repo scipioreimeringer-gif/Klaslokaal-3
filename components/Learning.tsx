@@ -20,6 +20,7 @@ import {logPractice,type Attempt} from '../lib/practiceLog';
 import {flashStart,flashAnswer} from '../lib/wordSelect';
 const hasGrammar=(lang:string)=>grammarBank(lang).length>0;
 import {PenLine,Repeat,Wrench,CalendarDays,Clock3,Languages} from 'lucide-react';
+import {WaitBar} from './PrepLoader';
 import {Select} from './Select';
 import {InfoTip} from './InfoTip';
 import {ICON,posIcon,posKindOf,POS_GROUP_ORDER,POS_GROUP_TITLE} from '../lib/vocab/grammar';
@@ -440,7 +441,7 @@ export function ExerciseForm({studentId,defaultLevel,onReady,teacher,initialTopi
   <div className="hw-actions"><button className="button" disabled={busy||(focus==='choose'&&!chosen.length)||(focus==='last_lesson'&&lessons!==null&&!lessons.length)} onClick={()=>void go()}><Sparkles size={15}/> {busy?tt("Oefeningen maken…"):tt("Genereer oefeningen")}</button>
    {reused&&<button type="button" className="textlink" onClick={()=>void go(true)}>{tt("Opnieuw genereren")}</button>}
    <InfoTip text={tt("Gebaseerd op de eigen lessen, fouten, woordenlijst en leerlijn van de leerling (40% recente grammatica, 30% zwakke punten, 20% herhaling, 10% woordenschat). De tijd bepaalt de hoeveelheid (ongeveer 5 vragen per 5 minuten), het niveau het soort oefening. Elke oefening wordt automatisch gecontroleerd; afgekeurde onderdelen worden opnieuw gemaakt. Door AI gemaakt.")}/></div>
-  {busy&&<div className="hw-progress" role="status"><div className="hw-progress-bar"><span style={{width:Math.min(95,secs*100/(8+plan.length*4))+'%'}}/></div><small className="muted">{tt("{0} oefenblokken worden tegelijk gemaakt en gecontroleerd… ({1} s)",plan.length,secs)}</small></div>}
+  {busy&&<div className="hw-progress" role="status"><WaitBar fast={Math.max(6,Math.round((8+plan.length*4)*0.6))}/><small className="muted">{tt("{0} oefenblokken worden tegelijk gemaakt en gecontroleerd… ({1} s)",plan.length,secs)}</small></div>}
   {reused&&<p className="muted small">{tt("Dezelfde keuzes als eerder: je ziet dezelfde oefeningen (geen nieuwe AI-aanvraag).")}</p>}
   {err&&<p className="notice">{err}</p>}
  </div>

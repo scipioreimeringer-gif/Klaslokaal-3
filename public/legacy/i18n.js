@@ -179,6 +179,7 @@ window.KLAS_I18N = {
 "Lesson language":["Lesson language","Idioma da aula","Idioma de la clase","Langue du cours","Unterrichtssprache"],
 "Met welke leerling heb je nu les?":["Which student are you teaching now?","Com qual aluno você está tendo aula agora?","¿Con qué alumno tienes clase ahora?","Avec quel élève avez-vous cours maintenant ?","Welchen Schüler unterrichtest du gerade?"],
 "Leerling":["Student","Aluno","Alumno","Élève","Schüler"],
+"Klaslokaal van":["Classroom of","Sala de aula de","Aula de","Classe de","Klassenzimmer von"],
 "Verbinding":["Connection","Conexão","Conexión","Connexion","Verbindung"],
 "Lestijd":["Lesson time","Tempo de aula","Tiempo de clase","Durée du cours","Unterrichtszeit"],
 "AI-assistent (optioneel)":["AI assistant (optional)","Assistente de IA (opcional)","Asistente de IA (opcional)","Assistant IA (facultatif)","KI-Assistent (optional)"],

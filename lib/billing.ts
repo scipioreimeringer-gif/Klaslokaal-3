@@ -60,3 +60,10 @@ export function dayValue(lessons: BillLesson[], now = Date.now()) {
   }
   return {earned, planned};
 }
+
+/* v115 (owner: "per les zien hoeveel je verdient"): a lesson without its own price shows the student's standard price
+ * (Tarieven). Display only — nothing is written; a lesson's own price always wins. */
+export type Tariff = {price_cents: number | null; currency: string | null};
+export function withTariff<T extends {student_id: string; price_cents?: number | null; currency?: string | null}>(ls: T[], tariffs: Record<string, Tariff>): (T & {price_default?: boolean})[] {
+  return ls.map(l => { const tr = tariffs[l.student_id]; return l.price_cents == null && tr && tr.price_cents != null ? {...l, price_cents: tr.price_cents, currency: tr.currency || 'EUR', price_default: true} : l; });
+}

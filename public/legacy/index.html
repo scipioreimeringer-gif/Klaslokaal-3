@@ -6514,6 +6514,32 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
   ].join("\n");
   document.head.appendChild(css);
 })();
+/* ==================================================================== v115: LEERLING KIEZEN VOOR JE BINNENGAAT (docent)
+   De docent opent het klaslokaal via de knop "Klaslokaal" rechtsboven in de app en is dan nog niet verbonden. In het
+   venster "Camera en microfoon" staat bovenaan een keuzelijst met de leerlingen (dezelfde als de leerlingkeuze in de
+   bovenbalk): een andere leerling kiezen opent het klaslokaal van die leerling. */
+(function(){
+  var ov = $("preOv"), top = $("topStudent"); if(!SB || !isT || !ov || !top) return;
+  var dlg = ov.querySelector(".precheck"), h = $("preTitle"); if(!dlg || !h) return;
+  var box = document.createElement("label"); box.className = "v115";
+  var cap = document.createElement("span"); cap.textContent = T("Klaslokaal van");
+  var sel = document.createElement("select"); sel.id = "preStudent"; sel.setAttribute("aria-label", T("Klaslokaal van"));
+  box.appendChild(cap); box.appendChild(sel); h.parentNode.insertBefore(box, h.nextSibling);
+  function sync(){
+    sel.innerHTML = top.innerHTML; sel.value = top.value;
+    box.hidden = sel.options.length < 2;   /* one student: nothing to choose */
+  }
+  sel.addEventListener("change", function(){ if(sel.value === top.value) return; top.value = sel.value; top.dispatchEvent(new Event("change")); });
+  new MutationObserver(sync).observe(top, {childList:true, subtree:true, attributes:true});
+  top.addEventListener("change", sync); sync();
+  var css = document.createElement("style"); css.setAttribute("data-v115", "");
+  css.textContent = [
+    ".v115{display:grid;gap:4px;margin:-4px 0 10px;font-size:.82rem;font-weight:600}.v115[hidden]{display:none}",
+    ".v115 select{width:100%;min-height:44px;padding:8px 10px;border:1px solid #cfe0dc;border-radius:11px;background:#f3fbf9;color:inherit;font:inherit;font-size:.95rem;font-weight:700}",
+    ".v115 select:focus-visible{outline:0;border-color:#12a594;box-shadow:0 0 0 3px rgba(18,165,148,.18)}"
+  ].join("\n");
+  document.head.appendChild(css);
+})();
 })();
 </script>
 </body>

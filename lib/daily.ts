@@ -27,6 +27,7 @@ export type Question = {
   /** v102: conjugation — infinitive · (meaning) · tense · person, always shown */ conj?: Conj;
   /** v106: word questions — passive (word → meaning) or active (meaning → word) for the spaced repetition */ dir?: 'passive' | 'active';
   /** v109: translation of difficult words in the sentence (never the tested word) */ gloss?: {term: string; tr: string}[];
+  /** v115: translation of each multiple-choice option (translation language), shown only after answering */ otr?: Record<string, string>;
 };
 export type DailySet = {day: string; questions: Question[]; minutes: number; empty: boolean};
 

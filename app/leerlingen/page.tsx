@@ -15,6 +15,7 @@ import {Flag} from '../../components/Flag';
 import {LANGUAGES,languageName} from '../../lib/languages';
 import {subjectOf} from '../../lib/learning';
 import {t,locale} from '../../lib/i18n';
+import {toneOf} from '../../lib/tone';
 
 /** v101: the student's own Canvas outside a lesson (same storage as in the classroom; no call, no camera). */
 const canvasHref=(id:string)=>'/klaslokaal/live?student='+encodeURIComponent(id)+'&modus=canvas';
@@ -102,8 +103,10 @@ function Page(){
    <form className="row" onSubmit={e=>{e.preventDefault();void add()}}><input ref={nameRef} className="field" placeholder={t("Naam")} value={name} onChange={e=>setName(e.target.value)} required/><input className="field" type="email" placeholder={t("E-mailadres")} value={email} onChange={e=>setEmail(e.target.value)} required/><Sel className="field" aria-label={t("Taal")} value={lang} onChange={e=>setLang(e.target.value)}><option value="">{t("Taal kiezen…")}</option>{LANGUAGES.map(l=><option key={l.code} value={l.code}>{l.name}</option>)}<option value="-">{t("Ander vak (geen taal)")}</option></Sel><input className="field" placeholder={t("Vak / niveau (optioneel), bijv. B1")} value={subject} onChange={e=>setSubject(e.target.value)}/><button className="button" disabled={busy} type="submit">{t("Toevoegen")}</button></form></section>}
   <div className="chipbar list-toggle"><button aria-pressed={!showArchived} onClick={()=>setShowArchived(false)}>{t("Actief ({0})", active.length)}</button><button aria-pressed={showArchived} onClick={()=>setShowArchived(true)}>{t("Gearchiveerd ({0})", archived.length)}</button></div>
   {/* v89: a card folds open (full width) with quick actions: classroom, Canvas, profile + the next lesson */}
-  <div className="profile-grid">{listed.map(s=>{const isOpen=openId===s.id,nl=nextLessons.get(s.id);return <div key={s.id} className={'profile-student sc'+(s.archived_at?' archived':'')+(isOpen?' open':'')}>
+  <div className="profile-grid">{listed.map(s=>{const isOpen=openId===s.id,nl=nextLessons.get(s.id);return <div key={s.id} className={'profile-student sc tone-'+toneOf(s.id)+(s.archived_at?' archived':'')+(isOpen?' open':'')}>
    <button className="sc-head" aria-expanded={isOpen} aria-controls={'sc-'+s.id} onClick={()=>setOpenId(isOpen?'':s.id)}><Avatar className="avatar" userId={s.user_id} name={s.name} size={40}/><span className="grow"><strong>{s.name}</strong><small><Flag code={subjectOf(s)} size={16}/> {languageName(subjectOf(s))}{s.level?' · '+s.level:''}{!s.curriculum_subject&&<em className="lang-unset"> · {t('taal niet vastgezet')}</em>} · {s.user_id?t("gekoppeld"):t("niet gekoppeld")}</small></span><ChevronDown size={18} className="sc-chev" aria-hidden/></button>
+   {/* v115: the two things you do most, always visible on the card */}
+   {!s.archived_at&&!isOpen&&<div className="sc-quick"><Link className="sc-q room" href={'/klaslokaal/live?student='+encodeURIComponent(s.id)}><Video size={15}/> {t('Klaslokaal')}</Link><Link className="sc-q" href={canvasHref(s.id)}><FileText size={15}/> {t('Canvas')}</Link>{nl&&<span className="sc-q-next"><CalendarDays size={13} aria-hidden/> {new Date(nl).toLocaleString(locale(),{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</span>}</div>}
    {isOpen&&<div className="sc-body" id={'sc-'+s.id}>
     <p className="sc-next"><CalendarDays size={15} aria-hidden/> {nl?<>{t('Volgende les')}: <b>{new Date(nl).toLocaleString(locale(),{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}</b></>:<span className="muted">{t('Nog geen les gepland')}</span>}</p>
     <div className="sc-actions">

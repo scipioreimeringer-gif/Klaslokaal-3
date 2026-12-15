@@ -2178,3 +2178,48 @@ html body .agenda-title{font-size:19px;font-weight:600}
 .oef-more>summary span{display:grid}.oef-more>summary::after{content:'▾';margin-left:auto;color:var(--muted);transition:transform .15s}.oef-more[open]>summary::after{transform:rotate(180deg)}
 .oef-more>.games-card,.oef-more>.oef-self{padding:4px 16px 16px;border-top:1px solid var(--line)}
 @media (prefers-reduced-motion:reduce){.oef-more>summary::after{transition:none}}
+/* === v115: waiting bar (fast to 80 %, then slowly) === */
+.waitbar{position:relative;width:min(320px,100%);height:12px;border-radius:999px;background:#ece9fb;overflow:visible;margin:4px 0 18px}
+.waitbar>span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#6d5fe0,#2bb3a3);transition:width .2s linear;box-shadow:0 2px 8px rgba(109,95,224,.25)}
+.waitbar>b{position:absolute;right:0;top:15px;font-size:12px;font-weight:800;color:#5b4fd0;font-variant-numeric:tabular-nums}
+.hw-progress .waitbar{width:100%}
+@media (prefers-reduced-motion:reduce){.waitbar>span{transition:none}}
+/* === v115: friendlier look (owner: "professioneel en simpel, maar iets vrolijker") — the existing tones, used with care === */
+:root{--tone-coral:#d9604a;--tone-coral-bg:#fdece8}
+.tone-coral{--tc:var(--tone-coral);--tb:var(--tone-coral-bg)}
+/* page titles: a small colourful accent under the title */
+.page-head h1{position:relative;padding-bottom:8px}
+.page-head h1::after{content:'';position:absolute;left:0;bottom:0;width:46px;height:4px;border-radius:4px;background:linear-gradient(90deg,var(--tone-teal),var(--tone-violet),var(--tone-gold))}
+/* classroom button, top right */
+.top-room{display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 14px;border-radius:12px;font-weight:700;font-size:14px;color:#fff;
+ background:linear-gradient(135deg,#12a594,#0f8f86);box-shadow:0 4px 14px rgba(18,165,148,.28);text-decoration:none;white-space:nowrap}
+.top-room:hover{filter:brightness(1.06);transform:translateY(-1px)}.top-room:focus-visible{outline:3px solid rgba(18,165,148,.35);outline-offset:2px}
+@media (max-width:560px){.top-room span{display:none}.top-room{padding:0 11px}}
+/* person cards (students, classroom chooser): own colour on the edge, avatar ring and actions */
+.profile-student[class*=' tone-']{border-left:4px solid var(--tc);background:linear-gradient(90deg,var(--tb),#fff 38%)}
+.profile-student[class*=' tone-'] .avatar{box-shadow:0 0 0 3px #fff,0 0 0 5px var(--tc)}
+.sc{flex-wrap:wrap}.sc-quick{display:flex;align-items:center;gap:8px;flex-wrap:wrap;width:100%;padding:0 4px 2px 56px}
+.sc-q{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:10px;font-size:13.5px;font-weight:700;text-decoration:none;color:var(--tc,#0f8f86);background:#fff;border:1px solid color-mix(in srgb,var(--tc,#0f8f86) 35%,#fff)}
+.sc-q.room{background:var(--tc,#0f8f86);color:#fff;border-color:transparent}
+.sc-q:hover{transform:translateY(-1px)}.sc-q-next{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;color:var(--muted);margin-left:auto}
+.room-grid{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.room-card .room-next{display:inline-flex;align-items:center;gap:4px;margin-top:3px;color:var(--tc)!important;font-weight:600}
+.room-go{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:var(--tc);color:#fff;flex:none}
+/* finance figures: each its own colour */
+.fin-grid>div{padding:12px 14px;border-radius:12px}
+.fin-grid>div:nth-child(1){background:var(--tone-green-bg)}.fin-grid>div:nth-child(1) dd{color:var(--tone-green)}
+.fin-grid>div:nth-child(2){background:var(--tone-gold-bg)}.fin-grid>div:nth-child(2) dd{color:var(--tone-gold)}
+.fin-grid>div:nth-child(3){background:var(--tone-teal-bg)}.fin-grid>div:nth-child(3) dd{color:var(--tone-teal)}
+.fin-grid>div:nth-child(4){background:var(--tone-violet-bg)}.fin-grid>div:nth-child(4) dd{color:var(--tone-violet)}
+.fin-grid dd{font-size:20px}
+.price-ask{border-left:4px solid var(--tone-gold);background:linear-gradient(90deg,var(--tone-gold-bg),#fff 45%)}
+.price-ask h3{display:flex;align-items:center;gap:8px;margin:0 0 4px}
+.price-ask-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;margin-top:10px}
+.price-ask-row{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:10px;background:#fff;border:1px solid var(--line)}
+.price-ask-row .pa-name{flex:1;font-weight:700;color:var(--tc)}.price-ask-row input{width:80px}
+.pay-table tr:hover td{background:#f7fbfa}
+/* agenda: the amount per lesson, green once the lesson is done */
+.ai-price.earned{background:var(--tone-green-bg);color:var(--tone-green)}
+.agenda-grid.month .agenda-item .ai-price{font-size:11px;margin-top:2px;justify-self:start}
+/* learner: translations of the answer options after answering */
+.dp-opt .dp-otr{display:block;margin-top:2px;font-size:12.5px;font-weight:500;color:var(--muted)}

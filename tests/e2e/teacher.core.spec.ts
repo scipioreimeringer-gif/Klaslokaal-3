@@ -6,7 +6,9 @@ import {as, relations} from './db';
 test('teacher dashboard and grouped navigation', async ({page}) => {
   await page.goto('/');
   await expect(page.getByRole('heading', {name: /Welkom terug/})).toBeVisible();
-  for (const l of ['Dashboard', 'Leerlingen', 'Klaslokaal', 'Agenda']) await expect(page.locator('.navlinks a', {hasText: l}).first()).toBeVisible();
+  for (const l of ['Dashboard', 'Leerlingen', 'Agenda']) await expect(page.locator('.navlinks a', {hasText: l}).first()).toBeVisible();
+  await expect(page.locator('a.top-room')).toBeVisible(); // v115: the classroom is the button top right
+  await expect(page.locator('.navlinks a', {hasText: 'Klaslokaal'})).toHaveCount(0);
   for (const g of ['Lesmateriaal', 'Administratie']) await expect(page.locator('.navgroup-head', {hasText: g})).toBeVisible();
   await expect(page.locator('.navgroup-head', {hasText: 'Beheer'})).toHaveCount(0); // not an admin
 });
