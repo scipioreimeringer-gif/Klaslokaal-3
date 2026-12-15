@@ -70,7 +70,8 @@ test('wiring: own data via RLS, mistakes not removed by the teacher, results sto
   assert.match(c, /errorsOf\(r\.final as never\)\.filter\(e => e\.status !== 'rejected' && !e\.later/); // v56: no approval step; removed errors stay out
   // v106: one call per answer — log + shared spaced repetition (record_practice), words by vocab id, the rest by item key
   assert.match(c, /logPractice\(supabase\(\)!, studentId, \{source: 'daily'/);
-  assert.match(c, /vocab_id: qq\.source === 'word' && !bankWord\(qq\) \? qq\.ref : null, ref: qq\.source === 'word' && !bankWord\(qq\) \? null : qq\.ref/); // v116: level words → practice item
+  // v116: level words → practice item; v117: once adopted into the word bank (adopt_level_word) → by vocab id
+  assert.match(c, /vocab_id: adopted \|\| \(qq\.source === 'word' && !bankWord\(qq\) \? qq\.ref : null\), ref: adopted \|\| \(qq\.source === 'word' && !bankWord\(qq\)\) \? null : qq\.ref/);
   assert.match(c, /kind: 'daily', score: s\.correct, total: s\.correct \+ s\.wrong/);
   assert.equal((c.match(/authedPost/g) || []).length, 4, 'import + the one feedback call + v75: the one prepare call when the student starts + v110: the recheck on the learner click');
   assert.match(c, /if \(!d\.hasMaterial\) return <div className="lc-empty">/);

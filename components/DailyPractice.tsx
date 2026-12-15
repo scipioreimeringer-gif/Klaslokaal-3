@@ -34,6 +34,8 @@ export type DailyData = {set: DailySet; sessions: Session[]; streak: number; don
 
 /** Loads only this student's material (RLS) and builds today's set. */
 const bankWord = (q: Question) => q.ref.startsWith('gr:wb:');
+/** v117: term + English meaning of the level words loaded for today (to add them to the word bank when answered) */
+const bankById = new Map<string, {term: string; en: string}>();
 export function useDaily(studentId: string, level?: string | null, lang?: string) {
   const [d, setD] = useState<DailyData | null>(null);
   const [ex] = useExplainLang(lang || 'nl', studentId); // v95: translation language of word meanings
@@ -52,6 +54,7 @@ export function useDaily(studentId: string, level?: string | null, lang?: string
       db.from('practice_sessions').select('created_at,total,kind,details').eq('student_id', studentId).order('created_at', {ascending: false}).limit(1500),
     ]);
     const [gl, wb] = await Promise.all([loadGlosses(db, studentId, ex), loadBank(lang)]); // v95 · v116: level words of the built-in bank
+    wb.forEach(b => bankById.set('gr:wb:' + b.id, {term: b.term, en: b.en}));
     // v60: AI memory — mistakes of points that need practice across lessons come first; mastered points less often
     const focus = new Map(((mf.error ? [] : mf.data || []) as {key: string; status: string}[]).map(f => [f.key, f.status]));
     const weight = (k: string, r: number) => { const f = focus.get(k); return f === 'review' || f === 'learning' ? r + 3 : f === 'mastered' ? Math.max(1, r - 1) : r; };
@@ -185,12 +188,19 @@ export function DailyPlayer({studentId, level, lang, userId, autoStart = false, 
   const shownAt = useRef(Date.now());
   /** v106: one call per answer — the attempt (first/second try, "Weet ik niet", self-assessment, hint, explanation) is
    *  logged for the teacher's Oefenresultaten and the shared spaced repetition is updated. */
+  /** v117: a level word of the built-in bank joins the word bank (label 'level') the first time it is answered; it then
+   *  follows the 3-day learning phase like every own word. Before v117.sql it stays a practice item (v116). */
   function record(qq: Question, practiceOk: boolean, ok: boolean, x: {text?: string; how?: 'unknown' | 'other'}) {
+    const b = bankWord(qq) ? bankById.get(qq.ref) : undefined;
+    if (!b) return log(qq, practiceOk, ok, x, null);
+    void supabase()!.rpc('adopt_level_word', {p_student: studentId, p_term: b.term, p_translation: b.en}).then(r => log(qq, practiceOk, ok, x, r.error || !r.data ? null : String(r.data)));
+  }
+  function log(qq: Question, practiceOk: boolean, ok: boolean, x: {text?: string; how?: 'unknown' | 'other'}, adopted: string | null) {
     const result = qq.kind === 'flash' ? (ok ? 'self_known' : 'self_again') : x.how === 'unknown' ? 'unknown' : x.how === 'other' ? 'other' : ok ? (tried.length ? 'second' : 'correct') : 'wrong';
     const prompt = qq.prompt || (qq.tiles || []).join(' / ');
     void logPractice(supabase()!, studentId, {source: 'daily', result, item_kind: qq.source === 'word' ? 'word' : qq.source === 'mistake' ? 'mistake' : qq.source === 'homework' ? 'homework' : 'grammar',
       // v116: a level word of the built-in bank (gr:wb:…) is not in the word list → kept as a practice item
-      vocab_id: qq.source === 'word' && !bankWord(qq) ? qq.ref : null, ref: qq.source === 'word' && !bankWord(qq) ? null : qq.ref, topic: bankWord(qq) ? null : qq.label || null, topic_key: qq.ref.startsWith('gr:tp:') ? qq.ref.slice(6) : null,
+      vocab_id: adopted || (qq.source === 'word' && !bankWord(qq) ? qq.ref : null), ref: adopted || (qq.source === 'word' && !bankWord(qq)) ? null : qq.ref, topic: bankWord(qq) ? null : qq.label || null, topic_key: qq.ref.startsWith('gr:tp:') ? qq.ref.slice(6) : null,
       qtype: qq.kind, direction: qq.dir || null, prompt: qq.sub && prompt ? prompt : prompt || qq.sub, answer: tried.length ? tried[0] : x.text, answer2: tried.length ? x.text : undefined,
       correct: qq.kind === 'flash' ? qq.flip : qq.answers[0], accepted: qq.answers.slice(1), hint: hint || null, explanation: qq.explain || null, seconds: (Date.now() - shownAt.current) / 1000}, practiceOk);
   }
