@@ -12,13 +12,20 @@ export const DAY_MIX: Mix = {personal: 0.5, difficult: 0.3, fresh: 0.2};
 /** v116 daily challenge: what went wrong comes back, a word answered right only when its interval is over (now and
  *  then), the rest is NEW (own words not practised yet, then level words of the built-in bank — see lib/daily.ts). */
 export const DAILY_MIX: Mix = {personal: 0.2, difficult: 0.4, fresh: 0.4};
-export const STEP_DAYS = [0, 1, 3, 7, 14, 30, 60, 120];
+/** v117 (supabase/v117.sql): learning phase — right on three different days in a row (steps 1–3) = known; then flash after 14 · 30 · 60 · 120 days */
+export const STEP_DAYS = [0, 1, 1, 14, 30, 60, 120];
+export const KNOWN_STEP = 3;
 
 const D = 86400e3;
 const ms = (s: string | null | undefined) => (s ? Date.parse(s) : NaN);
 const lv = (l: string | null | undefined) => Math.max(0, ['A0', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'].indexOf(String(l || '').toUpperCase()));
 /** Local calendar day (YYYY-MM-DD) of a timestamp in the browser's time zone (= the student's). */
 const localDay = (s: string) => new Date(s).toLocaleDateString('en-CA');
+/** v117: a word in its learning phase (right on 1 or 2 days, not known yet) that was not practised today: it belongs in today's practice. */
+export function inLearning(w: SrsWord, day: string): boolean {
+  const s = w.srs_passive || 0;
+  return s >= 1 && s < KNOWN_STEP && w.status !== 'mastered' && !!w.last_practiced_at && localDay(w.last_practiced_at) < day;
+}
 
 export function practised(w: SrsWord) { return !!w.last_practiced_at || (w.correct_count || 0) + (w.wrong_count || 0) > 0; }
 /** Four states, measured only: new (never practised) · known (on its way) · difficult (errors, lapses or flagged) · mastered. */
@@ -35,8 +42,8 @@ export function dueAt(w: SrsWord, dir: 'passive' | 'active' = 'passive'): number
   const p = ms(w.due_passive); return Number.isFinite(p) ? p : Number.isFinite(ms(w.due_at)) ? ms(w.due_at) : 0;
 }
 /** Active vs passive knowledge (for the teacher): a direction counts as known from step 2 (survived the 3-day interval). */
-export const knowsPassive = (w: SrsWord) => (w.srs_passive || 0) >= 2 || w.status === 'mastered';
-export const knowsActive = (w: SrsWord) => (w.srs_active || 0) >= 2;
+export const knowsPassive = (w: SrsWord) => (w.srs_passive || 0) >= KNOWN_STEP || w.status === 'mastered';
+export const knowsActive = (w: SrsWord) => (w.srs_active || 0) >= KNOWN_STEP;
 
 function rng(seed: number) { let s = seed >>> 0; return () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296); }
 export function seedOf(s: string) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
@@ -73,15 +80,24 @@ export function selectWords<T extends SrsWord>(words: T[], o: SelectOpts): {list
   const fresh = all.filter(x => x.s === 'new' && (!x.w.level || lv(x.w.level) <= L)).map(x => ({...x, j: jitter()}))
     .sort((a, b) => String(b.w.lesson_date || b.w.created_at || '').localeCompare(String(a.w.lesson_date || a.w.created_at || '')) || a.j - b.j);
   // varied own words: due first, then the least recently seen; a mastered word only when it is due (or rarely)
-  const personal = all.filter(x => o.strict ? (x.s === 'known' || x.s === 'mastered') && x.due <= now : x.s === 'known' || (x.s === 'mastered' && (x.due <= now || r() < 0.15)))
+  // v117: words in their learning phase come back the next day (three days in a row), right after the difficult ones
+  const learnIds = new Set(all.filter(x => x.s === 'known' && dir === 'passive' && inLearning(x.w, day) && !rest(x)).map(x => x.w.id));
+  const learn = all.filter(x => learnIds.has(x.w.id)).map(x => ({...x, j: jitter()})).sort((a, b) => a.j - b.j);
+  const personal = all.filter(x => !learnIds.has(x.w.id)).filter(x => o.strict ? (x.s === 'known' || x.s === 'mastered') && x.due <= now : x.s === 'known' || (x.s === 'mastered' && (x.due <= now || r() < 0.15)))
     .map(x => ({...x, j: jitter()}))
     .sort((a, b) => Number(b.due <= now) - Number(a.due <= now) || Number(rest(a)) - Number(rest(b)) || (ms(a.w.last_seen_at) || 0) - (ms(b.w.last_seen_at) || 0) || a.j - b.j);
   const usable = (xs: typeof all) => xs.filter(x => !rest(x));
-  const have: Mix = {personal: usable(personal).length, difficult: usable(difficult).length, fresh: usable(fresh).length};
+  const own = [...learn, ...personal]; // the learning words lead the own words
+  const have: Mix = {personal: usable(own).length, difficult: usable(difficult).length, fresh: usable(fresh).length};
   const mix = splitMix(o.n, have, o.mix);
-  const take = [...usable(difficult).slice(0, mix.difficult), ...usable(personal).slice(0, mix.personal), ...usable(fresh).slice(0, mix.fresh)];
+  // v117: room for every learning word, taken from the new and difficult shares — but a quarter stays new and the
+  // difficult share stays as planned (when there are such words)
+  const fMin = Math.min(have.fresh, Math.ceil(o.n * 0.25)), dMin = Math.min(have.difficult, Math.round(o.n * (o.mix || DAY_MIX).difficult));
+  let need = Math.min(learn.length, o.n - fMin - dMin) - mix.personal;
+  if (need > 0) { const f = Math.min(need, Math.max(0, mix.fresh - fMin)); mix.fresh -= f; need -= f; const d = Math.min(need, Math.max(0, mix.difficult - dMin)); mix.difficult -= d; need -= d; mix.personal += f + d; }
+  const take = [...usable(difficult).slice(0, mix.difficult), ...usable(own).slice(0, mix.personal), ...usable(fresh).slice(0, mix.fresh)];
   // still short (small word bank, or everything practised today): words that rest today fill up, never repeated within the set
-  if (take.length < o.n && !o.strict) { const ids = new Set(take.map(x => x.w.id)); for (const x of [...difficult, ...personal, ...fresh, ...all]) { if (take.length >= o.n) break; if (!ids.has(x.w.id)) { ids.add(x.w.id); take.push(x); } } }
+  if (take.length < o.n && !o.strict) { const ids = new Set(take.map(x => x.w.id)); for (const x of [...difficult, ...learn, ...personal, ...fresh, ...all]) { if (take.length >= o.n) break; if (!ids.has(x.w.id)) { ids.add(x.w.id); take.push(x); } } }
   // spread the difficult ones through the set (not all at the start)
   const hard = take.filter(x => x.s === 'difficult'), other = take.filter(x => x.s !== 'difficult'), out: typeof take = [];
   const gap = hard.length ? Math.max(1, Math.floor((other.length + hard.length) / hard.length)) : 0;

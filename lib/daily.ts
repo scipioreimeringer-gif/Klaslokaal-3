@@ -8,7 +8,7 @@ import {judge, sentenceTiles, shuffleTiles, type Conj, type Verdict} from './exe
 import {firstMeaning, pickDistractors, placeAnswer, singleConcept, validMc, wordClass} from './quiz.ts';
 import {grammarBank, describe, CONVERSATION, TOPIC_GROUP, type Note} from './grammar.ts';
 import {categoryKey} from './analysis/core.ts';
-import {selectWords, DAILY_MIX, type SrsWord} from './wordSelect.ts';
+import {selectWords, DAILY_MIX, inLearning, type SrsWord} from './wordSelect.ts';
 import type {BankItem} from './wordbank/types.ts';
 
 export type Word = SrsWord & {id: string; term: string; translation: string; example?: string | null; pos?: string | null; status: string; due_at: string; difficult?: boolean;
@@ -119,9 +119,10 @@ export function levelWords(bank: BankItem[], own: {term: string}[], st: Map<stri
 /** v116: order of the word questions of a day — difficult/wrong first, new words (own and level words alternating),
  *  now and then one word whose interval is over. */
 export function dailyWords(own: {w: Word; s: string}[], bank: Word[]): Word[] {
-  const hard = own.filter(x => x.s === 'difficult').map(x => x.w), review = own.filter(x => x.s === 'known' || x.s === 'mastered').map(x => x.w), mine = own.filter(x => x.s === 'new').map(x => x.w);
+  const hard = own.filter(x => x.s === 'difficult').map(x => x.w), learning = own.filter(x => x.s === 'learning').map(x => x.w), review = own.filter(x => x.s === 'known' || x.s === 'mastered').map(x => x.w), mine = own.filter(x => x.s === 'new').map(x => x.w);
   const fresh: Word[] = []; for (let i = 0; i < Math.max(mine.length, bank.length); i++) { if (mine[i]) fresh.push(mine[i]); if (bank[i]) fresh.push(bank[i]); }
-  const out: Word[] = [], q = [hard, fresh, hard, fresh, review];
+  // v117: words in their learning phase (day 2 and 3) right after the wrong ones; every day at least one new word
+  const out: Word[] = [], q = [hard, learning, fresh, learning, hard, fresh, review];
   while (q.some(x => x.length)) for (const x of q) { const w = x.shift(); if (w) out.push(w); }
   return out;
 }
@@ -143,7 +144,7 @@ export function buildDaily(input: {studentId: string; day: string; level?: strin
   // v116: strict — a word answered right only comes back when its interval is over; the set is never filled up with known words
   const picked = selectWords(words, {n: Math.min(words.length, 12), now, day: input.day, seed: seedOf(input.studentId + '|w|' + input.day), level: input.level, strict: true, mix: DAILY_MIX}).list;
   const newBank = levelWords(input.bank || [], words, st, input.level, now, input.day, seedOf(input.studentId + '|b|' + input.day));
-  const rankW = dailyWords(picked.map(w => ({w: words.find(x => x.id === w.id)!, s: w.state})), newBank);
+  const rankW = dailyWords(picked.map(w => { const x = words.find(y => y.id === w.id)!; return {w: x, s: w.state === 'known' && inLearning(x, input.day) ? 'learning' : w.state}; }), newBank);
   const rankM = shuffle(mistakes, r).map(m => { const s = defaultState(m.key); return {m, p: priority({due_at: s.due_at, wrong_count: s.wrong_count, repeats: m.repeats, last: s.last_practiced_at, streak: s.streak}, now) + Math.min(2, (m.repeats - 1) * 0.5)}; }).sort((a, b) => b.p - a.p).map(x => x.m);
   const rankH = shuffle(input.homework, r).map(h => { const s = defaultState(h.key); return {h, p: priority({due_at: s.due_at, wrong_count: s.wrong_count, last: s.last_practiced_at, streak: s.streak}, now)}; }).sort((a, b) => b.p - a.p).map(x => x.h);
 
