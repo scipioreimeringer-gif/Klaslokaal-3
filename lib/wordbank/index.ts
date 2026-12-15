@@ -2,6 +2,7 @@
 // Dutch (nl.ts) and Brazilian Portuguese (pt.ts). v42: a language is loaded only when needed (loadBank), every
 // item carries an English translation (flashcards) and its grammar (article, gender, word class) is derived locally.
 import {cleanTaboo} from '../vocab/core.ts';
+import {fitsGame} from '../vocab/unit.ts';
 import type {BankCat, BankData, BankItem, BankLevel} from './types.ts';
 export type {BankCat, BankItem, BankLevel} from './types.ts';
 
@@ -94,3 +95,5 @@ export function pickBank(pool: BankItem[], n: number, used: Set<string>, rnd: ()
   const fresh = shuffle(pool.filter(w => !used.has(w.id))), old = shuffle(pool.filter(w => used.has(w.id)));
   return [...fresh, ...old].slice(0, n);
 }
+/** v113: bank words for 30 Seconds / Taboe — a word or short expression, never a whole proverb or sentence. */
+export const gameBank = (w: BankItem) => fitsGame({term: w.term, pos: w.cat === 'expression' || w.cat === 'saying' || w.cat === 'proverb' ? 'expression' : null}, w.lang);

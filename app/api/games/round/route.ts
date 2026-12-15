@@ -2,7 +2,7 @@ import {authUser, enforceLimit, HttpError, jsonError, langName, type UsageCtx} f
 import {studentAccess, subjectCode} from '../../../../lib/server/context';
 import {tabooFor} from '../../../../lib/server/vocab';
 import {describable, pickRound, selectWords, type Selection, type Word} from '../../../../lib/vocab/core';
-import {BANKS, bankPool, hasBank, loadBank, isCat, isLevel, pickBank, termKey, widen, type BankFilter, type BankItem} from '../../../../lib/wordbank';
+import {BANKS, bankPool, gameBank, hasBank, loadBank, isCat, isLevel, pickBank, termKey, widen, type BankFilter, type BankItem} from '../../../../lib/wordbank';
 
 type Card = {vocab_id: string | null; bank_id?: string; term: string; hint: string; forbidden: string[]};
 
@@ -33,7 +33,7 @@ export async function POST(req: Request) {
       if (!hasBank(lang)) throw new HttpError(400, 'De ingebouwde woordenbank is er voor Nederlands en Portugees (Brazilië).');
       await loadBank(lang); // v42: only this lesson language is loaded
       const f: BankFilter = {level: isLevel(b.level) ? b.level : 'mix', cat: isCat(b.category) ? b.category : 'all', minTaboo: kind === 'taboo' ? taboo : 0};
-      const pool = bankPool(lang, f);
+      const pool = bankPool(lang, f).filter(w => gameBank(w)); // v113: never a whole sentence or a text that does not fit
       if (pool.length < count) return Response.json({tooFew: true, available: pool.length, canWiden: !!widen(f)}); // never a silent fallback
       const used = await db.rpc('game_used_bank', {p_session: sessionId, p_student: student.id});
       if (used.error) throw new HttpError(400, /game_used_bank/.test(used.error.message) ? 'Voer eerst supabase/v38.sql uit.' : used.error.message);
@@ -43,10 +43,10 @@ export async function POST(req: Request) {
     } else {
       /* ---------- the student's personal word list ---------- */
       const sel = (b.selection && typeof b.selection === 'object' ? b.selection : {mode: 'all'}) as Selection;
-      const {data, error} = await db.from('vocab_items').select('id,term,translation,example,status,lesson_date,created_at,correct_count,wrong_count,difficult,due_at,pos,kind').eq('student_id', student.id);
+      const {data, error} = await db.from('vocab_items').select('id,term,translation,example,status,lesson_date,created_at,correct_count,wrong_count,difficult,due_at,pos,kind,lang,source').eq('student_id', student.id);
       if (error) throw new HttpError(400, /difficult/.test(error.message) ? 'Voer eerst supabase/v35.sql uit.' : error.message);
       // v62: only words that can be described (from canvas, lessons and AI reports alike — one central list)
-      const pool = selectWords((data || []) as Word[], sel).filter(w => w.term.trim() && describable(w as Word & {pos?: string | null; kind?: string | null}));
+      const pool = selectWords((data || []) as Word[], sel).filter(w => w.term.trim() && describable(w as Word & {pos?: string | null; kind?: string | null}, subjectCode(student)));
       // v41: too few personal words → top up with built-in words when asked (fillBank), never silently
       const lang = subjectCode(student), canFill = b.fillBank === true && hasBank(lang);
       await loadBank(lang); // for topping up and for the checked forbidden words (no-op for other languages)
@@ -58,8 +58,8 @@ export async function POST(req: Request) {
       if (words.length < count && canFill) {
         const lv = isLevel(b.level) ? b.level : isLevel(student.level) ? student.level as BankFilter['level'] : 'mix';
         const own = new Set(words.map(w => termKey(w.term)));
-        let bp = bankPool(lang, {level: lv, cat: 'all', minTaboo: kind === 'taboo' ? taboo : 0}).filter(w => !own.has(termKey(w.term)));
-        if (bp.length < count - words.length) bp = bankPool(lang, {level: 'mix', cat: 'all', minTaboo: kind === 'taboo' ? taboo : 0}).filter(w => !own.has(termKey(w.term)));
+        let bp = bankPool(lang, {level: lv, cat: 'all', minTaboo: kind === 'taboo' ? taboo : 0}).filter(w => gameBank(w) && !own.has(termKey(w.term)));
+        if (bp.length < count - words.length) bp = bankPool(lang, {level: 'mix', cat: 'all', minTaboo: kind === 'taboo' ? taboo : 0}).filter(w => gameBank(w) && !own.has(termKey(w.term)));
         const ub = await db.rpc('game_used_bank', {p_session: sessionId, p_student: student.id}); // v38.sql; without it: no history, still no repeats within a round
         extra = pickBank(bp, count - words.length, new Set(ub.error ? [] : (ub.data || []) as string[]));
         if (extra.length) notice = 'Aangevuld met woorden uit de ingebouwde woordenbank.';

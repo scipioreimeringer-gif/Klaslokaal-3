@@ -4,14 +4,15 @@
 // Cards of a 30 Seconds / Taboo round are loaded ONLY by the explaining player, from game_rounds (RLS).
 // v41: words are always available — default source is the built-in word bank ("🎲 Willekeurig"); personal lists
 // can be topped up with bank words; Flashcards can use the bank too; no AI for normal rounds. New, friendlier look.
-import {useCallback,useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
+import {useCallback,useEffect,useMemo,useRef,useState,type CSSProperties,type ReactNode} from 'react';
 import {createPortal} from 'react-dom';
 import {X,Pause,Play,Repeat2,Check,Ban,Sparkles,ChevronLeft,ChevronRight,RotateCcw,Square,Brain,Timer,Target,Dices,BookOpen,GraduationCap,Users,Layers,SkipForward} from 'lucide-react';
 import {supabase} from '../lib/supabase';
 import type {RealtimeChannel} from '@supabase/supabase-js';
 import {authedPost} from '../lib/learning';
 import {newGame,reduce,remaining,wire,fromWire,flashSummary,type Action,type GameState,type Kind,type Role} from '../lib/games/state';
-import {selectWords,type Selection,type Word} from '../lib/vocab/core';
+import {selectWords,describable,type Selection,type Word} from '../lib/vocab/core';
+import {practisable} from '../lib/vocab/unit';
 import {Select} from './Select';
 import {languageName} from '../lib/languages';
 const langLabel=(l:string)=>l?languageName(l):tt('Lestaal');
@@ -41,6 +42,8 @@ const SEL_LABEL:Record<Selection['mode'],string>={last_lesson:'Woorden uit de vo
 type Source='bank'|'list'|'lesson';
 type BankMod=typeof import('../lib/wordbank');
 type BankLevelSel=import('../lib/wordbank').BankLevel|'mix';type BankCatSel=import('../lib/wordbank').BankCat|'all';
+/** v113: size of a word by its longest part and total length (CSS fits it to the card), so a word is always shown whole */
+const fit=(s:string)=>({'--len':Math.max(6,...String(s).split(/[\s-]+/).map(x=>x.length)),'--tot':Math.max(1,String(s).length)}) as CSSProperties;
 const UUID=/^[0-9a-f-]{36}$/i;
 
 type Props={studentId:string;role:Role;open:boolean;onOpen:()=>void;onClose:()=>void;mount?:Element|null};
@@ -116,7 +119,7 @@ function GamesView({studentId,role,open,onOpen,onClose,mount}:Props):ReactNode{
 
  /* ---------- teacher: words + suggestions ---------- */
  const loadWords=useCallback(async()=>{const db=supabase()!;
-  const r=await db.from('vocab_items').select('id,term,translation,example,status,lesson_date,created_at,correct_count,wrong_count,difficult,due_at').eq('student_id',studentId);
+  const r=await db.from('vocab_items').select('id,term,translation,example,status,lesson_date,created_at,correct_count,wrong_count,difficult,due_at,pos,kind,lang,source').eq('student_id',studentId);
   const rows=r.error?(await db.from('vocab_items').select('id,term,translation,example,status,lesson_date,created_at,correct_count,wrong_count,due_at').eq('student_id',studentId)).data:r.data; // v35 optional
   setWords((rows||[]) as Word[]);
   const p=await db.from('vocab_suggestions').select('id',{count:'exact',head:true}).eq('student_id',studentId).eq('status','pending');setPending(p.count||0)},[studentId]);
@@ -130,10 +133,12 @@ function GamesView({studentId,role,open,onOpen,onClose,mount}:Props):ReactNode{
  const bankOk=!!bank&&bank.hasBank(bankLang);
  // default: random words from the bank (a game can start right away); personal words when the language has no bank
  const src:Source=source||(bankOk?'bank':'list');
- const bankPool=useMemo(()=>bankOk?bank!.bankPool(bankLang,{level,cat,minTaboo:kind==='taboo'?taboo:0}):[],[bankOk,bank,bankLang,level,cat,kind,taboo]);
+ const bankPool=useMemo(()=>bankOk?bank!.bankPool(bankLang,{level,cat,minTaboo:kind==='taboo'?taboo:0}).filter(w=>kind==='flash'||bank!.gameBank(w)):[],[bankOk,bank,bankLang,level,cat,kind,taboo]);
  async function scan(){setBusy(true);setMsg('');try{const r=await authedPost<{added:number;scannedPages:number}>(supabase()!,'/api/vocab/detect',{studentId});setMsg(r.added?tt('{0} nieuwe woorden gevonden. Controleer ze hieronder.',r.added):r.scannedPages?tt('Geen nieuwe woorden gevonden op het canvas.'):tt('Het canvas is niet veranderd sinds de vorige keer.'));await loadWords()}catch(e){setMsg(e instanceof Error?e.message:String(e))}setBusy(false)}
  const selection:Selection=src==='lesson'?{mode:'last_lesson'}:sel.mode==='manual'?{mode:'manual',ids:[...manual]}:sel;
- const pool=useMemo(()=>selectWords(words,selection),[words,sel,manual,src]);// eslint-disable-line react-hooks/exhaustive-deps
+ // v113: sentences that wait for the teacher are left out everywhere; 30 Seconds / Taboe only what fits on a card (same rule as the server)
+ const usable=useMemo(()=>practisable(words,bankLang).filter(w=>kind==='flash'||describable(w,bankLang)),[words,bankLang,kind]);
+ const pool=useMemo(()=>selectWords(usable,selection),[usable,sel,manual,src]);// eslint-disable-line react-hooks/exhaustive-deps
  const canFill=bankOk&&src!=='bank'&&fill;
  const need=kind==='flash'?1:count;
  const avail=src==='bank'?bankPool.length:pool.length;
@@ -169,11 +174,18 @@ function GamesView({studentId,role,open,onOpen,onClose,mount}:Props):ReactNode{
  // v53: when the time is up (or all words are guessed) the explainer shares the round's words with the guesser,
  // marked guessed / not guessed — sent twice (both routes) so a lost message does not matter
  const [revealed,setRevealed]=useState<{roundId:string;words:RevealWord[]}|null>(null);const sentReveal=useRef('');
- useEffect(()=>{const s=state;if(!s||s.kind==='flash'||!s.roundId||!explaining||(s.phase!=='between'&&s.phase!=='ended'))return;
+ useEffect(()=>{const s=state;if(!s||s.kind==='flash'||!s.roundId||!explaining||(s.phase!=='review'&&s.phase!=='between'&&s.phase!=='ended'))return;
   if(!cards||cards.roundId!==s.roundId||sentReveal.current===s.roundId)return;sentReveal.current=s.roundId;
   const words=cards.cards.map((c,i)=>({term:c.term,hint:c.hint||'',ok:s.guessed.includes(i)}));const m={t:'game',k:'reveal',roundId:s.roundId,words};
   setRevealed({roundId:s.roundId,words});send(m);setTimeout(()=>send(m),2500)},[state,explaining,cards]);
- function guessed(i:number){const c=cards?.cards[i];act({a:'guessed',index:i});if(c?.vocab_id&&state?.roundId)void supabase()!.rpc('game_mark_guessed',{p_round:state.roundId,p_vocab:c.vocab_id})}
+ // v113: during the check the words are ticked or unticked: both players see the same result at once (from the shared state)
+ useEffect(()=>{const s=state;if(!s||!s.roundId||(s.phase!=='review'&&s.phase!=='between'&&s.phase!=='ended'))return;
+  setRevealed(r=>r&&r.roundId===s.roundId&&r.words.some((w,i)=>w.ok!==s.guessed.includes(i))?{...r,words:r.words.map((w,i)=>({...w,ok:s.guessed.includes(i)}))}:r)},[state,revealed]);
+ // v113: practice counts once per round, after the result is final (was: at every tap, also when it was undone)
+ const counted=useRef('');
+ useEffect(()=>{const s=state;if(!s||s.kind==='flash'||!s.roundId||!explaining||(s.phase!=='between'&&s.phase!=='ended')||!cards||cards.roundId!==s.roundId||counted.current===s.roundId)return;
+  counted.current=s.roundId;const k='teachy-counted-'+s.roundId;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1')}catch{/* private mode */}
+  for(const i of s.guessed){const id=cards.cards[i]?.vocab_id;if(id)void supabase()!.rpc('game_mark_guessed',{p_round:s.roundId,p_vocab:id}).then(()=>{})}},[state,explaining,cards]);
 
  if(!open&&!mount)return null;
  const left=state?Math.ceil(remaining(state,now)/1000):0;
@@ -186,7 +198,7 @@ function GamesView({studentId,role,open,onOpen,onClose,mount}:Props):ReactNode{
  }
  if(host&&(!state||state.phase==='ended')){
   const srcOpts=[{value:'bank' as Source,label:tt('Willekeurig'),icon:<Dices size={15}/>,hint:bankOk?tt('ingebouwde woordenbank'):tt('geen woordenbank voor deze taal'),disabled:!bankOk},
-   {value:'list' as Source,label:tt('Mijn woordenlijst'),icon:<BookOpen size={15}/>,hint:tt('{0} woorden',words.length)},
+   {value:'list' as Source,label:tt('Mijn woordenlijst'),icon:<BookOpen size={15}/>,hint:tt('{0} woorden',usable.length)},
    {value:'lesson' as Source,label:tt('Woorden uit de les'),icon:<Sparkles size={15}/>,hint:tt('vorige les')}];
   return <aside className={'games-panel gx gx-'+accent}>{head}
   {state?.phase==='ended'&&<div className="gx-result">{state.kind==='flash'?tt('Flashcards klaar: {0} goed, {1} nog oefenen.',flashSummary(state).good,flashSummary(state).bad):<Score s={state}/>}</div>}
@@ -196,7 +208,7 @@ function GamesView({studentId,role,open,onOpen,onClose,mount}:Props):ReactNode{
    <Select<Source> size="sm" label={tt('Woorden')} value={src} onChange={setSource} options={srcOpts}/>
    {src==='bank'&&bank&&<>
     <Select<BankLevelSel> size="sm" label={tt('Niveau')} value={level} onChange={setLevel} icon={<GraduationCap size={14}/>} options={(['mix',...bank.BANK_LEVELS] as BankLevelSel[]).map(l=>({value:l,label:tt(bank.LEVEL_LABEL[l])}))}/>
-    <Select<BankCatSel> size="sm" label={tt('Categorie')} value={cat} onChange={setCat} options={(['all',...bank.BANK_CATS] as BankCatSel[]).map(c=>({value:c,label:tt(bank.CAT_LABEL[c])}))}/></>}
+    <Select<BankCatSel> size="sm" label={tt('Categorie')} value={cat} onChange={setCat} options={(['all',...bank.BANK_CATS.filter(c=>kind==='flash'||c===cat||bank.bankPool(bankLang,{level:'mix',cat:c}).filter(bank.gameBank).length>=5)] as BankCatSel[]).map(c=>({value:c,label:tt(bank.CAT_LABEL[c])}))}/></>}
    {kind==='flash'&&<Select<'to-en'|'from-en'> size="sm" label={tt('Richting')} value={dir} onChange={setDir} icon={<Repeat2 size={14}/>} options={[{value:'to-en',label:tt('{0} → Engels',langLabel(bankLang))},{value:'from-en',label:tt('Engels → {0}',langLabel(bankLang))}]}/>}
    {src==='list'&&<Select<Selection['mode']> size="sm" label={tt('Welke woorden?')} value={sel.mode} onChange={m=>setSel({mode:m})} options={(Object.keys(SEL_LABEL) as Selection['mode'][]).map(k=>({value:k,label:tt(SEL_LABEL[k])}))}/>}
    {kind!=='flash'&&<>
@@ -204,7 +216,7 @@ function GamesView({studentId,role,open,onOpen,onClose,mount}:Props):ReactNode{
     <Select<Role> size="sm" label={tt('Uitlegger')} value={first} onChange={setFirst} icon={<Users size={14}/>} options={[{value:'teacher',label:tt('Docent')},{value:'student',label:tt('Leerling')}]}/>
     {kind==='taboo'&&<Select<1|2|3> size="sm" label={tt('Verboden woorden')} value={taboo} onChange={setTaboo} icon={<Ban size={14}/>} options={([1,2,3] as const).map(n=>({value:n,label:tt('{0} verboden',n)}))}/>}</>}
   </div>
-  {src==='list'&&sel.mode==='manual'&&<div className="games-pick">{words.map(w=><label key={w.id} className="row small"><input type="checkbox" checked={manual.has(w.id)} onChange={()=>setManual(m=>{const n=new Set(m);if(n.has(w.id))n.delete(w.id);else n.add(w.id);return n})}/> {w.term}</label>)}</div>}
+  {src==='list'&&sel.mode==='manual'&&<div className="games-pick">{usable.map(w=><label key={w.id} className="row small"><input type="checkbox" checked={manual.has(w.id)} onChange={()=>setManual(m=>{const n=new Set(m);if(n.has(w.id))n.delete(w.id);else n.add(w.id);return n})}/> {w.term}</label>)}</div>}
   <div className="gx-status">
    <span className={'gx-count'+(avail<need?' low':'')}>{tt('{0} woorden in deze selectie.',avail)}</span>
    {src!=='bank'&&bankOk&&avail<Math.max(need,5)&&<label className="gx-check"><input type="checkbox" checked={fill} onChange={e=>setFill(e.target.checked)}/> {tt('Aanvullen met ingebouwde woorden')}</label>}
@@ -224,7 +236,7 @@ function GamesView({studentId,role,open,onOpen,onClose,mount}:Props):ReactNode{
   return <aside className="games-panel gx gx-flash">{head}
    <div className="gx-progress" role="progressbar" aria-valuemin={0} aria-valuemax={s.flash.cards.length} aria-valuenow={done}><span style={{width:`${(done/Math.max(1,s.flash.cards.length))*100}%`}}/></div>
    <p className="gx-counter">{s.flash.index+1} / {s.flash.cards.length}</p>
-   {c&&<button className={'flipcard gx-flip'+(s.flash.flipped?' flipped':'')} onClick={()=>act({a:'flip'})} aria-live="polite"><span className="face front"><strong>{c.term}</strong><small>{tt('tik om om te draaien')}</small></span><span className="face back"><strong>{c.back||tt('(nog geen betekenis)')}</strong>{c.example&&<small>{c.example}</small>}</span></button>}
+   {c&&<button className={'flipcard gx-flip'+(s.flash.flipped?' flipped':'')} onClick={()=>act({a:'flip'})} aria-live="polite"><span className="face front"><strong style={fit(c.term)}>{c.term}</strong><small>{tt('tik om om te draaien')}</small></span><span className="face back"><strong style={fit(c.back||tt('(nog geen betekenis)'))}>{c.back||tt('(nog geen betekenis)')}</strong>{c.example&&<small>{c.example}</small>}</span></button>}
    <div className="gx-play-actions">
     <button className="gx-round" aria-label={tt('Vorige')} onClick={()=>act({a:'prev'})}><ChevronLeft size={18}/></button>
     <button className="gx-bad" onClick={()=>act({a:'mark',result:'bad'})}><RotateCcw size={15}/> {tt('Nog oefenen')}</button>
@@ -234,10 +246,10 @@ function GamesView({studentId,role,open,onOpen,onClose,mount}:Props):ReactNode{
   </aside>}
 
  /* ---------- 30 Seconds / Taboo ---------- */
- const total=Math.max(1,s.duration);const frac=s.phase==='between'?1:Math.max(0,Math.min(1,left/total));
+ const total=Math.max(1,s.duration);const frac=s.phase==='between'?1:s.phase==='review'?0:Math.max(0,Math.min(1,left/total));
  return <aside className={'games-panel gx gx-'+s.kind} aria-live="polite">{head}
   <div className="gx-top">
-   <Ring frac={frac} low={left<=5&&s.phase==='running'} label={s.phase==='between'?String(s.duration):String(left)}/>
+   <Ring frac={frac} low={left<=5&&s.phase==='running'} label={s.phase==='between'?String(s.duration):s.phase==='review'?'0':String(left)}/>
    <div className="gx-top-info"><span className="gx-tag">{tt('Ronde {0}',s.round||1)}</span><span className={'gx-tag '+(s.explainer===me?'me':'')}>{s.explainer===me?tt('Jij legt uit'):tt('Jij raadt')}</span><Score s={s}/></div>
   </div>
   {s.error&&<p className="gx-note">{s.error}</p>}
@@ -245,20 +257,22 @@ function GamesView({studentId,role,open,onOpen,onClose,mount}:Props):ReactNode{
    {src==='bank'&&widen&&bank&&<button className="gx-ghost small" onClick={()=>{const w=bank.widen({level,cat});if(!w)return;setLevel(w.level);setCat(w.cat);void newRound.current(undefined,{level:w.level,cat:w.cat})}}>{cat!=='all'?tt('Alle categorieën gebruiken'):tt('Alle niveaus gebruiken')}</button>}
    {src!=='bank'&&bankOk&&!canFill&&<button className="gx-ghost small" onClick={()=>{setFill(true);setTimeout(()=>void newRound.current(),0)}}>{tt('Aanvullen met ingebouwde woorden')}</button>}</div>}
   {host&&notice&&<p className="muted small">{notice}</p>}
-  {(s.phase==='ready'||s.phase==='running'||s.phase==='paused')&&(explaining?
+  {s.phase==='review'&&<p className="gx-result" role="status"><Timer size={16} aria-hidden/> {explaining?tt('Klaar! Tik de woorden aan die goed waren.'):s.explainer==='teacher'?tt('Klaar! Je docent kijkt na welke woorden goed waren.'):tt('Klaar! Je leerling kijkt na welke woorden goed waren.')} <b>{tt('{0} van {1} geraden',s.guessed.length,s.cardCount)}</b></p>}
+  {(s.phase==='ready'||s.phase==='running'||s.phase==='paused'||s.phase==='review'&&explaining)&&(explaining?
    <div className="gx-cards">{!cards||cards.roundId!==s.roundId?<div className="loader small"/>:cards.cards.map((c,i)=><div key={c.vocab_id||c.bank_id||i} className={'gx-card'+(s.guessed.includes(i)?' done':'')}>
-     <div className="grow"><b className="gx-word">{c.term}</b>{c.hint&&(shown.has(i)?<small className="muted block">{c.hint}</small>:<button type="button" className="gx-reveal" onClick={()=>setShown(x=>new Set(x).add(i))}>{tt('Betekenis tonen')}</button>)}{!!c.forbidden.length&&<small className="gx-forbidden"><Ban size={12}/> {c.forbidden.join(' · ')}</small>}</div>
-     {s.phase==='running'&&(s.guessed.includes(i)?<button className="gx-round" title={tt('Ongedaan maken')} aria-label={tt('Ongedaan maken')} onClick={()=>act({a:'undo',index:i})}><RotateCcw size={14}/></button>:<button className="gx-good small" onClick={()=>guessed(i)}><Check size={14}/> {tt('Geraden')}</button>)}</div>)}
-    <p className="muted small">{s.kind==='taboo'?tt('Leg uit zonder het woord zelf en zonder de verboden woorden te gebruiken.'):tt('Leg uit zonder het woord zelf te noemen.')}</p></div>
+     <div className="gx-wordbox"><b className="gx-word" style={fit(c.term)}>{c.term}</b>{c.hint&&(shown.has(i)?<small className="muted block">{c.hint}</small>:<button type="button" className="gx-reveal" onClick={()=>setShown(x=>new Set(x).add(i))}>{tt('Betekenis tonen')}</button>)}{!!c.forbidden.length&&<small className="gx-forbidden"><Ban size={12}/> {c.forbidden.join(' · ')}</small>}</div>
+     {(s.phase==='running'||s.phase==='review')&&(s.guessed.includes(i)?<button className="gx-ticked" aria-pressed="true" aria-label={tt('Ongedaan maken')+': '+c.term} title={tt('Ongedaan maken')} onClick={()=>act({a:'undo',index:i})}><Check size={15} aria-hidden/> {tt('Goed')} <RotateCcw size={13} aria-hidden/></button>:<button className="gx-good small" aria-pressed="false" aria-label={tt('Geraden')+': '+c.term} onClick={()=>act({a:'guessed',index:i})}><Check size={14} aria-hidden/> {tt('Geraden')}</button>)}</div>)}
+    {s.phase!=='review'&&<p className="muted small">{s.kind==='taboo'?tt('Leg uit zonder het woord zelf en zonder de verboden woorden te gebruiken.'):tt('Leg uit zonder het woord zelf te noemen.')}</p>}</div>
    :<div className="gx-guess"><Deco/><strong>{tt('{0} van {1} geraden',s.guessed.length,s.cardCount)}</strong><p className="muted">{s.explainer==='teacher'?tt('Je docent legt uit. Raad de woorden!'):tt('Je leerling legt uit. Raad de woorden!')}</p></div>)}
   {s.phase==='between'&&!!s.rounds.length&&<p className="gx-result"><Check size={16} aria-hidden/> {tt('Ronde klaar: {0} van {1} geraden.',s.rounds[s.rounds.length-1].guessed,s.rounds[s.rounds.length-1].of)}</p>}
-  {(s.phase==='between'||s.phase==='ended')&&revealed&&!!revealed.words.length&&<div className="gx-reveal-list" aria-label={tt('De woorden van deze ronde')}>
+  {(s.phase==='between'||s.phase==='ended'||s.phase==='review'&&!explaining)&&revealed&&!!revealed.words.length&&<div className="gx-reveal-list" aria-label={tt('De woorden van deze ronde')}>
    <h4>{tt('De woorden van deze ronde')}</h4>
    <ul>{revealed.words.map((w,i)=><li key={i} className={w.ok?'ok':'miss'}>{w.ok?<Check size={14} aria-hidden/>:<X size={14} aria-hidden/>}<span><b>{w.term}</b>{w.hint&&<small>{w.hint}</small>}</span><em className="sr-only">{w.ok?tt('geraden'):tt('niet geraden')}</em></li>)}</ul></div>}
   <div className="gx-play-actions">
    {s.phase==='ready'&&<button className="gx-start" onClick={()=>act({a:'begin'})}><Play size={16}/> {tt('Start de tijd')}</button>}
    {s.phase==='running'&&<button className="gx-ghost" onClick={()=>act({a:'pause'})}><Pause size={15}/> {tt('Pauze')}</button>}
    {s.phase==='paused'&&<button className="gx-start" onClick={()=>act({a:'resume'})}><Play size={16}/> {tt('Verder')}</button>}
+   {s.phase==='review'&&(explaining||host)&&<button className="gx-start" onClick={()=>act({a:'confirm'})}><Check size={16}/> {tt('Klaar, punten tellen')}</button>}
    {s.phase==='between'&&<><button className="gx-start" disabled={busy} onClick={()=>act({a:'newround'})}><SkipForward size={16}/> {tt('Volgende ronde')}</button>
     <button className="gx-ghost" onClick={()=>act({a:'switch'})}><Repeat2 size={15}/> {tt('Wissel van rol')}</button>
     {host&&<Select<30|60|90> size="sm" label={tt('Tijd')} value={s.duration} onChange={v=>act({a:'duration',seconds:v})} icon={<Timer size={14}/>} options={([30,60,90] as const).map(d=>({value:d,label:tt('{0} sec',d)}))}/>}</>}

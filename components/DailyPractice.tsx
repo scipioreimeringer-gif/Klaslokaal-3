@@ -19,8 +19,10 @@ import {errorsOf} from '../lib/analysis/core';
 import {practiceDays} from '../lib/motivation';
 import {streaks} from '../lib/progressStats';
 import {logPractice} from '../lib/practiceLog';
+import {practisable} from '../lib/vocab/unit';
 import {PrepLoader} from './PrepLoader';
 import {buildDaily,checkAnswer,streakOf,summaryOf,type DailySet,type HwItem,type ItemState,type Mistake,type Question,type Word} from '../lib/daily';
+import {loadBank} from '../lib/wordbank';
 
 const today = () => new Date().toLocaleDateString('en-CA');
 type Session = {created_at: string; score: number; total: number; details: {day?: string; words?: string[]; grammar?: string[]} | null};
@@ -31,6 +33,7 @@ export type DailyData = {set: DailySet; sessions: Session[]; streak: number; don
   /** v75: build today's set with the personal bank questions (same inputs as set) */ withAi: (ai: {topic: Question[]; error: Question[]; review: Question[]}) => DailySet};
 
 /** Loads only this student's material (RLS) and builds today's set. */
+const bankWord = (q: Question) => q.ref.startsWith('gr:wb:');
 export function useDaily(studentId: string, level?: string | null, lang?: string) {
   const [d, setD] = useState<DailyData | null>(null);
   const [ex] = useExplainLang(lang || 'nl', studentId); // v95: translation language of word meanings
@@ -48,7 +51,7 @@ export function useDaily(studentId: string, level?: string | null, lang?: string
       // definition as Voortgang and the dashboard (lib/motivation practiceDays + lib/progressStats streaks)
       db.from('practice_sessions').select('created_at,total,kind,details').eq('student_id', studentId).order('created_at', {ascending: false}).limit(1500),
     ]);
-    const gl = await loadGlosses(db, studentId, ex); // v95
+    const [gl, wb] = await Promise.all([loadGlosses(db, studentId, ex), loadBank(lang)]); // v95 · v116: level words of the built-in bank
     // v60: AI memory — mistakes of points that need practice across lessons come first; mastered points less often
     const focus = new Map(((mf.error ? [] : mf.data || []) as {key: string; status: string}[]).map(f => [f.key, f.status]));
     const weight = (k: string, r: number) => { const f = focus.get(k); return f === 'review' || f === 'learning' ? r + 3 : f === 'mastered' ? Math.max(1, r - 1) : r; };
@@ -60,10 +63,10 @@ export function useDaily(studentId: string, level?: string | null, lang?: string
       .flatMap(x => (x.exercises?.items || []).map((it, i) => ({it, i, x})))
       .filter(({it}) => ['multiple_choice', 'fill_in', 'conjugate', 'translate'].includes(it.type) && (it.answer || '').trim() && it.prompt)
       .map(({it, i, x}) => ({key: `hw:${x.id}:${i}`, type: it.type, prompt: it.prompt, options: it.options || [], answer: it.answer!.trim(), accept: it.accept || [], explanation: it.explanation || '', label: x.title.slice(0, 60)}));
-    const words = withMeaning(((v.data || []) as Word[]).filter(w => w.translation || gl.glosses[w.id]), gl, level); // v95: A1 translation, from A2 meaning
+    const words = withMeaning(practisable((v.data || []) as (Word & {source?: string | null})[], lang).filter(w => w.translation || gl.glosses[w.id]), gl, level); // v95: A1 translation, from A2 meaning
     const sessions = (ps.error ? [] : ps.data || []) as Session[];
     const days = sessions.map(x => x.details?.day || x.created_at.slice(0, 10));
-    const inp = {studentId, day, level, lang, words, mistakes, homework, state: (st.error ? [] : st.data || []) as ItemState[], topics: fk.known, focusTopics: fk.focus};
+    const inp = {studentId, day, level, lang, words, mistakes, homework, state: (st.error ? [] : st.data || []) as ItemState[], topics: fk.known, focusTopics: fk.focus, bank: wb};
     const set = buildDaily(inp);
     const allDays = practiceDays(((allP.error ? [] : allP.data || []) as {created_at: string; total: number; kind: string; details: {day?: string} | null}[]));
     setD({set, sessions, streak: streaks(allDays.length ? allDays : days, day).current, doneToday: sessions.find(x => (x.details?.day || x.created_at.slice(0, 10)) === day) || null,
@@ -186,7 +189,8 @@ export function DailyPlayer({studentId, level, lang, userId, autoStart = false, 
     const result = qq.kind === 'flash' ? (ok ? 'self_known' : 'self_again') : x.how === 'unknown' ? 'unknown' : x.how === 'other' ? 'other' : ok ? (tried.length ? 'second' : 'correct') : 'wrong';
     const prompt = qq.prompt || (qq.tiles || []).join(' / ');
     void logPractice(supabase()!, studentId, {source: 'daily', result, item_kind: qq.source === 'word' ? 'word' : qq.source === 'mistake' ? 'mistake' : qq.source === 'homework' ? 'homework' : 'grammar',
-      vocab_id: qq.source === 'word' ? qq.ref : null, ref: qq.source === 'word' ? null : qq.ref, topic: qq.label || null, topic_key: qq.ref.startsWith('gr:tp:') ? qq.ref.slice(6) : null,
+      // v116: a level word of the built-in bank (gr:wb:…) is not in the word list → kept as a practice item
+      vocab_id: qq.source === 'word' && !bankWord(qq) ? qq.ref : null, ref: qq.source === 'word' && !bankWord(qq) ? null : qq.ref, topic: bankWord(qq) ? null : qq.label || null, topic_key: qq.ref.startsWith('gr:tp:') ? qq.ref.slice(6) : null,
       qtype: qq.kind, direction: qq.dir || null, prompt: qq.sub && prompt ? prompt : prompt || qq.sub, answer: tried.length ? tried[0] : x.text, answer2: tried.length ? x.text : undefined,
       correct: qq.kind === 'flash' ? qq.flip : qq.answers[0], accepted: qq.answers.slice(1), hint: hint || null, explanation: qq.explain || null, seconds: (Date.now() - shownAt.current) / 1000}, practiceOk);
   }
@@ -304,7 +308,7 @@ export function DailyPlayer({studentId, level, lang, userId, autoStart = false, 
       {q.hint && <p className="dp-hint">{q.kind === 'fill' && q.source === 'mistake' && !q.bank ? <><s>{q.hint}</s></> : q.hint}</p>}
       {hint !== null && !fb && <div className={'dp-hintbox' + (other ? ' other' : '')} role="status"><b>{other ? tx('Dat is correct — maar niet wat we hier oefenen.') : tx('Bijna! Probeer het nog een keer.')}</b>{hint && <p>{hint}</p>}</div>}
       {q.kind === 'mc' && <div className="dp-options">{(q.options || []).map(o => { const right = q.answers.includes(o), was = tried.includes(o); const cls = fb ? (right ? ' right' : given === o || was ? ' wrongpick' : '') : was ? ' tried' : '';
-        return <button key={o} type="button" className={'dp-opt' + cls} disabled={!!fb || was} aria-disabled={was || undefined} onClick={() => { setGiven(o); if (right) { if (hint !== null) answer(true, withHint(), false, {text: o}); else answer(true, undefined, true, {text: o}); } else if (!firstMiss(o)) answer(false, undefined, false, {text: o}); }}>{o}</button>; })}</div>}
+        return <button key={o} type="button" className={'dp-opt' + cls} disabled={!!fb || was} aria-disabled={was || undefined} onClick={() => { setGiven(o); if (right) { if (hint !== null) answer(true, withHint(), false, {text: o}); else answer(true, undefined, true, {text: o}); } else if (!firstMiss(o)) answer(false, undefined, false, {text: o}); }}>{o}{fb && q.otr?.[o] && <small className="dp-otr">{q.otr[o]}</small>}</button>; })}</div>}
       {q.kind === 'flash' && (!flipped ? <button type="button" className="button dp-flip" onClick={() => setFlipped(true)}><Eye size={15}/> {t('Toon antwoord')}</button>
         : <><p className="dp-flipped">{q.flip}</p>{!fb && <div className="dp-options two"><button type="button" className="dp-opt" onClick={() => answer(false)}>{t('Nog niet')}</button><button type="button" className="dp-opt good" onClick={() => answer(true)}>{t('Ik wist het')}</button></div>}</>)}
       {q.kind === 'order' && !fb && <form className="dp-input" onSubmit={e => { e.preventDefault(); if (complete) check(); }}>

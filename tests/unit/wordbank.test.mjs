@@ -75,5 +75,5 @@ test('games panel: TeachyRooms dropdowns, random bank words by default (also for
   assert.ok(!/<select className="field"/.test(g), 'no native selects left in the games panel');
   assert.match(g, /const src:Source=source\|\|\(bankOk\?'bank':'list'\);/);
   assert.match(g, /await import\('\.\.\/lib\/wordbank'\)/, 'word bank not in the initial bundle');
-  assert.match(g, /if\(c\?\.vocab_id&&state\?\.roundId\)/, 'bank cards are not counted as personal word practice');
+  assert.match(g, /const id=cards\.cards\[i\]\?\.vocab_id;if\(id\)void/, 'bank cards are not counted as personal word practice');
 });

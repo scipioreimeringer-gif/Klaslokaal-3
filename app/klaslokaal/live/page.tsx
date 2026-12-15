@@ -13,7 +13,7 @@ function appCss(){let css='';for(const sh of Array.from(document.styleSheets)){t
 const GAME_STAGE=`
 [data-mount]{container-type:inline-size}
 [data-mount] .games-panel{max-width:min(1160px,100%);min-height:100%;box-sizing:border-box;padding:clamp(14px,2.6cqi,34px);display:flex;flex-direction:column;gap:clamp(10px,1.6cqi,20px)}
-[data-mount] .gx-top{padding:clamp(10px,1.6cqi,18px) clamp(12px,2cqi,22px);gap:clamp(12px,2cqi,24px)}
+[data-mount] .gx-top{padding:clamp(8px,1.1cqi,14px) clamp(12px,2cqi,22px);gap:clamp(12px,2cqi,24px)}
 [data-mount] .gx-ring{width:clamp(64px,9cqi,104px);height:clamp(64px,9cqi,104px)}
 [data-mount] .gx-ring svg{width:100%;height:100%}
 [data-mount] .gx-ring b{font-size:clamp(20px,3cqi,34px)}
@@ -21,32 +21,35 @@ const GAME_STAGE=`
 [data-mount] .gx-score span{font-size:clamp(12.5px,1.4cqi,15px);padding:4px 12px}
 [data-mount] .gx-score b{font-size:clamp(15px,2.2cqi,24px)}
 [data-mount] .gx-cards{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:clamp(8px,1.2cqi,14px)}
-[data-mount] .gx-card{padding:clamp(12px,1.8cqi,20px) clamp(14px,2cqi,22px)}
-[data-mount] .gx-word{font-size:clamp(22px,3.4cqi,40px)}
+[data-mount] .gx-card{padding:clamp(9px,1.3cqi,14px) clamp(12px,1.8cqi,18px);gap:8px}
+[data-mount] .games-panel{overflow:visible}[data-mount] .gx-top{position:sticky;top:0;z-index:3}
+[data-mount] .gx-word{font-size:clamp(13px,calc(150cqi / var(--len,10)),28px)}
 [data-mount] .gx-forbidden{font-size:clamp(12.5px,1.4cqi,15px)}
 [data-mount] .gx-guess{padding:clamp(22px,5cqi,64px) 16px}
 [data-mount] .gx-guess strong{font-size:clamp(26px,4.4cqi,48px)}
 [data-mount] .gx-flip{min-height:clamp(220px,34cqi,440px);width:100%}
-[data-mount] .gx-flip .face strong{font-size:clamp(28px,5.4cqi,64px)}
-[data-mount] .gx-flip .face small{font-size:clamp(13px,1.6cqi,17px)}
+[data-mount] .gx-flip .face strong{font-size:clamp(14px,min(150cqi / var(--len,10),900px / var(--tot,20) + 16px),64px)}
+[data-mount] .gx-flip .face small{font-size:clamp(13px,2cqi,17px)}
 [data-mount] .gx-counter{font-size:clamp(13px,1.5cqi,16px)}
 [data-mount] .gx-play-actions{gap:clamp(8px,1.2cqi,14px)}
 [data-mount] .gx-start,[data-mount] .gx-good,[data-mount] .gx-bad{min-height:clamp(42px,5.4cqi,54px);font-size:clamp(14.5px,1.7cqi,17px);padding:0 clamp(16px,2.4cqi,26px)}
-[data-mount] .gx-good.small{min-height:clamp(34px,4cqi,42px);font-size:clamp(13px,1.4cqi,15px)}
+[data-mount] .gx-good.small,[data-mount] .gx-ticked{min-height:clamp(40px,4cqi,44px);font-size:clamp(13px,1.4cqi,15px)}
 [data-mount] .gx-round{width:clamp(40px,5cqi,52px);height:clamp(40px,5cqi,52px)}
 [data-mount] .gx-foot{margin-top:auto}
 [data-mount]{overflow-x:hidden;min-width:0}
 [data-mount] .games-panel,[data-mount] .gx-top,[data-mount] .gx-card,[data-mount] .gx-flip{min-width:0;max-width:100%}
-[data-mount] .gx-word,[data-mount] .gx-guess strong,[data-mount] .gx-flip .face strong{overflow-wrap:anywhere;hyphens:auto;line-height:1.12}
+[data-mount] .gx-guess strong,[data-mount] .gx-flip .face strong{overflow-wrap:anywhere;hyphens:auto;line-height:1.12}
 [data-mount] .gx-top{flex-wrap:wrap}
 [data-mount] .gx-play-actions{flex-wrap:wrap}
 [data-mount] .gx-card{border-radius:clamp(14px,1.8cqi,22px)}
 [data-mount] .gx-ring b{font-variant-numeric:tabular-nums}
-@container (max-width:460px){[data-mount] .gx-top{justify-content:center;text-align:center}[data-mount] .gx-play-actions>*{flex:1 1 100%}[data-mount] .gx-ring{width:72px;height:72px}[data-mount] .gx-word{font-size:clamp(20px,7cqi,30px)}}`;
+@container (max-width:460px){[data-mount] .gx-top{justify-content:center;text-align:center}[data-mount] .gx-play-actions>*{flex:1 1 100%}[data-mount] .gx-ring{width:72px;height:72px}}`;
 /** v41: @font-face rules are ignored inside a shadow root, so the app font (Plus Jakarta Sans, self-hosted by next/font) is also registered in the classroom document once. */
 function fontFaces(){let css='';for(const sh of Array.from(document.styleSheets)){try{css+=Array.from(sh.cssRules).filter(r=>r instanceof CSSFontFaceRule).map(r=>r.cssText).join('\n')}catch{/* cross-origin sheet */}}return css}
 const frameCall=(fn:string,...a:unknown[])=>{try{const w=(document.querySelector('iframe.live-frame') as HTMLIFrameElement|null)?.contentWindow as unknown as Record<string,(...x:unknown[])=>void>|null;w?.[fn]?.(...a)}catch{/* classroom not ready */}};
-import {ArrowLeft,Video,X} from 'lucide-react';
+import {ArrowLeft,Video,X,CalendarDays} from 'lucide-react';
+import {toneOf} from '../../../lib/tone';
+import {Avatar} from '../../../components/Avatar';
 import {useAuth} from '../../../components/Auth';
 import Nav from '../../../components/Nav';
 import {PrivateNotes} from '../../../components/StudentData';
@@ -58,7 +61,7 @@ import {supabase} from '../../../lib/supabase';
 import {useQueryParam} from '../../../lib/useQuery';
 import {createStudentBridge,createTeacherBridge} from '../../../lib/classroomBridge';
 import {isMissingMigration,loadStudents,MIGRATION_HINT,type StudentRecord} from '../../../lib/data';
-import {t, getLang, isLang} from '../../../lib/i18n';
+import {t, getLang, isLang, locale} from '../../../lib/i18n';
 import {useLanguage} from '../../../components/I18n';
 
 type Room={student:StudentRecord;as:'teacher'|'student'};
@@ -73,11 +76,14 @@ async function findLesson(db:ReturnType<typeof supabase>&{},sid:string,param:str
 function Picker(){
  const {user,mode,studentLinks}=useAuth();const [items,setItems]=useState<StudentRecord[]>([]);
  useEffect(()=>{if(user&&mode==='teacher')void loadStudents(supabase()!,{teacherId:user.id}).then(r=>setItems(r.data))},[user?.id,mode]);
- const list=mode==='teacher'?items.map(s=>({id:s.id,title:s.name,sub:s.subject})):studentLinks.map(s=>({id:s.id,title:s.subject||t("Les"),sub:t("Docent: ")+(s.teacher_name||t("onbekend"))}));
+ const list=mode==='teacher'?items.filter(s=>!s.archived_at).map(s=>({id:s.id,title:s.name,sub:[s.subject,s.level].filter(Boolean).join(' · '),uid:s.user_id})):studentLinks.map(s=>({id:s.id,title:s.subject||t("Les"),sub:t("Docent: ")+(s.teacher_name||t("onbekend")),uid:null as string|null}));
+ /* v115: the next planned lesson per student, so the one you teach now is easy to find */
+ const [next,setNext]=useState<Map<string,string>>(new Map());
+ useEffect(()=>{if(!user||mode!=='teacher')return;void supabase()!.from('lessons').select('student_id,starts_at').eq('teacher_id',user.id).neq('status','cancelled').gte('ends_at',new Date().toISOString()).order('starts_at').limit(200).then(r=>{const m=new Map<string,string>();for(const l of (r.data||[]) as {student_id:string;starts_at:string}[])if(!m.has(l.student_id))m.set(l.student_id,l.starts_at);setNext(m)})},[user?.id,mode]);
+ const sorted=[...list].sort((a,b)=>(next.get(a.id)||'9').localeCompare(next.get(b.id)||'9')||a.title.localeCompare(b.title));
  return <Nav><div className="page-head"><div><h1>{t("Live klaslokaal")}</h1><p className="muted">{mode==='teacher'?t("Kies de leerling met wie je les hebt. Elke leerling heeft een eigen klaslokaal: bord, canvas, notities, woorden en videoruimte."):t("Kies je les.")}</p></div></div>
-  <div className="profile-grid">{list.map(s=><Link className="profile-student" key={s.id} href={'/klaslokaal/live?student='+s.id}><span className="avatar">{s.title[0]?.toUpperCase()}</span><span className="grow"><strong>{s.title}</strong><small>{s.sub}</small></span><Video size={18}/></Link>)}</div>
-  {!list.length&&<div className="card"><p className="muted">{mode==='teacher'?<>{t("Nog geen leerlingen.")} <Link href="/leerlingen?nieuw=1">{t("Voeg een leerling toe")}</Link>.</>:t("Nog geen les gekoppeld aan je account.")}</p></div>}
-  <p className="muted small-print">{t("Het oude klaslokaal zonder leerlingkoppeling staat nog op")} <a href="/legacy/index.html">{'/legacy/index.html'}</a> {t("(lokale opslag op dit apparaat).")}</p></Nav>
+  <div className="profile-grid room-grid">{sorted.map(s=>{const n=next.get(s.id);return <Link className={'profile-student room-card tone-'+toneOf(s.id)} key={s.id} href={'/klaslokaal/live?student='+s.id}><Avatar className="avatar" userId={s.uid} name={s.title} size={42}/><span className="grow"><strong>{s.title}</strong><small>{s.sub}</small>{n&&<small className="room-next"><CalendarDays size={12} aria-hidden/> {new Date(n).toLocaleString(locale(),{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</small>}</span><span className="room-go"><Video size={17}/></span></Link>})}</div>
+  {!list.length&&<div className="card"><p className="muted">{mode==='teacher'?<>{t("Nog geen leerlingen.")} <Link href="/leerlingen?nieuw=1">{t("Voeg een leerling toe")}</Link>.</>:t("Nog geen les gekoppeld aan je account.")}</p></div>}</Nav>
 }
 
 function LiveRoom({studentId,lessonParam,asParam,panel,canvasOnly}:{studentId:string;lessonParam:string|null;asParam?:string|null;panel?:string|null;canvasOnly?:boolean}){
@@ -106,6 +112,7 @@ function LiveRoom({studentId,lessonParam,asParam,panel,canvasOnly}:{studentId:st
   window.teachyBridge.teacherName=as==='teacher'?(String(user.user_metadata?.full_name||'').trim()||String(user.email||'').split('@')[0]):(studentLinks.find(x=>x.id===s.id)?.teacher_name||'');
   {const tb=window.teachyBridge as unknown as {lessonStartsAt?:string|null;lessonEndsAt?:string|null};tb.lessonStartsAt=lesson?.starts_at||null;tb.lessonEndsAt=lesson?.ends_at||null;}
   window.teachyBridge.ui={setLang:(l:string)=>{if(isLang(l))setLangRef.current(l)},back:()=>router.push(as==='teacher'?'/leerlingen?student='+s.id:'/mijn-profiel?student='+s.id),dashboard:()=>router.push('/'),privateNotes:as==='teacher'?()=>setPrivOpen(o=>!o):undefined,assistant:()=>setAssistOpen(true),games:()=>frameCall('__klasTab','games','user')};
+  if(as==='teacher')try{localStorage.setItem('teachy-last-room',s.id)}catch{/* private mode */}   // v115: the top-right Klaslokaal button opens this room next time
   setRoom({student:s,as});setReady(true);
  })();return()=>{cancelled=true}},[studentId,lessonParam,asParam,user?.id,canTeach,mode,router]);
  useEffect(()=>()=>{delete window.teachyBridge},[]);

@@ -9,8 +9,9 @@ import {supabase} from '../lib/supabase';
 import {t,locale} from '../lib/i18n';
 import {useAuth} from './Auth';
 import {loadStudents,type StudentRecord} from '../lib/data';
-import {summary,fmtMoney,fmtPrice,PAY_LABEL,type BillLesson,type BillPackage,type PayStatus} from '../lib/billing';
+import {summary,fmtMoney,fmtPrice,PAY_LABEL,withTariff,type BillLesson,type BillPackage,type PayStatus,type Tariff} from '../lib/billing';
 import type {Lesson} from '../lib/lessons';
+import {toneOf} from '../lib/tone';
 
 /** Tiny marker on the lesson card (only when a payment status is known). */
 export function PayIcon({status}:{status?:PayStatus|null}){
@@ -95,10 +96,10 @@ export function FinanceCard(){const s=useFinanceSummary();
 /** "Betalingen" page: switch on/off, tariffs per student, packages, overview per student and month. */
 export function PaymentsPage(){
  const {user}=useAuth();const {on,reload}=useBillingEnabled();const [d,setD]=useState<Data|null>(null);const [msg,setMsg]=useState('');
- const [sid,setSid]=useState('');const [month,setMonth]=useState(()=>new Date().toISOString().slice(0,7));const [tariffs,setTariffs]=useState<Record<string,{price:string;currency:string;minutes:string;method:string;mode:string}>>({});
+ const [sid,setSid]=useState('');const [month,setMonth]=useState(()=>new Date().toISOString().slice(0,7));const [saved,setSaved]=useState<Record<string,Tariff>>({});const [tarOpen,setTarOpen]=useState(false);const [tariffs,setTariffs]=useState<Record<string,{price:string;currency:string;minutes:string;method:string;mode:string}>>({});
  const load=useCallback(async()=>{if(!user)return;const x=await loadData(user.id);setD(x);
-  const {data}=await supabase()!.from('student_billing').select('*');const m:typeof tariffs={};for(const s of x.students)m[s.id]={price:'',currency:'EUR',minutes:'',method:'',mode:'lesson'};
-  for(const b of (data||[]) as {student_id:string;price_cents:number|null;currency:string;default_minutes:number|null;method:string|null;mode:string}[])m[b.student_id]={price:b.price_cents==null?'':String(b.price_cents/100),currency:b.currency,minutes:b.default_minutes?String(b.default_minutes):'',method:b.method||'',mode:b.mode};setTariffs(m)},[user?.id]);// eslint-disable-line react-hooks/exhaustive-deps
+  const {data}=await supabase()!.from('student_billing').select('*');const m:typeof tariffs={};const sv:Record<string,Tariff>={};for(const s of x.students)m[s.id]={price:'',currency:'EUR',minutes:'',method:'',mode:'lesson'};
+  for(const b of (data||[]) as {student_id:string;price_cents:number|null;currency:string;default_minutes:number|null;method:string|null;mode:string}[]){m[b.student_id]={price:b.price_cents==null?'':String(b.price_cents/100),currency:b.currency,minutes:b.default_minutes?String(b.default_minutes):'',method:b.method||'',mode:b.mode};sv[b.student_id]=b}setTariffs(m);setSaved(sv)},[user?.id]);// eslint-disable-line react-hooks/exhaustive-deps
  useEffect(()=>{if(on)void load()},[on,load]);
  async function toggle(v:boolean){const {error}=await supabase()!.rpc('set_billing_enabled',{p_on:v});if(error){setMsg(/set_billing_enabled/.test(error.message)?t('Voer eerst supabase/v61.sql uit.'):error.message);return}reload()}
  async function saveTariff(id:string){const x=tariffs[id];const cents=x.price.trim()?Math.round(parseFloat(x.price.replace(',','.'))*100):null;
@@ -109,10 +110,11 @@ export function PaymentsPage(){
   const {error}=await supabase()!.from('lesson_packages').insert({student_id:id,lessons_total:Math.min(200,Math.round(+n)),price_cents:price.trim()?Math.round(parseFloat(price.replace(',','.'))*100):null,currency:cur,paid_at:paid?new Date().toISOString():null,confirmed_by:paid?user?.id:null});
   if(error){setMsg(error.message);return}await load()}
  async function setPaid(id:string){const {error}=await supabase()!.rpc('set_payment',{p_lesson:id,p_status:'paid'});if(error)setMsg(error.message);await load()}
- const rows=useMemo(()=>(d?.lessons||[]).filter(l=>l.payment_status&&(!sid||l.student_id===sid)&&l.starts_at.slice(0,7)===month),[d,sid,month]);
+ const lessons=useMemo(()=>d?withTariff(d.lessons,saved):[],[d,saved]);
+ const rows=useMemo(()=>lessons.filter(l=>l.payment_status&&(!sid||l.student_id===sid)&&l.starts_at.slice(0,7)===month),[lessons,sid,month]);
  const [regOpen,setRegOpen]=useState(false);
  async function voidRec(id:string){if(!confirm(t('Deze registratie corrigeren? De lessen worden weer openstaand en het tegoed vervalt. De registratie blijft zichtbaar als gecorrigeerd.')))return;const {error}=await supabase()!.rpc('void_payment',{p_record:id});if(error)setMsg(error.message);await load()}
- const s=d?summary(d.lessons.filter(l=>!sid||l.student_id===sid),d.packages.filter(p=>!sid||p.student_id===sid),month):null;const loc=locale();
+ const s=d?summary(lessons.filter(l=>!sid||l.student_id===sid),d.packages.filter(p=>!sid||p.student_id===sid),month):null;const loc=locale();
  const name=(id:string)=>d?.students.find(x=>x.id===id)?.name||'';
  return <>
   <div className="page-head"><div><p className="eyebrow-dark">{t('DOCENT')}</p><h1>{t('Betalingen')}</h1><p className="muted">{t('Eenvoudige administratie: er worden geen betalingen verwerkt of facturen verstuurd.')}</p></div>
@@ -123,6 +125,12 @@ export function PaymentsPage(){
   {on&&d&&s&&<>
    <div className="row"><button className="button" onClick={()=>setRegOpen(true)}><Wallet size={15}/> {t('Betaling registreren')}</button><Sel className="field inline" value={sid} onChange={e=>setSid(e.target.value)}><option value="">{t('Alle leerlingen')}</option>{d.students.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</Sel>
     <input className="field inline" type="month" value={month} onChange={e=>setMonth(e.target.value)}/></div>
+   {/* v115: without a price per lesson nothing can be counted — ask for it right at the top, one field per student */}
+   {(()=>{const miss=d.students.filter(x=>!saved[x.id]?.price_cents&&d.lessons.some(l=>l.student_id===x.id&&l.price_cents==null&&l.status!=='cancelled'));
+    return miss.length?<section className="card price-ask"><h3><Wallet size={17}/> {t('Wat kost een les?')}</h3><p className="muted">{t('Vul per leerling je prijs per les in. Dan zie je in de agenda en hier wat elke les oplevert. Een les met een eigen prijs houdt die prijs.')}</p>
+     <div className="price-ask-list">{miss.slice(0,12).map(x=>{const tr=tariffs[x.id];return tr?<form key={x.id} className="price-ask-row" onSubmit={e=>{e.preventDefault();void saveTariff(x.id)}}><span className={'pa-name tone-'+toneOf(x.id)}>{x.name}</span>
+      <input className="field inline" inputMode="decimal" placeholder="45" value={tr.price} onChange={e=>setTariffs(m=>({...m,[x.id]:{...m[x.id],price:e.target.value}}))} aria-label={t('Prijs per les voor {0}',x.name)}/>
+      <span className="muted">{tr.currency||'EUR'}</span><button className="button small" disabled={!tr.price.trim()} type="submit"><Check size={14}/> {t('Opslaan')}</button></form>:null})}</div></section>:null})()}
    <dl className="fin-grid card"><div><dt>{t('Ontvangen')}</dt><dd>{fmtMoney(s.received,loc)}</dd></div><div><dt>{t('Openstaand')}</dt><dd>{fmtMoney(s.outstanding,loc)}</dd></div>
     <div><dt>{t('Gegeven lessen')}</dt><dd>{s.lessonsGiven} <small className="muted">({t('waarde')} {fmtMoney(s.givenValue,loc)})</small></dd></div><div><dt>{t('Vooruitbetaald')}</dt><dd>{t('{0} lessen',s.prepaidLeft)}</dd></div></dl>
    <section className="card"><h3>{t('Lessen')}</h3>{rows.length?<table className="pay-table"><tbody>{rows.map(l=><tr key={l.id}><td>{new Date(l.starts_at).toLocaleDateString(loc,{day:'numeric',month:'short'})}</td><td>{name(l.student_id)}</td><td>{fmtPrice(l.price_cents,l.currency,loc)}</td>
@@ -131,7 +139,7 @@ export function PaymentsPage(){
    <section className="card"><h3>{t('Per leerling')}</h3><table className="pay-table"><thead><tr><th>{t('Leerling')}</th><th>{t('Betaald')}</th><th>{t('Onbetaald')}</th><th>{t('Afgerond')}</th><th>{t('Vooruit betaald')}</th><th>{t('Tegoed')}</th></tr></thead><tbody>{d.students.filter(x=>!sid||x.id===sid).map(x=>{const ls=d.lessons.filter(l=>l.student_id===x.id&&l.status!=='cancelled'),now=Date.now();
     return <tr key={x.id}><td>{x.name}</td><td>{ls.filter(l=>l.payment_status==='paid').length}</td><td>{ls.filter(l=>(l.payment_status==='open'||l.payment_status==='reported')&&Date.parse(l.starts_at)<=now).length}</td><td>{ls.filter(l=>l.status==='completed').length}</td><td>{ls.filter(l=>l.payment_status==='paid'&&Date.parse(l.starts_at)>now).length}</td><td>{d.packages.filter(p=>p.student_id===x.id).reduce((n,p)=>n+Math.max(0,p.remaining),0)}</td></tr>})}</tbody></table></section>
    <section className="card"><h3>{t('Geregistreerde betalingen')}</h3>{d.records.filter(r=>!sid||r.student_id===sid).length?<table className="pay-table"><tbody>{d.records.filter(r=>!sid||r.student_id===sid).map(r=><tr key={r.id} className={r.voided_at?'muted':''}><td>{new Date(r.paid_on).toLocaleDateString(loc,{day:'numeric',month:'short',year:'numeric'})}</td><td>{name(r.student_id)}</td><td>{r.amount_cents!=null&&r.currency?fmtPrice(r.amount_cents,r.currency,loc):'—'}</td><td>{t('{0} lessen',d.lessons.filter(l=>(l as {payment_record_id?:string}).payment_record_id===r.id).length)}{r.credit_lessons?' · '+t('tegoed {0}',r.credit_lessons):''}</td><td className="muted small">{r.note||''}</td><td>{r.voided_at?<span className="muted small">{t('gecorrigeerd')}</span>:<button className="button small secondary" onClick={()=>void voidRec(r.id)}>{t('Corrigeren')}</button>}</td></tr>)}</tbody></table>:<p className="muted small">{t('Nog geen betalingen geregistreerd.')}</p>}</section>
-   <details className="card"><summary><strong>{t('Tarieven en lespakketten')}</strong></summary>
+   <details className="card" id="tarieven" open={tarOpen||undefined}><summary onClick={e=>{e.preventDefault();setTarOpen(o=>!o)}}><strong>{t('Tarieven en lespakketten')}</strong></summary>
     {d.students.filter(x=>!sid||x.id===sid).map(x=>{const tr=tariffs[x.id];if(!tr)return null;const up=(k:keyof typeof tr,v:string)=>setTariffs(m=>({...m,[x.id]:{...m[x.id],[k]:v}}));const pks=d.packages.filter(p=>p.student_id===x.id);
      return <div key={x.id} className="tariff-row"><strong>{x.name}</strong>
       <input className="field inline" inputMode="decimal" placeholder={t('Prijs')} value={tr.price} onChange={e=>up('price',e.target.value)} aria-label={t('Prijs per les')}/>

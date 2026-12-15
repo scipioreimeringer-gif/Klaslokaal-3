@@ -114,7 +114,7 @@ test('wiring: dashboard section, student data via RLS only, compact report every
   // phase 5: no extra queries — the dashboard's own (RLS-limited) data is reused
   const dd = read('components/DashData.tsx'); // v73: the shared loader
   assert.match(dd, /select\('id,student_id,title,published_at'\)/);
-  assert.match(dd, /select\('student_id,status,due_at,translation,term'\)/, 'v43: + term for the real word count');
+  assert.match(dd, /select\('student_id,status,due_at,translation,term,pos,lang,source'\)/, 'v43: + term for the real word count');
   assert.match(dd, /rpc\('student_lesson_summaries',\{sid:id\}\)\.then/, 'reports via the existing approved-only function, tagged per relation');
   const r = read('components/ReadyForYou.tsx');
   assert.ok(!/supabase|\.from\(|\.rpc\(|authedPost|\/api\/ai/.test(r), 'the section itself queries nothing and calls no AI');

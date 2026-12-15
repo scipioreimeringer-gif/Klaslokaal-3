@@ -63,7 +63,7 @@ test('look: three game cards with own accent, compact dropdowns, timer ring, big
   assert.ok(!/<select /.test(games));
   const css = read('app/style.css');
   assert.match(css, /\.gx\.gx-flash\{--gx-acc:#4a7fd4/); assert.match(css, /\.gx\.gx-taboo\{--gx-acc:#d9603f/);
-  assert.match(css, /\.gx-word\{font-size:clamp\(20px,3vw,26px\)/);
+  assert.match(css, /\.gx-word\{display:block;font-size:clamp\(13px,calc\(150cqi \/ var\(--len,10\)\),28px\)/, 'v113: size follows the longest part of the word');
   assert.match(read('app/klaslokaal/live/page.tsx'), /fs\.setAttribute\('data-app-fonts',''\)/, 'Plus Jakarta Sans also inside the classroom frame');
 });
 test('video: back to full only when the LAST work panel closes; lock respected; the call is never touched', () => {

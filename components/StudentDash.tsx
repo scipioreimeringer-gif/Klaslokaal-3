@@ -13,6 +13,7 @@ import {useStats} from './Progress';
 import {motivationOf,useWeekGoal} from './Motivation';
 import {useDaily} from './DailyPractice';
 import {RouteCard} from './DailyRoute';
+import {OpenHomeworkCard} from './OpenHomework';
 import {levelOf,type Milestone} from '../lib/motivation';
 import {vocabStats,wordGrowth} from '../lib/progressStats';
 import {LineChart,CHART} from './Charts';
@@ -34,6 +35,8 @@ export function StudentDash({studentId,lang,level,first}:Props){
     <span className="pill tone-violet" title={t('Totale XP')}><Zap size={14}/> {m?xp:'…'} {t('XP')}</span>
    </div>
   </header>
+  {/* v114: open homework first — the one thing the teacher asked for */}
+  <OpenHomeworkCard studentId={studentId}/>
   <div className="sd-top">
    <RouteCard studentId={studentId} level={level} lang={lang}/>
    <NextLessonSlot/>

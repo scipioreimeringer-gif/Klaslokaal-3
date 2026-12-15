@@ -8,6 +8,8 @@ import {categoryKey} from '../../../../lib/analysis/core';
 import {linkTopic} from '../../../../lib/curriculum/link';
 import {topicInfo} from '../../../../lib/curriculum/topics';
 import {notAnError} from '../../../../lib/exercise';
+import {practisable, vocabUnit} from '../../../../lib/vocab/unit';
+import {isRepeat} from '../../../../lib/exercise';
 
 export const maxDuration = 60;
 
@@ -71,7 +73,7 @@ export async function POST(req: Request) {
 
     /* ---------- compact context (database queries only, capped) ---------- */
     const [vocab, summaries, focusRows, prog, practice, entries, feedback, lgoals] = await Promise.all([
-      db.from('vocab_items').select('term,translation,status,wrong_count,difficult,due_at,lesson_date,grammar').eq('student_id', student.id).limit(400).then(r => (r.data || []) as {term: string; translation: string; status: string; wrong_count: number; difficult?: boolean; due_at?: string; lesson_date?: string | null; grammar?: {pos?: string; past_sg?: string; past_pl?: string; participle?: string; aux?: string} | null}[]),
+      db.from('vocab_items').select('term,translation,status,wrong_count,difficult,due_at,lesson_date,grammar,pos,source').eq('student_id', student.id).limit(400).then(r => practisable((r.data || []) as {term: string; pos?: string | null; source?: string | null; translation: string; status: string; wrong_count: number; difficult?: boolean; due_at?: string; lesson_date?: string | null; grammar?: {pos?: string; past_sg?: string; past_pl?: string; participle?: string; aux?: string} | null}[], subject)),
       db.rpc('student_lesson_summaries', {sid: student.id}).then(r => (r.data || []) as {lesson_date: string; final: unknown}[]),
       db.rpc('memory_focus', {sid: student.id}).then(r => (r.error ? [] : r.data || []) as {key?: string; label: string; status: string}[], () => []),
       db.from('student_goal_progress').select('goal_id,status,lesson_date,updated_at,hidden,title_override,curriculum_goals(title,code,subject,level)').eq('student_id', student.id).then(r => (r.error ? [] : r.data || []) as unknown as {goal_id: string; status: string; lesson_date: string | null; updated_at: string; hidden?: boolean | null; title_override?: string | null; curriculum_goals: {title: string; code: string | null; subject: string; level: string} | null}[]),
@@ -126,7 +128,12 @@ export async function POST(req: Request) {
     const now = Date.now(), rnd = (i: number) => ((Math.imul(i + seed, 2654435761) >>> 0) / 4294967296);
     const wordsRanked = [...vocab].filter(v => v.term && v.translation && !AVOID_WORDS.test(v.term)).map((v, i) => ({v, k: (v.difficult ? -3 : 0) + (v.wrong_count > 0 ? -2 : 0) + (v.due_at && Date.parse(v.due_at) <= now ? -2 : 0) + (v.status === 'mastered' ? 3 : 0) + rnd(i) * 4}))
       .sort((a, b) => a.k - b.k).map(x => x.v);
-    const words = (focus === 'last_lesson' && mat.vocab.length ? mat.vocab.map(t => ({term: t, translation: ''})) : wordsRanked).filter(w => !AVOID_WORDS.test(w.term)).slice(0, 24);
+    // v113: words from the lesson canvas by default; words heard in the recordings only when the teacher switches them on
+    const fromRec = body.words === 'all';
+    const canvasWords = wordsRanked.filter(v => v.source === 'canvas' && (focus !== 'last_lesson' || !lessonDate || v.lesson_date === lessonDate));
+    const pool = focus === 'last_lesson' && fromRec && mat.vocab.length ? [...canvasWords, ...mat.vocab.filter(t => vocabUnit(t, {lang: subject}) !== 'phrase').map(t => ({term: t, translation: ''}))]
+      : fromRec ? wordsRanked : canvasWords.length >= 6 ? canvasWords : wordsRanked.filter(v => v.source !== 'error');
+    const words = pool.filter(w => !AVOID_WORDS.test(w.term)).filter((w, i, a) => a.findIndex(x => x.term.toLowerCase() === w.term.toLowerCase()) === i).slice(0, 24);
     // v108: punctuation/accent-only differences and valid informal/regional variants are not drilled as mistakes
     const errors = mat.errors.filter(e => !notAnError(e.original, e.corrected, subject)).slice(0, 10).map(e => ({...e, code: e.category && e.category !== 'teacher' ? linkOf(e.key || categoryKey(e.category).key)?.code || null : null}));
     const verbs = wordsRanked.filter(v => v.grammar?.pos === 'verb' && v.grammar.participle).slice(0, 30).map(v => `${v.term}: ${[v.grammar!.past_sg, v.grammar!.past_pl].filter(Boolean).join('/')}, ${v.grammar!.participle}${v.grammar!.aux ? ' (' + v.grammar!.aux + ')' : ''}`);
@@ -226,7 +233,7 @@ export async function POST(req: Request) {
     results.forEach((r, k) => {
       const bi = one ? blocks[k].i : k;
       sections.push({title: r.title, instruction: r.instruction, example: r.example, passage: r.passage, topic: blocks[k].topic || null, why: whyOf(blocks[k]), start: items.length});
-      for (const it of r.items) { const key = it.prompt.trim().toLowerCase(); if (seen.has(key)) continue; seen.add(key);
+      for (const it of r.items) { const key = it.prompt.trim().toLowerCase(); if (seen.has(key) || items.some(x => isRepeat(String(x.prompt), it.prompt))) continue; seen.add(key);
         items.push({...it, passage: '', block: bi, topic: blocks[k].topic || null, open: blocks[k].open || it.type === 'write' || it.type === 'reading' || it.type === 'make_sentence'}); }
     });
     if (!items.length) throw new HttpError(502, 'Geen oefeningen gegenereerd');

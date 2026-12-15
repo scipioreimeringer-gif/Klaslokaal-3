@@ -9,6 +9,8 @@ import {formatDialogue, mergeSpeakers, speakingTime, unknownLines} from '../tran
 import {parseUtterances, wordCount, errorsOf, type Topic, type HistoryItem, type RawChunk} from '../analysis/core';
 import {runPipeline, PIPELINE_VERSION, type Ask, type Store, type AnalysisV2, type Stage} from '../analysis/pipeline';
 import {detectCanvasVocab} from './vocab';
+import {fromRecording, recordingsOn, vocabUnit} from '../vocab/unit';
+import {grammarLabel} from '../vocab/grammar';
 import {publishable} from '../analysis/catchup';
 import {applyMemory} from './memory';
 import {normTerm} from '../vocab/core';
@@ -182,7 +184,7 @@ export async function runAnalysisJob(db: SupabaseClient, analysisId: string, opt
     paused = res.state === 'paused';
     // v60: the student's AI memory learns from this report (no extra AI call; idempotent; never fails the analysis)
     if (res.state === 'done' && res.doc && !test && publishable(res.doc)) await applyMemory(db, student.id, analysisId, a.lesson_date, res.doc).catch(() => undefined);
-    if (res.state === 'done' && res.doc && !test) await syncVocabulary(db, student, res.doc, {userId: opts.userId, ui: opts.ui, lessonDate: a.lesson_date, lessonId: a.lesson_id || null, known: knownWords}).catch(() => undefined); // never fails the analysis
+    if (res.state === 'done' && res.doc && !test) await syncVocabulary(db, student, res.doc, {token: opts.token, userId: opts.userId, ui: opts.ui, lessonDate: a.lesson_date, lessonId: a.lesson_id || null, known: knownWords}).catch(() => undefined); // never fails the analysis
   } catch (e) {
     // v72: never turn a published report into 'failed' because a re-analysis broke
     const {data: cur} = await db.from('lesson_analyses').select('status').eq('id', analysisId).maybeSingle();
@@ -196,23 +198,30 @@ export async function runAnalysisJob(db: SupabaseClient, analysisId: string, opt
 }
 /** After a (non-test) analysis: new words → suggestions for the teacher; words the student found difficult → flagged
  *  (priority in flashcards and games; never "mastered"); new typed words on the canvas → suggestions too. */
-async function syncVocabulary(db: SupabaseClient, student: StudentCtx, doc: AnalysisV2, o: {userId: string; ui: string; lessonDate: string; lessonId: string | null; known: string[]}) {
+async function syncVocabulary(db: SupabaseClient, student: StudentCtx, doc: AnalysisV2, o: {token?: string; userId: string; ui: string; lessonDate: string; lessonId: string | null; known: string[]}) {
   const known = new Set(o.known.map(normTerm)); const subject = subjectCode(student);
   // v46 phase 2: words go straight into the ONE central word list (no duplicates, linked to this lesson); the teacher can
   // still edit or delete them. Words the student needed in a (certain) mistake are added too, marked difficult.
   const lang = /^[a-z]{2}$/.test(subject) ? subject : null;
+  // v113: only words and fixed expressions (lib/vocab/unit); an expression is stored with its label, so it is shown and
+  // recognised as one in the word list and never mistaken for a loose sentence
+  const label = grammarLabel({pos: 'expression'}, o.ui === subject ? 'en' : o.ui, subject);
+  const unitOf = (term: string, kind?: string) => { const u = vocabUnit(term, {lang, pos: kind}); return {kind: u === 'expression' ? 'expression' : 'word', ...(u === 'expression' ? {pos: label} : {})}; };
+  // v113: the canvas is the main source (always); words from the recording only when the teacher keeps that on, and strictly
+  const meta = o.token ? (await db.auth.getUser(o.token).then(r => r.data.user?.user_metadata, () => null)) : null;
+  const useRec = recordingsOn(meta as Record<string, unknown> | null);
   const base = {p_student: student.id, p_lesson_date: o.lessonDate, p_lesson_id: o.lessonId};
-  const merged = await db.rpc('vocab_merge', {...base, p_source: 'ai', p_items: (doc.vocabulary || []).map(v => ({term: v.term, translation: v.translation, difficult: v.status === 'difficult', lang}))});
+  const merged = await db.rpc('vocab_merge', {...base, p_source: 'ai', p_items: (useRec ? fromRecording(doc.vocabulary || [], {lang, known, key: normTerm}) : []).map(v => ({term: v.term, translation: v.translation, difficult: v.status === 'difficult', lang, ...unitOf(v.term, v.kind)}))});
   if (!merged.error) {
-    const errWords = (doc.errors || []).filter(e => e.word && e.certainty === 'certain' && !e.later).map(e => ({term: e.word, translation: e.word_en || '', difficult: true, lang}));
-    if (errWords.length) await db.rpc('vocab_merge', {...base, p_source: 'error', p_items: errWords});
+    const errWords = (doc.errors || []).filter(e => e.word && e.certainty === 'certain' && !e.later && vocabUnit(e.word, {lang}) !== 'phrase' && e.word.trim().split(/\s+/).length <= 3).map(e => ({term: e.word, translation: e.word_en || '', difficult: true, lang, ...unitOf(e.word!)}));
+    if (errWords.length && useRec) await db.rpc('vocab_merge', {...base, p_source: 'error', p_items: errWords});
     await detectCanvasVocab(db, student, {userId: o.userId, ui: o.ui, lessonDate: o.lessonDate, lessonId: o.lessonId});
     return;
   }
   // database update v47 not run yet: the previous behaviour (suggestions for the teacher)
   for (const v of doc.vocabulary || []) {
     if (v.status === 'difficult' && known.has(normTerm(v.term))) await db.from('vocab_items').update({difficult: true, due_at: new Date().toISOString(), updated_at: new Date().toISOString()}).eq('student_id', student.id).ilike('term', v.term.replace(/[%_\\]/g, '\\$&'));
-    else if (!known.has(normTerm(v.term))) await db.from('vocab_suggestions').insert({student_id: student.id, term: v.term.slice(0, 120), translation: v.translation.slice(0, 300), kind: /\s/.test(v.term.trim()) ? 'expression' : 'word', lang: subject.length === 2 ? subject : null, origin: 'analysis', lesson_date: o.lessonDate, lesson_id: o.lessonId});
+    else if (!known.has(normTerm(v.term)) && vocabUnit(v.term, {lang, pos: v.kind}) !== 'phrase') await db.from('vocab_suggestions').insert({student_id: student.id, term: v.term.slice(0, 120), translation: v.translation.slice(0, 300), kind: /\s/.test(v.term.trim()) ? 'expression' : 'word', lang: subject.length === 2 ? subject : null, origin: 'analysis', lesson_date: o.lessonDate, lesson_id: o.lessonId});
   }
   await detectCanvasVocab(db, student, {userId: o.userId, ui: o.ui, lessonDate: o.lessonDate, lessonId: o.lessonId});
 }

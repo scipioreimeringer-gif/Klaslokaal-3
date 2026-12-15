@@ -43,3 +43,24 @@ export function dueIn(due: string | null | undefined, now = Date.now()): {days: 
   const day = (ms: number) => Math.floor((ms - new Date(ms).getTimezoneOffset() * 60000) / 86400000);
   return {days: day(Date.parse(due)) - day(now)};
 }
+
+/* v113: per exercise what the learner answered and whether it was right (teacher review + learner's own view).
+ * Source 1: the practice session saved with the homework (details.items[].given/result, incl. the AI check of open
+ * answers). Source 2 (older or missing session): the submission text "N. <prompt>\n   Antwoord: <given>". */
+export type HwResult = 'correct' | 'accent' | 'wrong' | null;
+export type HwAnswer = {given: string; result: HwResult};
+type DItem = {prompt?: string; given?: string; result?: string | null};
+export function hwAnswers(items: {prompt: string}[], details: {items?: DItem[]} | null | undefined, text: string): HwAnswer[] {
+  const d = details?.items;
+  if (Array.isArray(d) && d.length === items.length) return d.map(x => ({given: String(x.given ?? ''), result: x.result === 'correct' || x.result === 'accent' || x.result === 'wrong' ? x.result : null}));
+  const out: HwAnswer[] = items.map(() => ({given: '', result: null})); const src = String(text || ''); let at = 0;
+  const heads = items.map((it, i) => `${i + 1}. ${it.prompt}\n   Antwoord: `);
+  const pos = heads.map(h => { const k = src.indexOf(h, at); if (k >= 0) at = k + h.length; return k; });
+  pos.forEach((k, i) => { if (k < 0) return; const from = k + heads[i].length; const next = pos.slice(i + 1).find(p => p >= 0);
+    const g = src.slice(from, next === undefined ? undefined : next).replace(/\n+$/, ''); out[i] = {given: g === '—' ? '' : g, result: null}; });
+  return out;
+}
+/** "Interactief gemaakt: 6/12" → {score, total}; null for a free-text submission. */
+export function hwScore(text: string): {score: number; total: number} | null {
+  const m = /Interactief gemaakt: (\d+)\/(\d+)/.exec(text || ''); return m ? {score: +m[1], total: +m[2]} : null;
+}

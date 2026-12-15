@@ -1,0 +1,40 @@
+'use client';
+// v114: the learner's open homework (published by the teacher, not handed in yet) — one light query, shared by the
+// menu badge and the "Huiswerk te doen" card on Overzicht. Same rule as the task list (lib/tasks.ts studentTasks).
+import {useEffect,useState} from 'react';
+import Link from 'next/link';
+import {ClipboardList,ArrowRight} from 'lucide-react';
+import {supabase} from '../lib/supabase';
+import {useAuth} from './Auth';
+import {dueIn} from '../lib/homework';
+import {t} from '../lib/i18n';
+
+export type OpenHw={id:string;title:string;student_id:string;due_at:string|null};
+let cache:{key:string;at:number;rows:OpenHw[]}|null=null;const subs=new Set<(r:OpenHw[])=>void>();
+async function load(uid:string,ids:string[]):Promise<OpenHw[]>{
+ const key=uid+'|'+ids.join(',');if(cache&&cache.key===key&&Date.now()-cache.at<60e3)return cache.rows;
+ const db=supabase();if(!db||!ids.length)return [];
+ const [a,s]=await Promise.all([db.from('assignments').select('id,title,student_id,due_at,published_at').in('student_id',ids).not('published_at','is',null).order('created_at',{ascending:false}).limit(100),
+  db.from('homework_submissions').select('assignment_id').eq('student_user_id',uid).limit(1000)]);
+ if(a.error)return cache?.rows||[];
+ const done=new Set(((s.data||[]) as {assignment_id:string}[]).map(x=>x.assignment_id));
+ const rows=((a.data||[]) as OpenHw[]).filter(x=>!done.has(x.id));cache={key,at:Date.now(),rows};subs.forEach(f=>f(rows));return rows;
+}
+/** Forget the cached list (after handing in) so the badge updates at once. */
+export function refreshOpenHomework(){cache=null}
+export function useOpenHomework(){
+ const {user,studentLinks}=useAuth();const ids=studentLinks.map(l=>l.id).sort();const [rows,setRows]=useState<OpenHw[]|null>(null);
+ useEffect(()=>{if(!user||!ids.length){setRows([]);return}let live=true;const f=(r:OpenHw[])=>{if(live)setRows(r)};subs.add(f);void load(user.id,ids).then(f);return()=>{live=false;subs.delete(f)}},[user?.id,ids.join(',')]);// eslint-disable-line react-hooks/exhaustive-deps
+ return rows;
+}
+export function HomeworkBadge(){const r=useOpenHomework();return r&&r.length?<span className="nav-badge" aria-label={t('{0} open',r.length)}>{r.length}</span>:null}
+/** Overzicht: what to do first. Hidden when nothing is open. */
+export function OpenHomeworkCard({studentId}:{studentId:string}){
+ const r=useOpenHomework();const mine=(r||[]).filter(x=>x.student_id===studentId);if(!mine.length)return null;
+ return <section className="sd-card hw-todo tone-teal" aria-label={t('Huiswerk te doen')}>
+  <h3><ClipboardList size={16}/> {t('Huiswerk te doen')} <span className="hw-todo-n">{mine.length}</span></h3>
+  <ul>{mine.slice(0,3).map(h=>{const d=dueIn(h.due_at);return <li key={h.id}><span className="hw-todo-t">{h.title}</span>
+   {d&&<small className={d.days<0?'danger-text':d.days<=1?'warn-text':'muted'}>{d.days<0?t('{0} dagen te laat',-d.days):d.days===0?t('Vandaag inleveren'):d.days===1?t('Morgen inleveren'):t('Nog {0} dagen',d.days)}</small>}</li>})}</ul>
+  <Link className="button" href={`/mijn-profiel?student=${studentId}&tab=huiswerk`}>{t('Huiswerk maken')} <ArrowRight size={15}/></Link>
+ </section>;
+}

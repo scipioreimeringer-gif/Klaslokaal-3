@@ -33,9 +33,12 @@ test('statistics: only measured values, period filter, streaks, words in bank â‰
 
 test('navigation: teacher groups, six student items, collapsible to icons, build info moved', () => {
   const nav = read('components/Nav.tsx');
-  assert.match(nav, /const work=\[\{href:'\/',icon:LayoutDashboard,label:tt\('Dashboard'\)\},\{href:'\/leerlingen'.*\{href:'\/klaslokaal\/live'.*\{href:'\/agenda'/);
+  // v115: the classroom left the teacher menu â€” it is the button top right (className top-room)
+  assert.match(nav, /const work=\[\{href:'\/',icon:LayoutDashboard,label:tt\('Dashboard'\)\},\{href:'\/leerlingen'.*\{href:'\/agenda'/);
+  assert.match(nav, /className="top-room" href=\{roomHref\}/);
   for (const g of ["label:tt('Lesmateriaal')", "label:tt('Administratie')", "role==='admin'?[{id:'beheer'"]) assert.ok(nav.includes(g), g);
-  assert.match(nav, /const studentNav=\[\{href:'\/'.*'Overzicht'.*'\/mijn-profiel'.*'\/oefenen'.*'\/voortgang'.*'\/agenda'.*'\/klaslokaal\/live'/);
+  // v114: Huiswerk got its own item (2nd, so it is in the phone's bottom bar), Mijn lessen moved after Oefenen
+  assert.match(nav, /const studentNav=\[\{href:'\/'.*'Overzicht'.*HW_HREF.*'Huiswerk'.*'\/oefenen'.*'\/mijn-profiel'.*'\/voortgang'.*'\/agenda'.*'\/klaslokaal\/live'/);
   assert.ok(!/studentNav=\[[^\]]*\/taken/.test(nav), 'no separate Taken item for students');
   assert.match(nav, /const isOpen=collapsed\|\|here\|\|!!gOpen\[g\.id\]/, 'the group of the active page opens by itself');
   assert.match(nav, /localStorage\.setItem\('teachy-nav-groups'/);

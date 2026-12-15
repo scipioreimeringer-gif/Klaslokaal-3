@@ -437,7 +437,7 @@ textarea.field{width:100%;resize:vertical;line-height:1.55}
 .flipcard .face{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:6px;border-radius:18px;backface-visibility:hidden;transition:transform .45s cubic-bezier(.2,.8,.2,1);box-shadow:0 10px 26px rgba(12,72,83,.12);padding:16px}
 .flipcard .front{background:linear-gradient(140deg,#fff,var(--mint-100))}.flipcard .back{background:linear-gradient(140deg,var(--teal-500),#0f8f86);color:#fff;transform:rotateY(180deg)}
 .flipcard.flipped .front{transform:rotateY(-180deg)}.flipcard.flipped .back{transform:rotateY(0)}
-.flipcard strong{font-size:26px}.flipcard small{display:flex;gap:5px;align-items:center;opacity:.8}
+.flipcard strong{font-size:26px;overflow-wrap:anywhere;max-width:100%;text-align:center}.flipcard small{display:flex;gap:5px;align-items:center;opacity:.8}
 .quiz-q{display:grid;gap:2px;text-align:center}.quiz-q strong{font-size:26px}
 .quiz-opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}.quiz-opts.small{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
 .quiz-opt{border:1px solid var(--line-2);background:#fff;border-radius:12px;padding:12px;font-weight:600;transition:transform .12s,background .15s}
@@ -716,6 +716,7 @@ details.later{margin:8px 0}details.later>summary{cursor:pointer;color:var(--mute
 .game-card b{font-size:17px}.game-card.done{opacity:.5;text-decoration:line-through}
 .game-card .forbidden{color:var(--coral-600);display:flex;align-items:center;gap:4px}
 .game-guess{text-align:center;padding:18px 8px;border-radius:14px;background:var(--panel-2)}.game-guess strong{font-size:22px}
+.phrase-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}.phrase-list li{display:grid;gap:8px;padding:10px;border:1px solid var(--line);border-radius:12px;background:#fff}.phrase-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:8px}.vocab-phrases p{margin:0}
 .vocab-suggest{margin:0 0 14px;padding:12px;border-radius:14px;background:var(--panel-2);display:grid;gap:8px}.vocab-suggest h4{margin:0;display:flex;align-items:center;gap:6px}
 @media (max-width:640px){.games-panel{left:8px;right:8px;bottom:8px;width:auto;max-height:70vh;border-radius:16px}}
 
@@ -929,16 +930,21 @@ details.danger-zone>summary h3{font-size:14px;color:var(--ink-2)}
 .gx-ring.low .bar{stroke:#d9603f}.gx-ring.low b{color:#d9603f;animation:gx-pulse 1s ease-in-out infinite}
 @keyframes gx-pulse{50%{opacity:.55}}
 .gx-cards{display:grid;gap:8px}
-.gx-card{display:flex;align-items:center;gap:10px;padding:12px 14px;border:1.5px solid #e3ecea;border-radius:14px;background:#fff;transition:background-color .18s,border-color .18s,opacity .18s}
-.gx-card.done{background:#eefaf4;border-color:#bfe8d4;opacity:.75}.gx-card.done .gx-word{text-decoration:line-through;text-decoration-color:#1aa37a}
-.gx-word{font-size:clamp(20px,3vw,26px);font-weight:800;letter-spacing:-.01em;color:var(--ink);line-height:1.2}
+.gx-card{display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;gap:10px;padding:12px 14px;border:1.5px solid #e3ecea;border-radius:14px;background:#fff;transition:background-color .18s,border-color .18s,opacity .18s}
+.gx-card.done{background:#eefaf4;border-color:#bfe8d4}
+/* v113: the whole word, always — its size follows the width of the card and the longest part of the word (--len); the button stands below it */
+.gx-wordbox{container-type:inline-size;width:100%;min-width:0}
+.gx-card .gx-good.small,.gx-card .gx-ticked{justify-content:center;width:100%;min-height:40px}
+.gx-ticked{display:inline-flex;align-items:center;gap:7px;padding:0 12px;border:1.5px solid #1aa37a;border-radius:12px;background:#fff;color:#137a5b;font:inherit;font-size:13px;font-weight:750;cursor:pointer}.gx-ticked svg:last-child{opacity:.6}
+.gx-ticked:hover{background:#f1faf6}
+.gx-word{display:block;font-size:clamp(13px,calc(150cqi / var(--len,10)),28px);overflow-wrap:anywhere;font-weight:800;letter-spacing:-.01em;color:var(--ink);line-height:1.2}
 .gx-forbidden{display:flex;align-items:center;gap:5px;margin-top:4px;font-size:13px;color:#c2512f;font-weight:600}
 .gx-guess,.gx-wait{display:grid;justify-items:center;gap:6px;padding:22px 12px;border-radius:16px;background:var(--gx-soft);text-align:center}.gx-guess strong{font-size:26px;color:var(--ink)}.gx-wait p{margin:0;color:var(--ink-2)}
 .gx-deco{width:96px;height:32px}
 .gx-result{margin:0;padding:10px 12px;border-radius:12px;background:#fffbe9;color:#6b5410;font-weight:650;text-align:center}
 .gx-progress{height:6px;border-radius:99px;background:#eef3f2;overflow:hidden}.gx-progress span{display:block;height:100%;background:var(--gx-acc);border-radius:99px;transition:width .2s}
 .gx-counter{margin:0;text-align:center;font-size:12.5px;font-weight:650;color:var(--muted)}
-.gx-flip .face strong{font-size:clamp(24px,4vw,34px)}
+.gx-flip .face{container-type:inline-size;overflow:hidden;text-align:center}.gx-flip .face strong{font-size:clamp(14px,min(150cqi / var(--len,10),900px / var(--tot,20) + 16px),34px);overflow-wrap:anywhere;max-width:100%}
 @media(max-width:560px){.gx-kinds{grid-template-columns:1fr}.gx-kind{min-height:50px}.gx-kind-txt small{display:none}.gx-top{gap:10px}.gx-ring{width:56px;height:56px}}
 @media(prefers-reduced-motion:reduce){.gx-kind,.gx-start,.gx-good,.gx-bad,.gx-card,.gx-ring .bar,.gx-progress span{transition:none}.gx-ring.low b{animation:none}.gx-kind:hover,.gx-start:hover{transform:none}}
 /* v53: fresher game colours — soft gradient header, coloured score dots, a calm "round done" card, the round's words */
@@ -954,7 +960,7 @@ details.danger-zone>summary h3{font-size:14px;color:var(--ink-2)}
 .gx-result svg{flex:none;color:var(--gx-acc)}
 .gx-reveal-list{padding:12px;border-radius:14px;background:#fff;border:1px solid #e3eeec}
 .gx-reveal-list h4{margin:0 0 8px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--gx-acc-dark)}
-.gx-reveal-list ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.gx-reveal-list ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:6px}
 .gx-reveal-list li{display:flex;align-items:flex-start;gap:7px;padding:7px 9px;border-radius:10px;font-size:14px;line-height:1.3}
 .gx-reveal-list li span{display:grid;gap:1px;min-width:0}.gx-reveal-list li small{color:var(--ink-2);font-size:12px}
 .gx-reveal-list li.ok{background:#e9f7ef;color:#1d6a43}.gx-reveal-list li.ok svg{color:#22995a;margin-top:2px;flex:none}
@@ -2138,3 +2144,84 @@ html body .agenda-title{font-size:19px;font-weight:600}
 .th-hero .next-lesson .after-row .ar-count{font-size:12.5px;font-weight:600;color:var(--petrol-700);background:var(--teal-50);border-radius:999px;padding:3px 10px}
 .th-hero .next-lesson .after-row .ar-open{color:var(--teal-600)}
 .th-hero .next-lesson .next-foot{margin:0;padding:4px 24px 14px;font-size:14px}.th-hero .next-lesson .next-foot a{color:var(--teal-600)}
+/* === v113: homework review — exercises as cards, the learner's answer in blue below each one === */
+.hw-items{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:10px}
+.hw-item{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.hw-item .grow{min-width:0}
+.hw-q{margin:0;white-space:pre-line;line-height:1.5}
+.hw-opts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.hw-opt{padding:4px 12px;border:1px solid var(--line-2);border-radius:999px;font-size:14px;background:#fff}
+.hw-opt.right{border-color:#2fa77c;background:var(--mint-100);color:#13795a;font-weight:600}
+.hw-opt.chosen{border-color:var(--coral-500);background:var(--coral-100);color:var(--coral-600);text-decoration:line-through}
+.hw-key{margin:6px 0 0;font-size:14px;color:#13795a}.hw-key small{color:var(--muted)}
+.hw-given{margin-top:10px;padding:9px 12px;border-radius:10px;background:var(--tone-blue-bg,#e8f1fc);border-left:3px solid var(--tone-blue,#2f74c8)}
+.hw-given-head{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px;font-weight:700;color:var(--tone-blue,#2f74c8);text-transform:uppercase;letter-spacing:.03em}
+.hw-given-text{margin:3px 0 0;white-space:pre-wrap;color:#1d3f6e;font-size:15px;font-weight:600}
+.hw-verdict{text-transform:none;letter-spacing:0;font-size:13px}.hw-verdict.v-correct{color:#13795a}.hw-verdict.v-accent{color:var(--yellow-700,#a16207)}.hw-verdict.v-wrong{color:var(--coral-600)}.hw-verdict.v-open{color:var(--muted)}
+.hw-item.r-correct{border-color:#bfe6d3}.hw-item.r-wrong{border-color:#f3c9bf}
+.hw-sub{margin-top:12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#fafcfd}
+.hw-done{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 6px;color:#13795a}.hw-done span{display:inline-flex;align-items:center;gap:4px;color:var(--muted);font-size:13.5px}
+.hw-done .hw-score{color:var(--tone-blue,#2f74c8);background:var(--tone-blue-bg,#e8f1fc);border-radius:999px;padding:2px 10px;font-weight:700}
+@media (max-width:560px){.hw-item{padding:10px}.hw-opt{font-size:13px}}
+.hw-notyet{display:flex;align-items:center;gap:6px;margin:8px 0 0;color:var(--muted);font-weight:600}
+.hw-card44>.hw-done{margin-top:10px;padding:8px 12px;border-radius:10px;background:var(--mint-100,#e7f7f0)}
+.hw-sub-h{display:block;margin-bottom:6px}
+/* === v114: simpler for the learner — open homework first, one start on Oefenen, the rest behind one choice === */
+.hw-todo{display:grid;gap:8px;border-left:4px solid var(--tone-teal);margin-bottom:14px}
+.hw-todo h3{display:flex;align-items:center;gap:8px;margin:0}
+.hw-todo-n{min-width:22px;height:22px;padding:0 7px;border-radius:999px;background:var(--tone-teal);color:#fff;font-size:12px;display:inline-grid;place-items:center}
+.hw-todo ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}.hw-todo li{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.hw-todo-t{font-weight:600}.hw-todo .button{justify-self:start}
+.warn-text{color:var(--tone-gold,#c7801a)}
+.oef-more{margin-top:14px;padding:0}
+.oef-more>summary{display:flex;align-items:center;gap:10px;padding:14px 16px;cursor:pointer;list-style:none}.oef-more>summary::-webkit-details-marker{display:none}
+.oef-more>summary span{display:grid}.oef-more>summary::after{content:'▾';margin-left:auto;color:var(--muted);transition:transform .15s}.oef-more[open]>summary::after{transform:rotate(180deg)}
+.oef-more>.games-card,.oef-more>.oef-self{padding:4px 16px 16px;border-top:1px solid var(--line)}
+@media (prefers-reduced-motion:reduce){.oef-more>summary::after{transition:none}}
+/* === v115: waiting bar (fast to 80 %, then slowly) === */
+.waitbar{position:relative;width:min(320px,100%);height:12px;border-radius:999px;background:#ece9fb;overflow:visible;margin:4px 0 18px}
+.waitbar>span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#6d5fe0,#2bb3a3);transition:width .2s linear;box-shadow:0 2px 8px rgba(109,95,224,.25)}
+.waitbar>b{position:absolute;right:0;top:15px;font-size:12px;font-weight:800;color:#5b4fd0;font-variant-numeric:tabular-nums}
+.hw-progress .waitbar{width:100%}
+@media (prefers-reduced-motion:reduce){.waitbar>span{transition:none}}
+/* === v115: friendlier look (owner: "professioneel en simpel, maar iets vrolijker") — the existing tones, used with care === */
+:root{--tone-coral:#d9604a;--tone-coral-bg:#fdece8}
+.tone-coral{--tc:var(--tone-coral);--tb:var(--tone-coral-bg)}
+/* page titles: a small colourful accent under the title */
+.page-head h1{position:relative;padding-bottom:8px}
+.page-head h1::after{content:'';position:absolute;left:0;bottom:0;width:46px;height:4px;border-radius:4px;background:linear-gradient(90deg,var(--tone-teal),var(--tone-violet),var(--tone-gold))}
+/* classroom button, top right */
+.top-room{display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 14px;border-radius:12px;font-weight:700;font-size:14px;color:#fff;
+ background:linear-gradient(135deg,#12a594,#0f8f86);box-shadow:0 4px 14px rgba(18,165,148,.28);text-decoration:none;white-space:nowrap}
+.top-room:hover{filter:brightness(1.06);transform:translateY(-1px)}.top-room:focus-visible{outline:3px solid rgba(18,165,148,.35);outline-offset:2px}
+@media (max-width:560px){.top-room span{display:none}.top-room{padding:0 11px}}
+/* person cards (students, classroom chooser): own colour on the edge, avatar ring and actions */
+.profile-student[class*=' tone-']{border-left:4px solid var(--tc);background:linear-gradient(90deg,var(--tb),#fff 38%)}
+.profile-student[class*=' tone-'] .avatar{box-shadow:0 0 0 3px #fff,0 0 0 5px var(--tc)}
+.sc{flex-wrap:wrap}.sc-quick{display:flex;align-items:center;gap:8px;flex-wrap:wrap;width:100%;padding:0 4px 2px 56px}
+.sc-q{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:10px;font-size:13.5px;font-weight:700;text-decoration:none;color:var(--tc,#0f8f86);background:#fff;border:1px solid color-mix(in srgb,var(--tc,#0f8f86) 35%,#fff)}
+.sc-q.room{background:var(--tc,#0f8f86);color:#fff;border-color:transparent}
+.sc-q:hover{transform:translateY(-1px)}.sc-q-next{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;color:var(--muted);margin-left:auto}
+.room-grid{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.room-card .room-next{display:inline-flex;align-items:center;gap:4px;margin-top:3px;color:var(--tc)!important;font-weight:600}
+.room-go{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:var(--tc);color:#fff;flex:none}
+/* finance figures: each its own colour */
+.fin-grid>div{padding:12px 14px;border-radius:12px}
+.fin-grid>div:nth-child(1){background:var(--tone-green-bg)}.fin-grid>div:nth-child(1) dd{color:var(--tone-green)}
+.fin-grid>div:nth-child(2){background:var(--tone-gold-bg)}.fin-grid>div:nth-child(2) dd{color:var(--tone-gold)}
+.fin-grid>div:nth-child(3){background:var(--tone-teal-bg)}.fin-grid>div:nth-child(3) dd{color:var(--tone-teal)}
+.fin-grid>div:nth-child(4){background:var(--tone-violet-bg)}.fin-grid>div:nth-child(4) dd{color:var(--tone-violet)}
+.fin-grid dd{font-size:20px}
+.price-ask{border-left:4px solid var(--tone-gold);background:linear-gradient(90deg,var(--tone-gold-bg),#fff 45%)}
+.price-ask h3{display:flex;align-items:center;gap:8px;margin:0 0 4px}
+.price-ask-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;margin-top:10px}
+.price-ask-row{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:10px;background:#fff;border:1px solid var(--line)}
+.price-ask-row .pa-name{flex:1;font-weight:700;color:var(--tc)}.price-ask-row input{width:80px}
+.pay-table tr:hover td{background:#f7fbfa}
+/* agenda: the amount per lesson, green once the lesson is done */
+.ai-price.earned{background:var(--tone-green-bg);color:var(--tone-green)}
+.agenda-grid.month .agenda-item .ai-price{font-size:11px;margin-top:2px;justify-self:start}
+/* learner: translations of the answer options after answering */
+.dp-opt .dp-otr{display:block;margin-top:2px;font-size:12.5px;font-weight:500;color:var(--muted)}
+.sd-daily.sd-wait{display:grid;align-content:center;justify-items:start;gap:8px;color:#fff}
+.sd-daily.sd-wait .waitbar{background:rgba(255,255,255,.25)}.sd-daily.sd-wait .waitbar>span{background:#fff}.sd-daily.sd-wait .waitbar>b{color:#fff}

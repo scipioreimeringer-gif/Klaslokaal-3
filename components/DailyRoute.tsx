@@ -18,6 +18,7 @@ import {seedOf} from '../lib/daily';
 import {levelOf} from '../lib/motivation';
 import {planRoute,roundXp,routeProgress,routeMinutes,routeXpMax,ROUND_LABEL,type RouteState,type RoundKind} from '../lib/route';
 import type {Card,TItem} from '../lib/practice';
+import {WaitBar} from './PrepLoader';
 
 const today=()=>new Date().toLocaleDateString('en-CA');
 const lsKey=(sid:string,day:string)=>'teachy-route-'+sid+'-'+day;
@@ -119,7 +120,8 @@ export function RouteCard({studentId,lang,level}:{studentId:string;lang:string;l
  // v106: today's personal questions are prepared in the background as soon as the dashboard opens (once per day)
  useAutoPrepare(studentId,ex,route!==undefined&&!!d?.hasMaterial&&!d.doneToday&&!(route&&(route.cur>0||route.pos>0)));
  const href='/oefenen/dagelijks?student='+encodeURIComponent(studentId);
- if(route===undefined||!d)return <section className="sd-card sd-daily"><div className="loader small"/></section>;
+ /* v115: the waiting bar instead of a spinner (owner: fast to 80 %, then slowly) */
+ if(route===undefined||!d)return <section className="sd-card sd-daily sd-wait" role="status"><small>{t('Je route van vandaag wordt klaargezet…')}</small><WaitBar fast={3}/></section>;
  if(!d.hasMaterial)return <section className="sd-card sd-daily"><Sparkles size={20}/><p>{t('Na je eerste lessen verschijnt hier je dagelijkse leerroute.')}</p></section>;
  const p=routeProgress(route);const started=!!route&&(route.cur>0||route.pos>0)||!!d.doneToday;
  if(route?.done)return <section className="sd-card sd-daily done"><CheckCircle2 size={28}/><div><b>{t('Dagdoel bereikt!')}</b><p>⚡ {t('+{0} XP vandaag',p.xp)} · <Flame size={13}/> {t('{0} dagen op rij',d.streak)}</p><small>{t('Morgen staat er een nieuwe leerroute klaar.')}</small>

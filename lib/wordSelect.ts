@@ -9,6 +9,9 @@ export type SrsWord = {id: string; term: string; status?: string | null; wrong_c
   srs_passive?: number | null; srs_active?: number | null; due_passive?: string | null; due_active?: string | null; last_wrong_at?: string | null; last_seen_at?: string | null; lapses?: number | null};
 export type Mix = {personal: number; difficult: number; fresh: number};
 export const DAY_MIX: Mix = {personal: 0.5, difficult: 0.3, fresh: 0.2};
+/** v116 daily challenge: what went wrong comes back, a word answered right only when its interval is over (now and
+ *  then), the rest is NEW (own words not practised yet, then level words of the built-in bank — see lib/daily.ts). */
+export const DAILY_MIX: Mix = {personal: 0.2, difficult: 0.4, fresh: 0.4};
 export const STEP_DAYS = [0, 1, 3, 7, 14, 30, 60, 120];
 
 const D = 86400e3;
@@ -49,7 +52,8 @@ export function splitMix(n: number, have: Mix, mix: Mix = DAY_MIX): Mix {
 }
 
 export type SelectOpts = {n: number; now?: number; day?: string; seed?: number; level?: string | null; dir?: 'passive' | 'active';
-  /** ids already used today in another round (cross-exercise) */ exclude?: Set<string>; mix?: Mix};
+  /** ids already used today in another round (cross-exercise) */ exclude?: Set<string>; mix?: Mix;
+  /** v116 (daily challenge): a known or mastered word only when it is due — never to fill up the set; the set may be shorter */ strict?: boolean};
 export type Picked<T> = T & {state: WordState};
 
 /** Today's words, in the order they should be practised. Deterministic for a seed (the same deck after a refresh). */
@@ -69,7 +73,7 @@ export function selectWords<T extends SrsWord>(words: T[], o: SelectOpts): {list
   const fresh = all.filter(x => x.s === 'new' && (!x.w.level || lv(x.w.level) <= L)).map(x => ({...x, j: jitter()}))
     .sort((a, b) => String(b.w.lesson_date || b.w.created_at || '').localeCompare(String(a.w.lesson_date || a.w.created_at || '')) || a.j - b.j);
   // varied own words: due first, then the least recently seen; a mastered word only when it is due (or rarely)
-  const personal = all.filter(x => x.s === 'known' || (x.s === 'mastered' && (x.due <= now || r() < 0.15)))
+  const personal = all.filter(x => o.strict ? (x.s === 'known' || x.s === 'mastered') && x.due <= now : x.s === 'known' || (x.s === 'mastered' && (x.due <= now || r() < 0.15)))
     .map(x => ({...x, j: jitter()}))
     .sort((a, b) => Number(b.due <= now) - Number(a.due <= now) || Number(rest(a)) - Number(rest(b)) || (ms(a.w.last_seen_at) || 0) - (ms(b.w.last_seen_at) || 0) || a.j - b.j);
   const usable = (xs: typeof all) => xs.filter(x => !rest(x));
@@ -77,7 +81,7 @@ export function selectWords<T extends SrsWord>(words: T[], o: SelectOpts): {list
   const mix = splitMix(o.n, have, o.mix);
   const take = [...usable(difficult).slice(0, mix.difficult), ...usable(personal).slice(0, mix.personal), ...usable(fresh).slice(0, mix.fresh)];
   // still short (small word bank, or everything practised today): words that rest today fill up, never repeated within the set
-  if (take.length < o.n) { const ids = new Set(take.map(x => x.w.id)); for (const x of [...difficult, ...personal, ...fresh, ...all]) { if (take.length >= o.n) break; if (!ids.has(x.w.id)) { ids.add(x.w.id); take.push(x); } } }
+  if (take.length < o.n && !o.strict) { const ids = new Set(take.map(x => x.w.id)); for (const x of [...difficult, ...personal, ...fresh, ...all]) { if (take.length >= o.n) break; if (!ids.has(x.w.id)) { ids.add(x.w.id); take.push(x); } } }
   // spread the difficult ones through the set (not all at the start)
   const hard = take.filter(x => x.s === 'difficult'), other = take.filter(x => x.s !== 'difficult'), out: typeof take = [];
   const gap = hard.length ? Math.max(1, Math.floor((other.length + hard.length) / hard.length)) : 0;

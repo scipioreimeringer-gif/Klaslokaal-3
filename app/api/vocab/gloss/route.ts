@@ -6,6 +6,7 @@ import {authUser, askFast, enforceLimit, HttpError, jsonError, langName} from '.
 import {studentAccess, subjectCode} from '../../../../lib/server/context';
 import {isBeginner, needsGloss, trLang, type Gloss} from '../../../../lib/gloss';
 import {EXPRESSION_RULE} from '../../../../lib/vocab/quality';
+import {practisable} from '../../../../lib/vocab/unit';
 
 export const maxDuration = 60;
 const BATCH = 40;
@@ -27,12 +28,12 @@ export async function POST(req: Request) {
     const subject = subjectCode(student), level = String(student.level || 'A1').toUpperCase();
     const ex = /^(en|nl|pt|es|fr|de)$/.test(String(body.lang)) ? String(body.lang) : (subject === 'nl' ? 'en' : 'nl');
     const tl = trLang(ex, subject);
-    const r = await db.from('vocab_items').select('id,term,translation,example,gloss').eq('student_id', student.id).order('created_at', {ascending: false}).limit(400);
+    const r = await db.from('vocab_items').select('id,term,translation,example,gloss,pos,source').eq('student_id', student.id).order('created_at', {ascending: false}).limit(400);
     if (r.error) return Response.json({glosses: {}, tl, migration: /gloss/.test(r.error.message)});
-    const rows = (r.data || []) as {id: string; term: string; translation: string; example: string | null; gloss: Gloss | null}[];
+    const rows = (r.data || []) as {id: string; term: string; translation: string; example: string | null; gloss: Gloss | null; pos?: string | null; source?: string | null}[];
     const glosses: Record<string, Gloss> = Object.fromEntries(rows.filter(x => x.gloss && Object.keys(x.gloss).length).map(x => [x.id, x.gloss!]));
     const badDef = (d?: string) => !!d && subject !== 'en' && looksEnglish(d);
-    const todo = rows.filter(x => x.term?.trim() && (needsGloss(x.gloss, level, tl) || echo(x.gloss?.['tr_' + tl], x.term) || badDef(x.gloss?.def))).slice(0, BATCH);
+    const todo = practisable(rows, subject).filter(x => x.term?.trim() && /* v113: no AI for sentences that wait for the teacher */ (needsGloss(x.gloss, level, tl) || echo(x.gloss?.['tr_' + tl], x.term) || badDef(x.gloss?.def))).slice(0, BATCH);
     if (!todo.length) return Response.json({glosses, tl, filled: 0});
     await enforceLimit(db, user.id, 'translate');
     const target = langName(subject), into = langName(tl), beginner = isBeginner(level);

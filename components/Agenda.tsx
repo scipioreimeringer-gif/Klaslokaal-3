@@ -10,7 +10,7 @@ import {mergeAgenda,applyFilter,readFilter,overlaps,spreadByDay,dragInfo,movedSt
 import {googleTemplateUrl,outlookUrl,icsFile,type ExtraItem} from '../lib/gcal/items';
 import {supabase} from '../lib/supabase';
 import {t,locale} from '../lib/i18n';
-import {dayValue,fmtMoney,fmtPrice,type BillLesson} from '../lib/billing';
+import {dayValue,fmtMoney,fmtPrice,withTariff,type BillLesson,type Tariff} from '../lib/billing';
 import {useAuth} from './Auth';
 import {Avatar} from './Avatar';
 import {Flag} from './Flag';
@@ -118,11 +118,13 @@ export function useAgenda(range:{from:string;to:string}|null):AgendaCtx{
   const mine=learnRel.data.filter(s=>s.user_id===user.id);const learnerIds=new Set(mine.map(s=>s.id));
   const rel=new Map<string,StudentRecord>([...teachRel.data,...mine].map(s=>[s.id,s]));
   const base=()=>db.from('lessons').select(LESSON_COLUMNS).gte('ends_at',range.from).lt('starts_at',range.to).order('starts_at');
-  const [a,b,p]=await Promise.all([canTeach?base().eq('teacher_id',user.id):Promise.resolve({data:[],error:null}),learnerIds.size?base().in('student_id',[...learnerIds]):Promise.resolve({data:[],error:null}),
-   db.from('personal_events').select(PERSONAL_COLUMNS).eq('owner_id',user.id).gte('ends_at',range.from).lt('starts_at',range.to).order('starts_at')]);
-  if(off)return;const err=a.error||b.error;
+  const [a,b,p,bill]=await Promise.all([canTeach?base().eq('teacher_id',user.id):Promise.resolve({data:[],error:null}),learnerIds.size?base().in('student_id',[...learnerIds]):Promise.resolve({data:[],error:null}),
+   db.from('personal_events').select(PERSONAL_COLUMNS).eq('owner_id',user.id).gte('ends_at',range.from).lt('starts_at',range.to).order('starts_at'),
+   /* v115: standard price per student, shown for lessons without their own price */
+   canTeach?db.from('student_billing').select('student_id,price_cents,currency').then(r=>r,()=>({data:[]})):Promise.resolve({data:[]})]);
+  if(off)return;const tariffs:Record<string,Tariff>={};for(const x of ((bill as {data:unknown}).data||[]) as {student_id:string;price_cents:number|null;currency:string|null}[])tariffs[x.student_id]=x;const err=a.error||b.error;
   if(err){const missing=/lessons|schema cache|does not exist/i.test(err.message);setSt({items:[],relations:rel,learnerIds,ready:!missing,personalReady:!p.error,error:missing?'':err.message,loaded:true});return}
-  setSt({items:mergeAgenda(user.id,[(a.data||[]) as Lesson[],(b.data||[]) as Lesson[]],learnerIds,p.error?[]:(p.data||[]) as PersonalEvent[]),relations:rel,learnerIds,ready:true,personalReady:!p.error,error:'',loaded:true})})();return()=>{off=true}},[user?.id,canTeach,key,tick]);// eslint-disable-line react-hooks/exhaustive-deps
+  setSt({items:mergeAgenda(user.id,[withTariff((a.data||[]) as Lesson[],tariffs) as Lesson[],(b.data||[]) as Lesson[]],learnerIds,p.error?[]:(p.data||[]) as PersonalEvent[]),relations:rel,learnerIds,ready:true,personalReady:!p.error,error:'',loaded:true})})();return()=>{off=true}},[user?.id,canTeach,key,tick]);// eslint-disable-line react-hooks/exhaustive-deps
  return {...st,reload:useCallback(()=>setTick(x=>x+1),[])};
 }
 const KIND_ICON={teach:Presentation,learn:GraduationCap,personal:UserRound};
@@ -212,8 +214,9 @@ export function AgendaView({openNew,openId,openBooking}:{openNew?:boolean;openId
      <span className="ai-time">{i.kind!=='teach'&&<I size={13} aria-hidden className="ai-kind"/>}{blk&&(dayKey(i.starts_at,tz)<d||clock(i.starts_at,tz)==='00:00')&&(dayKey(Date.parse(i.ends_at)-1,tz)>d||clock(i.ends_at,tz)==='00:00')?t('Hele dag'):<>{clock(i.starts_at,tz)}{view!=='month'&&'–'+clock(i.ends_at,tz)}</>}{view==='month'&&lang&&<Flag code={lang} size={14}/>}</span>
      {/* v111: the person first — the language is the flag (month) or the line below (day/week) */}
      <span className="ai-name">{i.kind==='personal'?text:i.kind==='teach'?(rel?.name||t('Leerling')):(teacherName(i.lesson.student_id)||t('Docent'))}</span>
-     {view!=='month'&&<span className="ai-sub">{lang?<><Flag code={lang} size={14}/> {languageName(lang)}</>:lbl}{i.kind!=='personal'&&i.lesson.series_id&&<Repeat size={12} aria-label={t('Wekelijks')}/>}
-      {i.kind==='teach'&&i.lesson.price_cents!=null&&i.lesson.status!=='cancelled'&&<span className="ai-price">{fmtPrice(i.lesson.price_cents,i.lesson.currency,locale())}</span>}</span>}
+     {view!=='month'&&<span className="ai-sub">{lang?<><Flag code={lang} size={14}/> {languageName(lang)}</>:lbl}{i.kind!=='personal'&&i.lesson.series_id&&<Repeat size={12} aria-label={t('Wekelijks')}/>}</span>}
+     {/* v115: what this lesson earns, also in the month view (green once the lesson is done) */}
+     {i.kind==='teach'&&i.lesson.price_cents!=null&&i.lesson.status!=='cancelled'&&<span className={'ai-price'+(st==='completed'?' earned':'')}>{fmtPrice(i.lesson.price_cents,i.lesson.currency,locale())}</span>}
      {i.kind!=='personal'&&i.lesson.payment_status==='reported'&&<PayIcon status="reported"/>}{i.kind!=='personal'&&i.lesson.status==='completed'&&<span className="done-check" title={t('Les afgerond')} aria-label={t('Les afgerond')}><Check size={12} strokeWidth={3.6}/></span>}</button>})}
     {!list.length&&view!=='month'&&<p className="agenda-none">{t('Geen afspraken')}</p>}
    </div>})}

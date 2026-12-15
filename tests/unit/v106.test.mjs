@@ -178,7 +178,7 @@ test('automatic preparation: lease, once per relation and day, inactive skipped,
   assert.match(read('components/DailyPractice.tsx'), /'auto'\)\.catch\(\(\) => \{ \/\* prepared on start instead \*\/ \}\)/, 'an aborted request does not reopen the guard');
   assert.match(r, /failure = e instanceof HttpError && e\.status === 429 \? 'limit'/, 'the daily limit (enforceLimit) stays and is never retried the same day');
   assert.match(r, /await enforceLimit\(db, user\.id, 'exercises'\)/);
-  assert.match(r, /const picks = pickBank\(rows, WANT, day, prefer\);\n[\s\S]*await finish\(!failure, questions/, 'good bank questions are the fallback');
+  assert.match(r, /const picks = pickBank\(rows, WANT, day, prefer, rightAnswered\([^\n]*\)\);\n[\s\S]*await finish\(!failure, questions/, 'good bank questions are the fallback');
   const d = read('components/DailyPractice.tsx');
   assert.match(d, /sessionStorage\.getItem\(k\)\) return; sessionStorage\.setItem\(k, '1'\)/, 'one request per tab and day');
   assert.match(d, /while \(p\.status === 'running' && Date\.now\(\) < until\)/, 'waits for another tab instead of generating again');
@@ -193,7 +193,8 @@ test('automatic preparation: lease, once per relation and day, inactive skipped,
 
 test('loader: brand colours, no fake percentage, never claims a finished step, reduced motion', () => {
   const c = read('components/PrepLoader.tsx'), css = read('app/style.css');
-  assert.match(c, /role="status"/); assert.ok(!/\d+%|pct|progressbar|aria-valuenow/.test(c.replace(/\/\/.*$/gm, '')), 'no percentage');
+  // v115: the owner asked for a waiting bar 0–100 % (fast to 80 %, then slowly) — it is the shared WaitBar
+  assert.match(c, /role="status"/); assert.match(c, /<WaitBar fast=\{5\}\/>/);
   for (const x of ['Jouw persoonlijke leerroute voorbereiden…', 'Grammatica en woordenschat combineren…', 'Je persoonlijke werkpunten selecteren…']) assert.ok(c.includes(x));
   assert.ok(!/klaar!|gereed|voltooid|done/i.test(c.match(/PREP_TEXTS=\[[^\]]+\]/)[0]), 'texts never say a step is done');
   assert.match(css, /prefers-reduced-motion:reduce\)\{\.prep-ring,\.prep-core,\.prep-text,\.prep-dots i\{animation:none\}/);

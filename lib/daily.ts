@@ -1,12 +1,15 @@
-// v46 phase 3: the daily practice (pure, unit-tested). Built ONLY from the student's own material — words from the
-// central word list, mistakes the teacher approved, exercises from earlier homework — never new words or topics.
+// v46 phase 3: the daily practice (pure, unit-tested). Built from the student's own material — words from the
+// central word list, mistakes the teacher approved, exercises from earlier homework — and (v116) NEW words of the
+// student's level from the built-in word bank: what was answered right does not come back until its interval is over,
+// what went wrong comes back, the rest of the words is new (also when there were no lessons for a while).
 // No AI here: the set is assembled deterministically per student and day (so it is the same after a refresh, and
 // different from yesterday). AI is only used afterwards for feedback on a free sentence (writing/speaking).
 import {judge, sentenceTiles, shuffleTiles, type Conj, type Verdict} from './exercise.ts';
 import {firstMeaning, pickDistractors, placeAnswer, singleConcept, validMc, wordClass} from './quiz.ts';
 import {grammarBank, describe, CONVERSATION, TOPIC_GROUP, type Note} from './grammar.ts';
 import {categoryKey} from './analysis/core.ts';
-import {selectWords, type SrsWord} from './wordSelect.ts';
+import {selectWords, DAILY_MIX, type SrsWord} from './wordSelect.ts';
+import type {BankItem} from './wordbank/types.ts';
 
 export type Word = SrsWord & {id: string; term: string; translation: string; example?: string | null; pos?: string | null; status: string; due_at: string; difficult?: boolean;
   wrong_count: number; streak: number; last_practiced_at?: string | null; lesson_date?: string | null};
@@ -27,6 +30,7 @@ export type Question = {
   /** v102: conjugation — infinitive · (meaning) · tense · person, always shown */ conj?: Conj;
   /** v106: word questions — passive (word → meaning) or active (meaning → word) for the spaced repetition */ dir?: 'passive' | 'active';
   /** v109: translation of difficult words in the sentence (never the tested word) */ gloss?: {term: string; tr: string}[];
+  /** v115: translation of each multiple-choice option (translation language), shown only after answering */ otr?: Record<string, string>;
 };
 export type DailySet = {day: string; questions: Question[]; minutes: number; empty: boolean};
 
@@ -47,6 +51,8 @@ export function priority(o: {due_at: string; wrong_count: number; difficult?: bo
   if ((o.repeats || 0) > 1) p += 1;
   if (!o.last) p += 1;
   if (o.last && now - Date.parse(o.last) < 20 * H && o.streak > 0) p -= 5;
+  // v116: answered right and its interval is not over yet → behind everything new or wrong (only when nothing else is left)
+  else if (o.streak > 0 && Date.parse(o.due_at) > now) p -= 4;
   p -= Math.min(3, o.streak) * 0.5;
   return p;
 }
@@ -91,8 +97,38 @@ export function uniqueMistakes(list: Mistake[]): Mistake[] {
   return [...by.values()];
 }
 
+const D = 24 * H;
+const normTerm = (s: string) => s.toLowerCase().replace(/^(de|het|een|o|a|os|as|um|uma)\s+/, '').replace(/[.,!?;:]/g, '').trim();
+const LV = ['A0', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+/** v116: NEW words of the student's level from the built-in word bank (never a word that is already in the own list).
+ *  Their answers are kept as practice items "gr:wb:<id>" (same rhythm as grammar): wrong → back first; right → only
+ *  when the interval is over; shown today and right → not again today. Deterministic per student and day. */
+export function levelWords(bank: BankItem[], own: {term: string}[], st: Map<string, ItemState>, level: string | null | undefined, now: number, day: string, seed: number, n = 6): Word[] {
+  if (!bank.length) return [];
+  const L = Math.max(1, LV.indexOf(String(level || 'A1').toUpperCase())), have = new Set(own.map(w => normTerm(w.term)));
+  const usable = bank.filter(b => (b.en || '').trim() && !['saying', 'proverb'].includes(b.cat) && !have.has(normTerm(b.term)));
+  const exact = usable.filter(b => LV.indexOf(b.level) === Math.min(L, 4)), pool = exact.length >= 12 ? exact : usable.filter(b => LV.indexOf(b.level) <= Math.min(L, 4));
+  const r = rng(seed), rows = pool.map(b => { const s = st.get('gr:wb:' + b.id); return {b, s, j: r()}; });
+  const wrong = rows.filter(x => x.s && x.s.wrong_count > 0 && x.s.streak === 0 && Date.parse(x.s.due_at) <= now);
+  const fresh = rows.filter(x => !x.s).sort((a, b) => a.j - b.j);
+  const due = rows.filter(x => x.s && x.s.streak > 0 && Date.parse(x.s.due_at) <= now && !(x.s.last_practiced_at && now - Date.parse(x.s.last_practiced_at) < D));
+  return [...wrong, ...fresh.slice(0, n), ...due.slice(0, 1)].slice(0, n).map(({b, s}) => ({id: 'gr:wb:' + b.id, term: b.term, translation: b.en.trim(), example: null,
+    pos: b.cat === 'verb' ? 'verb' : b.cat === 'adjective' ? 'adjective' : null, status: 'new', due_at: s?.due_at || new Date(0).toISOString(),
+    wrong_count: s?.wrong_count || 0, streak: s?.streak || 0, last_practiced_at: s?.last_practiced_at || null}));
+}
+/** v116: order of the word questions of a day — difficult/wrong first, new words (own and level words alternating),
+ *  now and then one word whose interval is over. */
+export function dailyWords(own: {w: Word; s: string}[], bank: Word[]): Word[] {
+  const hard = own.filter(x => x.s === 'difficult').map(x => x.w), review = own.filter(x => x.s === 'known' || x.s === 'mastered').map(x => x.w), mine = own.filter(x => x.s === 'new').map(x => x.w);
+  const fresh: Word[] = []; for (let i = 0; i < Math.max(mine.length, bank.length); i++) { if (mine[i]) fresh.push(mine[i]); if (bank[i]) fresh.push(bank[i]); }
+  const out: Word[] = [], q = [hard, fresh, hard, fresh, review];
+  while (q.some(x => x.length)) for (const x of q) { const w = x.shift(); if (w) out.push(w); }
+  return out;
+}
+
 export function buildDaily(input: {studentId: string; day: string; level?: string | null; lang?: string; words: Word[]; mistakes: Mistake[]; homework: HwItem[]; state: ItemState[]; topics?: string[]; /** v68: grammar keys of learning-line topics in development / extra practice / recent lesson topics */ focusTopics?: string[]; now?: number; max?: number;
-  /** v75: validated application questions from the personal bank (learning-line topics, the rules behind own mistakes, a review) */ ai?: {topic: Question[]; error: Question[]; review: Question[]}}): DailySet {
+  /** v75: validated application questions from the personal bank (learning-line topics, the rules behind own mistakes, a review) */ ai?: {topic: Question[]; error: Question[]; review: Question[]};
+  /** v116: the built-in word bank of the language (new words of the level, also outside the lessons) */ bank?: BankItem[]}): DailySet {
   const now = input.now ?? Date.now(), r = rng(seedOf(input.studentId + '|' + input.day)), L = lvl(input.level), max = input.max ?? 10;
   const st = new Map(input.state.map(s => [s.item_key, s]));
   const words = input.words.filter(w => w.term && w.translation);
@@ -104,9 +140,10 @@ export function buildDaily(input: {studentId: string; day: string; level?: strin
   if (!words.length && !mistakes.length && !input.homework.length && !bank.length) return {day: input.day, questions: [], minutes: 0, empty: true};
   const defaultState = (key: string) => st.get(key) || {item_key: key, streak: 0, wrong_count: 0, due_at: new Date(0).toISOString(), last_practiced_at: null};
   // v106: the ONE word selector (difficult / varied own / new words, nothing shown today again unless it went wrong)
-  const picked = selectWords(words, {n: Math.min(words.length, 12), now, day: input.day, seed: seedOf(input.studentId + '|w|' + input.day), level: input.level}).list.map(w => words.find(x => x.id === w.id)!);
-  const pickedIds = new Set(picked.map(w => w.id));
-  const rankW = [...picked, ...shuffle(words.filter(w => !pickedIds.has(w.id)), r).map(w => ({w, p: priority({due_at: w.due_at, wrong_count: w.wrong_count, difficult: w.difficult, last: w.last_practiced_at, streak: w.streak}, now)})).sort((a, b) => b.p - a.p).map(x => x.w)];
+  // v116: strict — a word answered right only comes back when its interval is over; the set is never filled up with known words
+  const picked = selectWords(words, {n: Math.min(words.length, 12), now, day: input.day, seed: seedOf(input.studentId + '|w|' + input.day), level: input.level, strict: true, mix: DAILY_MIX}).list;
+  const newBank = levelWords(input.bank || [], words, st, input.level, now, input.day, seedOf(input.studentId + '|b|' + input.day));
+  const rankW = dailyWords(picked.map(w => ({w: words.find(x => x.id === w.id)!, s: w.state})), newBank);
   const rankM = shuffle(mistakes, r).map(m => { const s = defaultState(m.key); return {m, p: priority({due_at: s.due_at, wrong_count: s.wrong_count, repeats: m.repeats, last: s.last_practiced_at, streak: s.streak}, now) + Math.min(2, (m.repeats - 1) * 0.5)}; }).sort((a, b) => b.p - a.p).map(x => x.m);
   const rankH = shuffle(input.homework, r).map(h => { const s = defaultState(h.key); return {h, p: priority({due_at: s.due_at, wrong_count: s.wrong_count, last: s.last_practiced_at, streak: s.streak}, now)}; }).sort((a, b) => b.p - a.p).map(x => x.h);
 
@@ -123,6 +160,7 @@ export function buildDaily(input: {studentId: string; day: string; level?: strin
     // the student's own level first (A2 = past tenses, ser/estar, contractions …); easier material less often;
     // from B1, grammar of the level itself only comes in after it appeared in the lessons (mistakes / checklist)
     p += g.level === Math.max(1, L) ? 1.5 : -0.75 * (Math.max(1, L) - g.level);
+    if (!s.last_practiced_at) p += 1; // v116: never practised before → new material first
     if (L >= 3 && g.level === L && !known.has(g.topic)) p -= 2.5;
     return {g, p}; }).sort((a, b) => b.p - a.p).map(x => x.g);
 
@@ -182,7 +220,7 @@ export function buildDaily(input: {studentId: string; day: string; level?: strin
   const usedW = new Set(qs.filter(q => q.source === 'word').map(q => q.ref));
   // v67: multiple choice = exactly four options of the same word class and the same language (terms or translations);
   // multi-concept records and too few good distractors → another kind of question instead
-  const optPool = words.filter(w => singleConcept(w.term)).map(w => ({w, cls: wordClass({term: w.term, meaning: w.translation, pos: w.pos})}));
+  const optPool = [...words, ...newBank].filter(w => singleConcept(w.term)).map(w => ({w, cls: wordClass({term: w.term, meaning: w.translation, pos: w.pos})}));
   const mc4 = (right: string, cls: ReturnType<typeof wordClass>, side: 'term' | 'translation', self: string, seed: number) => {
     const d = pickDistractors({text: right, cls}, optPool.filter(o => o.w.id !== self).map(o => ({text: o.w[side], cls: o.cls})), seed);
     const o = d.length === 3 ? placeAnswer(right, d, seed + 1) : [];

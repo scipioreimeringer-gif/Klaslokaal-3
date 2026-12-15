@@ -19,16 +19,20 @@ import {errorsOf} from '../lib/analysis/core';
 import {logPractice,type Attempt} from '../lib/practiceLog';
 import {flashStart,flashAnswer} from '../lib/wordSelect';
 const hasGrammar=(lang:string)=>grammarBank(lang).length>0;
-import {PenLine,Repeat,Wrench,CalendarDays,Clock3} from 'lucide-react';
+import {PenLine,Repeat,Wrench,CalendarDays,Clock3,Languages} from 'lucide-react';
+import {WaitBar} from './PrepLoader';
 import {Select} from './Select';
 import {InfoTip} from './InfoTip';
-import {posIcon,posKindOf,POS_GROUP_ORDER,POS_GROUP_TITLE} from '../lib/vocab/grammar';
-import {filterVocab,vocabFacets,type VocabFilter} from '../lib/vocab/filter';
+import {ICON,posIcon,posKindOf,POS_GROUP_ORDER,POS_GROUP_TITLE} from '../lib/vocab/grammar';
+import {filterVocab,vocabFacets,vocabGroup,type VocabFilter} from '../lib/vocab/filter';
+import {coreOf,practisable,recordingsOn,vocabUnit} from '../lib/vocab/unit';
+import {useAuth} from './Auth';
 import {t as tt, tIn, translated, locale} from '../lib/i18n';
 
 /* ========================= Vocabulary ========================= */
 /** Teacher: words recognised on the canvas or in the AI lesson analysis, waiting for review. Nothing enters the list unseen. */
 type Sug={id:string;term:string;translation:string;example:string;pos:string|null;kind:'word'|'expression';lang:string|null;origin:'canvas'|'analysis';lesson_date:string|null;lesson_id:string|null;source_page:string|null};
+const loose=(s:{term:string;pos:string|null;lang:string|null})=>vocabUnit(s.term,{lang:s.lang,pos:s.pos})==='phrase';
 function Suggestions({studentId,onAdded}:{studentId:string;onAdded:()=>void}){
  const [rows,setRows]=useState<Sug[]|null>(null);const [msg,setMsg]=useState('');const [busy,setBusy]=useState(false);
  const load=useCallback(async()=>{const r=await supabase()!.from('vocab_suggestions').select('id,term,translation,example,pos,kind,lang,origin,lesson_date,lesson_id,source_page').eq('student_id',studentId).eq('status','pending').order('created_at');
@@ -36,7 +40,7 @@ function Suggestions({studentId,onAdded}:{studentId:string;onAdded:()=>void}){
  useEffect(()=>{void load()},[load]);
  async function scan(){setBusy(true);setMsg('');try{const r=await authedPost<{added:number;scannedPages:number;direct?:boolean}>(supabase()!,'/api/vocab/detect',{studentId});setMsg(r.added?(r.direct?tt('{0} nieuwe woorden toegevoegd aan de woordenlijst. Je kunt ze hieronder aanpassen of verwijderen.',r.added):tt('{0} nieuwe woorden gevonden. Controleer ze hieronder.',r.added)):r.scannedPages?tt('Geen nieuwe woorden gevonden op het canvas.'):tt('Het canvas is niet veranderd sinds de vorige keer.'));await load();if(r.direct)onAdded()}catch(e){setMsg(e instanceof Error?e.message:String(e))}setBusy(false)}
  async function accept(list:Sug[]){setBusy(true);const db=supabase()!;let added=0;
-  for(const s of list){const r=await db.from('vocab_items').insert({student_id:studentId,term:s.term.trim(),translation:s.translation.trim(),example:s.example.trim(),kind:s.kind,pos:s.pos||null,lang:s.lang,source:s.origin==='analysis'?'ai':'canvas',lesson_date:s.lesson_date,lesson_id:s.lesson_id,source_page:s.source_page});
+  for(const s of list){const r=await db.from('vocab_items').insert({student_id:studentId,term:s.term.trim(),translation:s.translation.trim(),example:s.example.trim(),kind:s.kind,pos:s.pos||null,lang:s.lang,/* v113: a sentence the teacher adds on purpose counts as the teacher's own word */source:loose(s)?'teacher':s.origin==='analysis'?'ai':'canvas',lesson_date:s.lesson_date,lesson_id:s.lesson_id,source_page:s.source_page});
    if(!r.error)added++;await db.from('vocab_suggestions').update({status:'accepted',decided_at:new Date().toISOString(),term:s.term.trim(),translation:s.translation.trim()}).eq('id',s.id)}
   setMsg(tt('{0} woorden toegevoegd aan de woordenlijst.',added));setBusy(false);await load();onAdded()}
  async function reject(s:Sug){await supabase()!.from('vocab_suggestions').update({status:'rejected',decided_at:new Date().toISOString()}).eq('id',s.id);await load()}
@@ -44,11 +48,11 @@ function Suggestions({studentId,onAdded}:{studentId:string;onAdded:()=>void}){
  if(!rows)return null;
  return <section className="vocab-suggest">
   <div className="row between wrap"><h4><Sparkles size={15}/> {tt('Voorgestelde woorden')} {rows.length>0&&<span className="tag">{rows.length}</span>}</h4>
-   <div className="row wrap"><button className="button small secondary" disabled={busy} onClick={()=>void scan()}>{tt('Woorden van het canvas herkennen')}</button>{rows.length>1&&<button className="button small" disabled={busy} onClick={()=>void accept(rows)}><Check size={14}/> {tt('Alles toevoegen')}</button>}</div></div>
+   <div className="row wrap"><button className="button small secondary" disabled={busy} onClick={()=>void scan()}>{tt('Woorden van het canvas herkennen')}</button>{rows.filter(s=>!loose(s)).length>1&&<button className="button small" disabled={busy} onClick={()=>void accept(rows.filter(s=>!loose(s)))}><Check size={14}/> {tt('Alles toevoegen')}</button>}</div></div>
   {msg&&<p className="muted" role="status">{msg}</p>}
   {rows.length?<table className="vocab edit">{/* v43: grouped per word class (nouns, verbs, adjectives, adverbs, prepositions, conjunctions, expressions); teacher edits each row */}
    {POS_GROUP_ORDER.map(k=>[k,rows.filter(s=>posKindOf(s.pos)===k)] as const).filter(([,g])=>g.length).map(([k,g])=><tbody key={k}><tr className="pos-group"><th colSpan={4}>{posIcon(g[0].pos)} {tt(POS_GROUP_TITLE[k])} <small className="muted">{g.length}</small></th></tr>{g.map(s=><tr key={s.id}>
-   <td><input className="cell" value={s.term} onChange={e=>up(s.id,{term:e.target.value})} aria-label={tt('Woord')}/></td>
+   <td><input className="cell" value={s.term} onChange={e=>up(s.id,{term:e.target.value})} aria-label={tt('Woord')}/>{loose(s)&&<span className="tag uncertain">{tt('zin: maak er een woord van')}</span>}</td>
    <td><input className="cell" value={s.translation} onChange={e=>up(s.id,{translation:e.target.value})} aria-label={tt('Betekenis')}/></td>
    <td className="muted small-print">{s.pos?(posIcon(s.pos)+' '+s.pos).trim():''}{s.source_page?' · '+s.source_page:''}{s.origin==='analysis'?' · '+tt('AI-lesanalyse'):''}</td>
    <td className="row"><button className="button small" disabled={busy||!s.term.trim()} onClick={()=>void accept([s])}><Check size={13}/> {tt('Toevoegen')}</button><button className="iconbtn danger" title={tt('Afwijzen')} onClick={()=>void reject(s)}><X size={14}/></button></td></tr>)}</tbody>)}</table>
@@ -72,6 +76,42 @@ function GrammarInfo({g}:{g?:Gram|null}){
  return <small className="block muted gram">{line}{g.aux==='H/Z'&&g.aux_note?' — '+g.aux_note:''}
   {(g.conj_present||g.conj_past)&&<details><summary>{tt('Vervoeging')}</summary>{g.conj_present&&<p>{g.conj_present.join(' · ')}</p>}{g.conj_past&&<p>{g.conj_past.join(' · ')}</p>}</details>}</small>
 }
+/** v113: sentences and loose combinations that are already in the list. Nothing is removed or changed automatically: the
+ *  teacher shortens, keeps or deletes them; until then they are not used in games, exercises or homework. */
+type Phrase=VocabItem&{gloss?:unknown;grammar?:unknown};
+function PhraseReview({rows,onSaved}:{rows:Phrase[];onSaved:()=>void}){
+ const [open,setOpen]=useState(false);const [edit,setEdit]=useState<Record<string,{term?:string;translation?:string}>>({});const [msg,setMsg]=useState('');const [busy,setBusy]=useState('');
+ async function save(v:Phrase,keep:boolean){const e=edit[v.id]||{},term=(keep?v.term:e.term??v.term).trim(),translation=(keep?v.translation:e.translation??v.translation).trim();if(!term)return;
+  setBusy(v.id);setMsg('');const changed=term!==v.term.trim(),tr=translation!==(v.translation||'').trim();
+  // the old meaning, word class and grammar belong to the old sentence: cleared when the word changes
+  const p:Record<string,unknown>={source:'teacher',updated_at:new Date().toISOString(),...(changed?{term,kind:vocabUnit(term,{lang:v.lang})==='word'?'word':'expression',pos:null,...('grammar' in v?{grammar:null}:{})}:{}),...(changed||tr?{translation:tr?translation:'',...('gloss' in v?{gloss:{}}:{})}:{})};
+  const r=await supabase()!.from('vocab_items').update(p).eq('id',v.id);setBusy('');
+  if(r.error){setMsg(r.error.code==='23505'?tt('"{0}" staat al in de lijst. Je kunt deze zin verwijderen.',term):r.error.message);return}onSaved()}
+ async function del(v:Phrase){if(!confirm(tt("\"{0}\" verwijderen?",v.term)))return;const r=await supabase()!.from('vocab_items').delete().eq('id',v.id);if(r.error)setMsg(r.error.message);else onSaved()}
+ return <section className="vocab-suggest vocab-phrases">
+  <div className="row between wrap"><h4><ListChecks size={15} aria-hidden/> {tt('Zinnen om na te kijken')} <span className="tag">{rows.length}</span></h4><button type="button" className="button small secondary" aria-expanded={open} onClick={()=>setOpen(!open)}>{open?tt('Sluiten'):tt('Nakijken')}</button></div>
+  <p className="muted small-print">{tt('Dit zijn zinnen of losse stukken zin, geen woorden of vaste uitdrukkingen. Ze doen niet mee in spellen en oefeningen tot je ze hebt nagekeken.')}</p>
+  {msg&&<p className="notice" role="status">{msg}</p>}
+  {open&&<ul className="phrase-list">{rows.map(v=>{const e=edit[v.id]||{},core=coreOf(v.term,v.lang),term=e.term??v.term,up=(p:{term?:string;translation?:string})=>setEdit(x=>({...x,[v.id]:{...x[v.id],...p}})),dirty=term.trim()!==v.term.trim()||(e.translation??v.translation)!==v.translation;return <li key={v.id}>
+   <div className="phrase-fields"><input className="field" value={term} aria-label={tt('Woord of uitdrukking')} onChange={x=>up({term:x.target.value})}/><input className="field" value={e.translation??v.translation} aria-label={tt('Betekenis')} placeholder={tt('Betekenis')} onChange={x=>up({translation:x.target.value})}/></div>
+   <div className="row wrap">{core&&term===v.term&&<button type="button" className="button small secondary" onClick={()=>up({term:core,translation:''})}>{tt('Maak er "{0}" van',core)}</button>}
+    {dirty?<button type="button" className="button small" disabled={busy===v.id||!term.trim()} onClick={()=>void save(v,false)}><Check size={13}/> {tt('Opslaan')}</button>:<button type="button" className="button small secondary" disabled={busy===v.id} onClick={()=>void save(v,true)}>{tt('Zo houden')}</button>}
+    <button type="button" className="iconbtn danger" title={tt('Verwijderen')} aria-label={tt('Verwijderen')} onClick={()=>void del(v)}><Trash2 size={14}/></button></div></li>})}</ul>}
+ </section>
+}
+/** v113: where new words come from. The canvas always (words written down on purpose); lesson recordings optionally and
+ *  strictly (only words that were taught or hard, never sentences). One setting per teacher account (user metadata). */
+function VocabSources(){
+ const {user}=useAuth();const [on,setOn]=useState(()=>recordingsOn(user?.user_metadata));
+ useEffect(()=>{setOn(recordingsOn(user?.user_metadata))},[user]);
+ const set=(v:boolean)=>{setOn(v);void supabase()?.auth.updateUser({data:{vocab_from_recordings:v}}).catch(()=>setOn(!v))};
+ return <div className="row wrap small vocab-sources" role="group" aria-label={tt('Bronnen voor nieuwe woorden')}>
+  <span className="muted">{tt('Nieuwe woorden komen van:')}</span>
+  <span className="tag"><Check size={12} aria-hidden/> {tt('het canvas')}</span>
+  <label className="row small"><input type="checkbox" checked={on} onChange={e=>set(e.target.checked)}/> {tt('lesopnames')}</label>
+  <InfoTip text={tt('Van het canvas komen de woorden en uitdrukkingen die je opschrijft. Uit een lesopname alleen woorden die je uitlegde of waar je leerling moeite mee had, nooit zinnen (hoogstens 15 per les).')}/>
+ </div>
+}
 export function VocabManager({studentId,viewer}:{studentId:string;viewer:'teacher'|'student'}){
  const [items,setItems]=useState<VocabItem[]|null>(null);const [err,setErr]=useState('');const [q,setQ]=useState('');const [filter,setFilter]=useState<'all'|VocabItem['status']>('all');
  const [term,setTerm]=useState('');const [tr,setTr]=useState('');const [ex,setEx]=useState('');
@@ -90,32 +130,40 @@ export function VocabManager({studentId,viewer}:{studentId:string;viewer:'teache
   void(async()=>{let rounds=0,upd=0;try{while(rounds++<6){setFilling(tt('Werkwoordsvormen aanvullen…'));const r=await authedPost<{updated:number;remaining:number}>(supabase()!,'/api/vocab/detect',{studentId,action:'fill'});upd+=r.updated||0;if(!r.remaining)break}}catch{/* next visit */}
    setFilling(upd?tt('{0} werkwoorden aangevuld',upd):'');if(upd)await load()})()},[items,viewer,studentId,load]);
  const canEdit=(v:VocabItem)=>viewer==='teacher'||v.source==='student';
- async function add(){if(!term.trim())return;const r=await addVocab(supabase()!,studentId,[{term,translation:tr,example:ex}],viewer==='teacher'?'teacher':'student');if(!r.added)setErr(tt("Dit woord staat al in de lijst."));else{setErr('');setTerm('');setTr('');setEx('')}await load()}
+ const [unit,setUnit]=useState<'all'|'word'|'expression'>('all');const [note,setNote]=useState('');
+ async function add(){if(!term.trim())return;setNote('');const r=await addVocab(supabase()!,studentId,[{term,translation:tr,example:ex}],viewer==='teacher'?'teacher':'student');if(!r.added)setErr(tt("Dit woord staat al in de lijst."));else{setErr('');if(vocabUnit(term)==='phrase')setNote(tt('"{0}" is toegevoegd. Het lijkt een zin: een los woord of een vaste uitdrukking is makkelijker te oefenen.',term.trim()));setTerm('');setTr('');setEx('')}await load()}
  async function patch(v:VocabItem,p:Partial<VocabItem>){setItems(x=>x?.map(i=>i.id===v.id?{...i,...p}:i)||null);const r=await supabase()!.from('vocab_items').update({...p,updated_at:new Date().toISOString()}).eq('id',v.id);if(r.error)setErr(r.error.message)}
  async function del(v:VocabItem){if(!confirm(tt("\"{0}\" verwijderen?", v.term)))return;await supabase()!.from('vocab_items').delete().eq('id',v.id);await load()}
  if(!items)return <div className="loader small"/>;
- const counts={new:items.filter(i=>i.status==='new').length,practicing:items.filter(i=>i.status==='practicing').length,mastered:items.filter(i=>i.status==='mastered').length};
+ // v113: words, fixed expressions and (apart) sentences that still have to be checked
+ const all=items.map(i=>({...i,...vocabGroup(i)})),phrases=all.filter(i=>i.review),listed=viewer==='teacher'?all.filter(i=>!i.review):all;
+ const counts={new:listed.filter(i=>i.status==='new').length,practicing:listed.filter(i=>i.status==='practicing').length,mastered:listed.filter(i=>i.status==='mastered').length};
  // v44: filters on the ONE central word list (same rows as the word list of a lesson; one row per word)
- const rows=items.map(i=>({...i,lesson_dates:links.get(i.id)||(i.lesson_date?[i.lesson_date]:[])}));
+ const rows=listed.map(i=>({...i,lesson_dates:links.get(i.id)||(i.lesson_date?[i.lesson_date]:[])}));
  const facets=vocabFacets(rows);
- const shown=filterVocab(rows,{...fx,status:filter,q});
+ const shown=filterVocab(rows,{...fx,status:filter,q}).filter(i=>unit==='all'||(!i.review&&(i.unit==='word')===(unit==='word')));
+ const nUnit=(u:'word'|'expression')=>rows.filter(i=>!i.review&&(i.unit==='word')===(u==='word')).length;
  return <div>
   {err&&<div className="notice">{err}</div>}
   {filling&&<p className="muted small" role="status">{filling}</p>}
+  {viewer==='teacher'&&<VocabSources/>}
   {viewer==='teacher'&&<Suggestions studentId={studentId} onAdded={()=>void load()}/>}
-  <div className="chipbar"><button aria-pressed={filter==='all'} onClick={()=>setFilter('all')}>{tt("Alle ({0})", items.length)}</button>{(['new','practicing','mastered'] as const).map(s=><button key={s} aria-pressed={filter===s} onClick={()=>setFilter(s)}>{VOCAB_STATUS_LABEL[s]} ({counts[s]})</button>)}</div>
+  {viewer==='teacher'&&phrases.length>0&&<PhraseReview rows={phrases as Phrase[]} onSaved={()=>void load()}/>}
+  <div className="chipbar" role="group" aria-label={tt('Woorden of uitdrukkingen')}>{([['all',tt('Alles ({0})',rows.length)],['word',tt('Woorden ({0})',nUnit('word'))],['expression',tt('Uitdrukkingen ({0})',nUnit('expression'))]] as const).map(([k,l])=><button key={k} type="button" aria-pressed={unit===k} onClick={()=>setUnit(k)}>{l}</button>)}</div>
+  <div className="chipbar"><button aria-pressed={filter==='all'} onClick={()=>setFilter('all')}>{tt("Alle ({0})", listed.length)}</button>{(['new','practicing','mastered'] as const).map(s=><button key={s} aria-pressed={filter===s} onClick={()=>setFilter(s)}>{VOCAB_STATUS_LABEL[s]} ({counts[s]})</button>)}</div>
   <div className="vocab-filters" role="group" aria-label={tt("Filters")}>
    {facets.langs.length>1&&<Select size="sm" label={tt("Lestaal")} value={fx.lang} onChange={v=>setFx({...fx,lang:v})} options={[{value:'all',label:tt("Alle talen")},...facets.langs.map(l=>({value:l,label:l.toUpperCase()}))]}/>}
    <Select size="sm" label={tt("Woordsoort")} value={fx.pos} onChange={v=>setFx({...fx,pos:v})} options={[{value:'all',label:tt("Alle woordsoorten")},...facets.pos.map(p=>({value:p,label:tt(POS_GROUP_TITLE[p])}))]}/>
    {facets.levels.length>0&&<Select size="sm" label={tt("Niveau")} value={fx.level} onChange={v=>setFx({...fx,level:v})} options={[{value:'all',label:tt("Alle niveaus")},...facets.levels.map(l=>({value:l,label:l}))]}/>}
    {facets.lessons.length>0&&<Select size="sm" label={tt("Les")} value={fx.lesson} onChange={v=>setFx({...fx,lesson:v})} options={[{value:'all',label:tt("Alle lessen")},...facets.lessons.map(d=>({value:d,label:niceDate(d)}))]}/>}
    {(fx.lang!=='all'||fx.pos!=='all'||fx.level!=='all'||fx.lesson!=='all')&&<button type="button" className="linklike" onClick={()=>setFx({lang:'all',pos:'all',level:'all',lesson:'all'})}>{tt("Filters wissen")}</button>}
-   <span className="muted small-print">{tt("{0} van {1} woorden",shown.length,items.length)}</span>
+   <span className="muted small-print">{tt("{0} van {1} woorden",shown.length,listed.length)}</span>
   </div>
   <form className="row vocab-add" onSubmit={e=>{e.preventDefault();void add()}}><input className="field" placeholder={tt("Woord of uitdrukking")} value={term} onChange={e=>setTerm(e.target.value)}/><input className="field" placeholder={tt("Betekenis")} value={tr} onChange={e=>setTr(e.target.value)}/><input className="field grow" placeholder={tt("Voorbeeldzin (optioneel)")} value={ex} onChange={e=>setEx(e.target.value)}/><button className="button small" type="submit"><Plus size={15}/> {tt("Toevoegen")}</button></form>
+  {note&&<p className="muted small" role="status">{note}</p>}
   <label className="searchbox"><Search size={16}/><input placeholder={tt("Zoeken…")} value={q} onChange={e=>setQ(e.target.value)}/></label>
   {!shown.length?<p className="muted">{tt("Nog geen woorden. Woorden uit de live les, goedgekeurde AI-analyses en woorden die je hier toevoegt, komen in deze lijst.")}</p>:
-  <table className="vocab"><thead><tr><th>{tt("Woord")}</th><th>{tt("Betekenis")}</th><th>{tt("Voorbeeld")}</th><th>{tt("Status")}</th><th>{tt("Les")}</th><th>{tt("Bron")}</th><th/></tr></thead>{/* v46: grouped per word class */}{POS_GROUP_ORDER.map(k=>[k,shown.filter(v=>posKindOf(v.pos)===k)] as const).filter(([,g])=>g.length).map(([k,g])=><tbody key={k}><tr className="pos-group"><th colSpan={7}>{posIcon(g[0].pos)} {tt(POS_GROUP_TITLE[k])} <small className="muted">{g.length}</small></th></tr>{g.map(v=><tr key={v.id}>
+  <table className="vocab"><thead><tr><th>{tt("Woord")}</th><th>{tt("Betekenis")}</th><th>{tt("Voorbeeld")}</th><th>{tt("Status")}</th><th>{tt("Les")}</th><th>{tt("Bron")}</th><th/></tr></thead>{/* v46: grouped per word class */}{POS_GROUP_ORDER.map(k=>[k,shown.filter(v=>v.group===k)] as const).filter(([,g])=>g.length).map(([k,g])=><tbody key={k}><tr className="pos-group"><th colSpan={7}>{ICON[k]} {tt(POS_GROUP_TITLE[k])} <small className="muted">{g.length}</small></th></tr>{g.map(v=><tr key={v.id}>
    <td>{canEdit(v)?<input className="cell" value={v.term} onChange={e=>setItems(x=>x?.map(i=>i.id===v.id?{...i,term:e.target.value}:i)||null)} onBlur={e=>void patch(v,{term:e.target.value})}/>:<b>{v.term}</b>}<GrammarInfo g={(v as {grammar?:Gram|null}).grammar}/></td>
    <td>{isNlVerb(v as {grammar?:unknown})?<details className="tr-hidden"><summary className="muted small">{tt('vertaling')}</summary>{canEdit(v)?<input className="cell" value={v.translation} onChange={e=>setItems(x=>x?.map(i=>i.id===v.id?{...i,translation:e.target.value}:i)||null)} onBlur={e=>void patch(v,{translation:e.target.value})}/>:v.translation}</details>:canEdit(v)?<input className="cell" value={v.translation} onChange={e=>setItems(x=>x?.map(i=>i.id===v.id?{...i,translation:e.target.value}:i)||null)} onBlur={e=>void patch(v,{translation:e.target.value})}/>:v.translation}</td>
    <td className="muted">{canEdit(v)?<input className="cell" value={v.example} onChange={e=>setItems(x=>x?.map(i=>i.id===v.id?{...i,example:e.target.value}:i)||null)} onBlur={e=>void patch(v,{example:e.target.value})}/>:v.example}</td>
@@ -161,7 +209,7 @@ export function useGameSets(studentId:string|null,lang:string,level:Lvl,seed:num
  const load=useCallback(async()=>{const db=supabase()!;
   setBank(await loadBank(lang));
   if(!studentId){setOwn([]);setErrs([]);setSessions([]);return}
-  const r=await loadVocab(db,studentId);setDue(r.items.filter(i=>i.translation&&new Date(i.due_at).getTime()<=Date.now()).length);
+  const r=await loadVocab(db,studentId);r.items=practisable(r.items,lang); /* v113: words and expressions only */setDue(r.items.filter(i=>i.translation&&new Date(i.due_at).getTime()<=Date.now()).length);
   const gl=await loadGlosses(db,studentId,ex);const shown=withMeaning(r.items.filter(i=>i.translation||gl.glosses[i.id]),gl,level); // v95: A1 translation, from A2 meaning + translation as help
   setOwn(practiceOrder(shown).map(i=>({...i,grammar:(i as {grammar?:unknown}).grammar as never}))); // v106: + spaced-repetition fields for the shared word selector
   // own mistakes: only those the teacher approved (never "for later" material), each unique mistake once
@@ -356,7 +404,7 @@ const exCache=new Map<string,ExerciseSet>();
 export function ExerciseForm({studentId,defaultLevel,onReady,teacher,initialTopic}:{studentId:string;defaultLevel?:string|null;onReady:(s:ExerciseSet)=>void;teacher?:boolean;initialTopic?:string}){
  const [focus,setFocus]=useState<ShownFocus>(initialTopic?'choose':'auto');const [picked,setPicked]=useState<string[]>(initialTopic?[initialTopic]:[]);const [instruction,setInstruction]=useState('');
  const [line,setLine]=useState<{title:string;status:string}[]|null>(null);
- const [level,setLevel]=useState<string>(defaultLevel&&LEVELS.includes(defaultLevel as typeof LEVELS[number])?defaultLevel:'A2');const [topic,setTopic]=useState(initialTopic||'');const [minutes,setMinutes]=useState(10);
+ const [level,setLevel]=useState<string>(defaultLevel&&LEVELS.includes(defaultLevel as typeof LEVELS[number])?defaultLevel:'A2');const [topic,setTopic]=useState(initialTopic||'');const [minutes,setMinutes]=useState(10);const [words,setWords]=useState<'canvas'|'all'>('canvas');
  const [lessons,setLessons]=useState<{date:string;report:boolean}[]|null>(null);const [lessonDate,setLessonDate]=useState('');const [busy,setBusy]=useState(false);const [err,setErr]=useState('');const [reused,setReused]=useState(false);const inFlight=useRef(false);
  const [started,setStarted]=useState(0);const [tick,setTick]=useState(0);
  useEffect(()=>{let c=false;const db=supabase()!;void Promise.all([db.from('lesson_entries').select('lesson_date').eq('student_id',studentId).order('lesson_date',{ascending:false}).limit(30),db.rpc('student_lesson_summaries',{sid:studentId})]).then(([l,s])=>{if(c)return;
@@ -368,7 +416,7 @@ export function ExerciseForm({studentId,defaultLevel,onReady,teacher,initialTopi
  useEffect(()=>{if(!busy)return;const i=setInterval(()=>setTick(x=>x+1),500);return()=>clearInterval(i)},[busy]);
  const plan=planBlocks(minutes,level,focus as Focus);
  const chosen=focus==='choose'?[...picked,...topic.split(';').map(x=>x.trim()).filter(Boolean)]:[];
- const params={focus:focus as Focus,level,minutes,lessonDate:focus==='last_lesson'?lessonDate||undefined:undefined,topics:focus==='choose'?chosen:undefined,instruction:instruction.trim()||undefined};
+ const params={focus:focus as Focus,level,minutes,lessonDate:focus==='last_lesson'?lessonDate||undefined:undefined,topics:focus==='choose'?chosen:undefined,instruction:instruction.trim()||undefined,words};
  const key=studentId+'|'+JSON.stringify(params);
  async function go(force=false){if(inFlight.current)return;setErr('');setReused(false);
   if(!force&&exCache.has(key)){setReused(true);onReady(exCache.get(key)!);return}
@@ -379,6 +427,7 @@ export function ExerciseForm({studentId,defaultLevel,onReady,teacher,initialTopi
   <div className="hw-row">
    <Select<ShownFocus> label={tt("Focus")} value={focus} onChange={setFocus} options={(Object.keys(FOCUS_LABEL) as ShownFocus[]).map(k=>({value:k,label:FOCUS_LABEL[k]}))} icon={<ListChecks size={15}/>}/>
    <Select<string> size="sm" label={tt("Niveau")} value={level} onChange={setLevel} options={LEVELS.map(l=>({value:l,label:l}))}/>
+   <Select<'canvas'|'all'> label={tt("Woorden uit")} value={words} onChange={setWords} icon={<Languages size={14}/>} options={[{value:'canvas',label:tt('Canvas van de lessen')},{value:'all',label:tt('Canvas + opnames')}]}/>
    <Select<number> size="sm" label={tt("Duur")} value={minutes} onChange={setMinutes} icon={<Clock3 size={14}/>} options={DURATIONS.map(m=>({value:m,label:`${m} ${tt("min")}`}))}/>
   </div>
   {focus==='last_lesson'&&(lessons&&!lessons.length?<span className="muted small">{tt("Nog geen lessen opgeslagen.")}</span>:
@@ -392,7 +441,7 @@ export function ExerciseForm({studentId,defaultLevel,onReady,teacher,initialTopi
   <div className="hw-actions"><button className="button" disabled={busy||(focus==='choose'&&!chosen.length)||(focus==='last_lesson'&&lessons!==null&&!lessons.length)} onClick={()=>void go()}><Sparkles size={15}/> {busy?tt("Oefeningen maken…"):tt("Genereer oefeningen")}</button>
    {reused&&<button type="button" className="textlink" onClick={()=>void go(true)}>{tt("Opnieuw genereren")}</button>}
    <InfoTip text={tt("Gebaseerd op de eigen lessen, fouten, woordenlijst en leerlijn van de leerling (40% recente grammatica, 30% zwakke punten, 20% herhaling, 10% woordenschat). De tijd bepaalt de hoeveelheid (ongeveer 5 vragen per 5 minuten), het niveau het soort oefening. Elke oefening wordt automatisch gecontroleerd; afgekeurde onderdelen worden opnieuw gemaakt. Door AI gemaakt.")}/></div>
-  {busy&&<div className="hw-progress" role="status"><div className="hw-progress-bar"><span style={{width:Math.min(95,secs*100/(8+plan.length*4))+'%'}}/></div><small className="muted">{tt("{0} oefenblokken worden tegelijk gemaakt en gecontroleerd… ({1} s)",plan.length,secs)}</small></div>}
+  {busy&&<div className="hw-progress" role="status"><WaitBar fast={Math.max(6,Math.round((8+plan.length*4)*0.6))}/><small className="muted">{tt("{0} oefenblokken worden tegelijk gemaakt en gecontroleerd… ({1} s)",plan.length,secs)}</small></div>}
   {reused&&<p className="muted small">{tt("Dezelfde keuzes als eerder: je ziet dezelfde oefeningen (geen nieuwe AI-aanvraag).")}</p>}
   {err&&<p className="notice">{err}</p>}
  </div>
