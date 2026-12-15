@@ -97,3 +97,32 @@ test('agenda: drag a lesson to another day and undo; a chosen student closes the
     await expect(page.getByRole('listbox')).toHaveCount(0);
   } finally { await db.from('lessons').delete().eq('id', id); }
 });
+
+test('v113: homework review — each exercise with the student\'s answer below it (blue), right/wrong and a clear "done" line', async ({page}) => {
+  const {nl} = await relations(); const teacher = await as('teacher'), student = await as('studentNl');
+  const title = 'E2E-nakijken ' + Date.now();
+  const items = [{type: 'multiple_choice', prompt: 'Kies het juiste woord.\nIk houd ____ het strand.', passage: '', options: ['van', 'op', 'met', 'aan'], answer: 'van', accept: [], explanation: ''},
+    {type: 'fill_in', prompt: 'Vul in.\nWij ___ morgen naar de markt. (gaan)', passage: '', options: [], answer: 'gaan', accept: [], explanation: ''}];
+  const ins = await teacher.from('assignments').insert({student_id: nl, title, instructions: 'test', exercises: {title, items}, origin: 'teacher'});
+  expect(ins.error, ins.error?.message).toBeNull();
+  const id = (await teacher.from('assignments').select('id').eq('title', title).single()).data!.id as string;
+  const pub = await teacher.from('assignments').update({published_at: new Date().toISOString()}).eq('id', id); expect(pub.error, pub.error?.message).toBeNull();
+  try {
+    const uid = (await student.auth.getUser()).data.user!.id;
+    const answer = 'Interactief gemaakt: 1/2 automatisch goed.\n\n' + items.map((it, i) => `${i + 1}. ${it.prompt}\n   Antwoord: ${['op', 'gaan'][i]}`).join('\n');
+    const sub = await student.from('homework_submissions').insert({assignment_id: id, student_user_id: uid, answer});
+    expect(sub.error, sub.error?.message).toBeNull();
+    await page.goto(`/leerlingen?student=${nl}&tab=huiswerk`);
+    const card = page.locator('.hw-card44', {hasText: title});
+    await expect(card.locator('.hw-done')).toContainText('Gemaakt door de leerling', {timeout: 20_000});
+    await expect(card.locator('.hw-done')).toContainText('1 van 2 goed');
+    await expect(card.locator('.hw-item')).toHaveCount(2);
+    await expect(card.locator('.hw-item').nth(0).locator('.hw-given-text')).toHaveText('op');
+    await expect(card.locator('.hw-item').nth(0).locator('.hw-opt.right')).toHaveText('van');
+    await expect(card.locator('.hw-item').nth(1).locator('.hw-given-text')).toHaveText('gaan');
+    await expect(card.locator('.hw-item').nth(0).locator('.hw-verdict')).toHaveText('✗ Fout');
+    await expect(card.locator('.hw-item').nth(1).locator('.hw-verdict')).toHaveText('✓ Goed');
+    expect(await card.locator('.hw-done').evaluate(d => !!(d.compareDocumentPosition(d.parentElement!.querySelector('.hw-items')!) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true); // the done line comes first
+    await card.scrollIntoViewIfNeeded(); await page.screenshot({path: 'test-results/v113-homework-review.png', fullPage: false});
+  } finally { await teacher.from('assignments').delete().eq('title', title); }
+});

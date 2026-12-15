@@ -2163,3 +2163,6 @@ html body .agenda-title{font-size:19px;font-weight:600}
 .hw-done{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 6px;color:#13795a}.hw-done span{display:inline-flex;align-items:center;gap:4px;color:var(--muted);font-size:13.5px}
 .hw-done .hw-score{color:var(--tone-blue,#2f74c8);background:var(--tone-blue-bg,#e8f1fc);border-radius:999px;padding:2px 10px;font-weight:700}
 @media (max-width:560px){.hw-item{padding:10px}.hw-opt{font-size:13px}}
+.hw-notyet{display:flex;align-items:center;gap:6px;margin:8px 0 0;color:var(--muted);font-weight:600}
+.hw-card44>.hw-done{margin-top:10px;padding:8px 12px;border-radius:10px;background:var(--mint-100,#e7f7f0)}
+.hw-sub-h{display:block;margin-bottom:6px}

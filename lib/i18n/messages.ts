@@ -2288,4 +2288,7 @@ export const M: Record<string, [string, string, string, string, string]> = {
  "Woorden uit": ["Words from","Palavras de","Palabras de","Mots de","Wörter aus"],
  "Canvas van de lessen": ["Lesson canvas","Quadro das aulas","Pizarra de las clases","Tableau des cours","Tafel der Stunden"],
  "Canvas + opnames": ["Canvas + recordings","Quadro + gravações","Pizarra + grabaciones","Tableau + enregistrements","Tafel + Aufnahmen"],
+ "Nog niet gemaakt": ["Not done yet","Ainda não feito","Aún no hecho","Pas encore fait","Noch nicht erledigt"],
+ "Jouw feedback": ["Your feedback","Seu feedback","Tus comentarios","Votre retour","Dein Feedback"],
+ "Feedback": ["Feedback","Feedback","Comentarios","Retour","Feedback"],
 };
