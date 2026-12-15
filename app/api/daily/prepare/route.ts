@@ -16,7 +16,7 @@ import {studentAccess, subjectCode} from '../../../../lib/server/context';
 import {visibleGoals, recommendTopics, topicInfo} from '../../../../lib/curriculum/topics';
 import {errorsOf} from '../../../../lib/analysis/core';
 import {lessonMaterial} from '../../../../lib/analysis/material';
-import {GenSchema, ReviewSchema, BANK_QV, applyReview, bankIssue, genSystem, currentBank, invalidReason, lessonTargets, nextNewTopic, payloadOf, pickBank, recentPrompts, reviewOrNew, reviewSystem, type BankRow, type GenQ, type Target} from '../../../../lib/dailyAi';
+import {GenSchema, ReviewSchema, BANK_QV, applyReview, bankIssue, genSystem, currentBank, invalidReason, lessonTargets, nextNewTopic, payloadOf, pickBank, RIGHT_WAIT, rightAnswered, recentPrompts, reviewOrNew, reviewSystem, type BankRow, type GenQ, type Target} from '../../../../lib/dailyAi';
 import {linkTopic} from '../../../../lib/curriculum/link';
 import {notAnError} from '../../../../lib/exercise';
 import {practisable, vocabUnit} from '../../../../lib/vocab/unit';
@@ -158,7 +158,10 @@ export async function POST(req: Request) {
       if (!leased) throw e;
       failure = e instanceof HttpError && e.status === 429 ? 'limit' : (e instanceof Error ? e.message : String(e)).slice(0, 200) || 'error';
     }
-    const picks = pickBank(rows, WANT, day, prefer);
+    // v116: a question answered right waits 21 days (only for the choice of today's questions — the decision above to
+    // generate new ones is unchanged, so no extra AI calls; built-in grammar fills a gap)
+    const runs = await db.from('daily_runs').select('day,answers').eq('student_id', sid).gte('day', new Date(Date.parse(day) - (RIGHT_WAIT + 7) * 86400e3).toISOString().slice(0, 10));
+    const picks = pickBank(rows, WANT, day, prefer, rightAnswered((runs.error ? [] : runs.data || []) as {day: string; answers: unknown}[]));
     await Promise.all(picks.map(q => db.from('practice_questions').update({used_on: day, times_used: (q.times_used || 0) + 1}).eq('id', q.id)));
     const questions = picks.map(({id, topic, topic_key, source, payload}) => ({id, topic, topic_key, source, payload}));
     await finish(!failure, questions, generated, failure);

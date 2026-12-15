@@ -175,12 +175,21 @@ export function toQuestion(r: BankRow, i: number, lang = ''): Question {
  *  nothing used in the last 3 days. v109: a sentence the learner saw in the last 7 days does not come back through
  *  another bank row (duplicates the generator made), no sentence twice on one day, and the kinds alternate (the least used kind first, after the lesson-topic priority). */
 const sentenceKey = (r: BankRow) => (n(r.payload?.prompt || '') ? n(r.payload.prompt) + '|' + n(r.payload.answer) : 'id:' + r.id);
-export function pickBank(rows: BankRow[], want: {topic: number; error: number; review: number}, today: string, prefer: Set<string> = new Set()): BankRow[] {
+/** v116: days before a bank question answered right may return (wrong → 3 days). */
+export const RIGHT_WAIT = 21;
+/** v116: the last answer per bank question from the stored daily runs ({ok, ref, bank}), oldest day first. */
+export function rightAnswered(runs: {day: string; answers: unknown}[]): Set<string> {
+  const last = new Map<string, boolean>();
+  for (const r of runs.slice().sort((a, b) => a.day.localeCompare(b.day))) for (const x of (Array.isArray(r.answers) ? r.answers : []) as {ok?: boolean; bank?: string | null}[]) if (x && x.bank) last.set(x.bank, !!x.ok);
+  return new Set([...last].filter(([, ok]) => ok).map(([id]) => id));
+}
+export function pickBank(rows: BankRow[], want: {topic: number; error: number; review: number}, today: string, prefer: Set<string> = new Set(), /** v116: rows the learner answered right last time */ right: Set<string> = new Set()): BankRow[] {
   const age = (r: BankRow) => (r.used_on ? (Date.parse(today) - Date.parse(r.used_on)) / 86400e3 : Infinity);
-  // a row returns after 3 days (its own spaced rhythm); the same sentence in ANOTHER row waits 7 days
+  // a row returns after 3 days (its own spaced rhythm) — v116: after 21 days when it was answered right; the same
+  // sentence in ANOTHER row waits 7 days
   const seen = new Map<string, string[]>();
   for (const r of rows) if (age(r) < 7) seen.set(sentenceKey(r), [...(seen.get(sentenceKey(r)) || []), r.id]);
-  const fresh = rows.filter(r => age(r) >= 3 && !(seen.get(sentenceKey(r)) || []).some(id => id !== r.id));
+  const fresh = rows.filter(r => age(r) >= (right.has(r.id) ? RIGHT_WAIT : 3) && !(seen.get(sentenceKey(r)) || []).some(id => id !== r.id));
   const out: BankRow[] = [], usedTopic = new Set<string>(), usedSentence = new Set<string>(), kinds = new Map<string, number>();
   const pri = (r: BankRow) => (prefer.has(r.topic_key || r.topic) ? 0 : 1); // v80: topics of the latest lessons first
   for (const src of ['error', 'topic', 'review'] as const) {
