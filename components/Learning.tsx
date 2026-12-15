@@ -19,12 +19,13 @@ import {errorsOf} from '../lib/analysis/core';
 import {logPractice,type Attempt} from '../lib/practiceLog';
 import {flashStart,flashAnswer} from '../lib/wordSelect';
 const hasGrammar=(lang:string)=>grammarBank(lang).length>0;
-import {PenLine,Repeat,Wrench,CalendarDays,Clock3} from 'lucide-react';
+import {PenLine,Repeat,Wrench,CalendarDays,Clock3,Languages} from 'lucide-react';
 import {Select} from './Select';
 import {InfoTip} from './InfoTip';
 import {ICON,posIcon,posKindOf,POS_GROUP_ORDER,POS_GROUP_TITLE} from '../lib/vocab/grammar';
 import {filterVocab,vocabFacets,vocabGroup,type VocabFilter} from '../lib/vocab/filter';
-import {coreOf,practisable,vocabUnit} from '../lib/vocab/unit';
+import {coreOf,practisable,recordingsOn,vocabUnit} from '../lib/vocab/unit';
+import {useAuth} from './Auth';
 import {t as tt, tIn, translated, locale} from '../lib/i18n';
 
 /* ========================= Vocabulary ========================= */
@@ -97,6 +98,19 @@ function PhraseReview({rows,onSaved}:{rows:Phrase[];onSaved:()=>void}){
     <button type="button" className="iconbtn danger" title={tt('Verwijderen')} aria-label={tt('Verwijderen')} onClick={()=>void del(v)}><Trash2 size={14}/></button></div></li>})}</ul>}
  </section>
 }
+/** v113: where new words come from. The canvas always (words written down on purpose); lesson recordings optionally and
+ *  strictly (only words that were taught or hard, never sentences). One setting per teacher account (user metadata). */
+function VocabSources(){
+ const {user}=useAuth();const [on,setOn]=useState(()=>recordingsOn(user?.user_metadata));
+ useEffect(()=>{setOn(recordingsOn(user?.user_metadata))},[user]);
+ const set=(v:boolean)=>{setOn(v);void supabase()?.auth.updateUser({data:{vocab_from_recordings:v}}).catch(()=>setOn(!v))};
+ return <div className="row wrap small vocab-sources" role="group" aria-label={tt('Bronnen voor nieuwe woorden')}>
+  <span className="muted">{tt('Nieuwe woorden komen van:')}</span>
+  <span className="tag"><Check size={12} aria-hidden/> {tt('het canvas')}</span>
+  <label className="row small"><input type="checkbox" checked={on} onChange={e=>set(e.target.checked)}/> {tt('lesopnames')}</label>
+  <InfoTip text={tt('Van het canvas komen de woorden en uitdrukkingen die je opschrijft. Uit een lesopname alleen woorden die je uitlegde of waar je leerling moeite mee had, nooit zinnen (hoogstens 15 per les).')}/>
+ </div>
+}
 export function VocabManager({studentId,viewer}:{studentId:string;viewer:'teacher'|'student'}){
  const [items,setItems]=useState<VocabItem[]|null>(null);const [err,setErr]=useState('');const [q,setQ]=useState('');const [filter,setFilter]=useState<'all'|VocabItem['status']>('all');
  const [term,setTerm]=useState('');const [tr,setTr]=useState('');const [ex,setEx]=useState('');
@@ -131,6 +145,7 @@ export function VocabManager({studentId,viewer}:{studentId:string;viewer:'teache
  return <div>
   {err&&<div className="notice">{err}</div>}
   {filling&&<p className="muted small" role="status">{filling}</p>}
+  {viewer==='teacher'&&<VocabSources/>}
   {viewer==='teacher'&&<Suggestions studentId={studentId} onAdded={()=>void load()}/>}
   {viewer==='teacher'&&phrases.length>0&&<PhraseReview rows={phrases as Phrase[]} onSaved={()=>void load()}/>}
   <div className="chipbar" role="group" aria-label={tt('Woorden of uitdrukkingen')}>{([['all',tt('Alles ({0})',rows.length)],['word',tt('Woorden ({0})',nUnit('word'))],['expression',tt('Uitdrukkingen ({0})',nUnit('expression'))]] as const).map(([k,l])=><button key={k} type="button" aria-pressed={unit===k} onClick={()=>setUnit(k)}>{l}</button>)}</div>
@@ -388,7 +403,7 @@ const exCache=new Map<string,ExerciseSet>();
 export function ExerciseForm({studentId,defaultLevel,onReady,teacher,initialTopic}:{studentId:string;defaultLevel?:string|null;onReady:(s:ExerciseSet)=>void;teacher?:boolean;initialTopic?:string}){
  const [focus,setFocus]=useState<ShownFocus>(initialTopic?'choose':'auto');const [picked,setPicked]=useState<string[]>(initialTopic?[initialTopic]:[]);const [instruction,setInstruction]=useState('');
  const [line,setLine]=useState<{title:string;status:string}[]|null>(null);
- const [level,setLevel]=useState<string>(defaultLevel&&LEVELS.includes(defaultLevel as typeof LEVELS[number])?defaultLevel:'A2');const [topic,setTopic]=useState(initialTopic||'');const [minutes,setMinutes]=useState(10);
+ const [level,setLevel]=useState<string>(defaultLevel&&LEVELS.includes(defaultLevel as typeof LEVELS[number])?defaultLevel:'A2');const [topic,setTopic]=useState(initialTopic||'');const [minutes,setMinutes]=useState(10);const [words,setWords]=useState<'canvas'|'all'>('canvas');
  const [lessons,setLessons]=useState<{date:string;report:boolean}[]|null>(null);const [lessonDate,setLessonDate]=useState('');const [busy,setBusy]=useState(false);const [err,setErr]=useState('');const [reused,setReused]=useState(false);const inFlight=useRef(false);
  const [started,setStarted]=useState(0);const [tick,setTick]=useState(0);
  useEffect(()=>{let c=false;const db=supabase()!;void Promise.all([db.from('lesson_entries').select('lesson_date').eq('student_id',studentId).order('lesson_date',{ascending:false}).limit(30),db.rpc('student_lesson_summaries',{sid:studentId})]).then(([l,s])=>{if(c)return;
@@ -400,7 +415,7 @@ export function ExerciseForm({studentId,defaultLevel,onReady,teacher,initialTopi
  useEffect(()=>{if(!busy)return;const i=setInterval(()=>setTick(x=>x+1),500);return()=>clearInterval(i)},[busy]);
  const plan=planBlocks(minutes,level,focus as Focus);
  const chosen=focus==='choose'?[...picked,...topic.split(';').map(x=>x.trim()).filter(Boolean)]:[];
- const params={focus:focus as Focus,level,minutes,lessonDate:focus==='last_lesson'?lessonDate||undefined:undefined,topics:focus==='choose'?chosen:undefined,instruction:instruction.trim()||undefined};
+ const params={focus:focus as Focus,level,minutes,lessonDate:focus==='last_lesson'?lessonDate||undefined:undefined,topics:focus==='choose'?chosen:undefined,instruction:instruction.trim()||undefined,words};
  const key=studentId+'|'+JSON.stringify(params);
  async function go(force=false){if(inFlight.current)return;setErr('');setReused(false);
   if(!force&&exCache.has(key)){setReused(true);onReady(exCache.get(key)!);return}
@@ -411,6 +426,7 @@ export function ExerciseForm({studentId,defaultLevel,onReady,teacher,initialTopi
   <div className="hw-row">
    <Select<ShownFocus> label={tt("Focus")} value={focus} onChange={setFocus} options={(Object.keys(FOCUS_LABEL) as ShownFocus[]).map(k=>({value:k,label:FOCUS_LABEL[k]}))} icon={<ListChecks size={15}/>}/>
    <Select<string> size="sm" label={tt("Niveau")} value={level} onChange={setLevel} options={LEVELS.map(l=>({value:l,label:l}))}/>
+   <Select<'canvas'|'all'> label={tt("Woorden uit")} value={words} onChange={setWords} icon={<Languages size={14}/>} options={[{value:'canvas',label:tt('Canvas van de lessen')},{value:'all',label:tt('Canvas + opnames')}]}/>
    <Select<number> size="sm" label={tt("Duur")} value={minutes} onChange={setMinutes} icon={<Clock3 size={14}/>} options={DURATIONS.map(m=>({value:m,label:`${m} ${tt("min")}`}))}/>
   </div>
   {focus==='last_lesson'&&(lessons&&!lessons.length?<span className="muted small">{tt("Nog geen lessen opgeslagen.")}</span>:

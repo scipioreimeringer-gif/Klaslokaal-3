@@ -54,8 +54,8 @@ test('report: "Fouten en verbeteringen" grouped with details; student never sees
 });
 test('central word list: canvas, AI report and corrected mistakes → one list via vocab_merge; old behaviour without v47', () => {
   const a = read('lib/server/analysisRunner.ts');
-  assert.match(a, /db\.rpc\('vocab_merge', \{\.\.\.base, p_source: 'ai', p_items: \(doc\.vocabulary \|\| \[\]\)/);
-  assert.match(a, /\(doc\.errors \|\| \[\]\)\.filter\(e => e\.word && e\.certainty === 'certain' && !e\.later && vocabUnit\(e\.word, \{lang\}\) !== 'phrase'\)/);
+  assert.match(a, /db\.rpc\('vocab_merge', \{\.\.\.base, p_source: 'ai', p_items: \(useRec \? fromRecording\(doc\.vocabulary \|\| \[\]/);
+  assert.match(a, /\(doc\.errors \|\| \[\]\)\.filter\(e => e\.word && e\.certainty === 'certain' && !e\.later && vocabUnit\(e\.word, \{lang\}\) !== 'phrase' && e\.word\.trim\(\)\.split\(\/\\s\+\/\)\.length <= 3\)/);
   assert.match(a, /p_source: 'error', p_items: errWords/);
   assert.match(a, /\/\/ database update v47 not run yet: the previous behaviour/);
   assert.match(read('lib/server/vocab.ts'), /db\.rpc\('vocab_merge', \{p_student: student\.id, p_source: 'canvas'/);

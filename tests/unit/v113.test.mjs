@@ -86,3 +86,16 @@ test('screens: whole word above the button, practice counted once, one rule on e
   assert.match(read('app/style.css'), /\.gx-card\{display:flex;flex-direction:column/);
   for (const f of ['lib/server/analysisRunner.ts', 'lib/vocab/detect.ts', 'app/api/vocab/gloss/route.ts', 'app/api/ai/exercises/route.ts', 'app/api/daily/prepare/route.ts', 'app/api/ai/prepare/route.ts', 'components/DailyPractice.tsx', 'components/Learning.tsx', 'components/Games.tsx']) assert.match(read(f), /vocab\/unit|\.\/unit/, f);
 });
+
+test('sources: the canvas always; recordings optional (default on) and strict — taught or hard words, no sentences, at most 15 new', async () => {
+  const {fromRecording, recordingsOn, RECORDING_MAX} = await import('../../lib/vocab/unit.ts');
+  assert.equal(recordingsOn(null), true); assert.equal(recordingsOn({vocab_from_recordings: false}), false);
+  const key = s => s.toLowerCase().trim(), w = (term, status = 'introduced', kind) => ({term, status, ...(kind ? {kind} : {})});
+  const got = fromRecording([w('de spijt'), w('geen spijt hebben', 'difficult', 'expression'), w('ik heb geen spijt'), w('het maakt niet uit'), w('naar de markt gaan'), w('een afspraak maken', 'introduced', 'expression'),
+    w('gezellig', 'practised'), w('de fiets', 'practised'), w('op tijd', 'difficult')], {lang: 'nl', known: new Set(['de fiets']), key}).map(v => v.term);
+  assert.deepEqual(got, ['de spijt', 'het maakt niet uit', 'een afspraak maken', 'de fiets', 'op tijd']);
+  const many = Array.from({length: 30}, (_, i) => w('woord' + i)); assert.equal(fromRecording(many, {lang: 'nl', known: new Set(), key}).length, RECORDING_MAX);
+  assert.deepEqual(fromRecording([w('a saudade'), w('eu não gosto disso'), w('tanto faz'), w('dar um jeito', 'difficult', 'expression')], {lang: 'pt', known: new Set(), key}).map(v => v.term), ['a saudade', 'tanto faz', 'dar um jeito']);
+  const r = read('lib/server/analysisRunner.ts'); assert.match(r, /useRec \? fromRecording\(/); assert.match(r, /errWords\.length && useRec/);
+  assert.match(read('components/Learning.tsx'), /vocab_from_recordings:v/);
+});

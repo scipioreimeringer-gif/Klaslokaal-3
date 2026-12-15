@@ -85,6 +85,9 @@ function one(raw: string, o: UnitInfo): Unit {
   return 'expression';
 }
 
+/** One of the listed fixed sentences ("het maakt niet uit", "tudo bem"). */
+export const isFixed = (term: string, lang?: string | null) => { const s = tidy(term), c = String(lang || '').slice(0, 2); return (FIXED[c] ? [c] : ['nl', 'pt']).some(l => FIXED[l]?.has(s)); };
+
 /** Word, fixed expression or loose phrase. Several forms in one entry ("de fiets / het rijwiel", "lopen – liep") are judged one by one. */
 export function vocabUnit(term: string, o: UnitInfo = {}): Unit {
   const t = String(term || '').trim(); const whole = one(t, o); if (whole !== 'phrase') return whole;
@@ -114,4 +117,25 @@ export function coreOf(term: string, lang?: string | null): string {
   const t = String(term || '').trim().replace(/[.!?]+$/, ''), w = t.split(/\s+/), code = String(lang || '').slice(0, 2);
   const cut = (code !== 'pt' && /^(geen|niet)$/i.test(w[0]) || code !== 'nl' && /^não$/i.test(w[0])) && w.length > 1 ? w.slice(1).join(' ') : '';
   return cut && vocabUnit(cut, {lang}) !== 'phrase' ? cut : '';
+}
+
+/* ---------------- v113: sources of the word list ---------------- */
+/** The canvas is the main source (words the teacher wrote down on purpose; always on). Lesson recordings are a second,
+ *  stricter source the teacher can switch off (user metadata `vocab_from_recordings`, default on). */
+export const recordingsOn = (meta: Record<string, unknown> | null | undefined) => meta?.vocab_from_recordings !== false;
+export const RECORDING_MAX = 15;
+/** From a recording only what was really taught or hard for the student: new words the teacher introduced or the student
+ *  struggled with (a word that was only "used again" is new material only when it is already in the list → then just linked);
+ *  a group of words only when the analysis marked it as a fixed expression; never a sentence; at most 15 new items. */
+export function fromRecording<T extends {term: string; kind?: string | null; status?: string | null}>(items: T[], o: {lang?: string | null; known: Set<string>; key: (s: string) => string}): T[] {
+  let fresh = 0;
+  return items.filter(v => {
+    const t = String(v.term || '').trim(); if (!t) return false;
+    if (vocabUnit(t, {lang: o.lang, pos: v.kind === 'expression' ? 'expression' : null}) === 'phrase') return false;
+    // a group of three or more words: only a known fixed expression or one the analysis marked as such
+    if (t.split(/\s+/).length > 2 && v.kind !== 'expression' && !isFixed(t, o.lang)) return false;
+    if (o.known.has(o.key(t))) return true;                      // already in the list: only linked to this lesson
+    if (v.status === 'practised' || fresh >= RECORDING_MAX) return false;
+    fresh++; return true;
+  });
 }
