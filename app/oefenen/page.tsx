@@ -2,7 +2,8 @@
 import {Suspense,useEffect,useState} from 'react';
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
-import {Gamepad2,Sparkles,ClipboardList,Settings2} from 'lucide-react';
+import {Gamepad2,Sparkles,Settings2,SlidersHorizontal} from 'lucide-react';
+import {OpenHomeworkCard} from '../../components/OpenHomework';
 import Nav from '../../components/Nav';
 import {useMyStudentProfiles} from '../../components/StudentPortal';
 import {useMyLanguageCards} from '../../components/Languages';
@@ -50,12 +51,15 @@ function Page(){
     <Link className="linklike pr-set" href="/account#talen"><Settings2 size={14}/> {t('Mijn niveaus aanpassen')}</Link>
    </section>
    {/* v76: the SAME daily route as on Overzicht (one session, one source) + personal recommendations with mixed practice */}
+   {/* v114: one clear start (open homework, then the daily route); every other choice behind "Zelf een oefening kiezen" */}
+   {rel&&<OpenHomeworkCard studentId={rel.id}/>}
    {rel&&<div className="sd-top oef-top"><RouteCard key={rel.id} studentId={rel.id} level={full?.level||level} lang={code}/><ForYouCard key={'fy'+rel.id} studentId={rel.id} lang={code} level={level}/></div>}
-   <section className="card games-card"><h3><Gamepad2 size={17}/> {t("Kies je eigen oefening")} <span className="tag">{languageName(code)} · {level}</span></h3>
+   <details className="card oef-more" open={!!spel||!!onderwerp||undefined}><summary><SlidersHorizontal size={17} aria-hidden/> <span><b>{t('Zelf een oefening kiezen')}</b><small className="muted">{t('Spelletjes met je woorden of oefeningen over een onderwerp')}</small></span></summary>
+   <section className="games-card"><h3><Gamepad2 size={17}/> {t("Kies je eigen oefening")} <span className="tag">{languageName(code)} · {level}</span></h3>
     <VocabGames key={code+'|'+level+'|'+(rel?.id||'self')} studentId={rel?.id||null} lang={code} level={level} start={spel}/></section>
    {/* v71: "Oefenen" from Mijn leerlijn opens this existing generator with that grammar topic as focus */}
-   {rel&&<section className="card" id="zelf"><h3><Sparkles size={17}/> {t("Maak mijn huiswerk")}</h3><p className="muted">{t("Zelfgemaakte oefeningen; dit is geen officieel huiswerk van je docent.")}</p><SelfPractice key={rel.id+'|'+(onderwerp||'')} studentId={rel.id} level={level} topic={onderwerp||undefined}/></section>}
-   {rel&&<section className="card"><h3><ClipboardList size={17}/> {t("Officieel huiswerk")}</h3><p className="muted">{t("Huiswerk van je docent staat in je leerlingprofiel.")}</p><Link className="button secondary" href={`/mijn-profiel?student=${rel.id}&tab=huiswerk`}>{t("Naar mijn huiswerk")}</Link></section>}
+   {rel&&<section className="oef-self" id="zelf"><h3><Sparkles size={17}/> {t("Zelf oefeningen laten maken")}</h3><p className="muted">{t("Zelfgemaakte oefeningen; dit is geen officieel huiswerk van je docent.")}</p><SelfPractice key={rel.id+'|'+(onderwerp||'')} studentId={rel.id} level={level} topic={onderwerp||undefined}/></section>}
+   </details>
    {card.relations.length>1&&rel&&<p className="muted small">{t('Je oefent bij: {0}',teacherName(rel.id)||t('Docent'))}</p>}
   </>}
  </>

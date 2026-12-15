@@ -2166,3 +2166,15 @@ html body .agenda-title{font-size:19px;font-weight:600}
 .hw-notyet{display:flex;align-items:center;gap:6px;margin:8px 0 0;color:var(--muted);font-weight:600}
 .hw-card44>.hw-done{margin-top:10px;padding:8px 12px;border-radius:10px;background:var(--mint-100,#e7f7f0)}
 .hw-sub-h{display:block;margin-bottom:6px}
+/* === v114: simpler for the learner — open homework first, one start on Oefenen, the rest behind one choice === */
+.hw-todo{display:grid;gap:8px;border-left:4px solid var(--tone-teal);margin-bottom:14px}
+.hw-todo h3{display:flex;align-items:center;gap:8px;margin:0}
+.hw-todo-n{min-width:22px;height:22px;padding:0 7px;border-radius:999px;background:var(--tone-teal);color:#fff;font-size:12px;display:inline-grid;place-items:center}
+.hw-todo ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}.hw-todo li{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.hw-todo-t{font-weight:600}.hw-todo .button{justify-self:start}
+.warn-text{color:var(--tone-gold,#c7801a)}
+.oef-more{margin-top:14px;padding:0}
+.oef-more>summary{display:flex;align-items:center;gap:10px;padding:14px 16px;cursor:pointer;list-style:none}.oef-more>summary::-webkit-details-marker{display:none}
+.oef-more>summary span{display:grid}.oef-more>summary::after{content:'▾';margin-left:auto;color:var(--muted);transition:transform .15s}.oef-more[open]>summary::after{transform:rotate(180deg)}
+.oef-more>.games-card,.oef-more>.oef-self{padding:4px 16px 16px;border-top:1px solid var(--line)}
+@media (prefers-reduced-motion:reduce){.oef-more>summary::after{transition:none}}

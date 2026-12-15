@@ -2291,4 +2291,8 @@ export const M: Record<string, [string, string, string, string, string]> = {
  "Nog niet gemaakt": ["Not done yet","Ainda não feito","Aún no hecho","Pas encore fait","Noch nicht erledigt"],
  "Jouw feedback": ["Your feedback","Seu feedback","Tus comentarios","Votre retour","Dein Feedback"],
  "Feedback": ["Feedback","Feedback","Comentarios","Retour","Feedback"],
+ "Huiswerk te doen": ["Homework to do","Lição de casa a fazer","Deberes pendientes","Devoirs à faire","Hausaufgaben zu erledigen"],
+ "Zelf een oefening kiezen": ["Choose an exercise yourself","Escolher um exercício","Elegir un ejercicio","Choisir un exercice","Selbst eine Übung wählen"],
+ "Spelletjes met je woorden of oefeningen over een onderwerp": ["Games with your words or exercises on a topic","Jogos com suas palavras ou exercícios sobre um tema","Juegos con tus palabras o ejercicios sobre un tema","Jeux avec vos mots ou exercices sur un thème","Spiele mit deinen Wörtern oder Übungen zu einem Thema"],
+ "Zelf oefeningen laten maken": ["Have exercises made for you","Gerar exercícios para mim","Generar ejercicios para mí","Faire créer des exercices","Übungen für mich erstellen lassen"],
 };
