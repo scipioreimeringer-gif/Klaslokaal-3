@@ -2285,4 +2285,7 @@ export const M: Record<string, [string, string, string, string, string]> = {
  "Nakijken door docent": ["Teacher will check","O professor vai corrigir","Lo revisa el profesor","À corriger par l'enseignant","Prüft die Lehrkraft"],
  "Niet ingevuld": ["Not answered","Não respondido","Sin responder","Pas de réponse","Nicht beantwortet"],
  "Gemaakt door de leerling": ["Done by the student","Feito pelo aluno","Hecho por el alumno","Fait par l'élève","Von der Lernenden erledigt"],
+ "Woorden uit": ["Words from","Palavras de","Palabras de","Mots de","Wörter aus"],
+ "Canvas van de lessen": ["Lesson canvas","Quadro das aulas","Pizarra de las clases","Tableau des cours","Tafel der Stunden"],
+ "Canvas + opnames": ["Canvas + recordings","Quadro + gravações","Pizarra + grabaciones","Tableau + enregistrements","Tafel + Aufnahmen"],
 };

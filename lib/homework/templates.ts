@@ -48,6 +48,8 @@ export const NATURAL_RULES = [
 /** Quality rules every block must follow (sent once per block; short). */
 export const QUALITY_RULES = [
   ...NATURAL_RULES,
+  // v113 (owner feedback: every exercise was the same sentence)
+  'Every item uses a DIFFERENT sentence, situation and words: never reuse or slightly vary a sentence of another item or of the lesson mistakes; a mistake from the lesson is a model for NEW sentences, not the sentence to repeat.',
   // v102 (owner feedback): "Hoje não colocaram ___ no quarto." → nobody can know "ar condicionado" is meant
   'fill_in / conjugate: the learner must be able to know WHICH word is meant: put the base form (infinitive, singular noun, base adjective) or, for a vocabulary gap, the translation in the interface language in brackets right after the gap — never the answer itself. Only an article, preposition + article contraction, relative or reflexive pronoun gap may go without brackets; a preposition or personal pronoun gap only when the block instruction names that word class.',
   'When one construction is practised (a tense, inversion, a preposition …) the instruction says exactly which one, so other correct constructions are not marked as mistakes; put every other correct answer that ALSO uses the construction in accept.',

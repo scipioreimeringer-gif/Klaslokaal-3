@@ -3,6 +3,7 @@
 //   chunk analyses (fast model, compact) → deterministic merge → one synthesis → one homework draft.
 import {z} from 'zod';
 import {EXPRESSION_RULE, VOCAB_RULE} from '../vocab/quality.ts';
+import {dropRepeats} from '../exercise.ts';
 import {chunkUtterances, chunkText, mergeChunks, homeworkCategories, carryDecisions, guardSuggestions, legacyCategory, levelIndex, ERROR_TYPES,
   type Utterance, type RawChunk, type Topic, type HistoryItem, type Category, type Suggestion, type ErrorItem} from './core.ts';
 
@@ -249,13 +250,14 @@ export async function runPipeline(ctx: Context, ask: Ask, store: Store): Promise
         const known = ctx.topics.filter(t => t.status !== 'not_started').map(t => t.title);
         const h = await ask('homework', HomeworkSchema, [
           `You write homework for a ${ctx.targetName} learner at level ${ctx.level}. ${ctx.guide}`,
-          'Exactly 3 exercises per category key given. Choose the best type per exercise (fill_in, correct_error, multiple_choice, make_sentence, translate, conjugate, write).',
+          'Exactly 3 exercises per category key given. Mix the types (fill_in, correct_error, multiple_choice, make_sentence, translate, conjugate, write): not three of the same type for one category.',
+          'Every exercise uses a DIFFERENT sentence and situation. The lesson examples show the mistake: write NEW everyday sentences with the same grammar point; never repeat or slightly change one sentence across exercises. Use the lesson_words (single words / fixed expressions) in the sentences where they fit.',
           'Use ONLY grammar and vocabulary the student already knows (listed topics, this lesson). Never require grammar that has not been taught. For A0/A1: very short, very simple, familiar words.',
           'Give the correct answer (and accepted variants) for auto-checkable items; for open tasks give a model answer and a short assessment guideline in "explanation".',
           `Instructions in ${explainIn}. options only for multiple_choice (else empty). passage empty unless needed.`,
         ].join('\n'), JSON.stringify({categories: cats.map(c => ({key: c.key, label: c.label, explanation: c.explanation, examples: c.examples.map(e => `${e.original} → ${e.corrected}`)})), known_topics: known.slice(0, 60), lesson_words: [...draft.vocabulary].sort((a, b) => Number(b.status === 'difficult') - Number(a.status === 'difficult')).map(v => v.term).slice(0, 20), lesson_goals: ctx.lessonGoals.map(g => g.title)}), 3500);
         const allowed = new Set(cats.map(c => c.key)); const per = new Map<string, number>();
-        const items = h.items.filter(it => allowed.has(it.category_key) && (per.set(it.category_key, (per.get(it.category_key) || 0) + 1).get(it.category_key)! <= 3))
+        const items = dropRepeats(h.items).filter(it => allowed.has(it.category_key) && (per.set(it.category_key, (per.get(it.category_key) || 0) + 1).get(it.category_key)! <= 3))
           .map(it => ({type: it.type, prompt: it.prompt, passage: it.passage, options: it.type === 'multiple_choice' ? it.options : [], answer: it.answer, accept: it.accept, explanation: it.explanation}));
         const id = items.length ? await store.saveHomework({title: h.title.slice(0, 200), items}) : null;
         draft.homework = {assignment_id: id, items: items.length, skipped_reason: items.length ? null : 'no_items'};

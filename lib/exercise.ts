@@ -318,3 +318,16 @@ export function cleanGloss(list: {term: string; translation: string}[] | undefin
   }
   return out;
 }
+
+/* v113 (owner: "alle oefeningen zijn precies hetzelfde"): an item that is the same sentence as an earlier one
+ * (most of its words shared, ignoring the instruction line, punctuation and the gap) is a repeat and is dropped. */
+const coreWords = (prompt: string) => { const lines = String(prompt || '').split('\n').map(x => x.trim()).filter(Boolean);
+  const body = lines.length > 1 ? lines.slice(1).join(' ') : lines[0] || '';
+  return new Set(body.toLowerCase().replace(/_{2,}|\.{3,}|…/g, ' ').replace(/\([^)]*\)/g, ' ').split(/[^\p{L}\p{N}]+/u).filter(w => w.length > 2)); };
+export function isRepeat(a: string, b: string): boolean {
+  const x = coreWords(a), y = coreWords(b); if (x.size < 2 || y.size < 2) return false;
+  let same = 0; x.forEach(w => { if (y.has(w)) same++; }); return same / Math.min(x.size, y.size) >= 0.6;
+}
+export function dropRepeats<T extends {prompt: string}>(items: T[]): T[] {
+  const kept: T[] = []; for (const it of items) if (!kept.some(k => isRepeat(k.prompt, it.prompt))) kept.push(it); return kept;
+}
