@@ -6,7 +6,17 @@ export type BillLesson = {id: string; student_id: string; starts_at: string; end
 export type BillPackage = {id: string; student_id?: string; lessons_total: number; used: number; remaining: number; price_cents: number | null; currency: string; paid_at: string | null};
 export type Money = Record<string, number>;   // currency → cents
 
-const add = (m: Money, cur: string | null | undefined, cents: number | null | undefined) => { if (!cur || cents == null) return; m[cur] = (m[cur] || 0) + cents; };
+/** v118: a typed currency → its ISO code ("DOL", "$" → USD; "€" → EUR; "R$" → BRL …); unknown text stays as typed. */
+const ALIAS: Record<string, string> = {DOL: 'USD', DOLLAR: 'USD', DOLAR: 'USD', DOLLARS: 'USD', 'US$': 'USD', $: 'USD', US: 'USD', EURO: 'EUR', EUROS: 'EUR', '€': 'EUR', EU: 'EUR',
+  'R$': 'BRL', REAL: 'BRL', REAIS: 'BRL', RS: 'BRL', '£': 'GBP', POUND: 'GBP', PND: 'GBP'};
+export const normCur = (c: string | null | undefined) => { const x = String(c || '').trim().toUpperCase(); return ALIAS[x] || x; };
+const add = (m: Money, cur: string | null | undefined, cents: number | null | undefined) => { if (!cur || cents == null) return; const c = normCur(cur); m[c] = (m[c] || 0) + cents; };
+/** v118: the total of amounts in several currencies in ONE currency, with rates per 1 EUR (ECB). null = a rate is missing. */
+export function convert(m: Money, to: string, rates: Record<string, number>): number | null {
+  const r: Record<string, number> = {...rates, EUR: 1}, target = r[normCur(to)]; if (!target) return null;
+  let sum = 0; for (const [cur, cents] of Object.entries(m)) { const k = r[normCur(cur)]; if (!k) return null; sum += cents / k * target; }
+  return Math.round(sum);
+}
 export const inMonth = (iso: string | null | undefined, month: string) => !!iso && iso.slice(0, 7) === month;   // month = 'YYYY-MM'
 export const given = (l: BillLesson, now: number) => l.status === 'completed' || l.status === 'no_show_student' || (l.status === 'scheduled' && Date.parse(l.ends_at) <= now);
 
@@ -23,7 +33,8 @@ export function summary(lessons: BillLesson[], packages: BillPackage[], month: s
 }
 
 export function fmtMoney(m: Money, locale = 'nl-NL') {
-  const parts = Object.entries(m).filter(([, v]) => v).map(([cur, cents]) => { try { return new Intl.NumberFormat(locale, {style: 'currency', currency: cur}).format(cents / 100); } catch { return `${(cents / 100).toFixed(2)} ${cur}`; } });
+  const n: Money = {}; for (const [c, v] of Object.entries(m)) add(n, c, v); // v118: "DOL" and "USD" are one currency
+  const parts = Object.entries(n).filter(([, v]) => v).map(([cur, cents]) => { try { return new Intl.NumberFormat(locale, {style: 'currency', currency: cur}).format(cents / 100); } catch { return `${(cents / 100).toFixed(2)} ${cur}`; } });
   return parts.length ? parts.join(' + ') : '—';
 }
 export const fmtPrice = (cents: number | null | undefined, cur: string | null | undefined, locale = 'nl-NL') => cents == null || !cur ? '' : fmtMoney({[cur]: cents}, locale);

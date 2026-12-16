@@ -2300,4 +2300,8 @@ export const M: Record<string, [string, string, string, string, string]> = {
  "Prijs per les voor {0}": ["Price per lesson for {0}","Preço por aula para {0}","Precio por clase para {0}","Prix par cours pour {0}","Preis pro Stunde für {0}"],
  "Je route van vandaag wordt klaargezet…": ["Today's route is being prepared…","Sua rota de hoje está sendo preparada…","Se está preparando tu ruta de hoy…","Votre parcours du jour se prépare…","Deine heutige Route wird vorbereitet…"],
  "nieuw van het niveau": ["new for your level","novo do seu nível","nueva de tu nivel","nouveau pour votre niveau","neu für dein Niveau"],
+ "Lesanalyse maken": ["Create lesson analysis", "Criar análise da aula", "Crear análisis de la clase", "Créer l'analyse du cours", "Stundenanalyse erstellen"],
+ "Omgerekend met de koers van {0} (ECB)": ["Converted at the rate of {0} (ECB)", "Convertido pela cotação de {0} (BCE)", "Convertido al tipo de cambio del {0} (BCE)", "Converti au taux du {0} (BCE)", "Umgerechnet zum Kurs vom {0} (EZB)"],
+ "Klik om om te rekenen naar euro of dollar": ["Click to convert to euro or dollar", "Clique para converter em euro ou dólar", "Haz clic para convertir a euro o dólar", "Cliquez pour convertir en euro ou en dollar", "Klicken, um in Euro oder Dollar umzurechnen"],
+ "Koers nu niet beschikbaar": ["Exchange rate not available right now", "Cotação indisponível no momento", "Tipo de cambio no disponible ahora", "Taux de change indisponible pour le moment", "Wechselkurs gerade nicht verfügbar"],
 };
