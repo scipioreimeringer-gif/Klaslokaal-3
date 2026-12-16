@@ -9,6 +9,7 @@ import {supabase} from '../lib/supabase';
 import {t,locale} from '../lib/i18n';
 import {useAuth} from './Auth';
 import {earnings,fmtMoney,type BillLesson,type Money} from '../lib/billing';
+import {MoneyAmount} from './MoneyAmount';
 
 const main = (m: Money) => Object.entries(m).sort((a, b) => b[1] - a[1])[0]?.[0];
 export function Earnings(){
@@ -21,7 +22,7 @@ export function Earnings(){
  if(!e.priced)return <section className="card earn earn-empty"><Coins size={18} aria-hidden/><div><b>{t('Zie wat je verdient')}</b><p className="muted small">{t('Stel een lesprijs in (in een les in de agenda, of vast per leerling bij Betalingen). Dan zie je hier per dag, week en maand wat je verdient.')}</p></div><Link className="button small secondary" href="/betalingen">{t('Lesprijzen instellen')}</Link></section>;
  const cur=main(e.month)||main(e.planned)||main(e.perDay.reduce((m,x)=>({...m,...x.money}),{} as Money))||'EUR';
  const max=Math.max(1,...e.perDay.map(x=>x.money[cur]||0));
- const fmt=(m:Money)=>Object.keys(m).length?fmtMoney(m,loc):fmtMoney({[cur]:0},loc);
+ const fmt=(m:Money)=>Object.keys(m).length?<MoneyAmount m={m}/>:fmtMoney({[cur]:0},loc);
  return <section className="card earn" aria-label={t('Verdiend')}>
   <div className="earn-head"><h3><Coins size={17} aria-hidden/> {t('Verdiend')}</h3><Link className="textlink" href="/betalingen">{t('Betalingen')} →</Link></div>
   <div className="earn-figs">

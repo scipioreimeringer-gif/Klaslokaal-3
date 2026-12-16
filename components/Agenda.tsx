@@ -11,6 +11,7 @@ import {googleTemplateUrl,outlookUrl,icsFile,type ExtraItem} from '../lib/gcal/i
 import {supabase} from '../lib/supabase';
 import {t,locale} from '../lib/i18n';
 import {dayValue,fmtMoney,fmtPrice,withTariff,type BillLesson,type Tariff} from '../lib/billing';
+import {MoneyAmount} from './MoneyAmount';
 import {useAuth} from './Auth';
 import {Avatar} from './Avatar';
 import {Flag} from './Flag';
@@ -206,7 +207,7 @@ export function AgendaView({openNew,openId,openBooking}:{openNew?:boolean;openId
     <div className="agenda-dhead"><span className="ad-num">{view==='month'?Number(d.slice(8)):fmtDay(d,{weekday:'short',day:'numeric',month:'short'})}</span>
      {/* v88 teacher: what this day is worth — earned (lessons given) or planned */}
      {canTeach&&(()=>{const v=dayValue(list.filter(i=>i.kind==='teach').map(i=>(i as {lesson:BillLesson}).lesson),now);const e=Object.keys(v.earned).length,p=Object.keys(v.planned).length;
-      return e||p?<span className={'ag-money'+(e?' earned':'')} title={e?t('Verdiend op deze dag'):t('Gepland op deze dag')}>{fmtMoney(e?v.earned:v.planned,locale())}{e&&p?' +':''}</span>:null})()}
+      return e||p?<MoneyAmount className={'ag-money'+(e?' earned':'')} m={e?v.earned:v.planned} hint={e?t('Verdiend op deze dag'):t('Gepland op deze dag')} suffix={e&&p?' +':''}/>:null})()}
      {canTeach&&ready&&<button className="iconbtn tiny" title={t('Les inplannen')} aria-label={t('Les inplannen')} onClick={()=>setForm({day:d})}><Plus size={14}/></button>}</div>
     {list.map(i=>{const blk=i.kind==='personal'&&i.event.kind==='block';const I=blk?Ban:KIND_ICON[i.kind];const lbl=blk?t('Geblokkeerd'):kindLabel(i.kind);const rel=i.kind==='personal'?undefined:relations.get(i.lesson.student_id);const st=i.kind==='personal'?(Date.parse(i.ends_at)<=now?'completed':'scheduled'):lessonState(i.lesson,now);const lang=i.kind==='personal'?'':langOf(i.lesson,rel);const text=itemText(i,rel,teacherName);
      const can=dragInfo(i,now,tz,dayKey);
@@ -405,7 +406,7 @@ function LessonDetail({lesson:l,rel,mode,teacherName,onClose,onEdit,onChanged}:{
   <LessonPayment lesson={l} mode={mode} onChanged={onChanged}/>
   {links&&(links.joint||links.recMin)?<p className="muted small ld-times">{t('Gepland {0} min',minutesOf(l))}{links.joint?' · '+t('samen aanwezig {0} min',links.joint):''}{links.recMin?' · '+t('opname {0} min',links.recMin):''}</p>:null}
   {links&&<div className="ld-links"><h4>{t('Bij deze les')}</h4><ul>
-   {mode==='teacher'&&<li><Sparkles size={15}/> {links.analysis?<Link href={base+'analyses'}>{t('Lesanalyse bekijken')} · {links.analysis.status==='approved'?t('Goedgekeurd'):links.analysis.status==='ready'?t('Klaar voor controle'):links.analysis.status==='failed'?t('Verwerking mislukt'):t('In verwerking')}</Link>:<span className="muted">{t('Nog geen lesanalyse')}</span>}</li>}
+   {mode==='teacher'&&<li><Sparkles size={15}/> {links.analysis?<Link href={base+'analyses'}>{t('Lesanalyse bekijken')} · {links.analysis.status==='approved'?t('Goedgekeurd'):links.analysis.status==='ready'?t('Klaar voor controle'):links.analysis.status==='failed'?t('Verwerking mislukt'):t('In verwerking')}</Link>:links.recordings?<Link href={base+'analyses'}>{t('Lesanalyse maken')}</Link>:<span className="muted">{t('Nog geen lesanalyse')}</span>}</li>}
    <li><Mic size={15}/> {links.recordings?<Link href={base+'opnames'}>{t('{0} opname(s)',links.recordings)}</Link>:<span className="muted">{t('Geen opname')}</span>}</li>
    <li><FileText size={15}/> {links.notes?<Link href={base+'lessen'}>{t('Lesnotities en canvas')}</Link>:<span className="muted">{t('Geen lesnotities')}</span>}</li>
    <li><ClipboardList size={15}/> {links.homework?<Link href={base+'huiswerk'}>{t('{0} huiswerkopdracht(en)',links.homework)}</Link>:<Link href={base+'huiswerk'}>{t('Huiswerk')}</Link>}</li>
