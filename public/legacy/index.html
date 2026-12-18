@@ -6632,6 +6632,55 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
   document.head.appendChild(css);
   check();
 })();
+/* ==================================================================== v122: GEEN LEEG SLIDESPANEEL · WACHTKAART OP DE PLEK VAN DE ANDER
+   1. The Slides panel is never open while it has nothing to show (no pdf, no shown slide, no shared screen): an empty
+      panel closes by itself. "Presentatie (slides) openen" with nothing loaded opens the pdf picker straight away
+      (teacher); the panel opens as soon as the pdf is read (existing readPdf). Screen sharing opens it as before.
+   2. Waiting for the other one with your own camera on: the video window is split like during the lesson. The waiting
+      card takes the other one's place (top, or left when side by side) and your own camera ("Jij") the other half,
+      so the card never covers your face. Only CSS on existing elements; no video, track or call is touched. */
+(function(){
+  var B = document.body;
+  /* ---- 1. no empty Slides panel ---- */
+  function empty(){ return !slides.length && !SL.screen && (!SL.key || SL.key === "scr"); }
+  var toggle0 = window.__klasToggle;
+  if(toggle0){
+    window.__klasToggle = function(k, on){
+      var o = window.__klasOpen ? window.__klasOpen() : {};
+      var opening = k === "scr" && (on === undefined ? !o.scr : !!on);
+      if(opening && empty()){
+        var inp = $("pdfIn");
+        if(isT && inp){ try{ inp.click(); }catch(e){} }
+        else toast(T("Er zijn nog geen slides"));
+        return;
+      }
+      return toggle0.apply(this, arguments);
+    };
+  }
+  var shutT = 0;
+  function shut(){ clearTimeout(shutT); shutT = setTimeout(function(){
+    var o = window.__klasOpen ? window.__klasOpen() : {}; if(o.scr && empty() && toggle0) toggle0("scr", false); }, 120); }
+  var _layout = layout; layout = function(){ _layout(); shut(); };
+  shut();
+
+  /* ---- 2. waiting card where the other one's camera will be ---- */
+  var W = "body.v101.v101-alone.v101-selfcam:not(.v121f):not(.cv-other):not(.cv-pip)";
+  var css = document.createElement("style"); css.setAttribute("data-v122", "");
+  css.textContent = [
+    /* stacked (tall window): the other one on top, you below */
+    W + ".cv-stack .vbody #selfV{top:50%!important;height:50%!important}",
+    W + ".cv-stack .v101wait{bottom:50%!important;align-items:center!important}",
+    W + ".cv-stack .vname-s{top:calc(50% + 6px)!important;left:8px!important}",
+    /* side by side (wide window): the other one left, you right */
+    W + ".cv-side .vbody #selfV{left:50%!important;width:50%!important}",
+    W + ".cv-side .v101wait{right:50%!important;align-items:center!important}",
+    W + ".cv-side .vname-s{top:8px!important;left:calc(50% + 8px)!important}",
+    /* the empty place of the other one: a calm tile, like a camera that is still off */
+    W + " .v101wait{background:rgba(6,32,38,.35);border-radius:12px;overflow:auto}",
+    W + " .v101card{max-height:100%;box-sizing:border-box}"
+  ].join("\n");
+  document.head.appendChild(css);
+})();
 })();
 </script>
 </body>

@@ -3,7 +3,8 @@ import test from 'node:test'; import assert from 'node:assert/strict'; import {r
 const read = f => readFileSync(f, 'utf8');
 const html = read('public/legacy/index.html');
 const start = html.indexOf('/* ==================================================================== v121:');
-const block = html.slice(start, html.indexOf('\n})();\n})();\n</script>', start) + 6);
+const end = html.indexOf('\n/* ==================================================================== v122:', start);
+const block = html.slice(start, end);
 
 function el(id) {
   const cls = new Set(), attrs = {};
