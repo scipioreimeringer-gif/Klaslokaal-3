@@ -1,7 +1,8 @@
 // v45: Google Calendar for teachers — status, connect (OAuth), calendars, sync, settings, disconnect.
 // Every action runs with the teacher's own Supabase session (RLS + checked functions); tokens stay on the server.
 import {authUser, HttpError, jsonError} from '../../../../lib/server/ai';
-import {accessToken, authUrl, cleanupOldEvents, encrypt, exchangeCode, gcalConfigured, listCalendars, primaryEmail, revoke, RevokedError, signState, stopChannel, syncTeacher, verifyState, type Ctx} from '../../../../lib/server/gcal';
+import {accessToken, authUrl, cleanupOldEvents, encrypt, exchangeCode, gcalConfigured, listCalendars, ownEventIds, primaryEmail, RECENT, removeEvents, revoke, RevokedError, signState, stopChannel, syncTeacher, verifyState, type Ctx} from '../../../../lib/server/gcal';
+import {importCtx, syncImport} from '../../../../lib/server/gcalImport';
 
 export const maxDuration = 60;
 const REVOKED = 'Google heeft de toegang ingetrokken of de verbinding is verlopen. Ontkoppel en verbind Google Calendar opnieuw.';
@@ -39,12 +40,14 @@ export async function GET(req: Request, {params}: {params: Promise<{action: stri
           }
         }
       }
-      return Response.json({configured: gcalConfigured(), migration: true, ...s});
+      const imp = s.connected ? await importCtx(db) : null;                                 // v124 (null before v124.sql)
+      return Response.json({configured: gcalConfigured(), migration: true, ...s, import: imp && {calendar_id: imp.calendar_id, calendar_name: imp.calendar_name, at: imp.at, error: imp.error}});
     }
     if (action === 'calendars') {
       const ctx = await ctxOf(db);
       if (!ctx) throw new HttpError(404, 'Google Calendar is niet verbonden.');
-      return Response.json({calendars: await listCalendars(await accessToken(ctx.refresh_enc)), current: ctx.calendar_id});
+      const all = await listCalendars(await accessToken(ctx.refresh_enc), true);
+      return Response.json({calendars: all.filter(c => c.writable), readable: all.map(c => ({id: c.id, name: c.name})), current: ctx.calendar_id});
     }
     throw new HttpError(404, 'Onbekende actie');
   } catch (e) { return e instanceof RevokedError ? Response.json({error: 'Google heeft de toegang ingetrokken. Verbind Google Calendar opnieuw.'}, {status: 409}) : jsonError(e); }
@@ -68,7 +71,13 @@ export async function POST(req: Request, {params}: {params: Promise<{action: str
       }
       const r = await db.rpc('gcal_set_types', {p_teaching: body.teaching === true, p_learning: body.learning === true, p_personal: body.personal === true});
       if (r.error) throw new HttpError(/gcal_set_types/.test(r.error.message) ? 503 : 400, /gcal_set_types/.test(r.error.message) ? 'Voer eerst supabase/v57.sql uit.' : r.error.message);
-      return Response.json({queued: r.data, ...(await syncTeacher(db, originOf(req), webhookOf(req)))});
+      // v123: left by an earlier connection: this account's own cancelled lessons and events in the other mode (with names)
+      let stale = 0;
+      try {
+        const ctx = await ctxOf(db);
+        if (ctx?.calendar_id) { const ids = await ownEventIds(db, user.id, ctx); stale = (await removeEvents(await accessToken(ctx.refresh_enc), [ctx.calendar_id], {keep: () => ids.keep, mine: ids.mine, since: RECENT(), names: !!ctx.busy_only}, 15000)).removed; }
+      } catch (e) { if (e instanceof RevokedError) throw e; /* the sync itself goes on; "Opruimen" can do it later */ }
+      return Response.json({queued: r.data, stale, ...(await syncTeacher(db, originOf(req), webhookOf(req)))});
     }
 
     if (action === 'connect') return Response.json({url: authUrl(redirectOf(req), signState(user.id))});
@@ -96,9 +105,15 @@ export async function POST(req: Request, {params}: {params: Promise<{action: str
       const token = await accessToken(ctx.refresh_enc);
       const cals = await listCalendars(token);
       if (!cals.some(c => c.id === id)) throw new HttpError(400, 'Kies een agenda waarin je afspraken mag maken.');
-      if (ctx.calendar_id && ctx.calendar_id !== id) await stopChannel(token, ctx.channel_id, ctx.resource_id);
+      if ((await importCtx(db))?.calendar_id === id) throw new HttpError(400, 'Uit deze agenda leest Lingavio je Preply-lessen. Kies een andere agenda voor je Lingavio-lessen.');
+      const moved = ctx.calendar_id && ctx.calendar_id !== id ? ctx.calendar_id : null;
+      const ids = moved ? await ownEventIds(db, user.id, ctx).catch(() => null) : null;
+      if (moved) await stopChannel(token, ctx.channel_id, ctx.resource_id);
       const r = await db.rpc('gcal_choose_calendar', {p_calendar: id, p_name: name || cals.find(c => c.id === id)!.name});
       if (r.error) throw new HttpError(500, r.error.message);
+      // v123: another calendar = moving: Lingavio's own events leave the old one (the links are gone, so this can no
+      // longer be seen as "deleted in Google" and never touches a lesson)
+      if (moved && ids) await removeEvents(token, [moved], {keep: () => new Set(), mine: ids.mine, since: RECENT()}, 15000).catch(() => null);
       return Response.json({queued: r.data, ...(await syncTeacher(db, originOf(req), webhookOf(req)))});
     }
 
@@ -109,14 +124,33 @@ export async function POST(req: Request, {params}: {params: Promise<{action: str
     }
 
     if (action === 'cleanup') {
-      // v119: old Lingavio events (with names) in the OTHER calendars of this Google account — never the chosen one
+      // v119/v123: old Lingavio events in the other calendars + events without a current lesson in the chosen one
       const ctx = await ctxOf(db); if (!ctx) throw new HttpError(404, 'Google Calendar is niet verbonden.');
-      return Response.json(await cleanupOldEvents(await accessToken(ctx.refresh_enc), ctx.calendar_id));
+      const done = await cleanupOldEvents(db, user.id, await accessToken(ctx.refresh_enc), ctx);
+      const s = await syncTeacher(db, originOf(req), webhookOf(req)) as {failed?: number};
+      if (!s.failed) await db.rpc('gcal_clear_error');                                    // our own clean-up is no "changed in Google" warning
+      return Response.json(done);
+    }
+
+    if (action === 'import') {
+      // v124: the calendar with Preply lessons: read only, '' = stop
+      const ctx = await ctxOf(db); if (!ctx) throw new HttpError(404, 'Google Calendar is niet verbonden.');
+      const id = String(body.id || ''), old = await importCtx(db), token = await accessToken(ctx.refresh_enc);
+      if (id && id === ctx.calendar_id) throw new HttpError(400, 'In deze agenda zet Lingavio zelf je lessen. Kies de agenda waarin Preply je lessen zet.');
+      const cal = id ? (await listCalendars(token, true)).find(c => c.id === id) : null;
+      if (id && !cal) throw new HttpError(400, 'Deze agenda is niet gevonden in je Google-account.');
+      const r = await db.rpc('gcal_set_import', {p_calendar: id || null, p_name: cal?.name || null});
+      if (r.error) throw new HttpError(/gcal_set_import/.test(r.error.message) ? 503 : 400, /gcal_set_import/.test(r.error.message) ? 'Voer eerst supabase/v124.sql uit.' : r.error.message);
+      if (old?.calendar_id && old.calendar_id !== id) await stopChannel(token, old.channel_id, old.resource_id);
+      return Response.json(await syncImport(db, ctx, webhookOf(req)));
     }
 
     if (action === 'sync') {
       if (body.retry === true) await db.rpc('gcal_clear_error');
-      return Response.json(await syncTeacher(db, originOf(req), webhookOf(req)));
+      // v124: Preply lessons at the same time; a failure there has its own message and never stops the normal sync
+      const [own, preply] = await Promise.allSettled([syncTeacher(db, originOf(req), webhookOf(req)), ctxOf(db).then(c => syncImport(db, c, webhookOf(req)))]);
+      if (own.status === 'rejected') throw own.reason;
+      return Response.json({...own.value, ...(preply.status === 'fulfilled' ? preply.value : {})});
     }
 
     if (action === 'settings') {
@@ -130,14 +164,23 @@ export async function POST(req: Request, {params}: {params: Promise<{action: str
       // asked to stop the push channel and withdraw access where that is still possible (best effort), and the
       // connection is ALWAYS removed here: encrypted token, Google e-mail, chosen calendar, sync token, push channel,
       // lesson↔event links and pending changes. Lessons, students and appointments in Lingavio stay untouched.
+      // v123: on request (body.remove) Lingavio's own events leave Google too. The connection is removed FIRST, so a
+      // deleted event can never come back as "cancelled in Google" and change a lesson; the access is withdrawn last.
       const ctx = await ctxOf(db).catch(() => null);
+      let token: string | null = null, mine: Set<string> | null = null;
       if (ctx) {
-        try { const token = await accessToken(ctx.refresh_enc); await stopChannel(token, ctx.channel_id, ctx.resource_id); } catch { /* token already invalid: Google stops the channel itself, and our webhook ignores unknown channels */ }
-        await revoke(ctx.refresh_enc);
+        try { token = await accessToken(ctx.refresh_enc); await stopChannel(token, ctx.channel_id, ctx.resource_id); const imp = await importCtx(db); if (imp) await stopChannel(token, imp.channel_id, imp.resource_id); } catch { /* token already invalid: Google stops the channel itself, and our webhook ignores unknown channels */ }
+        if (token && body.remove === true) mine = await ownEventIds(db, user.id, ctx).then(x => x.mine, () => null);
       }
       const r = await db.rpc('gcal_disconnect');
       if (r.error) throw new HttpError(500, r.error.message);
-      return Response.json({ok: true});
+      let gone: {removed: number; failed: number; left: number} | null = null;
+      if (ctx && token && mine) try {
+        const cals = (await listCalendars(token)).filter(c => c.owner || c.id === ctx.calendar_id).map(c => c.id);
+        gone = await removeEvents(token, cals, {keep: () => new Set(), mine, since: 0}, 35000);
+      } catch { /* reported below: gone stays null */ }
+      if (ctx) await revoke(ctx.refresh_enc);
+      return Response.json({ok: true, removed: gone?.removed || 0, incomplete: body.remove === true && (!gone || gone.failed + gone.left > 0)});
     }
     throw new HttpError(404, 'Onbekende actie');
   } catch (e) { return e instanceof RevokedError ? Response.json({error: 'Google heeft de toegang ingetrokken. Verbind Google Calendar opnieuw.'}, {status: 409}) : jsonError(e); }

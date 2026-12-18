@@ -13,7 +13,9 @@ type Status={configured:boolean;migration?:boolean;connected:boolean;email?:stri
  // v57 (absent before v57.sql: then the old behaviour — lessons I give, no extra consent step)
  sync_teaching?:boolean;sync_learning?:boolean;sync_personal?:boolean;confirmed?:boolean;is_teacher?:boolean;
  // v119 (absent before v119.sql): only "Bezet" goes to Google — no names, links or descriptions
- busy_only?:boolean};
+ busy_only?:boolean;
+ // v124 (null before v124.sql): the calendar from which Preply lessons are read
+ import?:{calendar_id:string|null;calendar_name:string|null;at:string|null;error:string|null}|null};
 type Types={teaching:boolean;learning:boolean;personal:boolean;busy?:boolean};
 /** v57: a calendar that belongs to another platform (e.g. "Preply Schedule") should not receive private lessons. */
 export const looksForeign=(name:string|null|undefined)=>/preply|italki|verbling|cambly|amazing\s*talker/i.test(name||'');
@@ -46,10 +48,12 @@ export async function calendarApi<T>(action:string,body?:unknown):Promise<T>{
 export function requestCalendarSync(){if(typeof window!=='undefined')window.dispatchEvent(new Event('teachy-gcal-sync'))}
 
 export function GoogleCalendarPanel({onSynced}:{onSynced:()=>void}){
- const [st,setSt]=useState<Status|null>(null);const [done,setDone]=useState(false);const [busy,setBusy]=useState<''|'sync'|'connect'|'cal'|'off'|'clean'>('');const [cleanMsg,setCleanMsg]=useState('');const [msg,setMsg]=useState('');const [cals,setCals]=useState<Cal[]|null>(null);const [open,setOpen]=useState(false);
+ const [st,setSt]=useState<Status|null>(null);const [done,setDone]=useState(false);const [busy,setBusy]=useState<''|'sync'|'connect'|'cal'|'off'|'clean'>('');const [cleanMsg,setCleanMsg]=useState('');const [msg,setMsg]=useState('');const [cals,setCals]=useState<Cal[]|null>(null);const [readable,setReadable]=useState<{id:string;name:string}[]>([]);const [open,setOpen]=useState(false);
  const timer=useRef<ReturnType<typeof setTimeout>|null>(null);
- const load=useCallback(async()=>{try{setSt(await calendarApi<Status>('status'))}catch{setSt({configured:false,connected:false})}},[]);
- const sync=useCallback(async(retry=false)=>{setBusy('sync');setMsg('');try{const r=await calendarApi<{applied?:number;conflicts?:number;needsCalendar?:boolean}>('sync',{retry});if((r.applied||0)>0||(r.conflicts||0)>0)onSynced()}catch(e){setMsg(e instanceof Error?e.message:String(e))}setBusy('');await load()},[load,onSynced]);
+ // v123: a failed check is NOT "not connected": the last known status stays and the panel says so
+ const [unknown,setUnknown]=useState(false);const [offMsg,setOffMsg]=useState('');
+ const load=useCallback(async()=>{try{setSt(await calendarApi<Status>('status'));setUnknown(false)}catch{setUnknown(true)}},[]);
+ const sync=useCallback(async(retry=false)=>{setBusy('sync');setMsg('');try{const r=await calendarApi<{applied?:number;conflicts?:number;needsCalendar?:boolean;imported?:number}>('sync',{retry});if((r.applied||0)>0||(r.conflicts||0)>0||r.imported!==undefined)onSynced()}catch(e){setMsg(e instanceof Error?e.message:String(e))}setBusy('');await load()},[load,onSynced]);
  // recovery: every time the agenda opens, missed Google notifications are caught up (incremental sync)
  useEffect(()=>{void (async()=>{await load()})()},[load]);
  useEffect(()=>{if(st?.connected&&st.calendar_id&&st.confirmed!==false&&st.status!=='revoked'&&!busy)void sync();// eslint-disable-next-line react-hooks/exhaustive-deps
@@ -59,23 +63,28 @@ export function GoogleCalendarPanel({onSynced}:{onSynced:()=>void}){
  const stRef=useRef(st);stRef.current=st;
  useEffect(()=>{const h=()=>{const s=stRef.current;if(!s?.connected||!s.calendar_id||s.confirmed===false||s.status==='revoked')return;if(timer.current)clearTimeout(timer.current);timer.current=setTimeout(()=>void sync(),800)};window.addEventListener('teachy-gcal-sync',h);return()=>window.removeEventListener('teachy-gcal-sync',h)},[sync]);
  useEffect(()=>{if(typeof window!=='undefined'&&new URLSearchParams(window.location.search).get('google')==='kies')setOpen(true)},[]);
- useEffect(()=>{if(open&&st?.connected&&!cals)void calendarApi<{calendars:Cal[]}>('calendars').then(r=>setCals(r.calendars),e=>setMsg(e instanceof Error?e.message:String(e)))},[open,st?.connected,cals]);
- if(!st)return null;
+ useEffect(()=>{if(open&&st?.connected&&!cals)void calendarApi<{calendars:Cal[];readable?:{id:string;name:string}[]}>('calendars').then(r=>{setCals(r.calendars);setReadable(r.readable||[])},e=>setMsg(e instanceof Error?e.message:String(e)))},[open,st?.connected,cals]);
+ if(!st)return unknown?<div className="gcal-bar"><span className="gcal-chip err"><AlertTriangle size={14} aria-hidden/> {t('De status van Google Calendar kon niet worden opgehaald.')}</span><button type="button" className="button small secondary" onClick={()=>void load()}><RefreshCw size={14}/> {t('Opnieuw proberen')}</button></div>:null;
  if(st.migration===false)return null;                                    // database update not run: the agenda works as before
  async function connect(){setBusy('connect');setMsg('');try{const r=await calendarApi<{url:string}>('connect',{});window.location.href=r.url}catch(e){setMsg(e instanceof Error?e.message:String(e));setBusy('')}}
  async function saveTypes(x:Types){setBusy('cal');setMsg('');try{await calendarApi('types',x);onSynced()}catch(e){setMsg(e instanceof Error?e.message:String(e))}setBusy('');await load()}
  async function choose(id:string){const c=cals?.find(x=>x.id===id);if(looksForeign(c?.name)&&!confirm(t('“{0}” lijkt de agenda van een ander lesplatform. Weet je zeker dat je je Lingavio-afspraken daarin wilt zetten?',c?.name||'')))return;setBusy('cal');setMsg('');try{await calendarApi('calendar',{id,name:c?.name||''});onSynced()}catch(e){setMsg(e instanceof Error?e.message:String(e))}setBusy('');await load()}
  // v119: old Lingavio events (e.g. with learner names from an earlier connection) in the account's OTHER calendars
- async function cleanup(){if(!confirm(t('Oude Lingavio-afspraken (bijvoorbeeld met namen van leerlingen) worden verwijderd uit je andere Google-agenda’s van {0}. De gekozen agenda “{1}” en afspraken die niet van Lingavio zijn (zoals Preply-lessen), blijven staan.',st?.email||'Google',st?.calendar_name||'—')))return;
-  setBusy('clean');setMsg('');setCleanMsg('');try{const r=await calendarApi<{removed:number;failed:number}>('cleanup',{});setCleanMsg(t('{0} oude afspraak/afspraken verwijderd.',r.removed)+(r.failed?' '+t('{0} konden niet worden verwijderd.',r.failed):''))}catch(e){setMsg(e instanceof Error?e.message:String(e))}setBusy('')}
+ async function cleanup(){if(!confirm(t('Oude Lingavio-afspraken worden uit Google ({0}) verwijderd: alles in je andere agenda’s, en in “{1}” wat niet meer bij een les of afspraak hoort (bijvoorbeeld geannuleerd). Je lessen in Lingavio en afspraken die niet van Lingavio zijn (zoals Preply-lessen) blijven staan.',st?.email||'Google',st?.calendar_name||'—')))return;
+  setBusy('clean');setMsg('');setCleanMsg('');try{const r=await calendarApi<{removed:number;failed:number;left?:number}>('cleanup',{});setCleanMsg(t('{0} oude afspraak/afspraken verwijderd.',r.removed)+(r.failed?' '+t('{0} konden niet worden verwijderd.',r.failed):'')+(r.left?' '+t('Nog {0} te gaan: klik nog een keer.',r.left):''))}catch(e){setMsg(e instanceof Error?e.message:String(e))}setBusy('');await load()}
+ // v124: Preply lessons into the Lingavio agenda (the chosen calendar is only read)
+ async function importFrom(id:string){setBusy('cal');setMsg('');try{const r=await calendarApi<{importError?:string}>('import',{id});if(r.importError)setMsg(r.importError);onSynced()}catch(e){setMsg(e instanceof Error?e.message:String(e))}setBusy('');await load()}
  async function invite(on:boolean){setBusy('sync');try{await calendarApi('settings',{invite:on})}catch(e){setMsg(e instanceof Error?e.message:String(e))}setBusy('');await load()}
  // v52: always possible, also when Google already withdrew the access; removes the stored token, account, calendar
  // choice, sync state, push channel and lesson↔event links — never lessons, students or appointments
- async function disconnect(){if(!confirm(t('Google Calendar ontkoppelen?')+(st?.email?'\n'+t('Account: {0}',st.email):'')+'\n\n'+t('Lingavio vergeet dit Google-account: de opgeslagen toegang, de gekozen agenda en de synchronisatie worden verwijderd. Lessen, leerlingen en afspraken in Lingavio blijven bestaan. Afspraken die al in Google Calendar staan, blijven daar staan maar worden niet meer bijgewerkt.')))return;
-  setBusy('off');setMsg('');try{await calendarApi('disconnect',{});setCals(null);setOpen(false);setMsg('');setDone(true)}catch(e){setMsg(e instanceof Error?e.message:String(e))}setBusy('');await load()}
+ async function disconnect(){if(!confirm(t('Google Calendar ontkoppelen?')+(st?.email?'\n'+t('Account: {0}',st.email):'')+'\n\n'+t('Lingavio vergeet dit Google-account: de opgeslagen toegang, de gekozen agenda en de synchronisatie worden verwijderd. Lessen, leerlingen en afspraken in Lingavio blijven bestaan.')))return;
+  // v123: a separate question, because Lingavio can no longer reach those events afterwards
+  const remove=st?.status!=='revoked'&&confirm(t('Ook de afspraken die Lingavio in Google heeft gezet verwijderen?')+'\n\n'+t('OK = verwijderen uit Google. Annuleren = in Google laten staan (ze worden niet meer bijgewerkt). Je lessen in Lingavio blijven in beide gevallen bestaan.'));
+  setBusy('off');setMsg('');setOffMsg('');try{const r=await calendarApi<{removed?:number;incomplete?:boolean}>('disconnect',{remove});setCals(null);setOpen(false);setMsg('');setDone(true);
+   setOffMsg(!remove?'':r.incomplete?t('Niet alle afspraken konden uit Google worden verwijderd. Verbind opnieuw en klik op “Oude Lingavio-afspraken opruimen”.'):t('{0} oude afspraak/afspraken verwijderd.',r.removed||0))}catch(e){setMsg(e instanceof Error?e.message:String(e))}setBusy('');await load()}
  const err=st.status==='revoked'||!!st.last_error||(st.failed||0)>0;
  if(!st.connected)return <div className="gcal-bar"><span className="gcal-chip off"><CalendarCheck2 size={14} aria-hidden/> {t('Google Calendar niet verbonden')}</span>
-  {done&&<small className="muted" role="status">{t('Ontkoppeld. Je kunt nu een ander Google-account verbinden.')}</small>}
+  {done&&<small className="muted" role="status">{t('Ontkoppeld. Je kunt nu een ander Google-account verbinden.')}{offMsg?' '+offMsg:''}</small>}
   {st.configured?<button type="button" className="button small secondary" disabled={!!busy} onClick={()=>void connect()} title={t('Google laat je kiezen met welk account je verbindt')}>{busy==='connect'?<Loader2 size={14} className="spin"/>:<Link2 size={14}/>} {t('Google Calendar verbinden')}</button>
    :<small className="muted">{t('Nog niet ingesteld door de beheerder.')}</small>}{msg&&<small className="danger-text" role="alert">{msg}</small>}</div>;
  return <div className={'gcal-bar'+(err?' has-error':'')}>
@@ -89,20 +98,26 @@ export function GoogleCalendarPanel({onSynced}:{onSynced:()=>void}){
   {open&&<div className="gcal-pop">
    <p className="muted small">{t('Verbonden als {0}',st.email||'Google')}{st.push?' · '+t('wijzigingen in Google komen automatisch binnen'):' · '+t('wijzigingen in Google komen binnen bij openen of synchroniseren')}</p>
    <label className="stack"><span className="label">{t('Agenda voor je lessen')}</span>
-    {cals?<Select label={t('Agenda voor je lessen')} value={st.calendar_id||null} placeholder={t('Kies een agenda')} onChange={v=>void choose(String(v))} options={cals.map(c=>({value:c.id,label:c.name+(c.primary?' · '+t('hoofdagenda'):'')}))} disabled={!!busy}/>:<div className="loader small"/>}</label>
+    {cals?<Select label={t('Agenda voor je lessen')} value={st.calendar_id||null} placeholder={t('Kies een agenda')} onChange={v=>void choose(String(v))} options={cals.filter(c=>c.id!==st.import?.calendar_id).map(c=>({value:c.id,label:c.name+(c.primary?' · '+t('hoofdagenda'):'')}))} disabled={!!busy}/>:<div className="loader small"/>}</label>
    {st.calendar_id&&st.confirmed!==undefined&&st.confirmed&&<TypesPicker key={'t'+String(st.sync_teaching)+st.sync_learning+st.sync_personal+st.busy_only} st={st} busy={!!busy} first={false} onSave={x=>void saveTypes(x)}/>}
+   {st.import&&st.calendar_id&&st.confirmed&&<div className="gcal-import"><label className="stack"><span className="label">{t('Preply-lessen tonen in Lingavio')}</span>
+    {cals?<Select label={t('Preply-lessen tonen in Lingavio')} value={st.import.calendar_id||''} onChange={v=>void importFrom(String(v))} options={[{value:'',label:t('Niet tonen')},...readable.filter(c=>c.id!==st.calendar_id).sort((a,b)=>Number(/preply/i.test(b.name))-Number(/preply/i.test(a.name))).map(c=>({value:c.id,label:c.name}))]} disabled={!!busy}/>:<div className="loader small"/>}</label>
+    <small className="muted">{t('Kies de agenda waarin Preply je lessen zet (meestal “Preply Schedule”). Lingavio leest alleen de titel en de tijd en zet er niets in. Alleen jij ziet deze lessen; ze blokkeren de tijd voor je Lingavio-leerlingen.')}</small></div>}
    {st.is_teacher!==false&&!st.busy_only&&<label className="row small"><input type="checkbox" checked={!!st.invite_students} disabled={!!busy||!st.calendar_id} onChange={e=>void invite(e.target.checked)}/> {t('Leerling uitnodigen als gast (e-mailadres uit het leerlingprofiel)')}</label>}
    <div className="row"><button type="button" className="button small secondary" disabled={!!busy||!st.calendar_id} onClick={()=>void sync(true)}><RefreshCw size={14}/> {t('Nu synchroniseren')}</button>
     <button type="button" className="button small secondary danger-text" disabled={!!busy} onClick={()=>void disconnect()}><Unplug size={14}/> {t('Ontkoppelen')}</button></div>
    {st.busy_only!==undefined&&<div className="gcal-clean"><button type="button" className="button small secondary" disabled={!!busy} onClick={()=>void cleanup()}>{busy==='clean'?<Loader2 size={14} className="spin"/>:<Eraser size={14}/>} {t('Oude Lingavio-afspraken opruimen')}</button>
-    <small className="muted">{t('Uit je andere agenda’s van dit Google-account; de gekozen agenda blijft.')}</small>{cleanMsg&&<small role="status">{cleanMsg}</small>}</div>}
+    <small className="muted">{t('Verwijdert uit Google wat niet meer bij een les in Lingavio hoort.')}</small>{cleanMsg&&<small role="status">{cleanMsg}</small>}</div>}
    {(st.pending||0)>0&&<small className="muted">{t('{0} wijziging(en) wachten nog op Google.',st.pending)}</small>}
   </div>}
   {/* v57: always shown which account, which target calendar and WHAT is synchronised; nothing is sent before consent */}
   {st.calendar_id&&st.confirmed===false&&<TypesPicker st={st} busy={!!busy} first onSave={x=>void saveTypes(x)}/>}
   {st.calendar_id&&st.confirmed&&!open&&<small className="muted gcal-what">{t('Naar {0} gaan: {1}',st.calendar_name||'Google',typesText(st))}{st.busy_only?' · '+t('alleen als “Bezet”'):''}</small>}
   {/* v52: always visible, not only inside the panel — also (and especially) when the access was withdrawn */}
+  {st.import?.calendar_id&&!open&&<small className={st.import.error?'danger-text gcal-what':'muted gcal-what'}>{st.import.error?t('Preply-lessen konden niet worden opgehaald: {0}',st.import.error):t('Preply-lessen komen uit: {0}',st.import.calendar_name||'Google')}</small>}
+  {st.import&&!st.import.calendar_id&&st.calendar_id&&st.confirmed&&st.status!=='revoked'&&!open&&<button type="button" className="button small" onClick={()=>setOpen(true)}><CalendarCheck2 size={14}/> {t('Preply-lessen tonen')}</button>}
   {!open&&<button type="button" className="button small secondary danger-text gcal-off" disabled={!!busy} onClick={()=>void disconnect()}>{busy==='off'?<Loader2 size={14} className="spin"/>:<Unplug size={14}/>} {t('Ontkoppelen')}</button>}
+  {unknown&&<small className="danger-text" role="alert">{t('De status van Google Calendar kon niet worden opgehaald.')} <button type="button" className="linklike" onClick={()=>void load()}>{t('Opnieuw proberen')}</button></small>}
   {msg&&<small className="danger-text" role="alert">{msg}</small>}
  </div>
 }

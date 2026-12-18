@@ -9,8 +9,8 @@ const read = f => readFileSync(path.join(root, f), 'utf8');
 const route = read('app/api/calendar/[action]/route.ts'), lib = read('lib/server/gcal.ts'), ui = read('components/GoogleCalendar.tsx');
 
 test('disconnect works also with invalid or withdrawn tokens and always removes the connection', () => {
-  assert.match(route, /const ctx = await ctxOf\(db\)\.catch\(\(\) => null\);\n      if \(ctx\) \{\n        try \{ const token = await accessToken/);
-  assert.match(route, /await revoke\(ctx\.refresh_enc\);\n      \}\n      const r = await db\.rpc\('gcal_disconnect'\);/);
+  assert.match(route, /const ctx = await ctxOf\(db\)\.catch\(\(\) => null\);[\s\S]{0,160}if \(ctx\) \{\n        try \{ token = await accessToken/);
+  assert.match(route, /const r = await db\.rpc\('gcal_disconnect'\);[\s\S]*if \(ctx\) await revoke\(ctx\.refresh_enc\);\n      return Response/, 'v123: connection removed first, access withdrawn last');
   assert.match(lib, /try \{ plain = decrypt\(refreshEnc\); \} catch \{ throw new RevokedError\('unreadable'\); \}/);
   assert.match(lib, /export async function revoke\(refreshEnc: string\) \{ try \{/, 'revoking the old token is best effort');
 });
