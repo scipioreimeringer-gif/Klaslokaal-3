@@ -6540,6 +6540,98 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
   ].join("\n");
   document.head.appendChild(css);
 })();
+/* ==================================================================== v121: CAMERA ZWEEFT KLEIN BIJ CANVAS + BORD
+   With the Canvas AND the Bord (or Slides/Scherm) open at the same time, the camera no longer takes a whole column:
+   the SAME video window becomes the existing floating window (v36 mode "float"), small in the bottom-right corner of
+   the workspace, draggable by its header (v36), resizable with its grip and closable with ✕ (v69: the call keeps
+   running). A button in the camera header puts it back in its column ("vastzetten") or lets it float again. When the
+   Canvas or the Bord closes, the camera goes back to its column by itself (v69 rule). Only the camera mode and the
+   window's position change: no <video>, track, PeerJS call or recording is touched. The floating position is stored
+   locally per role and never sent. Not on a phone or a portrait tablet (panels are stacked there). */
+(function(){
+  var vwEl = $("vwin"), head = $("vhead"), close = $("vClose"), ws = $("ws");
+  if(!vwEl || !head || !close || !ws || !window.__camSetMode || !window.__camMode || !window.__klasOpen) return;
+  var B = document.body, KEY = "klas-v121-" + (isT ? "t" : "s"), pinned = false;
+  var setMode0 = window.__camSetMode;
+  function narrow(){ return mqPhone.matches || mqPortrait.matches; }
+  /* the one condition: Canvas plus Bord (or Slides/Scherm) open, on a wide enough screen, not pinned back by the user */
+  function both(){ var o = window.__klasOpen(); return !!(o.cv && (o.wb || o.scr)) && !narrow(); }
+  function wantFloat(){ return both() && !pinned; }
+  function dflt(){
+    var r = ws.getBoundingClientRect(), w = 256, h = 212;
+    if(r.height < 200) r = {right:window.innerWidth, bottom:window.innerHeight - 56}; /* still loading: above the dock */
+    return {x:Math.round(r.right - w - 14), y:Math.round(r.bottom - h - 52), w:w, h:h}; /* above "Indeling herstellen" */
+  }
+  /* the older code re-places the floating window from "klas-video" (window resize, mode change): keep it the same */
+  /* placed at once, without the slide animation: older resize handlers read the window's position while it moves */
+  function place(){ var p = store(KEY); if(!(p && p.w)) p = dflt(); store("klas-video", p);
+    vwEl.classList.add("dragging"); placeVideo(p); setTimeout(function(){ vwEl.classList.remove("dragging"); }, 80); }
+  function ours(){ return window.__camMode() === "float" && both(); }
+  /* every mode change goes through here: the automatic "right" (v69) becomes "float" while both are open */
+  window.__camSetMode = function(m, why){
+    if(m === "right" && wantFloat()) m = "float";
+    if(m === window.__camMode()) return;
+    setMode0(m, why);
+    if(m === "float") place();
+    sync();
+  };
+  function sync(){
+    var m = window.__camMode(), on = m === "float" && both();
+    B.classList.toggle("v121f", on);
+    btn.hidden = !both() || m === "hidden";
+    btn.setAttribute("aria-pressed", on ? "true" : "false");
+    var tip = on ? T("Camera terug in het paneel zetten") : T("Camera klein laten zweven");
+    btn.title = tip; btn.setAttribute("aria-label", tip);
+    btn.innerHTML = on ? DOCK : FLOAT;
+  }
+  function check(){
+    if(!both()) pinned = false;
+    var m = window.__camMode(); if(m === "hidden") { sync(); return; }
+    if(wantFloat() && m === "right") window.__camSetMode("right", "v121");
+    else if(m === "float" && !wantFloat()) setMode0("right", "v121");
+    sync();
+  }
+
+  /* ---- header button: back into the column / float again ---- */
+  var DOCK = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg>';
+  var FLOAT = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><rect x="12" y="12" width="7" height="6" rx="1"/></svg>';
+  var btn = document.createElement("button"); btn.type = "button"; btn.className = "ib"; btn.id = "v121Dock"; btn.hidden = true;
+  head.insertBefore(btn, close);
+  btn.addEventListener("click", function(e){
+    e.stopPropagation();
+    if(window.__camMode() === "float"){ pinned = true; setMode0("right", "v121"); }
+    else { pinned = false; window.__camSetMode("right", "v121"); }
+    sync();
+  });
+
+  /* ---- remember where the teacher dragged or resized it (only this device, only this role) ---- */
+  vwEl.addEventListener("pointerup", function(){ if(!ours()) return; setTimeout(function(){
+    var r = vwEl.getBoundingClientRect(), prev = store(KEY) || dflt(), small = vwEl.classList.contains("idle") || vwEl.classList.contains("vmin"); /* collapsed: keep the real size */
+    store(KEY, {x:Math.round(r.left), y:Math.round(r.top), w:small ? prev.w : Math.round(r.width), h:small ? prev.h : Math.round(r.height)}); }, 0); });
+
+  /* ---- first time: a short explanation ---- */
+  var told = !!store("klas-v121-told");
+  var _layout = layout; layout = function(){ _layout(); var was = B.classList.contains("v121f"); check();
+    if(!was && B.classList.contains("v121f") && !told){ told = true; store("klas-v121-told", true); toast(T("De camera zweeft nu klein in een hoek. Sleep hem waar je wilt.")); } };
+  [mqPhone, mqPortrait].forEach(function(mq){ if(mq.addEventListener) mq.addEventListener("change", check); });
+
+  /* ---- styles: a compact window; the waiting card fits in it ---- */
+  var css = document.createElement("style"); css.setAttribute("data-v121", "");
+  css.textContent = [
+    "#v121Dock[hidden]{display:none!important}",
+    "body.v121f .vwin{z-index:30!important;box-shadow:0 14px 36px rgba(6,32,38,.28)!important;border-radius:14px!important;min-width:180px;min-height:140px}",
+    "body.v121f .vhead{cursor:grab}body.v121f .vwin.dragging .vhead{cursor:grabbing}",
+    "body.v121f #camFull{display:none!important}",
+    "body.v121f .v101wait{padding:8px}",
+    "body.v121f .v101card{gap:4px 10px;padding:10px 12px;border-radius:12px}",
+    "body.v121f .v101av{width:36px;height:36px;font-size:14px}",
+    "body.v121f .v101who{font-size:13px}body.v121f .v101when{font-size:11.5px}",
+    "body.v121f .v101prep{display:none}",
+    "@media(prefers-reduced-motion:reduce){body.v121f .vwin{transition:none!important}}"
+  ].join("\n");
+  document.head.appendChild(css);
+  check();
+})();
 })();
 </script>
 </body>
