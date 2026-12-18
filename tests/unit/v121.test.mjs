@@ -24,12 +24,12 @@ function room({narrow = false} = {}) {
     $: id => E[id], isT: true, document: {body, head: el('head'), createElement: () => el('new')},
     store: (k, v) => (v === undefined ? S[k] : (S[k] = v)), placeVideo: p => log.push(['place', p]),
     mqPhone: {matches: narrow, addEventListener() {}}, mqPortrait: {matches: false, addEventListener() {}},
-    T: s => s, toast: m => log.push(['toast', m]), setTimeout: f => f(),
+    T: s => s, toast: m => log.push(['toast', m]), setTimeout: f => f(), clearTimeout() {},
     window: {__klasOpen: () => ({...open}), __camMode: () => mode, __camSetMode: m => { mode = m; log.push(['mode', m]); }},
   };
   // the v69 rule as it runs in the classroom: layout() → automatic camera mode through window.__camSetMode
   w.layout = () => { if (mode !== 'hidden' && mode !== want()) w.window.__camSetMode(want(), 'v69'); };
-  vm.runInNewContext(`(function(){var window=this.window,$=this.$,isT=this.isT,document=this.document,store=this.store,placeVideo=this.placeVideo,mqPhone=this.mqPhone,mqPortrait=this.mqPortrait,T=this.T,toast=this.toast,setTimeout=this.setTimeout;var layout=this.layout;${block}\nthis.relayout=function(){layout();};}).call(ctx)`, {ctx: w});
+  vm.runInNewContext(`(function(){var window=this.window,$=this.$,isT=this.isT,document=this.document,store=this.store,placeVideo=this.placeVideo,mqPhone=this.mqPhone,mqPortrait=this.mqPortrait,T=this.T,toast=this.toast,setTimeout=this.setTimeout,clearTimeout=this.clearTimeout;var layout=this.layout;${block}\nthis.relayout=function(){layout();};}).call(ctx)`, {ctx: w});
   const toggle = (k, on) => { open[k] = on; w.relayout(); };
   const btn = E.vhead.children[0];
   return {E, body, S, log, toggle, btn, mode: () => mode, show: v => w.window.__camSetMode(v ? want() : 'hidden', 'v69'), click: () => btn.listeners.click[0]({stopPropagation() {}})};
@@ -41,7 +41,7 @@ test('Canvas + Bord open → the camera floats small in a corner; one of them cl
   r.toggle('wb', true); assert.equal(r.mode(), 'float');
   assert.ok(r.body.classList.contains('v121f'));
   const p = r.log.filter(x => x[0] === 'place').pop()[1];
-  assert.ok(p.w <= 260 && p.h <= 220, 'small'); assert.ok(p.x > 800 && p.y > 400, 'bottom-right corner of the workspace');
+  assert.ok(p.w <= 230 && p.h <= 180, 'small'); assert.ok(p.x > 800 && p.y < 200, 'top right (of the Canvas, else of the workspace)');
   assert.ok(r.log.some(x => x[0] === 'toast'), 'explained once');
   r.toggle('wb', false); assert.equal(r.mode(), 'right'); assert.ok(!r.body.classList.contains('v121f'));
   r.toggle('scr', true); assert.equal(r.mode(), 'float', 'Canvas + Slides counts too');

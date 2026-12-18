@@ -6542,8 +6542,8 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
 })();
 /* ==================================================================== v121: CAMERA ZWEEFT KLEIN BIJ CANVAS + BORD
    With the Canvas AND the Bord (or Slides/Scherm) open at the same time, the camera no longer takes a whole column:
-   the SAME video window becomes the existing floating window (v36 mode "float"), small in the bottom-right corner of
-   the workspace, draggable by its header (v36), resizable with its grip and closable with ✕ (v69: the call keeps
+   the SAME video window becomes the existing floating window (v36 mode "float"), small at the top right of the
+   Canvas, draggable by its header (v36), resizable with its grip and closable with ✕ (v69: the call keeps
    running). A button in the camera header puts it back in its column ("vastzetten") or lets it float again. When the
    Canvas or the Bord closes, the camera goes back to its column by itself (v69 rule). Only the camera mode and the
    window's position change: no <video>, track, PeerJS call or recording is touched. The floating position is stored
@@ -6557,15 +6557,21 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
   /* the one condition: Canvas plus Bord (or Slides/Scherm) open, on a wide enough screen, not pinned back by the user */
   function both(){ var o = window.__klasOpen(); return !!(o.cv && (o.wb || o.scr)) && !narrow(); }
   function wantFloat(){ return both() && !pinned; }
+  /* default: small, top right over the Canvas (below its toolbar); while the panels still move: top right of the workspace */
   function dflt(){
-    var r = ws.getBoundingClientRect(), w = 256, h = 212;
-    if(r.height < 200) r = {right:window.innerWidth, bottom:window.innerHeight - 56}; /* still loading: above the dock */
-    return {x:Math.round(r.right - w - 14), y:Math.round(r.bottom - h - 52), w:w, h:h}; /* above "Indeling herstellen" */
+    var w = 224, h = 178, c = $("pCv"), r = c && !c.hidden ? c.getBoundingClientRect() : null;
+    if(!r || r.width < 200) r = ws.getBoundingClientRect();
+    if(r.height < 200) r = {right:window.innerWidth, top:60};
+    return {x:Math.round(r.right - w - 16), y:Math.round(r.top + 58), w:w, h:h};
   }
-  /* the older code re-places the floating window from "klas-video" (window resize, mode change): keep it the same */
-  /* placed at once, without the slide animation: older resize handlers read the window's position while it moves */
-  function place(){ var p = store(KEY); if(!(p && p.w)) p = dflt(); store("klas-video", p);
-    vwEl.classList.add("dragging"); placeVideo(p); setTimeout(function(){ vwEl.classList.remove("dragging"); }, 80); }
+  /* the older code re-places the floating window from "klas-video" (window resize, mode change): keep it the same.
+     Placed at once, without the slide animation: older resize handlers read the window's position while it moves. */
+  function put(p){ store("klas-video", p); vwEl.classList.add("dragging"); placeVideo(p); setTimeout(function(){ vwEl.classList.remove("dragging"); }, 80); }
+  function place(){ var p = store(KEY); put(p && p.w ? p : dflt()); }
+  /* not moved by the teacher yet: it follows the Canvas's top right while the panels take the freed space (v72) */
+  var pCv = $("pCv"), rq = 0;
+  if(pCv && window.ResizeObserver) new ResizeObserver(function(){ cancelAnimationFrame(rq); rq = requestAnimationFrame(function(){
+    if(ours() && !(store(KEY) || {}).w && !vwEl.classList.contains("dragging")) put(dflt()); }); }).observe(pCv);
   function ours(){ return window.__camMode() === "float" && both(); }
   /* every mode change goes through here: the automatic "right" (v69) becomes "float" while both are open */
   window.__camSetMode = function(m, why){
