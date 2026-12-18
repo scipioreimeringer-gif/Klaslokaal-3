@@ -28,19 +28,22 @@ export function fp(s: string) { let h = 5381; for (let i = 0; i < s.length; i++)
 
 /** v119: the only text an event carries in "alleen als Bezet" mode (e.g. a calendar that Preply reads). */
 export const BUSY_TEXT = 'Bezet';
+/** v120: the hidden marker of a Bezet block — Lingavio's source tag and an opaque booking id, nothing else. */
+export const busyMarker = (bookingId: string) => ({bron: 'lingavio', booking_id: bookingId});
 
 /** Google event body for a lesson. Attendees are only set when the teacher chose to invite students.
- *  v119 busy: only "Bezet" — no name, description, classroom link, guests, language or student id. Empty values are
- *  sent explicitly so that an event that once had a name is fully overwritten (PATCH keeps fields left out). */
-export function eventBody(r: OutboxRow, o: {origin: string; attendees?: {email: string; responseStatus?: string}[] | null; busy?: boolean}) {
+ *  v119/v120 busy: only "Bezet" and the time — no name, description, classroom link, guests, language, lesson or
+ *  student id. The only hidden data is Lingavio's own marker with an opaque booking id (not derived from anything
+ *  readable). Sent with PUT, so the event is replaced as a whole (nothing added by hand survives). */
+export function eventBody(r: OutboxRow, o: {origin: string; attendees?: {email: string; responseStatus?: string}[] | null; busy?: boolean; bookingId?: string}) {
   if (o.busy) {
     const tz = r.timezone || 'Europe/Amsterdam';
     return {
-      summary: BUSY_TEXT, description: '', location: '', status: 'confirmed', visibility: 'private', transparency: 'opaque',
+      summary: BUSY_TEXT, status: 'confirmed', visibility: 'private', transparency: 'opaque',
       start: {dateTime: new Date(r.starts_at!).toISOString(), timeZone: tz},
       end: {dateTime: new Date(r.ends_at!).toISOString(), timeZone: tz},
-      extendedProperties: {private: {teachy: '1', teachyLessonId: r.lesson_id, teachyStudentId: '', teachyLang: '', teachySum: fp(BUSY_TEXT), teachyDesc: fp('')}},
-      guestsCanModify: false, guestsCanInviteOthers: false, guestsCanSeeOtherGuests: false, attendees: [],
+      extendedProperties: {private: busyMarker(o.bookingId || '')},
+      guestsCanModify: false, guestsCanInviteOthers: false, guestsCanSeeOtherGuests: false,
     };
   }
   const summary = r.title || defaultSummary(r), description = r.description || defaultDescription(r, o.origin);
@@ -79,4 +82,5 @@ export function toApply(e: GEvent) {
   return out;
 }
 /** Only Lingavio events (or deletions, which Google sends without details) go to the database. */
-export const relevant = (e: GEvent) => isEventIdOfLesson(e.id) || !!e.extendedProperties?.private?.teachyLessonId || e.status === 'cancelled';
+export const relevant = (e: GEvent) => isEventIdOfLesson(e.id) || !!e.extendedProperties?.private?.teachyLessonId
+  || e.extendedProperties?.private?.bron === 'lingavio' || e.status === 'cancelled';   // v120: Bezet blocks (opaque ids)

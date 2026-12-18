@@ -1,7 +1,7 @@
 // v57: calendar events for lessons I FOLLOW and PERSONAL appointments (pure, unit-tested; no secrets).
 // Used for the one-way Google sync and for "Toevoegen aan agenda" (Google / Outlook / .ics) without any Google login.
 // Privacy: only time, language, the other person's name, own title and the classroom link — never notes or analyses.
-import {BUSY_TEXT, fp} from './map.ts';
+import {BUSY_TEXT, busyMarker, fp} from './map.ts';
 
 const LANG: Record<string, string> = {nl: 'Nederlands', pt: 'Portugees', en: 'Engels', es: 'Spaans', fr: 'Frans', de: 'Duits', it: 'Italiaans'};
 export const langLabel = (c: string | null | undefined) => c ? LANG[c] || c.toUpperCase() : '';
@@ -32,17 +32,18 @@ export function itemDescription(l: ExtraItem, origin: string) {
 /** Stable Google event ids (base32hex): one per item, never a duplicate; different prefix than given lessons ("tr"). */
 export const extraEventId = (l: Pick<ExtraItem, 'kind' | 'item_id'>) => (l.kind === 'personal' ? 'trp' : 'trs') + l.item_id.toLowerCase().replace(/[^0-9a-f]/g, '');
 
-/** v119 busy: only "Bezet" (no name, own title, description or link) — PUT replaces the whole event. */
-export function extraEventBody(l: ExtraItem, origin: string, busy = false) {
+/** v119/v120 busy: only "Bezet" and the time (no name, own title, description, link, kind or item id); PUT replaces
+ *  the whole event. The hidden marker only carries an opaque booking id. */
+export function extraEventBody(l: ExtraItem, origin: string, busy = false, bookingId = '') {
   const tz = l.timezone || 'Europe/Amsterdam';
+  const start = {dateTime: new Date(l.starts_at).toISOString(), timeZone: tz}, end = {dateTime: new Date(l.ends_at).toISOString(), timeZone: tz};
+  if (busy) return {summary: BUSY_TEXT, status: 'confirmed', visibility: 'private', transparency: 'opaque', start, end, extendedProperties: {private: busyMarker(bookingId)}};
   return {
-    summary: busy ? BUSY_TEXT : itemSummary(l), description: busy ? '' : itemDescription(l, origin), status: 'confirmed', visibility: 'private',
-    ...(busy ? {transparency: 'opaque'} : {}),
-    start: {dateTime: new Date(l.starts_at).toISOString(), timeZone: tz}, end: {dateTime: new Date(l.ends_at).toISOString(), timeZone: tz},
+    summary: itemSummary(l), description: itemDescription(l, origin), status: 'confirmed', visibility: 'private', start, end,
     extendedProperties: {private: {teachy: '1', teachyKind: l.kind, teachyItemId: l.item_id}},
   };
 }
-export const extraFingerprint = (l: ExtraItem, origin: string, busy = false) => fp(JSON.stringify(extraEventBody(l, origin, busy)));
+export const extraFingerprint = (l: ExtraItem, origin: string, busy = false, bookingId = '') => fp(JSON.stringify(extraEventBody(l, origin, busy, bookingId)));
 
 /* ---------------- "Toevoegen aan agenda" without OAuth ---------------- */
 const utc = (iso: string) => new Date(iso).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
