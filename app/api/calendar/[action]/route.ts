@@ -1,7 +1,7 @@
 // v45: Google Calendar for teachers — status, connect (OAuth), calendars, sync, settings, disconnect.
 // Every action runs with the teacher's own Supabase session (RLS + checked functions); tokens stay on the server.
 import {authUser, HttpError, jsonError} from '../../../../lib/server/ai';
-import {accessToken, authUrl, encrypt, exchangeCode, gcalConfigured, listCalendars, primaryEmail, revoke, RevokedError, signState, stopChannel, syncTeacher, verifyState, type Ctx} from '../../../../lib/server/gcal';
+import {accessToken, authUrl, cleanupOldEvents, encrypt, exchangeCode, gcalConfigured, listCalendars, primaryEmail, revoke, RevokedError, signState, stopChannel, syncTeacher, verifyState, type Ctx} from '../../../../lib/server/gcal';
 
 export const maxDuration = 60;
 const REVOKED = 'Google heeft de toegang ingetrokken of de verbinding is verlopen. Ontkoppel en verbind Google Calendar opnieuw.';
@@ -61,6 +61,11 @@ export async function POST(req: Request, {params}: {params: Promise<{action: str
     if (!allowed) throw new HttpError(403, 'Alleen accounts met lessen kunnen een agenda koppelen.');
 
     if (action === 'types') {
+      // v119: "alleen als Bezet" is part of the same explicit choice (before v119.sql only "off" is possible)
+      if (typeof body.busy === 'boolean') {
+        const b = await db.rpc('gcal_set_busy_only', {p_on: body.busy});
+        if (b.error && (body.busy || !/gcal_set_busy_only/.test(b.error.message))) throw new HttpError(/gcal_set_busy_only/.test(b.error.message) ? 503 : 400, /gcal_set_busy_only/.test(b.error.message) ? 'Voer eerst supabase/v119.sql uit.' : b.error.message);
+      }
       const r = await db.rpc('gcal_set_types', {p_teaching: body.teaching === true, p_learning: body.learning === true, p_personal: body.personal === true});
       if (r.error) throw new HttpError(/gcal_set_types/.test(r.error.message) ? 503 : 400, /gcal_set_types/.test(r.error.message) ? 'Voer eerst supabase/v57.sql uit.' : r.error.message);
       return Response.json({queued: r.data, ...(await syncTeacher(db, originOf(req), webhookOf(req)))});
@@ -95,6 +100,18 @@ export async function POST(req: Request, {params}: {params: Promise<{action: str
       const r = await db.rpc('gcal_choose_calendar', {p_calendar: id, p_name: name || cals.find(c => c.id === id)!.name});
       if (r.error) throw new HttpError(500, r.error.message);
       return Response.json({queued: r.data, ...(await syncTeacher(db, originOf(req), webhookOf(req)))});
+    }
+
+    if (action === 'busy') {
+      const b = await db.rpc('gcal_set_busy_only', {p_on: body.on === true});
+      if (b.error) throw new HttpError(/gcal_set_busy_only/.test(b.error.message) ? 503 : 400, /gcal_set_busy_only/.test(b.error.message) ? 'Voer eerst supabase/v119.sql uit.' : b.error.message);
+      return Response.json({queued: b.data, ...(await syncTeacher(db, originOf(req), webhookOf(req)))});
+    }
+
+    if (action === 'cleanup') {
+      // v119: old Lingavio events (with names) in the OTHER calendars of this Google account — never the chosen one
+      const ctx = await ctxOf(db); if (!ctx) throw new HttpError(404, 'Google Calendar is niet verbonden.');
+      return Response.json(await cleanupOldEvents(await accessToken(ctx.refresh_enc), ctx.calendar_id));
     }
 
     if (action === 'sync') {

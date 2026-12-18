@@ -26,8 +26,23 @@ export function defaultDescription(r: OutboxRow, origin: string) {
 /** Short fingerprint (no crypto needed): lets the pull side recognise "this is still our default text". */
 export function fp(s: string) { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
 
-/** Google event body for a lesson. Attendees are only set when the teacher chose to invite students. */
-export function eventBody(r: OutboxRow, o: {origin: string; attendees?: {email: string; responseStatus?: string}[] | null}) {
+/** v119: the only text an event carries in "alleen als Bezet" mode (e.g. a calendar that Preply reads). */
+export const BUSY_TEXT = 'Bezet';
+
+/** Google event body for a lesson. Attendees are only set when the teacher chose to invite students.
+ *  v119 busy: only "Bezet" — no name, description, classroom link, guests, language or student id. Empty values are
+ *  sent explicitly so that an event that once had a name is fully overwritten (PATCH keeps fields left out). */
+export function eventBody(r: OutboxRow, o: {origin: string; attendees?: {email: string; responseStatus?: string}[] | null; busy?: boolean}) {
+  if (o.busy) {
+    const tz = r.timezone || 'Europe/Amsterdam';
+    return {
+      summary: BUSY_TEXT, description: '', location: '', status: 'confirmed', visibility: 'private', transparency: 'opaque',
+      start: {dateTime: new Date(r.starts_at!).toISOString(), timeZone: tz},
+      end: {dateTime: new Date(r.ends_at!).toISOString(), timeZone: tz},
+      extendedProperties: {private: {teachy: '1', teachyLessonId: r.lesson_id, teachyStudentId: '', teachyLang: '', teachySum: fp(BUSY_TEXT), teachyDesc: fp('')}},
+      guestsCanModify: false, guestsCanInviteOthers: false, guestsCanSeeOtherGuests: false, attendees: [],
+    };
+  }
   const summary = r.title || defaultSummary(r), description = r.description || defaultDescription(r, o.origin);
   const tz = r.timezone || 'Europe/Amsterdam';
   return {

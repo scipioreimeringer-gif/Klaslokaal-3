@@ -1,7 +1,7 @@
 // v57: calendar events for lessons I FOLLOW and PERSONAL appointments (pure, unit-tested; no secrets).
 // Used for the one-way Google sync and for "Toevoegen aan agenda" (Google / Outlook / .ics) without any Google login.
 // Privacy: only time, language, the other person's name, own title and the classroom link — never notes or analyses.
-import {fp} from './map.ts';
+import {BUSY_TEXT, fp} from './map.ts';
 
 const LANG: Record<string, string> = {nl: 'Nederlands', pt: 'Portugees', en: 'Engels', es: 'Spaans', fr: 'Frans', de: 'Duits', it: 'Italiaans'};
 export const langLabel = (c: string | null | undefined) => c ? LANG[c] || c.toUpperCase() : '';
@@ -32,15 +32,17 @@ export function itemDescription(l: ExtraItem, origin: string) {
 /** Stable Google event ids (base32hex): one per item, never a duplicate; different prefix than given lessons ("tr"). */
 export const extraEventId = (l: Pick<ExtraItem, 'kind' | 'item_id'>) => (l.kind === 'personal' ? 'trp' : 'trs') + l.item_id.toLowerCase().replace(/[^0-9a-f]/g, '');
 
-export function extraEventBody(l: ExtraItem, origin: string) {
+/** v119 busy: only "Bezet" (no name, own title, description or link) — PUT replaces the whole event. */
+export function extraEventBody(l: ExtraItem, origin: string, busy = false) {
   const tz = l.timezone || 'Europe/Amsterdam';
   return {
-    summary: itemSummary(l), description: itemDescription(l, origin), status: 'confirmed', visibility: 'private',
+    summary: busy ? BUSY_TEXT : itemSummary(l), description: busy ? '' : itemDescription(l, origin), status: 'confirmed', visibility: 'private',
+    ...(busy ? {transparency: 'opaque'} : {}),
     start: {dateTime: new Date(l.starts_at).toISOString(), timeZone: tz}, end: {dateTime: new Date(l.ends_at).toISOString(), timeZone: tz},
     extendedProperties: {private: {teachy: '1', teachyKind: l.kind, teachyItemId: l.item_id}},
   };
 }
-export const extraFingerprint = (l: ExtraItem, origin: string) => fp(JSON.stringify(extraEventBody(l, origin)));
+export const extraFingerprint = (l: ExtraItem, origin: string, busy = false) => fp(JSON.stringify(extraEventBody(l, origin, busy)));
 
 /* ---------------- "Toevoegen aan agenda" without OAuth ---------------- */
 const utc = (iso: string) => new Date(iso).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');

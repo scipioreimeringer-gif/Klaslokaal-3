@@ -87,13 +87,13 @@ async function g<T>(token: string, path: string, init: RequestInit = {}): Promis
 
 export async function listCalendars(token: string) {
   const j = await g<{items?: {id: string; summary: string; primary?: boolean; accessRole: string; timeZone?: string; backgroundColor?: string}[]}>(token, '/users/me/calendarList?minAccessRole=writer&maxResults=250');
-  return (j.items || []).map(c => ({id: c.id, name: c.summary, primary: !!c.primary, timeZone: c.timeZone || null, color: c.backgroundColor || null}));
+  return (j.items || []).map(c => ({id: c.id, name: c.summary, primary: !!c.primary, timeZone: c.timeZone || null, color: c.backgroundColor || null, owner: c.accessRole === 'owner'}));
 }
 export async function primaryEmail(token: string) { try { return (await g<{id: string}>(token, '/calendars/primary')).id; } catch { return null; } }
 
 const enc = encodeURIComponent;
 /** Send the pending local changes. Create = insert with the stable event id (409 → it already exists → update). */
-export async function pushOutbox(db: SupabaseClient, token: string, ctx: {calendar_id: string; invite: boolean}, origin: string) {
+export async function pushOutbox(db: SupabaseClient, token: string, ctx: {calendar_id: string; invite: boolean; busy?: boolean}, origin: string) {
   let sent = 0, failed = 0;
   for (let round = 0; round < 5; round++) {
     const {data, error} = await db.rpc('gcal_outbox', {p_limit: 50});
@@ -101,7 +101,9 @@ export async function pushOutbox(db: SupabaseClient, token: string, ctx: {calend
     const rows = (data || []) as OutboxRow[];
     if (!rows.length) break;
     for (const r of rows) {
-      const cal = enc(ctx.calendar_id), id = r.event_id || eventIdFor(r.lesson_id), send = ctx.invite && r.student_email ? 'all' : 'none';
+      // v119 busy: never guests or e-mails from Google (an earlier invitation is removed by the empty guest list)
+      const invite = ctx.invite && !ctx.busy;
+      const cal = enc(ctx.calendar_id), id = r.event_id || eventIdFor(r.lesson_id), send = invite && r.student_email ? 'all' : 'none';
       try {
         let updated: string | null = new Date().toISOString();
         if (r.op === 'delete' || !r.starts_at || r.status === 'cancelled') {
@@ -109,10 +111,10 @@ export async function pushOutbox(db: SupabaseClient, token: string, ctx: {calend
           catch (e) { if (!(e instanceof GoogleError && (e.status === 404 || e.status === 410))) throw e; }
         } else {
           let attendees: {email: string}[] | null = null, exists = true;
-          try { const cur = await g<GEvent & {attendees?: {email?: string}[]}>(token, `/calendars/${cal}/events/${enc(id)}`); if (ctx.invite) attendees = mergeAttendees(cur.attendees, r.student_email); }
+          try { const cur = await g<GEvent & {attendees?: {email?: string}[]}>(token, `/calendars/${cal}/events/${enc(id)}`); if (invite) attendees = mergeAttendees(cur.attendees, r.student_email); }
           catch (e) { if (e instanceof GoogleError && (e.status === 404 || e.status === 410)) exists = false; else throw e; }
-          if (!exists && ctx.invite) attendees = mergeAttendees([], r.student_email);
-          const body = JSON.stringify(eventBody(r, {origin, attendees}));
+          if (!exists && invite) attendees = mergeAttendees([], r.student_email);
+          const body = JSON.stringify(eventBody(r, {origin, attendees, busy: !!ctx.busy}));
           let ev: GEvent;
           if (exists) ev = await g<GEvent>(token, `/calendars/${cal}/events/${enc(id)}?sendUpdates=${send}`, {method: 'PATCH', body});
           else {
@@ -167,19 +169,19 @@ export function anonDb() {
 }
 
 export type Ctx = {refresh_enc: string; calendar_id: string | null; sync_token: string | null; invite: boolean; channel_id: string | null; resource_id: string | null; channel_expires_at: string | null; status: string;
-  confirmed?: boolean; sync_teaching?: boolean; sync_learning?: boolean; sync_personal?: boolean};
+  confirmed?: boolean; sync_teaching?: boolean; sync_learning?: boolean; sync_personal?: boolean; busy_only?: boolean};
 
 /** v57: one-way part — lessons I follow and personal appointments → the chosen calendar (stable ids, unchanged ones skipped). */
 type ExtraPlan = {want: (ExtraItem & {event_id: string | null; fingerprint: string | null})[]; remove: {item_id: string; event_id: string}[]};
-export async function pushExtras(db: SupabaseClient, token: string, calendarId: string, origin: string) {
+export async function pushExtras(db: SupabaseClient, token: string, calendarId: string, origin: string, busy = false) {
   const {data, error} = await db.rpc('gcal_extra_plan');
   if (error) throw new Error(error.message);
   const plan = (data || {want: [], remove: []}) as ExtraPlan, cal = enc(calendarId);
   let sent = 0, removed = 0, failed = 0;
   for (const it of plan.want) {
-    const f = extraFingerprint(it, origin);
+    const f = extraFingerprint(it, origin, busy);
     if (it.event_id && it.fingerprint === f) continue;
-    const id = it.event_id || extraEventId(it), body = JSON.stringify(extraEventBody(it, origin));
+    const id = it.event_id || extraEventId(it), body = JSON.stringify(extraEventBody(it, origin, busy));
     try {
       try { await g(token, `/calendars/${cal}/events/${enc(id)}`, {method: 'PUT', body}); }
       catch (e) {
@@ -216,14 +218,14 @@ export async function syncTeacher(db: SupabaseClient, origin: string, webhookUrl
     if (e instanceof RevokedError) { await db.rpc('gcal_save_state', {p_sync_token: null, p_reset_sync: false, p_channel_id: null, p_resource_id: null, p_token_hash: null, p_expires: null, p_status: 'revoked', p_error: 'Google heeft de toegang ingetrokken of de verbinding is verlopen. Verbind Google Calendar opnieuw.'}); throw new HttpError(409, 'Google heeft de toegang ingetrokken. Verbind Google Calendar opnieuw.'); }
     throw e;
   }
-  const push = await pushOutbox(db, token, {calendar_id: ctx.calendar_id, invite: ctx.invite}, origin);
+  const push = await pushOutbox(db, token, {calendar_id: ctx.calendar_id, invite: ctx.invite, busy: !!ctx.busy_only}, origin);
   const pulled = await pullChanges(token, ctx.calendar_id, ctx.sync_token);
   // a full resync only refreshes the token baseline: everything already linked is compared by its "updated" time
   const applied = await db.rpc('gcal_apply', {p_events: pulled.events, p_sync_token: pulled.syncToken});
   if (applied.error) throw new HttpError(500, applied.error.message);
-  if (pulled.events.length) await pushOutbox(db, token, {calendar_id: ctx.calendar_id, invite: ctx.invite}, origin); // conflicts write Lingavio back
+  if (pulled.events.length) await pushOutbox(db, token, {calendar_id: ctx.calendar_id, invite: ctx.invite, busy: !!ctx.busy_only}, origin); // conflicts write Lingavio back
   // v57: lessons I follow + personal appointments (one way); before v57.sql the plan function is missing → skipped
-  const extra = await pushExtras(db, token, ctx.calendar_id, origin).catch(e => { if (e instanceof RevokedError) throw e; return {sent: 0, removed: 0, failed: /gcal_extra_plan/.test(String(e)) ? 0 : 1}; });
+  const extra = await pushExtras(db, token, ctx.calendar_id, origin, !!ctx.busy_only).catch(e => { if (e instanceof RevokedError) throw e; return {sent: 0, removed: 0, failed: /gcal_extra_plan/.test(String(e)) ? 0 : 1}; });
   push.sent += extra.sent + extra.removed; push.failed += extra.failed;
   let channel: Awaited<ReturnType<typeof watch>> | null = null, pushError: string | null = null;
   const expiring = !ctx.channel_expires_at || Date.parse(ctx.channel_expires_at) < Date.now() + 2 * 86400e3;
@@ -234,4 +236,26 @@ export async function syncTeacher(db: SupabaseClient, origin: string, webhookUrl
   await db.rpc('gcal_save_state', {p_sync_token: null, p_reset_sync: false, p_channel_id: channel?.id || null, p_resource_id: channel?.resourceId || null,
     p_token_hash: channel?.tokenHash || null, p_expires: channel?.expires || null, p_status: 'ok', p_error: push.failed ? 'Niet alle lessen konden naar Google Calendar worden gestuurd. Probeer opnieuw te synchroniseren.' : null});
   return {sent: push.sent, failed: push.failed, ...(applied.data as object), push: channel ? 'renewed' : pushError ? 'unavailable' : 'active', pushError};
+}
+
+/** v119: removes OLD Lingavio events (recognised only by Lingavio's own hidden marker teachy=1) from the account's
+ *  OTHER calendars that it owns — e.g. lessons with learner names from an earlier connection. The chosen calendar is
+ *  never touched (its events are kept up to date by the sync), nor anything without the marker (Preply, own events). */
+export async function cleanupOldEvents(token: string, keepCalendarId: string | null) {
+  const cals = (await listCalendars(token)).filter(c => c.owner && c.id !== keepCalendarId);
+  let removed = 0, failed = 0;
+  for (const c of cals) {
+    let page: string | undefined;
+    for (let i = 0; i < 20; i++) {
+      const j = await g<{items?: {id: string; status?: string}[]; nextPageToken?: string}>(token, `/calendars/${enc(c.id)}/events?maxResults=250&privateExtendedProperty=${enc('teachy=1')}&fields=${enc('nextPageToken,items(id,status)')}` + (page ? '&pageToken=' + enc(page) : ''));
+      for (const e of j.items || []) {
+        if (e.status === 'cancelled') continue;
+        try { await g(token, `/calendars/${enc(c.id)}/events/${enc(e.id)}?sendUpdates=none`, {method: 'DELETE'}); removed++; }
+        catch (err) { if (err instanceof GoogleError && (err.status === 404 || err.status === 410)) continue; failed++; }
+      }
+      if (!j.nextPageToken) break;
+      page = j.nextPageToken;
+    }
+  }
+  return {removed, failed, calendars: cals.length};
 }
