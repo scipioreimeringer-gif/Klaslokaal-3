@@ -2229,3 +2229,8 @@ html body .agenda-title{font-size:19px;font-weight:600}
 .money-toggle{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;border-bottom:1px dotted currentColor}
 .ag-money.money-toggle{padding:1px 7px;border-bottom:0;border-radius:999px}
 .money-toggle:focus-visible{outline:2px solid var(--tone-teal);outline-offset:2px}
+
+/* === v119: Google Calendar "alleen als Bezet" + cleaning up old events === */
+.gcal-busy{align-items:flex-start;gap:8px;padding:8px 10px;border-radius:12px;background:var(--tone-teal-bg,#eaf7f4)}
+.gcal-busy input{margin-top:3px}
+.gcal-clean{display:grid;gap:4px;justify-items:start}
