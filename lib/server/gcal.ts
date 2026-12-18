@@ -27,6 +27,10 @@ export function decrypt(enc: string) {
   return Buffer.concat([d.update(b.subarray(28)), d.final()]).toString('utf8');
 }
 export const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');
+/** v120: opaque, stable id of a Bezet block (Google event id + booking id). Keyed with the server secret, so nobody
+ *  who reads the calendar can link it to a lesson, a learner or the kind of appointment; the same lesson always gets
+ *  the same id (a repeated create can never make a second block). base32hex-safe: "lv" + 40 hex characters. */
+export const busyId = (itemId: string) => 'lv' + createHmac('sha256', key()).update('busy:' + itemId).digest('hex').slice(0, 40);
 
 /** OAuth state: who started the connection, signed by the server, valid 10 minutes (CSRF + no account mix-ups). */
 export function signState(uid: string) {
@@ -103,10 +107,17 @@ export async function pushOutbox(db: SupabaseClient, token: string, ctx: {calend
     for (const r of rows) {
       // v119 busy: never guests or e-mails from Google (an earlier invitation is removed by the empty guest list)
       const invite = ctx.invite && !ctx.busy;
-      const cal = enc(ctx.calendar_id), id = r.event_id || eventIdFor(r.lesson_id), send = invite && r.student_email ? 'all' : 'none';
+      const cal = enc(ctx.calendar_id), send = invite && r.student_email ? 'all' : 'none';
+      const remove = r.op === 'delete' || !r.starts_at || r.status === 'cancelled';
+      // v120: a Bezet block has its own opaque id; switching the mode replaces the old event by one with the right id
+      const want = ctx.busy ? busyId(r.lesson_id) : eventIdFor(r.lesson_id), id = remove ? r.event_id || want : want;
       try {
         let updated: string | null = new Date().toISOString();
-        if (r.op === 'delete' || !r.starts_at || r.status === 'cancelled') {
+        if (!remove && r.event_id && r.event_id !== want) {
+          try { await g(token, `/calendars/${cal}/events/${enc(r.event_id)}?sendUpdates=none`, {method: 'DELETE'}); }
+          catch (e) { if (!(e instanceof GoogleError && (e.status === 404 || e.status === 410))) throw e; }
+        }
+        if (remove) {
           try { await g(token, `/calendars/${cal}/events/${enc(id)}?sendUpdates=${send}`, {method: 'DELETE'}); }
           catch (e) { if (!(e instanceof GoogleError && (e.status === 404 || e.status === 410))) throw e; }
         } else {
@@ -114,12 +125,14 @@ export async function pushOutbox(db: SupabaseClient, token: string, ctx: {calend
           try { const cur = await g<GEvent & {attendees?: {email?: string}[]}>(token, `/calendars/${cal}/events/${enc(id)}`); if (invite) attendees = mergeAttendees(cur.attendees, r.student_email); }
           catch (e) { if (e instanceof GoogleError && (e.status === 404 || e.status === 410)) exists = false; else throw e; }
           if (!exists && invite) attendees = mergeAttendees([], r.student_email);
-          const body = JSON.stringify(eventBody(r, {origin, attendees, busy: !!ctx.busy}));
+          const body = JSON.stringify(eventBody(r, {origin, attendees, busy: !!ctx.busy, bookingId: id}));
+          // v120: a Bezet block is replaced as a whole (PUT) — also restores one that was deleted or changed in Google
+          const method = ctx.busy ? 'PUT' : 'PATCH';
           let ev: GEvent;
-          if (exists) ev = await g<GEvent>(token, `/calendars/${cal}/events/${enc(id)}?sendUpdates=${send}`, {method: 'PATCH', body});
+          if (exists) ev = await g<GEvent>(token, `/calendars/${cal}/events/${enc(id)}?sendUpdates=${send}`, {method, body});
           else {
             try { ev = await g<GEvent>(token, `/calendars/${cal}/events?sendUpdates=${send}`, {method: 'POST', body: JSON.stringify({id, ...JSON.parse(body)})}); }
-            catch (e) { if (e instanceof GoogleError && e.status === 409) ev = await g<GEvent>(token, `/calendars/${cal}/events/${enc(id)}?sendUpdates=${send}`, {method: 'PATCH', body}); else throw e; }
+            catch (e) { if (e instanceof GoogleError && e.status === 409) ev = await g<GEvent>(token, `/calendars/${cal}/events/${enc(id)}?sendUpdates=${send}`, {method, body}); else throw e; }
           }
           updated = ev.updated || updated;
         }
@@ -179,10 +192,14 @@ export async function pushExtras(db: SupabaseClient, token: string, calendarId: 
   const plan = (data || {want: [], remove: []}) as ExtraPlan, cal = enc(calendarId);
   let sent = 0, removed = 0, failed = 0;
   for (const it of plan.want) {
-    const f = extraFingerprint(it, origin, busy);
-    if (it.event_id && it.fingerprint === f) continue;
-    const id = it.event_id || extraEventId(it), body = JSON.stringify(extraEventBody(it, origin, busy));
+    const want = busy ? busyId(it.item_id) : extraEventId(it), f = extraFingerprint(it, origin, busy, want);
+    if (it.event_id === want && it.fingerprint === f) continue;
+    const id = want, body = JSON.stringify(extraEventBody(it, origin, busy, want));
     try {
+      if (it.event_id && it.event_id !== want) {                                        // v120: mode switched → old event out
+        try { await g(token, `/calendars/${cal}/events/${enc(it.event_id)}`, {method: 'DELETE'}); }
+        catch (e) { if (!(e instanceof GoogleError && (e.status === 404 || e.status === 410))) throw e; }
+      }
       try { await g(token, `/calendars/${cal}/events/${enc(id)}`, {method: 'PUT', body}); }
       catch (e) {
         if (!(e instanceof GoogleError && (e.status === 404 || e.status === 410))) throw e;
@@ -245,9 +262,10 @@ export async function cleanupOldEvents(token: string, keepCalendarId: string | n
   const cals = (await listCalendars(token)).filter(c => c.owner && c.id !== keepCalendarId);
   let removed = 0, failed = 0;
   for (const c of cals) {
+    for (const marker of ['teachy=1', 'bron=lingavio']) {                              // v120: old lessons with names + Bezet blocks
     let page: string | undefined;
     for (let i = 0; i < 20; i++) {
-      const j = await g<{items?: {id: string; status?: string}[]; nextPageToken?: string}>(token, `/calendars/${enc(c.id)}/events?maxResults=250&privateExtendedProperty=${enc('teachy=1')}&fields=${enc('nextPageToken,items(id,status)')}` + (page ? '&pageToken=' + enc(page) : ''));
+      const j = await g<{items?: {id: string; status?: string}[]; nextPageToken?: string}>(token, `/calendars/${enc(c.id)}/events?maxResults=250&privateExtendedProperty=${enc(marker)}&fields=${enc('nextPageToken,items(id,status)')}` + (page ? '&pageToken=' + enc(page) : ''));
       for (const e of j.items || []) {
         if (e.status === 'cancelled') continue;
         try { await g(token, `/calendars/${enc(c.id)}/events/${enc(e.id)}?sendUpdates=none`, {method: 'DELETE'}); removed++; }
@@ -255,6 +273,7 @@ export async function cleanupOldEvents(token: string, keepCalendarId: string | n
       }
       if (!j.nextPageToken) break;
       page = j.nextPageToken;
+    }
     }
   }
   return {removed, failed, calendars: cals.length};
