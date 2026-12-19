@@ -5,9 +5,9 @@ import {useState} from 'react';
 import {fmtMoney, convert, normCur, type Money} from '../lib/billing';
 import {t, locale} from '../lib/i18n';
 
-type Fx = {date: string; rates: Record<string, number>};
+export type Fx = {date: string; rates: Record<string, number>};
 let fxCache: Promise<Fx | null> | null = null;
-const loadFx = () => (fxCache ??= fetch('/api/fx').then(r => r.ok ? r.json().catch(() => null) as Promise<Fx | null> : null).catch(() => null).then(x => { if (!x) fxCache = null; return x; }));
+export const loadFx = () => (fxCache ??= fetch('/api/fx').then(r => r.ok ? r.json().catch(() => null) as Promise<Fx | null> : null).catch(() => null).then(x => { if (!x) fxCache = null; return x; }));
 const VIEWS = ['', 'EUR', 'USD'] as const;
 
 export function MoneyAmount({m, className, hint, suffix = ''}: {m: Money; className?: string; hint?: string; suffix?: string}) {

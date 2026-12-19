@@ -3,7 +3,7 @@ import {useCallback,useEffect,useRef,useState,Suspense} from 'react';
 import {Sel} from '../../components/Dropdown';
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
-import {Video,Link2,ArrowLeft,Plus,Copy,FileText,UserCheck,UserX,Info,X,ChevronDown,CalendarDays,UserRound,Languages as LangIcon} from 'lucide-react';
+import {Video,Link2,ArrowLeft,Plus,Copy,FileText,UserCheck,UserX,Info,X,ChevronDown,CalendarDays,UserRound,UsersRound,Languages as LangIcon} from 'lucide-react';
 import Nav from '../../components/Nav';
 import {useAuth} from '../../components/Auth';
 import {StudentWorkspace} from '../../components/StudentData';
@@ -16,6 +16,8 @@ import {LANGUAGES,languageName} from '../../lib/languages';
 import {subjectOf} from '../../lib/learning';
 import {t,locale} from '../../lib/i18n';
 import {toneOf} from '../../lib/tone';
+import {relatives} from '../../lib/family';
+import {SiblingForm} from '../../components/SiblingForm';
 
 /** v101: the student's own Canvas outside a lesson (same storage as in the classroom; no call, no camera). */
 const canvasHref=(id:string)=>'/klaslokaal/live?student='+encodeURIComponent(id)+'&modus=canvas';
@@ -62,7 +64,7 @@ function Page(){
   const {error}=await db.from('students').delete().eq('id',s.id);setMessage(error?t("Verwijderen mislukt: ")+error.message:t("{0} en alle bijbehorende lesgegevens zijn verwijderd.", s.name));if(!error){select('');await load()}}
  const load=useCallback(async()=>{const db=supabase();if(!db||!user)return;const r=await loadStudents(db,{teacherId:user.id});if(r.error)setMessage(r.error);else if(!r.v27)setMessage(t(MIGRATION_HINT));setItems(r.data)},[user]);
  useEffect(()=>{void load()},[load]);useEffect(()=>{setInviteLink('');setSaveState('')},[selected]);useEffect(()=>{if(wantNew)nameRef.current?.focus()},[wantNew]);
- const current=items.find(x=>x.id===selected);
+ const current=items.find(x=>x.id===selected);const kin=current?relatives(current,items):{languages:[],siblings:[]};const [sibFor,setSibFor]=useState('');
  // v101: the separate Tekstbord is replaced by the Canvas; a link to the old text stays only where there is text in it
  const [oldBoard,setOldBoard]=useState('');
  useEffect(()=>{setOldBoard('');const id=current?.id;if(!id)return;let off=false;void supabase()!.from('student_lesson_spaces').select('shared_board').eq('student_id',id).maybeSingle().then(r=>{if(!off&&String(r.data?.shared_board||'').trim())setOldBoard(id)});return()=>{off=true}},[current?.id]);
@@ -82,13 +84,16 @@ function Page(){
    </div>
    <div className="ph-actions"><Link className="button" href={'/klaslokaal/live?student='+encodeURIComponent(current.id)}><Video size={15}/> {t("Les starten")}</Link><Link className="button secondary" href={canvasHref(current.id)} title={t("Het Canvas van deze leerling openen, zonder les te starten")}><FileText size={15}/> {t("Canvas")}</Link>{oldBoard===current.id&&<Link className="button secondary small" href={'/lesruimte?student='+encodeURIComponent(current.id)} title={t("Oud tekstbord (alleen lezen en kopiëren)")}>{t("Oud tekstbord")}</Link>}{!current.user_id&&<button className="button secondary" disabled={busy} onClick={()=>void invite()}><Link2 size={15}/> {t("Uitnodigingslink")}</button>}</div>
   </header>
-  <LanguageBar key={current.id+(current.curriculum_subject||'')} s={current} siblings={items.filter(x=>x.id!==current.id&&!x.archived_at&&x.email.toLowerCase()===current.email.toLowerCase())} onChanged={()=>void load()} onOpen={id=>select(id)}/>
+  <LanguageBar key={current.id+(current.curriculum_subject||'')} s={current} siblings={kin.languages} onChanged={()=>void load()} onOpen={id=>select(id)}/>
+  {kin.siblings.length>0&&<div className="langbar sib-bar" role="group" aria-label={t('Broer of zus')}><span className="lb-label"><UsersRound size={14} aria-hidden/> {t('Broer of zus')}</span>{kin.siblings.map(x=><button key={x.id} type="button" className="lb-chip" onClick={()=>select(x.id)}>{x.name}</button>)}</div>}
+  {sibFor===current.id&&<SiblingForm key={current.id} s={current} onClose={()=>setSibFor('')} onDone={(id,n)=>{setSibFor('');setMessage(t('{0} is toegevoegd, met hetzelfde e-mailadres.',n));void load().then(()=>select(id))}}/>}
   {message&&<p className="muted small" role="status">{message}</p>}
   {inviteLink&&<section className="card invite"><h3>{t("Persoonlijke uitnodigingslink")}</h3><p className="muted">{t("7 dagen geldig en één keer te gebruiken. De leerling logt in met {0}. Deel de link niet openbaar.", current.email)}</p><div className="row"><input className="field grow" readOnly value={inviteLink} onFocus={e=>e.target.select()}/><button className="button" onClick={()=>void navigator.clipboard.writeText(inviteLink)}><Copy size={15}/> {t("Kopieer")}</button></div></section>}
   {current.archived_at&&<div className="notice">{t("Deze leerling is gearchiveerd en staat niet in je actieve lijst.")} <button className="button small" onClick={()=>void setArchived(current,false)}>{t("Herstellen")}</button></div>}
   <StudentWorkspace studentId={current.id} viewer="teacher" student={current} initialTab={tab} intro={<details className="card profile-fields" open={FIELDS.some(([f])=>!!current[f])}><summary className="row between"><h3>{t("Profielgegevens")}</h3><small className="muted" role="status">{saveState}</small></summary><div className="grid2">{FIELDS.map(([f,l,ph])=><label key={f} className="stack"><span className="label">{t(l)}</span><textarea className="field" rows={3} placeholder={ph} value={current[f]||''} onChange={e=>edit(f,e.target.value)}/></label>)}</div></details>}/>
   {/* rarely used: folded away, every action and its explanation (tooltip) kept */}
   <details className="card danger-zone"><summary><h3>{t("Leerling beheren")}</h3></summary><div className="manage-row">
+   <button className="button secondary small" title={t('Zelfde e-mailadres en dezelfde login, maar een eigen profiel, eigen lessen en een eigen klaslokaal. De ouder hoeft niets te doen.')} onClick={()=>{setSibFor(current.id);window.scrollTo({top:0,behavior:'smooth'})}}>{t('Broer of zus toevoegen')}</button>
    <button className="button secondary small" title={current.archived_at?t("Zet de leerling terug in je actieve lijst."):t("Haalt de leerling uit je actieve lijst. Alle gegevens blijven bewaard en de leerling houdt toegang.")} onClick={()=>void setArchived(current,!current.archived_at)}>{current.archived_at?t("Herstellen"):t("Archiveren")}</button>
    <button className="button secondary small" title={t("Beëindigt de koppeling met het account van de leerling. Jij houdt de lesgegevens; de leerling ziet dit profiel niet meer.")} disabled={!current.user_id} onClick={()=>void unlink(current)}>{t("Ontkoppelen")}</button>
    <button className="button danger small" title={t("Verwijdert alle lesgegevens van deze leerling bij jou, inclusief opnames. Het account van de leerling en relaties met andere docenten blijven bestaan. Huiswerkbijlagen die de leerling zelf uploadde, blijven in de opslag van de leerling.")} onClick={()=>void hardDelete(current)}>{t("Definitief verwijderen…")}</button>

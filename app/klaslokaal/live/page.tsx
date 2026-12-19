@@ -2,7 +2,7 @@
 import {useClassroomPrefs} from '../../../components/ClassroomPrefs';
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
-import {Suspense,useEffect,useRef,useState} from 'react';
+import {Suspense,useCallback,useEffect,useRef,useState} from 'react';
 
 /** App CSS for the games inside the classroom tab: copied into a shadow root, so it never touches the classroom page's own styles. */
 function appCss(){let css='';for(const sh of Array.from(document.styleSheets)){try{css+=Array.from(sh.cssRules).map(r=>r.cssText).join('\n')}catch{/* cross-origin sheet */}}
@@ -63,6 +63,8 @@ import {createStudentBridge,createTeacherBridge} from '../../../lib/classroomBri
 import {isMissingMigration,loadStudents,MIGRATION_HINT,type StudentRecord} from '../../../lib/data';
 import {t, getLang, isLang, locale} from '../../../lib/i18n';
 import {useLanguage} from '../../../components/I18n';
+import {childOf,type FamilyRow} from '../../../lib/family';
+import {relationLanguage} from '../../../lib/languages';
 
 type Room={student:StudentRecord;as:'teacher'|'student'};
 /** The planned lesson this classroom belongs to: the one in the link, else one happening now (15 min margin). Without one the classroom still works. */
@@ -76,7 +78,7 @@ async function findLesson(db:ReturnType<typeof supabase>&{},sid:string,param:str
 function Picker(){
  const {user,mode,studentLinks}=useAuth();const [items,setItems]=useState<StudentRecord[]>([]);
  useEffect(()=>{if(user&&mode==='teacher')void loadStudents(supabase()!,{teacherId:user.id}).then(r=>setItems(r.data))},[user?.id,mode]);
- const list=mode==='teacher'?items.filter(s=>!s.archived_at).map(s=>({id:s.id,title:s.name,sub:[s.subject,s.level].filter(Boolean).join(' · '),uid:s.user_id})):studentLinks.map(s=>({id:s.id,title:s.subject||t("Les"),sub:t("Docent: ")+(s.teacher_name||t("onbekend")),uid:null as string|null}));
+ const list=mode==='teacher'?items.filter(s=>!s.archived_at).map(s=>({id:s.id,title:s.name,sub:[s.subject,s.level].filter(Boolean).join(' · '),uid:s.user_id})):studentLinks.map(s=>({id:s.id,title:s.child||s.subject||t("Les"),sub:(s.child&&s.subject?s.subject+' · ':'')+t("Docent: ")+(s.teacher_name||t("onbekend")),uid:null as string|null}));
  /* v115: the next planned lesson per student, so the one you teach now is easy to find */
  const [next,setNext]=useState<Map<string,string>>(new Map());
  useEffect(()=>{if(!user||mode!=='teacher')return;void supabase()!.from('lessons').select('student_id,starts_at').eq('teacher_id',user.id).neq('status','cancelled').gte('ends_at',new Date().toISOString()).order('starts_at').limit(200).then(r=>{const m=new Map<string,string>();for(const l of (r.data||[]) as {student_id:string;starts_at:string}[])if(!m.has(l.student_id))m.set(l.student_id,l.starts_at);setNext(m)})},[user?.id,mode]);
@@ -86,12 +88,14 @@ function Picker(){
   {!list.length&&<div className="card"><p className="muted">{mode==='teacher'?<>{t("Nog geen leerlingen.")} <Link href="/leerlingen?nieuw=1">{t("Voeg een leerling toe")}</Link>.</>:t("Nog geen les gekoppeld aan je account.")}</p></div>}</Nav>
 }
 
+const frameDoc=()=>(document.querySelector('iframe.live-frame') as HTMLIFrameElement|null)?.contentDocument||null;
 function LiveRoom({studentId,lessonParam,asParam,panel,canvasOnly}:{studentId:string;lessonParam:string|null;asParam?:string|null;panel?:string|null;canvasOnly?:boolean}){
  const {user,canTeach,mode,studentLinks}=useAuth();const router=useRouter();const [room,setRoom]=useState<Room|null>(null);const [error,setError]=useState('');const [ready,setReady]=useState(false);const [privOpen,setPrivOpen]=useState(false);
  const [lessonRef,setLessonRef]=useState<{id:string;day:string}|null>(null);
  const [assistOpen,setAssistOpen]=useState(false);const [gamesOpen,setGamesOpen]=useState(false);const [gamesHost,setGamesHost]=useState<Element|null>(null);const [frameLoads,setFrameLoads]=useState(0);
+ const [kids,setKids]=useState<{id:string;name:string}[]>([]);const carry=useRef('');const direct=useRef('');
  const prefsReady=useClassroomPrefs(); // v74: personal video settings per account and role
-  useEffect(()=>{if(!user)return;let cancelled=false;setRoom(null);setReady(false);setError('');void(async()=>{
+  useEffect(()=>{if(!user)return;let cancelled=false;setRoom(null);setReady(false);setError('');setKids([]);void(async()=>{
   const db=supabase()!;const r=await db.from('students').select('id,teacher_id,user_id,name,email,subject,notes,goals,homework,history,level,lesson_language,about,room_code').eq('id',studentId).maybeSingle();
   if(cancelled)return;
   if(r.error){setError(isMissingMigration(r.error)?t(MIGRATION_HINT):r.error.message);return}
@@ -113,9 +117,22 @@ function LiveRoom({studentId,lessonParam,asParam,panel,canvasOnly}:{studentId:st
   {const tb=window.teachyBridge as unknown as {lessonStartsAt?:string|null;lessonEndsAt?:string|null};tb.lessonStartsAt=lesson?.starts_at||null;tb.lessonEndsAt=lesson?.ends_at||null;}
   window.teachyBridge.ui={setLang:(l:string)=>{if(isLang(l))setLangRef.current(l)},back:()=>router.push(as==='teacher'?'/leerlingen?student='+s.id:'/mijn-profiel?student='+s.id),dashboard:()=>router.push('/'),privateNotes:as==='teacher'?()=>setPrivOpen(o=>!o):undefined,assistant:()=>setAssistOpen(true),games:()=>frameCall('__klasTab','games','user')};
   if(as==='teacher')try{localStorage.setItem('teachy-last-room',s.id)}catch{/* private mode */}   // v115: the top-right Klaslokaal button opens this room next time
-  setRoom({student:s,as});setReady(true);
+  direct.current=carry.current;carry.current='';setRoom({student:s,as});setReady(true);
+  // v131: brothers/sisters on the same account: one click to the other one
+  if(as==='teacher'&&!canvasOnly&&s.user_id){const k=await db.from('students').select('id,name,teacher_id,curriculum_subject,subject,lesson_language').eq('teacher_id',user.id).eq('user_id',s.user_id).is('archived_at',null);
+   const m=childOf((k.data||[]) as FamilyRow[]);const same=((k.data||[]) as FamilyRow[]).filter(x=>x.id===s.id||(m.has(x.id)&&m.get(x.id)!==m.get(s.id)&&relationLanguage(x)===relationLanguage(s)));
+   if(!cancelled)setKids(m.has(s.id)&&same.length>1?same.map(x=>({id:x.id,name:x.name})):[])}
  })();return()=>{cancelled=true}},[studentId,lessonParam,asParam,user?.id,canTeach,mode,router]);
  useEffect(()=>()=>{delete window.teachyBridge},[]);
+ // v131: the teacher in the lesson tells where; the family's own screen follows to the same child, camera and microphone as they were
+ const goKid=useCallback((id:string)=>{try{const d=frameDoc();const off=(b:string)=>!!d?.getElementById(b)?.classList.contains('off');carry.current=d?.getElementById('leaveBtn')?.hidden===false?`&direct=1${off('camBtn')?'&cam=0':''}${off('micBtn')?'&mic=0':''}`:''}catch{carry.current=''}router.push('/klaslokaal/live?student='+id)},[router]);
+ const roomId=room?.student.id,roomAs=room?.as,sharedAccount=!!studentLinks.find(l=>l.id===roomId)?.child;
+ useEffect(()=>{if(!ready||!roomId||canvasOnly)return;const db=supabase()!;
+  if(roomAs==='teacher'){if(kids.length<2)return;let last=0;const here=()=>{if(frameDoc()?.getElementById('leaveBtn')?.hidden!==false||Date.now()-last<40e3)return;last=Date.now();void db.rpc('room_here',{p_student:roomId}).then(()=>{},()=>{})};const i=setInterval(here,1000);return()=>clearInterval(i)}
+  if(!sharedAccount)return;let off=false;const look=()=>void db.rpc('family_room',{p_student:roomId}).then(r=>{if(!off&&!r.error&&r.data&&r.data!==roomId){off=true;goKid(r.data as string)}},()=>{});look();const i=setInterval(look,4000);return()=>{off=true;clearInterval(i)}
+ },[ready,roomId,roomAs,kids,sharedAccount,canvasOnly,goKid]);
+ // the classroom shows the two names next to each other in its top bar
+ useEffect(()=>{if(!ready||kids.length<2)return;const f=document.querySelector('iframe.live-frame') as HTMLIFrameElement|null;try{(f?.contentWindow as unknown as {__klasKids?:(k:{id:string;name:string}[],go:(id:string)=>void)=>void}|null)?.__klasKids?.(kids,goKid)}catch{/* next load */}},[ready,kids,frameLoads,goKid]);
  useEffect(()=>{if(!ready||!room)return;const i=setInterval(()=>{const tb=window.teachyBridge as unknown as {lessonStartsAt?:string|null;lessonEndsAt?:string|null}|undefined;if(!tb)return;void findLesson(supabase()!,room.student.id,lessonParam).then(l=>{if(l&&window.teachyBridge){tb.lessonStartsAt=l.starts_at;tb.lessonEndsAt=l.ends_at||null}})},60000);return()=>clearInterval(i)},[ready,room,lessonParam]);
  // v36: mount point for the games inside the classroom's work panel (re-attached after every classroom reload)
  useEffect(()=>{if(!ready)return;let stop=false;setGamesHost(null);const attach=()=>{if(stop)return;const el=(document.querySelector('iframe.live-frame') as HTMLIFrameElement|null)?.contentDocument?.getElementById('gamesHost');if(!el){setTimeout(attach,400);return}
@@ -130,14 +147,14 @@ function LiveRoom({studentId,lessonParam,asParam,panel,canvasOnly}:{studentId:st
  useEffect(()=>{if(!ready||!window.teachyBridge)return;window.teachyBridge.peerAvatar=peerPhoto;const f=document.querySelector('iframe.live-frame') as HTMLIFrameElement|null;try{(f?.contentWindow as unknown as {__klasAvatar?:(u:string)=>void}|null)?.__klasAvatar?.(peerPhoto)}catch{/* frame not ready: it reads bridge.peerAvatar at start */}},[peerPhoto,ready]);
  if(error)return <Nav><div className="notice">{error}</div><Link className="button secondary" href="/klaslokaal/live"><ArrowLeft size={15}/> {t("Terug")}</Link></Nav>;
  if(!room||!ready)return <div className="live-page"><div className="loader"/></div>;
- const s=room.student;const myName=(user?.user_metadata?.full_name as string|undefined)||s.name;
+ const s=room.student;const myName=(sharedAccount?s.name:'')||(user?.user_metadata?.full_name as string|undefined)||s.name;
  // b=<commit>: every deploy gets a new classroom URL, so no browser can keep showing an old cached copy
  const build=encodeURIComponent(process.env.NEXT_PUBLIC_BUILD_SHA||'');
  // ?relay=1 on the classroom URL: TURN test mode (connection only via the TURN server)
  const relay=typeof window!=='undefined'&&new URLSearchParams(window.location.search).get('relay')==='1'?'&relay=1':'';
  const src=room.as==='teacher'
-  ?`/legacy/index.html?sb=1&b=${build}&kamer=${encodeURIComponent(s.room_code!)}&student=${encodeURIComponent(s.id)}${relay}${panel==='cv'?'&paneel=cv':''}${canvasOnly?'&modus=canvas':''}`
-  :`/legacy/index.html?sb=1&b=${build}&rol=leerling&kamer=${encodeURIComponent(s.room_code!)}&naam=${encodeURIComponent(myName)}${relay}`;
+  ?`/legacy/index.html?sb=1&b=${build}&kamer=${encodeURIComponent(s.room_code!)}&student=${encodeURIComponent(s.id)}${relay}${panel==='cv'?'&paneel=cv':''}${canvasOnly?'&modus=canvas':''}${direct.current}`
+  :`/legacy/index.html?sb=1&b=${build}&rol=leerling&kamer=${encodeURIComponent(s.room_code!)}&naam=${encodeURIComponent(myName)}${relay}${direct.current}`;
  return <main className="live-page bar-hidden">
   <div className="live-body">
    {prefsReady&&<iframe key={s.id+room.as+(canvasOnly?'-cv':'')} title={t("Klaslokaal ")+s.name} src={src} allow="camera; microphone; display-capture; fullscreen; autoplay" className="live-frame" onLoad={()=>setFrameLoads(n=>n+1)}/>}

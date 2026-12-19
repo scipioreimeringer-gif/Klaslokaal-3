@@ -1,5 +1,5 @@
 'use client';
-import {useEffect,useState} from 'react';
+import {useEffect,useMemo,useState} from 'react';
 import Link from 'next/link';
 import {Video,Target,MessageSquareText} from 'lucide-react';
 import {useAuth} from './Auth';
@@ -7,12 +7,14 @@ import {StudentWorkspace} from './StudentData';
 import {Avatar} from './Avatar';
 import {supabase} from '../lib/supabase';
 import {loadStudents,type StudentRecord} from '../lib/data';
+import {forChild} from '../lib/family';
 import {t} from '../lib/i18n';
 
 /** Student profiles linked to the logged-in account (one per teacher/subject). */
 export function useMyStudentProfiles(){
- const {user,studentLinks}=useAuth();const [items,setItems]=useState<StudentRecord[]>([]);const [error,setError]=useState('');const [loaded,setLoaded]=useState(false);
+ const {user,studentLinks,child}=useAuth();const [all,setItems]=useState<StudentRecord[]>([]);const [error,setError]=useState('');const [loaded,setLoaded]=useState(false);
  useEffect(()=>{if(!user)return;void loadStudents(supabase()!,{userId:user.id}).then(r=>{if(r.error)setError(r.error);setItems(r.data);setLoaded(true)})},[user?.id,studentLinks.length]);
+ const items=useMemo(()=>{const mine=new Set(forChild(studentLinks,child).map(l=>l.id));return all.filter(r=>!child||mine.has(r.id))},[all,studentLinks,child]);   // v131
  const teacherName=(id:string)=>studentLinks.find(l=>l.id===id)?.teacher_name||'';
  return {items,error,loaded,teacherName};
 }

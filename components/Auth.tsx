@@ -1,10 +1,11 @@
 'use client';
-import {createContext,useCallback,useContext,useEffect,useState} from 'react';
+import {createContext,useCallback,useContext,useEffect,useMemo,useState} from 'react';
 import type {User} from '@supabase/supabase-js';
 import {Presentation,BookOpen,Mail,Check,Info,ShieldCheck} from 'lucide-react';
 import {LoginArt,GoogleG} from './LoginArt';
 import {supabase} from '../lib/supabase';
 import {t as tt} from '../lib/i18n';
+import {childNames,childOf,type FamilyRow} from '../lib/family';
 import {LanguagePicker} from './I18n';
 import {Logo} from './Logo';
 import Link from 'next/link';
@@ -13,7 +14,8 @@ import {PUBLIC_PATHS} from '../lib/legal/site';
 
 export type Role='admin'|'teacher'|'student'|'pending_teacher'|'rejected_teacher';
 export type Mode='teacher'|'student';
-export type StudentLink={id:string;name:string;subject:string;teacher_name:string};
+/** child (v131): only when several learners share this account. */
+export type StudentLink={id:string;name:string;subject:string;teacher_name:string;child?:string};
 export type PendingLink={student_id:string;student_name:string;subject:string;teacher_name:string};
 type Auth={
  user:User|null;role:Role|null;loading:boolean;refresh:()=>Promise<void>;
@@ -22,39 +24,45 @@ type Auth={
  /** Student profiles (from any teacher) linked to this same account. */
  studentLinks:StudentLink[];
  pendingLinks:PendingLink[];
+ /** v131: the children on this account (empty without brothers/sisters) and who is working now ('' = not chosen yet). */
+ family:string[];child:string;setChild:(n:string)=>void;
  /** The profile the user is currently working in. */
  mode:Mode|null;setMode:(m:Mode)=>void;
 };
-const C=createContext<Auth>({user:null,role:null,loading:true,refresh:async()=>{},canTeach:false,studentLinks:[],pendingLinks:[],mode:null,setMode:()=>{}});
+const C=createContext<Auth>({user:null,role:null,loading:true,refresh:async()=>{},canTeach:false,studentLinks:[],pendingLinks:[],family:[],child:'',setChild:()=>{},mode:null,setMode:()=>{}});
 export const useAuth=()=>useContext(C);
-const MODE_KEY='teachyrooms-mode';
+const MODE_KEY='teachyrooms-mode';const CHILD_KEY='teachy-child';
 
 export function AuthProvider({children}:{children:React.ReactNode}){
  const [user,setUser]=useState<User|null>(null);const [role,setRole]=useState<Role|null>(null);const [loading,setLoading]=useState(true);
  const [studentLinks,setLinks]=useState<StudentLink[]>([]);const [pendingLinks,setPending]=useState<PendingLink[]>([]);const [mode,setModeState]=useState<Mode|null>(null);
+ const [picked,setPicked]=useState('');
  const load=useCallback(async()=>{const db=supabase();if(!db){setLoading(false);return}
   try{const {data:{user:u}}=await db.auth.getUser();setUser(u);
    if(!u){setRole(null);setLinks([]);setPending([]);return}
    const [{data:p},{data:links},teachers,pending]=await Promise.all([
     db.from('profiles').select('role').eq('id',u.id).maybeSingle(),
     // v55: also profiles where I am my own teacher (one account with "Docent" and "Mijn leeromgeving")
-    db.from('students').select('id,name,subject,teacher_id').eq('user_id',u.id).order('name'),
+    db.from('students').select('id,name,subject,teacher_id,curriculum_subject,lesson_language').eq('user_id',u.id).order('name'),
     db.rpc('my_teachers'),
     db.rpc('my_pending_student_links'),
    ]);
    const r=(['admin','teacher','pending_teacher','rejected_teacher'].includes(p?.role??'')?p?.role:'student') as Role;setRole(r);
    const names=new Map<string,string>(((teachers.data||[]) as {student_id:string;teacher_name:string}[]).map(t=>[t.student_id,t.teacher_name]));
-   setLinks(((links||[]) as {id:string;name:string;subject:string;teacher_id:string}[]).map(({teacher_id:_,...l})=>({...l,teacher_name:names.get(l.id)||''})));
+   const rows=(links||[]) as (FamilyRow&{subject:string})[];const kids=childOf(rows);
+   setLinks(rows.map(l=>({id:l.id,name:l.name,subject:l.subject,teacher_name:names.get(l.id)||'',...(kids.has(l.id)?{child:kids.get(l.id)}:{})})));
    setPending(pending.error?[]:((pending.data||[]) as PendingLink[]));
   }catch{setUser(null);setRole(null)}finally{setLoading(false)}},[]);
  // v55: the chosen environment (Docent / Mijn leeromgeving) is remembered on this device, not only in this tab
- useEffect(()=>{try{const m=localStorage.getItem(MODE_KEY)||sessionStorage.getItem(MODE_KEY);if(m==='teacher'||m==='student')setModeState(m)}catch{}
+ useEffect(()=>{try{const m=localStorage.getItem(MODE_KEY)||sessionStorage.getItem(MODE_KEY);if(m==='teacher'||m==='student')setModeState(m);setPicked(sessionStorage.getItem(CHILD_KEY)||'')}catch{}
   void load();const db=supabase();const {data}=db?.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT'){try{sessionStorage.removeItem(MODE_KEY)}catch{}setModeState(null)}setTimeout(()=>{void load()},0)})||{};return()=>data?.subscription.unsubscribe()},[load]);
+ const family=useMemo(()=>childNames(studentLinks),[studentLinks]);const child=family.includes(picked)?picked:'';   // per tab: two children can each have their own
+ const setChild=useCallback((n:string)=>{setPicked(n);try{sessionStorage.setItem(CHILD_KEY,n)}catch{}},[]);
  const canTeach=role==='teacher'||role==='admin';
  const setMode=useCallback((m:Mode)=>{setModeState(m);try{sessionStorage.setItem(MODE_KEY,m);localStorage.setItem(MODE_KEY,m)}catch{}},[]);
  // Single-role accounts never need to choose.
  const effective:Mode|null=!user?null:canTeach&&studentLinks.length===0?'teacher':!canTeach?'student':mode;
- return <C.Provider value={{user,role,loading,refresh:load,canTeach,studentLinks,pendingLinks,mode:effective,setMode}}>{children}</C.Provider>
+ return <C.Provider value={{user,role,loading,refresh:load,canTeach,studentLinks,pendingLinks,family,child,setChild,mode:effective,setMode}}>{children}</C.Provider>
 }
 
 export function PendingLinks({compact}:{compact?:boolean}){

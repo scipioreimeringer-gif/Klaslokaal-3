@@ -1168,7 +1168,7 @@ function T(s){
   for(var i = 0; i < I18N_FRAG.length; i++){ var k = I18N_FRAG[i]; if(out.indexOf(k) >= 0) out = out.split(k).join(I18N[k][c]); }
   return out;
 }
-var I18N_SKIP = 'script,style,textarea,input,option,select,.cv,.words,.hist,#sorted,#remotes,#repText,.tidyprev,.trtip,.tb-title,#vTitle,#topStudent,[contenteditable="true"]';
+var I18N_SKIP = 'script,style,textarea,input,option,select,.cv,.words,.hist,#sorted,#remotes,#repText,.tidyprev,.trtip,.tb-title,.v131kids,#vTitle,#topStudent,[contenteditable="true"]';
 var I18N_ATTRS = ['title', 'aria-label', 'placeholder', 'data-ph'];
 var i18nState = new WeakMap();
 function trText(n){
@@ -2640,6 +2640,7 @@ if(isT){
     }, 300);
   }
   /* write everything that is pending right now (used before switching student) */
+  window.__flushAll = function(){ return flushAllNow(); };   /* v131 */
   function flushAllNow(){
     clearTimeout(saveT); queueCloud("notes", function(){ return db; });
     clearTimeout(cvSaveT); persistCv(); clearTimeout(bdT); persistBoard();
@@ -6686,6 +6687,43 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
     W + " .v101card{max-height:100%;box-sizing:border-box}"
   ].join("\n");
   document.head.appendChild(css);
+})();
+
+/* =================================================================== v131: BROTHERS AND SISTERS (one account, two learners)
+   Teacher: the names stand next to each other in the top bar; one click opens the other child's own classroom (own board,
+   Canvas, words). The family's screen follows by itself. Whoever was already in the lesson joins again without the camera
+   check; a camera or microphone that was off stays off. WebRTC/TURN code is not touched. */
+(function(){
+  if(!SB) return;
+  window.__klasKids = function(kids, go){
+    var old = document.querySelector(".v131kids"); if(old) old.remove();
+    var title = document.querySelector(".tb-title"), b = bridge(); if(!isT || !title || !b || kids.length < 2) return;
+    var box = document.createElement("span"); box.className = "v131kids"; box.setAttribute("role", "group"); box.setAttribute("aria-label", T("Leerling"));
+    kids.slice().sort(function(x, y){ return x.name.localeCompare(y.name); }).forEach(function(k){
+      var c = document.createElement("button"); c.type = "button"; c.textContent = k.name; c.setAttribute("aria-pressed", k.id === b.studentId ? "true" : "false");
+      c.addEventListener("click", function(){
+        if(k.id === b.studentId || box.dataset.busy) return; box.dataset.busy = "1";
+        if(REC.on) recStop();
+        Promise.resolve(window.__flushAll ? window.__flushAll() : null).catch(function(){}).then(function(){ go(k.id); });
+      });
+      box.appendChild(c);
+    });
+    title.parentNode.insertBefore(box, title.nextSibling); title.hidden = true;
+  };
+  var css = document.createElement("style"); css.setAttribute("data-v131", "");
+  css.textContent = ".v131kids{display:inline-flex;gap:2px;padding:2px;border-radius:10px;background:rgba(255,255,255,.12)}.v131kids button{border:0;background:transparent;color:inherit;font:inherit;font-weight:650;font-size:.86rem;min-height:28px;padding:2px 12px;border-radius:8px;cursor:pointer;white-space:nowrap}.v131kids button[aria-pressed=true]{background:#fff;color:#0d5565}.v131kids button:focus-visible{outline:2px solid #fff}.tb-title[hidden]{display:none}";
+  document.head.appendChild(css);
+
+  if(params.get("direct") !== "1") return;
+  var noCam = params.get("cam") === "0", noMic = params.get("mic") === "0", tries = 0;
+  var iv = setInterval(function(){
+    if(++tries > 60 || !$("leaveBtn").hidden){ clearInterval(iv); return; }
+    var st = window.__preMedia; if($("preOv").hidden || !(st && st.active) && !window.__noMedia) return;
+    clearInterval(iv);
+    if(st){ if(noCam) st.getVideoTracks().forEach(function(t){ t.enabled = false; }); if(noMic) st.getAudioTracks().forEach(function(t){ t.enabled = false; }); }
+    $("preJoin").click();
+    if(noMic && st){ var n = 0, m = setInterval(function(){ if(++n > 100){ clearInterval(m); return; } if($("leaveBtn").hidden) return; clearInterval(m); if(!$("micBtn").classList.contains("off")) $("micBtn").click(); }, 100); }
+  }, 200);
 })();
 })();
 </script>

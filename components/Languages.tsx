@@ -1,5 +1,5 @@
 'use client';
-import {useCallback,useEffect,useState} from 'react';
+import {useCallback,useEffect,useMemo,useState} from 'react';
 import {Sel} from './Dropdown';
 import {usePathname} from 'next/navigation';
 import {useQueryParam} from '../lib/useQuery';
@@ -13,6 +13,7 @@ import {Flag} from './Flag';
 import {Avatar,usePeople} from './Avatar';
 import {LANGUAGES,LEVELS,languageName,ownLearningCards,cardStats,type LanguageCard,type SelfLanguage} from '../lib/languages';
 import type {StudentRecord} from '../lib/data';
+import {forChild} from '../lib/family';
 import {t} from '../lib/i18n';
 
 /** Self-study languages of the logged-in account (v29). Missing table → empty list + flag. */
@@ -110,17 +111,19 @@ export function SelfStudy({card,onChanged}:{card:LanguageCard<StudentRecord>;onC
 const LANG_EVENT='teachy-languages-changed';
 /** Call after a language was added/removed so the sidebar refreshes at once. */
 export const languagesChanged=()=>{if(typeof window!=='undefined')window.dispatchEvent(new Event(LANG_EVENT))};
-let sideCache:{uid:string;cards:LanguageCard<StudentRecord>[];selfReady:boolean}|null=null;
+let sideCache:{uid:string;rows:StudentRecord[];self:SelfLanguage[];selfReady:boolean}|null=null;
 /** The logged-in account's own learning languages (single source for dashboard cards, sidebar and "Mijn lessen"). */
 export function useMyLanguageCards(){
- const {user,studentLinks}=useAuth();
+ const {user,studentLinks,child}=useAuth();
  const cached=user&&sideCache?.uid===user.id?sideCache:null;
- const [cards,setCards]=useState<LanguageCard<StudentRecord>[]>(()=>cached?.cards||[]);const [loaded,setLoaded]=useState(!!cached);const [selfReady,setSelfReady]=useState(cached?cached.selfReady:true);
+ const [data,setData]=useState<{rows:StudentRecord[];self:SelfLanguage[]}>(()=>cached||{rows:[],self:[]});const [loaded,setLoaded]=useState(!!cached);const [selfReady,setSelfReady]=useState(cached?cached.selfReady:true);
  const [tick,setTick]=useState(0);
  useEffect(()=>{const f=()=>setTick(x=>x+1);window.addEventListener(LANG_EVENT,f);return()=>window.removeEventListener(LANG_EVENT,f)},[]);
  useEffect(()=>{const db=supabase();if(!user||!db)return;let off=false;void(async()=>{
   const [r,s]=await Promise.all([loadStudents(db,{userId:user.id}),db.from('student_languages').select('id,language,level').order('created_at')]);
-  if(off)return;const c=ownLearningCards(r.data,(s.error?[]:(s.data||[])) as SelfLanguage[],user.id);sideCache={uid:user.id,cards:c,selfReady:!s.error};setCards(c);setSelfReady(!s.error);setLoaded(true)})();return()=>{off=true}},[user?.id,studentLinks.length,tick]);
+  if(off)return;const d={rows:r.data,self:(s.error?[]:(s.data||[])) as SelfLanguage[]};sideCache={uid:user.id,...d,selfReady:!s.error};setData(d);setSelfReady(!s.error);setLoaded(true)})();return()=>{off=true}},[user?.id,studentLinks.length,tick]);
+ // v131: with brothers/sisters on this account only the profiles of the child who is learning now
+ const cards=useMemo(()=>{const mine=new Set(forChild(studentLinks,child).map(l=>l.id));return ownLearningCards(data.rows.filter(r=>!child||mine.has(r.id)),data.self,user?.id||'')},[data,studentLinks,child,user?.id]);
  return {cards,loaded,selfReady,reload:languagesChanged};
 }
 export function SideLanguages({onNavigate}:{onNavigate:()=>void}){

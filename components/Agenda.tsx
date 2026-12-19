@@ -14,6 +14,7 @@ import {t,locale} from '../lib/i18n';
 import {dayValue,fmtMoney,fmtPrice,withTariff,type BillLesson,type Tariff} from '../lib/billing';
 import {preplyBill,preplyMoney,type PreplyPrice} from '../lib/preply';
 import {PreplyLessonPrice,PreplyPrices} from './PreplyMoney';
+import {linkName} from '../lib/family';
 import {DurationPicker,recentDurations,rememberDuration} from './DurationPicker';
 import {MoneyAmount} from './MoneyAmount';
 import {PeriodCards,WeekLine} from './PeriodMoney';
@@ -67,7 +68,7 @@ export function NextLessonPanel({mode,compact=false}:{mode:'teacher'|'student';c
  const {studentLinks}=useAuth();useSyncTimeZone();const now=useNow();const tz=browserTimeZone();
  const range=useMemo(()=>({from:new Date(Date.now()-12*3600e3).toISOString(),to:new Date(Date.now()+60*86400e3).toISOString()}),[]);
  const {lessons,relations,ready,loaded,error}=useLessons(range,mode);
- const teacherName=(sid:string)=>studentLinks.find(x=>x.id===sid)?.teacher_name||'';
+ const teacherName=(sid:string)=>linkName(studentLinks.find(x=>x.id===sid));
  const next=nextLesson(lessons,now);
  // v43: "DAARNA" = the next three lessons after the next one (any day), compact
  const after=lessons.filter(l=>l.status!=='cancelled'&&l.status!=='completed'&&Date.parse(l.ends_at)>now&&l.id!==next?.id).sort((a,b)=>a.starts_at.localeCompare(b.starts_at)).slice(0,3);
@@ -163,7 +164,7 @@ export function AgendaView({openNew,openId,openBooking}:{openNew?:boolean;openId
  const [showCancelled,setShowCancelled]=useState(false);
  // v45: /agenda?les=<id> opens the details of that lesson — only when I give or follow it
  useEffect(()=>{if(!openId||!/^[0-9a-f-]{36}$/i.test(openId)||!user||!loaded)return;let off=false;void supabase()?.from('lessons').select(LESSON_COLUMNS).eq('id',openId).maybeSingle().then(({data})=>{if(off||!data)return;const it=mergeAgenda(user.id,[[data as Lesson]],learnerIds)[0];if(it){setOpen(it);setAnchor(dayKey(it.starts_at,tz))}});return()=>{off=true}},[openId,user?.id,loaded]);// eslint-disable-line react-hooks/exhaustive-deps
- const teacherName=(sid:string)=>studentLinks.find(x=>x.id===sid)?.teacher_name||'';
+ const teacherName=(sid:string)=>linkName(studentLinks.find(x=>x.id===sid));
  const visible=applyFilter(items,shown).filter(i=>showCancelled||i.kind==='personal'||i.lesson.status!=='cancelled');
  // v111: drag an appointment to another day (same start time); the database still refuses double bookings
  const [drag,setDrag]=useState<{item:AgendaItem;from:string}|null>(null);const [over,setOver]=useState('');const [moving,setMoving]=useState('');

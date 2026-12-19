@@ -9,3 +9,9 @@ test('newest first, no doubles, at most five, only real lengths', () => {
 test('removing all of them stays empty; nothing stored or broken data = not set yet', () => {
   assert.deepEqual(readRecent('[]'), []); assert.equal(readRecent(null), null); assert.equal(readRecent('{x'), null); assert.deepEqual(readRecent('[25,"x",25,50]'), [25, 50]);
 });
+
+test('money bar: whole amounts, zero shown in the same currency', async () => {
+  const {fmtMoney} = await import('../../lib/billing.ts'); const s = x => x.replace(/\s/g, ' ');
+  assert.equal(s(fmtMoney({EUR: 66923}, 'nl-NL', true)), '€ 669'); assert.equal(s(fmtMoney({EUR: 66923}, 'nl-NL')), '€ 669,23');
+  assert.equal(s(fmtMoney({EUR: 0}, 'nl-NL', true, true)), '€ 0'); assert.equal(fmtMoney({EUR: 0}), '—');
+});
