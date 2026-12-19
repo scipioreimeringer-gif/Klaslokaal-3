@@ -2234,3 +2234,10 @@ html body .agenda-title{font-size:19px;font-weight:600}
 .gcal-busy{align-items:flex-start;gap:8px;padding:8px 10px;border-radius:12px;background:var(--tone-teal-bg,#eaf7f4)}
 .gcal-busy input{margin-top:3px}
 .gcal-clean{display:grid;gap:4px;justify-items:start}
+
+/* === v124: Preply lessons in the agenda (read from Google) === */
+.agenda-item.k-personal.k-preply{border-left-color:#d6336c;background:#fdeaf1;color:#6b1a3a}
+.kind-badge.k-preply{background:#fdeaf1;color:#8f1f4c}
+.gcal-import{display:grid;gap:4px;padding:10px;border-radius:12px;background:#fdf4f8}
+.agenda-gcal{margin-top:14px}
+.agenda-clash{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}

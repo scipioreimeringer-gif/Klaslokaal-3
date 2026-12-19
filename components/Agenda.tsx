@@ -7,6 +7,7 @@ import Link from 'next/link';
 import {LessonTopics} from './LessonTopics';
 import {Check,CalendarClock,CalendarDays,CalendarPlus,ChevronLeft,ChevronRight,Clock,Video,X,Repeat,Sparkles,Mic,FileText,ClipboardList,Pencil,Ban,Presentation,GraduationCap,UserRound,Plus,Trash2} from 'lucide-react';
 import {mergeAgenda,applyFilter,readFilter,overlaps,spreadByDay,dragInfo,movedStart,FILTERS,PERSONAL_COLUMNS,type AgendaItem,type AgendaKind,type AgendaFilter,type PersonalEvent} from '../lib/agenda';
+import {preplyClashes} from '../lib/gcal/import';
 import {googleTemplateUrl,outlookUrl,icsFile,type ExtraItem} from '../lib/gcal/items';
 import {supabase} from '../lib/supabase';
 import {t,locale} from '../lib/i18n';
@@ -200,6 +201,8 @@ export function AgendaView({openNew,openId,openBooking}:{openNew?:boolean;openId
    <div className="row"><button className="iconbtn" aria-label={t('Vorige')} title={t('Vorige')} onClick={()=>setAnchor(shift(anchor,view,-1))}><ChevronLeft size={18}/></button><button className="button small secondary" onClick={()=>setAnchor(today)}>{t('Vandaag')}</button><button className="iconbtn" aria-label={t('Volgende')} title={t('Volgende')} onClick={()=>setAnchor(shift(anchor,view,1))}><ChevronRight size={18}/></button><strong className="agenda-title">{title}</strong></div>
    <div className="chipbar" role="group" aria-label={t('Weergave')}>{(['day','week','month'] as View[]).map(v=><button key={v} aria-pressed={view===v} onClick={()=>setV(v)}>{v==='day'?t('Dag'):v==='week'?t('Week'):t('Maand')}</button>)}</div>
   </div>
+  {/* v124: a Lingavio lesson at the same time as an imported Preply lesson (booked before either side knew) */}
+  {loaded&&preplyClashes(items,now).map(i=>i.kind==='personal'?null:<div key={'c'+i.key} className="notice agenda-clash" role="alert"><span>{t('Let op: je Lingavio-les van {0} valt samen met een Preply-les.',fmtWhen(i.lesson,tz))}</span><button type="button" className="button small secondary" onClick={()=>setOpen(i)}>{t('Les bekijken')}</button></div>)}
   {!loaded?<div className="loader small"/>:<div className={'agenda-grid '+view}>
    {view==='month'&&[1,2,3,4,5,6,7].map(i=><div key={i} className="agenda-dow">{fmtDay(days[i-1],{weekday:'short'})}</div>)}
    {days.map(d=>{const list=groups.get(d)||[];const out=view==='month'&&d.slice(0,7)!==anchor.slice(0,7);return <div key={d} className={'agenda-day'+(d===today?' today':'')+(new Date(d+'T00:00:00Z').getUTCDay()%6===0?' weekend':'')+(out?' out':'')+(drag&&over===d&&drag.from!==d?' drop':'')} data-day={d}
@@ -209,9 +212,9 @@ export function AgendaView({openNew,openId,openBooking}:{openNew?:boolean;openId
      {canTeach&&(()=>{const v=dayValue(list.filter(i=>i.kind==='teach').map(i=>(i as {lesson:BillLesson}).lesson),now);const e=Object.keys(v.earned).length,p=Object.keys(v.planned).length;
       return e||p?<MoneyAmount className={'ag-money'+(e?' earned':'')} m={e?v.earned:v.planned} hint={e?t('Verdiend op deze dag'):t('Gepland op deze dag')} suffix={e&&p?' +':''}/>:null})()}
      {canTeach&&ready&&<button className="iconbtn tiny" title={t('Les inplannen')} aria-label={t('Les inplannen')} onClick={()=>setForm({day:d})}><Plus size={14}/></button>}</div>
-    {list.map(i=>{const blk=i.kind==='personal'&&i.event.kind==='block';const I=blk?Ban:KIND_ICON[i.kind];const lbl=blk?t('Geblokkeerd'):kindLabel(i.kind);const rel=i.kind==='personal'?undefined:relations.get(i.lesson.student_id);const st=i.kind==='personal'?(Date.parse(i.ends_at)<=now?'completed':'scheduled'):lessonState(i.lesson,now);const lang=i.kind==='personal'?'':langOf(i.lesson,rel);const text=itemText(i,rel,teacherName);
+    {list.map(i=>{const blk=i.kind==='personal'&&i.event.kind==='block';const pre=i.kind==='personal'&&i.event.kind==='preply';const I=blk?Ban:pre?Presentation:KIND_ICON[i.kind];const lbl=blk?t('Geblokkeerd'):pre?'Preply':kindLabel(i.kind);const rel=i.kind==='personal'?undefined:relations.get(i.lesson.student_id);const st=i.kind==='personal'?(Date.parse(i.ends_at)<=now?'completed':'scheduled'):lessonState(i.lesson,now);const lang=i.kind==='personal'?'':langOf(i.lesson,rel);const text=itemText(i,rel,teacherName);
      const can=dragInfo(i,now,tz,dayKey);
-     return <button key={i.key} draggable={can&&!moving} onDragStart={e=>{e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',text);setMoved(null);setDrag({item:i,from:d})}} onDragEnd={()=>{setDrag(null);setOver('')}} className={'agenda-item k-'+i.kind+(can?' can-drag':'')+(drag?.item.key===i.key||moving===i.key?' dragging':'')+(blk?' k-block':'')+(i.kind==='teach'?' pay-'+(i.lesson.payment_status==='paid'?'paid':i.lesson.payment_status==='open'||i.lesson.payment_status==='reported'?'open':'unknown'):'')+(i.kind!=='personal'&&i.lesson.status==='completed'?' is-done':'')+' '+st} onClick={()=>setOpen(i)} title={lbl+' · '+text+(can?' — '+t('Sleep naar een andere dag om te verplaatsen'):'')} aria-label={lbl+' · '+text+' · '+clock(i.starts_at,tz)}>
+     return <button key={i.key} draggable={can&&!moving} onDragStart={e=>{e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',text);setMoved(null);setDrag({item:i,from:d})}} onDragEnd={()=>{setDrag(null);setOver('')}} className={'agenda-item k-'+i.kind+(can?' can-drag':'')+(drag?.item.key===i.key||moving===i.key?' dragging':'')+(blk?' k-block':pre?' k-preply':'')+(i.kind==='teach'?' pay-'+(i.lesson.payment_status==='paid'?'paid':i.lesson.payment_status==='open'||i.lesson.payment_status==='reported'?'open':'unknown'):'')+(i.kind!=='personal'&&i.lesson.status==='completed'?' is-done':'')+' '+st} onClick={()=>setOpen(i)} title={lbl+' · '+text+(can?' — '+t('Sleep naar een andere dag om te verplaatsen'):'')} aria-label={lbl+' · '+text+' · '+clock(i.starts_at,tz)}>
      <span className="ai-time">{i.kind!=='teach'&&<I size={13} aria-hidden className="ai-kind"/>}{blk&&(dayKey(i.starts_at,tz)<d||clock(i.starts_at,tz)==='00:00')&&(dayKey(Date.parse(i.ends_at)-1,tz)>d||clock(i.ends_at,tz)==='00:00')?t('Hele dag'):<>{clock(i.starts_at,tz)}{view!=='month'&&'–'+clock(i.ends_at,tz)}</>}{view==='month'&&lang&&<Flag code={lang} size={14}/>}</span>
      {/* v111: the person first — the language is the flag (month) or the line below (day/week) */}
      <span className="ai-name">{i.kind==='personal'?text:i.kind==='teach'?(rel?.name||t('Leerling')):(teacherName(i.lesson.student_id)||t('Docent'))}</span>
@@ -231,10 +234,11 @@ export function AgendaView({openNew,openId,openBooking}:{openNew?:boolean;openId
    :<PersonalForm initial={pform.event} day={pform.day} tz={tz} busy={items} onClose={()=>setPform(null)} onSaved={()=>{setPform(null);changed()}}/>)}
   {avail&&<AvailabilityForm onClose={()=>setAvail(false)}/>}
   {booking&&<BookingForm relations={learnRels} teacherName={teacherName} tz={tz} onClose={()=>setBooking(false)} onBooked={()=>{setBooking(false);changed()}}/>}
+  {/* v124: the connection itself is always visible (it was hidden under "Meer opties") */}
+  {ready&&<div className="agenda-gcal"><GoogleCalendarPanel onSynced={reload}/></div>}
   <details className="agenda-more"><summary>{t('Meer opties')}</summary>
    <label className="row small muted"><input type="checkbox" checked={showCancelled} onChange={e=>setShowCancelled(e.target.checked)}/> {t('Geannuleerde tonen')}</label>
    <label className="muted small agenda-tz">{t('Tijdzone')}: <Sel className="field inline" value={tz} onChange={e=>setTz(e.target.value)}>{(zones.includes(tz)?zones:[tz,...zones]).map(z=><option key={z} value={z}>{z.replace(/_/g,' ')}</option>)}</Sel></label>
-   {ready&&<GoogleCalendarPanel onSynced={reload}/>}
   </details>
  </>
 }
@@ -334,14 +338,15 @@ function PersonalDetail({ev,tz,onClose,onEdit,onChanged}:{ev:PersonalEvent;tz:st
  const [msg,setMsg]=useState('');
  useEffect(()=>{const k=(e:KeyboardEvent)=>{if(e.key==='Escape')onClose()};window.addEventListener('keydown',k);return()=>window.removeEventListener('keydown',k)},[onClose]);
  async function remove(){if(!confirm(t('Deze afspraak verwijderen?')))return;const {error}=await supabase()!.from('personal_events').delete().eq('id',ev.id);if(error){setMsg(error.message);return}onChanged()}
+ const preply=ev.kind==='preply';
  return <div className="modal-scrim" onClick={onClose}><div className="modal card lesson-detail k-personal" role="dialog" aria-modal="true" aria-label={t('Afspraak')} onClick={e=>e.stopPropagation()}>
-  <div className="row between"><div className="row"><span className="kind-badge k-personal"><UserRound size={14}/> {t('Persoonlijk')}</span><strong>{ev.title}</strong></div><button className="iconbtn" aria-label={t('Sluiten')} onClick={onClose}><X size={18}/></button></div>
+  <div className="row between"><div className="row"><span className={'kind-badge k-personal'+(preply?' k-preply':'')}>{preply?<Presentation size={14}/>:<UserRound size={14}/>} {preply?'Preply':t('Persoonlijk')}</span><strong>{ev.title}</strong></div><button className="iconbtn" aria-label={t('Sluiten')} onClick={onClose}><X size={18}/></button></div>
   <p className="ld-when"><Clock size={15}/> {fmtWhen(ev,tz)} <small className="muted">({minutesOf(ev)} {t('min')})</small></p>
   {ev.notes&&<p className="muted">{ev.notes}</p>}
   <p className="muted small">{ev.blocks_lessons?t('Telt als bezet bij het plannen van lessen.'):t('Telt niet als bezet bij het plannen van lessen.')}</p>
-  <AddToCalendar item={{kind:'personal',item_id:ev.id,starts_at:ev.starts_at,ends_at:ev.ends_at,timezone:ev.timezone,title:ev.title}}/>
+  {preply?<p className="muted small">{t('Deze les komt uit Preply. Verplaatsen of annuleren doe je in Preply; Lingavio neemt dat over.')}</p>:<AddToCalendar item={{kind:'personal',item_id:ev.id,starts_at:ev.starts_at,ends_at:ev.ends_at,timezone:ev.timezone,title:ev.title}}/>}
   {msg&&<p className="notice">{msg}</p>}
-  <div className="row ld-actions"><button className="button small secondary" onClick={onEdit}><Pencil size={14}/> {t('Wijzigen')}</button><button className="button small secondary danger-text" onClick={()=>void remove()}><Trash2 size={14}/> {t('Verwijderen')}</button></div>
+  {!preply&&<div className="row ld-actions"><button className="button small secondary" onClick={onEdit}><Pencil size={14}/> {t('Wijzigen')}</button><button className="button small secondary danger-text" onClick={()=>void remove()}><Trash2 size={14}/> {t('Verwijderen')}</button></div>}
  </div></div>
 }
 function PersonalForm({initial,day,tz,busy,onClose,onSaved}:{initial?:PersonalEvent;day?:string;tz:string;busy:AgendaItem[];onClose:()=>void;onSaved:()=>void}){

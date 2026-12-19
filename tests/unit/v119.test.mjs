@@ -38,10 +38,10 @@ test('wiring: SQL, server, route and panel', () => {
   assert.match(srv, /const invite = ctx\.invite && !ctx\.busy/, 'busy never invites guests');
   assert.match(srv, /pushExtras\(db, token, ctx\.calendar_id, origin, !!ctx\.busy_only\)/);
   assert.match(srv, /for \(const marker of \['teachy=1', 'bron=lingavio'\]\)/, 'cleanup only touches Lingavio events');
-  assert.match(srv, /c\.owner && c\.id !== keepCalendarId/, 'cleanup never touches the chosen calendar or calendars of others');
+  assert.match(srv, /c\.owner && c\.id !== ctx\.calendar_id/, 'v123: never calendars of others; the chosen one is cleaned separately (tests/db/v123)');
   const route = read('app/api/calendar/[action]/route.ts');
   assert.match(route, /action === 'busy'/); assert.match(route, /action === 'cleanup'/); assert.match(route, /gcal_set_busy_only/);
   const ui = read('components/GoogleCalendar.tsx');
   assert.match(ui, /Alleen als “Bezet” \(zonder namen\)/); assert.match(ui, /busy:true/, 'new connections start privacy-friendly');
-  assert.match(ui, /calendarApi<\{removed:number;failed:number\}>\('cleanup'/); assert.match(ui, /if\(!confirm\(t\('Oude Lingavio-afspraken/);
+  assert.match(ui, /calendarApi<\{removed:number;failed:number;left\?:number\}>\('cleanup'/); assert.match(ui, /if\(!confirm\(t\('Oude Lingavio-afspraken/);
 });

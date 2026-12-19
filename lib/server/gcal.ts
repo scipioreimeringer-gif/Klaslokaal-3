@@ -4,7 +4,7 @@ import 'server-only';
 import {createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, randomUUID, timingSafeEqual} from 'node:crypto';
 import {createClient, type SupabaseClient} from '@supabase/supabase-js';
 import {HttpError} from './ai';
-import {eventBody, eventIdFor, mergeAttendees, relevant, toApply, type GEvent, type OutboxRow} from '../gcal/map';
+import {eventBody, eventIdFor, mergeAttendees, relevant, staleEvent, toApply, type GEvent, type OutboxRow} from '../gcal/map';
 import {extraEventBody, extraEventId, extraFingerprint, type ExtraItem} from '../gcal/items';
 
 /** Only what is needed: list the teacher's calendars (read-only) and manage events. No Gmail, Drive, contacts or profile. */
@@ -81,7 +81,7 @@ export async function accessToken(refreshEnc: string) {
 }
 export async function revoke(refreshEnc: string) { try { await fetch('https://oauth2.googleapis.com/revoke?token=' + encodeURIComponent(decrypt(refreshEnc)), {method: 'POST'}); } catch { /* best effort */ } }
 
-async function g<T>(token: string, path: string, init: RequestInit = {}): Promise<T> {
+export async function g<T>(token: string, path: string, init: RequestInit = {}): Promise<T> {
   const r = await fetch(API + path, {...init, headers: {Authorization: 'Bearer ' + token, 'Content-Type': 'application/json', ...(init.headers || {})}, cache: 'no-store'});
   if (r.status === 204) return undefined as T;
   const j = await r.json().catch(() => ({})) as {error?: {message?: string; errors?: {reason?: string}[]}};
@@ -89,11 +89,14 @@ async function g<T>(token: string, path: string, init: RequestInit = {}): Promis
   return j as T;
 }
 
-export async function listCalendars(token: string) {
-  const j = await g<{items?: {id: string; summary: string; primary?: boolean; accessRole: string; timeZone?: string; backgroundColor?: string}[]}>(token, '/users/me/calendarList?minAccessRole=writer&maxResults=250');
-  return (j.items || []).map(c => ({id: c.id, name: c.summary, primary: !!c.primary, timeZone: c.timeZone || null, color: c.backgroundColor || null, owner: c.accessRole === 'owner'}));
+/** Calendars Lingavio may write to; v124 readOnly = also those it can only read (to import from). */
+export async function listCalendars(token: string, readOnly = false) {
+  const j = await g<{items?: {id: string; summary: string; primary?: boolean; accessRole: string; timeZone?: string; backgroundColor?: string}[]}>(token, `/users/me/calendarList?minAccessRole=${readOnly ? 'reader' : 'writer'}&maxResults=250`);
+  return (j.items || []).map(c => ({id: c.id, name: c.summary, primary: !!c.primary, timeZone: c.timeZone || null, color: c.backgroundColor || null, owner: c.accessRole === 'owner', writable: c.accessRole === 'owner' || c.accessRole === 'writer'}));
 }
-export async function primaryEmail(token: string) { try { return (await g<{id: string}>(token, '/calendars/primary')).id; } catch { return null; } }
+/** v123: from the calendar LIST — /calendars/primary needs a scope we never ask for, so the address was always empty:
+ *  every reconnect then counted as another account and started from scratch. */
+export async function primaryEmail(token: string) { try { return (await g<{id: string}>(token, '/users/me/calendarList/primary')).id || null; } catch { return null; } }
 
 const enc = encodeURIComponent;
 /** Send the pending local changes. Create = insert with the stable event id (409 → it already exists → update). */
@@ -118,8 +121,11 @@ export async function pushOutbox(db: SupabaseClient, token: string, ctx: {calend
           catch (e) { if (!(e instanceof GoogleError && (e.status === 404 || e.status === 410))) throw e; }
         }
         if (remove) {
-          try { await g(token, `/calendars/${cal}/events/${enc(id)}?sendUpdates=${send}`, {method: 'DELETE'}); }
-          catch (e) { if (!(e instanceof GoogleError && (e.status === 404 || e.status === 410))) throw e; }
+          // v123: no known link (e.g. connected again) → both ids this lesson can have
+          for (const x of r.event_id ? [id] : [eventIdFor(r.lesson_id), busyId(r.lesson_id)]) {
+            try { await g(token, `/calendars/${cal}/events/${enc(x)}?sendUpdates=${send}`, {method: 'DELETE'}); }
+            catch (e) { if (!(e instanceof GoogleError && (e.status === 404 || e.status === 410))) throw e; }
+          }
         } else {
           let attendees: {email: string}[] | null = null, exists = true;
           try { const cur = await g<GEvent & {attendees?: {email?: string}[]}>(token, `/calendars/${cal}/events/${enc(id)}`); if (invite) attendees = mergeAttendees(cur.attendees, r.student_email); }
@@ -255,26 +261,65 @@ export async function syncTeacher(db: SupabaseClient, origin: string, webhookUrl
   return {sent: push.sent, failed: push.failed, ...(applied.data as object), push: channel ? 'renewed' : pushError ? 'unavailable' : 'active', pushError};
 }
 
-/** v119: removes OLD Lingavio events (recognised only by Lingavio's own hidden marker teachy=1) from the account's
- *  OTHER calendars that it owns — e.g. lessons with learner names from an earlier connection. The chosen calendar is
- *  never touched (its events are kept up to date by the sync), nor anything without the marker (Preply, own events). */
-export async function cleanupOldEvents(token: string, keepCalendarId: string | null) {
-  const cals = (await listCalendars(token)).filter(c => c.owner && c.id !== keepCalendarId);
-  let removed = 0, failed = 0;
-  for (const c of cals) {
-    for (const marker of ['teachy=1', 'bron=lingavio']) {                              // v120: old lessons with names + Bezet blocks
-    let page: string | undefined;
-    for (let i = 0; i < 20; i++) {
-      const j = await g<{items?: {id: string; status?: string}[]; nextPageToken?: string}>(token, `/calendars/${enc(c.id)}/events?maxResults=250&privateExtendedProperty=${enc(marker)}&fields=${enc('nextPageToken,items(id,status)')}` + (page ? '&pageToken=' + enc(page) : ''));
-      for (const e of j.items || []) {
-        if (e.status === 'cancelled') continue;
-        try { await g(token, `/calendars/${enc(c.id)}/events/${enc(e.id)}?sendUpdates=none`, {method: 'DELETE'}); removed++; }
-        catch (err) { if (err instanceof GoogleError && (err.status === 404 || err.status === 410)) continue; failed++; }
-      }
-      if (!j.nextPageToken) break;
-      page = j.nextPageToken;
+/** v123: this account's own event ids — `keep`: what belongs in the chosen calendar now; `mine`: every id Lingavio can
+ *  ever have used for this account's lessons and appointments (both modes, cancelled lessons too). Read in pages: an
+ *  incomplete list would remove a good event, so any error stops the clean-up. */
+export async function ownEventIds(db: SupabaseClient, uid: string, ctx: Ctx) {
+  const keep = new Set<string>(), mine = new Set<string>(), on = ctx.confirmed !== false, busy = !!ctx.busy_only;
+  for (let from = 0; ; from += 500) {
+    const {data, error} = await db.from('lessons').select('id,status').eq('teacher_id', uid).order('id').range(from, from + 499);
+    if (error) throw new HttpError(500, error.message);
+    for (const l of (data || []) as {id: string; status: string}[]) {
+      mine.add(eventIdFor(l.id)); mine.add(busyId(l.id));
+      if (on && ctx.sync_teaching !== false && l.status !== 'cancelled') keep.add(busy ? busyId(l.id) : eventIdFor(l.id));
     }
+    if (!data || data.length < 500) break;
+  }
+  const {data, error} = await db.rpc('gcal_extra_plan');
+  if (error && !/gcal_extra_plan/.test(error.message)) throw new HttpError(500, error.message);
+  const plan = (data || {want: [], remove: []}) as ExtraPlan;
+  for (const it of plan.want) {
+    const normal = extraEventId(it), block = busyId(it.item_id);
+    mine.add(normal); mine.add(block); if (it.event_id) mine.add(it.event_id);
+    if (on) keep.add(busy ? block : normal);
+  }
+  for (const r of plan.remove) mine.add(r.event_id);
+  return {keep, mine};
+}
+
+/** v123: removes Lingavio's own events that no longer belong in a calendar (recognised by the hidden markers; Preply and
+ *  own events are never touched). Stops in time for the server limit; `left` = still to do. */
+export async function removeEvents(token: string, calendarIds: string[], o: {keep: (cal: string) => Set<string>; mine: Set<string> | null; since: number; names?: boolean}, ms = 30000) {
+  const stop = Date.now() + ms, todo: {cal: string; id: string}[] = [], seen = new Set<string>();
+  for (const cal of new Set(calendarIds)) {
+    for (const marker of ['teachy=1', 'bron=lingavio']) {
+      let page: string | undefined;
+      for (let i = 0; i < 40; i++) {
+        const j = await g<{items?: GEvent[]; nextPageToken?: string}>(token, `/calendars/${enc(cal)}/events?maxResults=250&privateExtendedProperty=${enc(marker)}&fields=${enc('nextPageToken,items(id,status,end,extendedProperties)')}` + (page ? '&pageToken=' + enc(page) : ''));
+        for (const e of j.items || []) if (staleEvent(e, {...o, keep: o.keep(cal)}) && !seen.has(cal + ' ' + e.id)) { seen.add(cal + ' ' + e.id); todo.push({cal, id: e.id}); }
+        if (!j.nextPageToken) break;
+        page = j.nextPageToken;
+      }
     }
   }
-  return {removed, failed, calendars: cals.length};
+  let removed = 0, failed = 0, next = 0;
+  await Promise.all(Array.from({length: 4}, async () => {
+    while (next < todo.length && Date.now() < stop) {
+      const e = todo[next++];
+      try { await g(token, `/calendars/${enc(e.cal)}/events/${enc(e.id)}?sendUpdates=none`, {method: 'DELETE'}); removed++; }
+      catch (err) { if (err instanceof GoogleError && (err.status === 404 || err.status === 410)) removed++; else failed++; }
+    }
+  }));
+  return {removed, failed, left: todo.length - removed - failed};
+}
+export const RECENT = () => Date.now() - 30 * 86400e3; // the sync window: older lessons are never sent again, so they stay
+
+/** v119/v123 "Opruimen" (explicit click): all Lingavio events in the account's OTHER own calendars, and in the CHOSEN
+ *  calendar those without a current lesson or appointment (cancelled, or left by an earlier connection). */
+export async function cleanupOldEvents(db: SupabaseClient, uid: string, token: string, ctx: Ctx) {
+  const {keep} = await ownEventIds(db, uid, ctx), none = new Set<string>();
+  const others = (await listCalendars(token)).filter(c => c.owner && c.id !== ctx.calendar_id).map(c => c.id);
+  const a = await removeEvents(token, others, {keep: () => none, mine: null, since: 0}, 15000);
+  const b = ctx.calendar_id ? await removeEvents(token, [ctx.calendar_id], {keep: () => keep, mine: null, since: RECENT(), names: !!ctx.busy_only}, 15000) : {removed: 0, failed: 0, left: 0};
+  return {removed: a.removed + b.removed, failed: a.failed + b.failed, left: a.left + b.left};
 }

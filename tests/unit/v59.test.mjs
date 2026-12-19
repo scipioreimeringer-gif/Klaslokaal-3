@@ -29,7 +29,8 @@ test('simple per role: max two main buttons, filters only with several roles, ad
   assert.match(a, /t\('Les plannen'\)[\s\S]*t\('Persoonlijke afspraak'\)[\s\S]*t\('Tijd blokkeren'\)/, 'the add menu: three options (+ book for someone who also learns)');
   assert.match(a, /canTeach\?<button className="button secondary" onClick=\{\(\)=>setAvail\(true\)\}>/);
   assert.match(a, /:isLearner&&<button className="button" onClick=\{\(\)=>setBooking\(true\)\}>/, 'a learner: one clear "Les boeken" button');
-  assert.match(a, /<details className="agenda-more"><summary>\{t\('Meer opties'\)\}<\/summary>[\s\S]*<GoogleCalendarPanel/, 'Google, time zone and cancelled lessons hidden under "Meer opties"');
+  assert.match(a, /<details className="agenda-more"><summary>\{t\('Meer opties'\)\}<\/summary>/, 'time zone and cancelled lessons hidden under "Meer opties"');
+  assert.ok(a.indexOf('<GoogleCalendarPanel') < a.indexOf('className="agenda-more"'), 'v124: the Google connection is visible without opening "Meer opties"');
   assert.match(a, /t\('Mijn wekelijkse beschikbaarheid'\)/);
   assert.match(a, /rpc\('book_lesson',\{p_student:sid,p_start:pick,p_minutes:minutes,p_weeks:weekly\?weeks:1\}\)/);
 });

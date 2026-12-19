@@ -81,6 +81,17 @@ export function toApply(e: GEvent) {
   if (typeof e.description === 'string' && !(p.teachyDesc && fp(e.description) === p.teachyDesc)) out.description = e.description;
   return out;
 }
+/** v123: which events with Lingavio's marker may go. `keep` = ids that belong in this calendar now; `mine` = ids that are
+ *  provably this account's own (automatic clean-up only touches those; null = every marked event, only after an explicit
+ *  click). Older than `since` stays as history, except an old event with a name in "alleen als Bezet" mode. */
+export function staleEvent(e: GEvent, o: {keep: Set<string>; mine: Set<string> | null; since: number; names?: boolean}) {
+  if (e.status === 'cancelled' || o.keep.has(e.id)) return false;
+  const p = e.extendedProperties?.private || {};
+  if (p.teachy !== '1' && p.bron !== 'lingavio') return false;                           // never an event of someone else
+  if (o.mine && !o.mine.has(e.id)) return false;
+  const end = Date.parse(e.end?.dateTime || e.end?.date || '');
+  return !(end < o.since) || (!!o.names && p.teachy === '1');
+}
 /** Only Lingavio events (or deletions, which Google sends without details) go to the database. */
 export const relevant = (e: GEvent) => isEventIdOfLesson(e.id) || !!e.extendedProperties?.private?.teachyLessonId
   || e.extendedProperties?.private?.bron === 'lingavio' || e.status === 'cancelled';   // v120: Bezet blocks (opaque ids)
