@@ -2260,3 +2260,8 @@ html body .agenda-title{font-size:19px;font-weight:600}
 .agenda-weeksum{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:flex-end;gap:2px 18px;padding:6px 12px;background:#f3faf8;font-size:12.5px}
 .agenda-weeksum .pm-label{margin-right:auto;font-weight:600;color:#4a666b}
 @media(max-width:640px){.agenda-grid.month .ai-price{display:none}}
+/* v131: lesson length — typed, with the lengths used last */
+.dur-recent{display:flex;flex-wrap:wrap;align-items:center;gap:8px;flex-basis:100%}.dur-chip{position:relative;display:inline-flex}
+.dur-chips .dur-x{display:none;position:absolute;top:-7px;right:-7px;min-width:0;min-height:0;width:22px;height:22px;padding:0;border-radius:50%;place-items:center}
+@media(hover:none){.dur-chips .dur-x{display:grid}.dur-recent .dur-chips{gap:12px}}
+.dur-chips .dur-del{position:absolute;z-index:3;top:calc(100% + 4px);left:0;white-space:nowrap;color:#a3253c;border-color:#efc5cc;box-shadow:var(--shadow)}

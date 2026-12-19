@@ -38,6 +38,6 @@ test('the drop uses the existing RPC with the lesson\'s own zone and length, and
 test('50 minutes is the standard in the lesson form and in booking; a choice in a label does not reopen the list', () => {
   const a = readFileSync(path.join(root, 'components/Agenda.tsx'), 'utf8');
   assert.match(a, /STANDARD_MINUTES=50/);
-  assert.equal((a.match(/STANDARD_MINUTES\)/g) || []).length, 2);
+  assert.equal((a.match(/STANDARD_MINUTES\)/g) || []).length, 2); // v131: the lesson form: last used, else 50
   assert.match(readFileSync(path.join(root, 'components/Select.tsx'), 'utf8'), /onClick=\{e=>e\.preventDefault\(\)\}/);
 });
