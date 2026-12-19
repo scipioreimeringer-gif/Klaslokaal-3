@@ -2259,3 +2259,4 @@ html body .agenda-title{font-size:19px;font-weight:600}
 .pm-fig{font-weight:700;font-variant-numeric:tabular-nums}.pm-fig small{font-weight:500;color:#4a666b}.pm-fig.earned .money-toggle{color:var(--tone-green)}
 .agenda-weeksum{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:flex-end;gap:2px 18px;padding:6px 12px;background:#f3faf8;font-size:12.5px}
 .agenda-weeksum .pm-label{margin-right:auto;font-weight:600;color:#4a666b}
+@media(max-width:640px){.agenda-grid.month .ai-price{display:none}}
