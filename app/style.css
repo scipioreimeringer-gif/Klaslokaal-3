@@ -2277,7 +2277,7 @@ html body .agenda-title{font-size:19px;font-weight:600}
 .pm-fill{position:absolute;inset:0 auto 0 0;max-width:100%;border-radius:9px;background:#bfe8d6;transition:width .25s}
 .pm-text{position:relative;white-space:nowrap}.pm-text i{font-style:normal;font-weight:500;color:#4a666b}.pm-text small{font-weight:500;color:#4a666b}
 .pm-tip{position:absolute;z-index:30;bottom:calc(100% + 6px);right:0;display:grid;gap:2px;padding:9px 12px;border-radius:11px;background:var(--petrol-800);color:#fff;font-size:13.5px;font-weight:500;text-align:left;white-space:nowrap;box-shadow:var(--shadow);opacity:0;visibility:hidden;pointer-events:none}
-.pm-tip small{opacity:.8;font-size:12px}.pm-bar:hover .pm-tip,.pm-bar:focus-visible .pm-tip,.pm-bar:active .pm-tip{opacity:1;visibility:visible}
+.pm-bar .pm-tip small{color:#cfe6e2;font-size:12px}.pm-bar:hover .pm-tip,.pm-bar:focus-visible .pm-tip,.pm-bar:active .pm-tip{opacity:1;visibility:visible}
 .period-money .pm-tip{right:auto;left:0;bottom:auto;top:calc(100% + 6px)}
 .pm-bar:hover{border-color:var(--teal-500)}@media(hover:none){.pm-bar:focus .pm-tip{opacity:1;visibility:visible}}
-@media(max-width:640px){.agenda-weeksum .pm-bar{min-width:0}.pm-tip{white-space:normal;width:max-content;max-width:70vw}}@media(prefers-reduced-motion:reduce){.pm-fill{transition:none}}
+@media(max-width:640px){.agenda-weeksum .pm-bar{min-width:0}.period-money .pm-bar{font-size:13.5px;padding-inline:10px}.pm-tip{white-space:normal;width:max-content;max-width:70vw}}@media(prefers-reduced-motion:reduce){.pm-fill{transition:none}}

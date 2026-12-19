@@ -22,5 +22,6 @@ test('teacher: other languages of the same child and brothers/sisters are kept a
 test('the classroom follows only for brothers and sisters, and takes the camera and microphone choice along', () => {
   const live = readFileSync('app/klaslokaal/live/page.tsx', 'utf8'), h = readFileSync('public/legacy/index.html', 'utf8');
   assert.match(live, /family_room/); assert.match(live, /room_here/); assert.match(live, /direct=1/);
+  assert.match(h, /e\.name === "AbortError"\) return;/);
   assert.match(h, /v131: BROTHERS AND SISTERS/); assert.match(h, /params\.get\("direct"\)/);
 });

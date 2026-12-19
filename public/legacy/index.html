@@ -1569,7 +1569,7 @@ function getMedia(){
 function addRemote(id, stream, name){
   var box = $("remotes"), safe = String(id).replace(/[^a-z0-9-]/gi, ""), v = box.querySelector('[data-p="' + safe + '"]');
   if(!v){ v = document.createElement("video"); v.autoplay = true; v.playsInline = true; v.setAttribute("playsinline", ""); v.setAttribute("data-p", safe); box.appendChild(v); }
-  v.srcObject = stream; var p = v.play(); if(p && p.catch) p.catch(function(){ toast("Tik op de video om het geluid aan te zetten"); v.addEventListener("click", function(){ v.play(); }, {once:true}); });
+  v.srcObject = stream; var p = v.play(); if(p && p.catch) p.catch(function(e){ if(e && e.name === "AbortError") return; /* v131: only restarted (second track), not blocked */ toast("Tik op de video om het geluid aan te zetten"); v.addEventListener("click", function(){ v.play(); }, {once:true}); });
   if(name) $("vTitle").textContent = name;
   $("vph").hidden = true;
 }
@@ -6711,7 +6711,7 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
     title.parentNode.insertBefore(box, title.nextSibling); title.hidden = true;
   };
   var css = document.createElement("style"); css.setAttribute("data-v131", "");
-  css.textContent = ".v131kids{display:inline-flex;gap:2px;padding:2px;border-radius:10px;background:rgba(255,255,255,.12)}.v131kids button{border:0;background:transparent;color:inherit;font:inherit;font-weight:650;font-size:.86rem;min-height:28px;padding:2px 12px;border-radius:8px;cursor:pointer;white-space:nowrap}.v131kids button[aria-pressed=true]{background:#fff;color:#0d5565}.v131kids button:focus-visible{outline:2px solid #fff}.tb-title[hidden]{display:none}";
+  css.textContent = ".v131kids{display:inline-flex;gap:2px;padding:2px;border-radius:10px;background:rgba(13,138,125,.13)}.v131kids button{border:0;background:transparent;color:inherit;font:inherit;font-weight:650;font-size:.86rem;min-height:28px;padding:2px 12px;border-radius:8px;cursor:pointer;white-space:nowrap}.top .v131kids button[aria-pressed=true]{background:#0d7f74;color:#fff}.v131kids button:focus-visible{outline:2px solid #0d7f74;outline-offset:1px}.tb-title[hidden]{display:none}";
   document.head.appendChild(css);
 
   if(params.get("direct") !== "1") return;
