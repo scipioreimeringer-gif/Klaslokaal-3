@@ -116,7 +116,7 @@ export async function shieldReady(db: SupabaseClient, c: ShieldCtx, maxAgeMs: nu
 const visible = (cals: {id: string}[], c: Pick<ShieldCtx, 'business_calendar' | 'business_busy_only'>) => !!c.business_calendar && !c.business_busy_only && cals.some(x => x.id === c.business_calendar);
 
 async function ownCalendar(db: SupabaseClient, token: string, timeZone: string) {
-  const cal = await patient(() => g<{id: string}>(token, '/calendars', {method: 'POST', body: JSON.stringify({summary: 'Lingavio Busy', timeZone})}));
+  const cal = await patient(() => g<{id: string}>(token, '/calendars', {method: 'POST', body: JSON.stringify({summary: 'Busy', timeZone})}));
   await rpc(db, 'shield_set', {p_calendar: cal.id, p_calendars: null});
   return cal.id;
 }
@@ -203,7 +203,7 @@ export async function connectShield(db: SupabaseClient, email: string, refresh: 
   const {error} = await db.rpc('shield_connect', {p_email: email, p_refresh_enc: encrypt(refresh), p_names: names});
   if (error) throw /SAME_ACCOUNT/.test(error.message) ? new HttpError(409, 'Dit Google-account is al je zakelijke koppeling. Kies je Preply-account.') : new HttpError(500, error.message);
   const c = await shieldCtx(db);
-  if (!c?.calendars.length) await rpc(db, 'shield_set', {p_calendar: null, p_calendars: (await readable(access, c?.calendar_id || null)).filter(x => !/lingavio/i.test(x.name)).slice(0, 20)});
+  if (!c?.calendars.length) await rpc(db, 'shield_set', {p_calendar: null, p_calendars: (await readable(access, c?.calendar_id || null)).filter(x => !/lingavio|^busy$/i.test(x.name)).slice(0, 20)});
 }
 async function need(db: SupabaseClient) {
   const c = await shieldCtx(db);

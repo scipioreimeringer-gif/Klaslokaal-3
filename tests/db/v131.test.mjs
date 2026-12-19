@@ -56,7 +56,7 @@ globalThis.__auth = async () => ({db: client(me), user: {id: me}});
 const C = 'https://www.googleapis.com/auth/calendar.';
 const mk = (summary, o = {}) => ({summary, ev: new Map(), accessRole: 'owner', ...o});
 const G = {
-  A: {mail: 'preply@g.test', cals: {'preply@g.test': mk('Ik', {primary: true}), sched: mk('Preply Schedule')}, down: false, revoked: false, n: 0},
+  A: {mail: 'preply@g.test', cals: {'preply@g.test': mk('Ik', {primary: true}), sched: mk('Preply Schedule'), oud: mk('Busy')}, down: false, revoked: false, n: 0},
   B: {mail: 'zaak@g.test', cals: {'zaak@g.test': mk('Zaak', {primary: true}), lessen: mk('Lessen')}, down: false, revoked: false, n: 0}};
 let grant = {}; const toA = [], bad = [], asked = [];
 const J = (x, s = 200) => s === 204 ? new Response(null, {status: 204}) : Response.json(x, {status: s});
@@ -112,7 +112,7 @@ const same = (a, b) => Date.parse(a) === Date.parse(b);
 const lesson = async (start, min = 50) => (await q(`insert into public.lessons(student_id,teacher_id,starts_at,ends_at,timezone,language) values ($1,$2,$3,$4,'Europe/Amsterdam','nl') returning id`, [SID, T, start, plus(start, min)])).rows[0].id;
 const times = async kind => (await pg.query(`select title,starts_at,ends_at from public.personal_events where owner_id=$1 and kind=$2 order by starts_at`, [T, kind])).rows;
 const onlyBusy = () => { const x = toA.find(b => !clean(b)); if (x) console.log('    not clean:', JSON.stringify(x)); return !x; };
-const clean = b => (b => b.calendar ? Object.keys(b.calendar).sort().join() === 'summary,timeZone' : Object.keys(b).filter(k => k !== 'id').sort().join() === 'end,start,status,summary,transparency' && b.summary === 'Busy' && Object.keys(b.start).join() === 'dateTime' && Object.keys(b.end).join() === 'dateTime');
+const clean = b => (b => b.calendar ? Object.keys(b.calendar).sort().join() === 'summary,timeZone' && b.calendar.summary === 'Busy' : Object.keys(b).filter(k => k !== 'id').sort().join() === 'end,start,status,summary,transparency' && b.summary === 'Busy' && Object.keys(b.start).join() === 'dateTime' && Object.keys(b.end).join() === 'dateTime');
 // the ids are random hex (checked below) and are left out here: "a2" in an id is not the level A2
 const leaks = () => { const m = JSON.stringify(toA.map(({id, ...b}) => b)).match(/.{0,40}(geheim|leerling|x\.test|docent|persoon|lingavio\.test|klaslokaal|Nederlands|Europe|A2|EUR|1000).{0,40}/i); if (m) console.log('    found:', m[0]); return !!m || toA.some(b => b.id && !/^[0-9a-f]{32}$/.test(b.id)); };
 
@@ -145,6 +145,7 @@ G.A.cals.sched.ev.set('p2', {id: 'p2', status: 'confirmed', summary: 'Nog een na
 r = await connect('preply', 'A');
 ok(r.s === 200 && !r.moved, 'account A connects next to B', r);
 ok(r.url.searchParams.get('scope') === ['calendarlist.readonly', 'freebusy', 'app.created'].map(s => C + s).join(' '), 'Google is asked for three small permissions only: no event can be read');
+ok((await P('status')).calendars.map(c => c.id).sort().join() === 'preply@g.test,sched', 'a left-over calendar "Busy" is not read as Preply lessons: no loop');
 ok((await P('sync', {})).s === 200 && !bad.length, 'the sync works with exactly these permissions', bad);
 t = await times('preply'); ok(t.length === 2 && t.every(x => x.title === 'Preply') && same(t[0].starts_at, at(4, 18)), 'Preply lessons block the time in Lingavio, without a name', t);
 ok(blocks().length === 4 && blocks().some(e => same(e.start.dateTime, at(3, 13)) && same(e.end.dateTime, at(3, 13, 50))) && blocks().some(e => same(e.start.dateTime, at(5, 14))), 'lesson and other B appointments stand in A as blocks', blocks());
@@ -201,7 +202,7 @@ delete G.A.cals.lessen; r = await M('sync', {}); ok(r.s === 200 && live(G.B.cals
 G.A.cals.gedeeld = mk('Gedeeld'); G.B.cals.gedeeld = mk('Gedeeld', {accessRole: 'writer'}); ok((await M('calendar', {id: 'gedeeld', name: 'x'})).s === 409, 'a calendar that A can see cannot be chosen for lessons'); delete G.A.cals.gedeeld; delete G.B.cals.gedeeld;
 
 console.log('choices, rights, disconnect');
-r = await P('calendars'); ok(r.calendars.map(c => c.id).sort().join() === 'preply@g.test,sched', 'choice of own calendars, without Lingavio\'s own', r);
+r = await P('calendars'); ok(r.calendars.map(c => c.id).sort().join() === 'oud,preply@g.test,sched', 'choice of own calendars, without Lingavio\'s own', r);
 ok((await P('read', {ids: []})).s === 400 && (await P('read', {ids: ['lessen']})).s === 400, 'reading nothing, or a foreign calendar, is refused');
 ok(!/refresh|enc|own\d/i.test(JSON.stringify(await P('status'))), 'the browser never sees a token or internal id');
 me = T2; ok((await P('status')).connected === false && (await P('sync', {})).s === 200, 'another teacher sees and changes nothing'); me = L; ok((await P('status')).s === 403, 'a student has no access'); me = T;

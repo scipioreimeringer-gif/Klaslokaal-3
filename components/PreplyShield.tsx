@@ -25,8 +25,8 @@ export function PreplyShield({onSynced}:{onSynced:()=>void}){
  if(!st?.migration||(!st.configured&&!st.connected))return null;               // database update not run: the agenda works as before
  const connect=()=>{if(!st.connected&&!confirm(t('Kies zo bij Google het account dat aan Preply gekoppeld is. Is dat nu je gewone Google-koppeling in Lingavio? Dan haalt Lingavio daar eerst de eigen afspraken met namen weg. Je lessen in Lingavio blijven staan.')))return;
   setBusy('connect');setMsg('');void calendarApi<{url:string}>('preply/connect',{names:st.connected?!!st.names:names}).then(r=>{window.location.href=r.url},e=>{setMsg(say(e));setBusy('')})};
- const off=()=>{if(!confirm(t('Preply-account ontkoppelen?')+'\n\n'+t('De agenda “Lingavio Busy” met alle blokken verdwijnt uit dit Google-account. Preply ziet je Lingavio-lessen dan niet meer als bezet.')))return;
-  void act('off',async()=>{const r=await calendarApi<{incomplete?:boolean}>('preply/disconnect',{});setCals(null);setOpen(false);if(r.incomplete)alert(t('De agenda “Lingavio Busy” kon niet worden verwijderd. Verwijder hem zelf in Google Agenda.'))})};
+ const off=()=>{if(!confirm(t('Preply-account ontkoppelen?')+'\n\n'+t('De agenda “Busy” met alle blokken verdwijnt uit dit Google-account. Preply ziet je Lingavio-lessen dan niet meer als bezet.')))return;
+  void act('off',async()=>{const r=await calendarApi<{incomplete?:boolean}>('preply/disconnect',{});setCals(null);setOpen(false);if(r.incomplete)alert(t('De agenda “Busy” kon niet worden verwijderd. Verwijder hem zelf in Google Agenda.'))})};
  const pick=(id:string,v:boolean)=>void act('read',()=>calendarApi('preply/read',{ids:v?[...(st.calendars||[]).map(c=>c.id),id]:(st.calendars||[]).map(c=>c.id).filter(x=>x!==id)}));
  if(!st.connected)return <div className="gcal-bar"><span className="gcal-chip off"><ShieldCheck size={14} aria-hidden/> {t('Preply-account niet gekoppeld')}</span>
   <button type="button" className="button small secondary" disabled={!!busy} onClick={connect}>{busy==='connect'?<Loader2 size={14} className="spin"/>:<Link2 size={14}/>} {t('Preply-account koppelen')}</button>
@@ -42,7 +42,7 @@ export function PreplyShield({onSynced}:{onSynced:()=>void}){
    :<button type="button" className="linklike" disabled={!!busy} onClick={()=>void act('sync',()=>calendarApi('preply/sync',{}))}><RefreshCw size={13}/> {t('Opnieuw synchroniseren')}</button>}</span>}
   {left&&<small className="danger-text gcal-what" role="alert">{t('Let op: niet alle oude Lingavio-afspraken konden uit dit account worden verwijderd. Kijk in Google Agenda of er nog afspraken met namen staan en verwijder ze daar.')}</small>}
   {open&&<div className="gcal-pop">
-   <p className="small"><strong>{t('Nog één stap in Preply')}</strong><br/><span className="muted">{t('Kies in de agenda-instellingen van Preply bij dit Google-account ook de agenda “Lingavio Busy”. Dan blokkeert Preply die tijden.')}</span></p>
+   <p className="small"><strong>{t('Nog één stap in Preply')}</strong><br/><span className="muted">{t('Kies in de agenda-instellingen van Preply bij dit Google-account ook de agenda “Busy”. Dan blokkeert Preply die tijden.')}</span></p>
    <p className="muted small">{t('Preply-tijden gelezen: {0}',when(st.read_at))}<br/>{t('Blokken bijgewerkt: {0}',when(st.pushed_at))}</p>
    {on&&<fieldset className="gcal-cals"><legend className="label">{t('Agenda’s met je Preply-lessen')}</legend>
     {cals?cals.map(c=>{const v=!!st.calendars?.some(x=>x.id===c.id);return <label key={c.id} className="row small"><input type="checkbox" checked={v} disabled={!!busy||(v&&st.calendars?.length===1)} onChange={e=>pick(c.id,e.target.checked)}/> <span>{c.name}</span></label>}):<div className="loader small"/>}</fieldset>}
