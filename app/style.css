@@ -2252,3 +2252,10 @@ html body .agenda-title{font-size:19px;font-weight:600}
 /* v127: start–end time in the month view too (a narrow month cell keeps only the start) */
 .agenda-item .ai-time{white-space:nowrap}.agenda-item .ai-end{margin-left:-6px}
 @media(max-width:1100px){.agenda-grid.month .ai-end{display:none}}
+/* v128: earned / still to come, per week and month */
+.period-money{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:10px;margin-bottom:12px}
+.period-money section{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 18px;padding:10px 14px;border-radius:14px;background:#fff;border:1px solid var(--line);box-shadow:var(--shadow)}
+.period-money .pm-label{flex-basis:100%;font-size:13px;color:#4a666b}
+.pm-fig{font-weight:700;font-variant-numeric:tabular-nums}.pm-fig small{font-weight:500;color:#4a666b}.pm-fig.earned .money-toggle{color:var(--tone-green)}
+.agenda-weeksum{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:flex-end;gap:2px 18px;padding:6px 12px;background:#f3faf8;font-size:12.5px}
+.agenda-weeksum .pm-label{margin-right:auto;font-weight:600;color:#4a666b}
