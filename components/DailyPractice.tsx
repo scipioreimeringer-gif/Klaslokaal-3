@@ -204,12 +204,17 @@ export function DailyPlayer({studentId, level, lang, userId, autoStart = false, 
       qtype: qq.kind, direction: qq.dir || null, prompt: qq.sub && prompt ? prompt : prompt || qq.sub, answer: tried.length ? tried[0] : x.text, answer2: tried.length ? x.text : undefined,
       correct: qq.kind === 'flash' ? qq.flip : qq.answers[0], accepted: qq.answers.slice(1), hint: hint || null, explanation: qq.explain || null, seconds: sec}, practiceOk);
   }
+  // v129: a Supabase call is only sent once it is awaited (.then). These updates were not, so answers never reached the
+  // server: a reload began at question 1 and the 21-day rest of well-known questions (v116) had nothing to work with.
+  // One at a time, so a slow earlier save can never overwrite a later one.
+  const sending = useRef<Promise<unknown>>(Promise.resolve());
+  const saveDay = (row: Record<string, unknown>) => { sending.current = sending.current.then(() => supabase()!.from('daily_runs').update(row).eq('student_id', studentId).eq('day', day)).then(() => undefined, () => undefined); };
   /** the answer of question i in today's run (local copy + daily_runs) */
   function saveRun(ok: boolean) {
     if (extra || !run) return;
     const answers = [...run.answers.slice(0, i), ok];
     try { localStorage.setItem(key, JSON.stringify({questions: run.questions, ok: answers})); } catch { /* private mode */ }
-    if (run.server) void supabase()!.from('daily_runs').update({answers: answers.map((a, n) => ({ok: a, ref: run.questions[n]?.ref, bank: run.questions[n]?.bank || null})), updated_at: new Date().toISOString()}).eq('student_id', studentId).eq('day', day);
+    if (run.server) saveDay({answers: answers.map((a, n) => ({ok: a, ref: run.questions[n]?.ref, bank: run.questions[n]?.bank || null})), updated_at: new Date().toISOString()});
     setRun({...run, answers});
   }
   /** v110: "my answer is also correct" — one check on the learner's click (stored in the bank question; never twice) */
@@ -273,7 +278,7 @@ export function DailyPlayer({studentId, level, lang, userId, autoStart = false, 
     const s = summaryOf(allRes);
     // registered ONCE per day: a second "daily" session for the same day is never written (XP and streak stay honest)
     if (!d.doneToday && !run.finished) void supabase()!.from('practice_sessions').insert({student_id: studentId, user_id: userId, kind: 'daily', score: s.correct, total: s.correct + s.wrong, details: {day, words: s.words, grammar: s.grammar}}).then(() => reload());
-    if (run.server) void supabase()!.from('daily_runs').update({finished_at: new Date().toISOString()}).eq('student_id', studentId).eq('day', day);
+    if (run.server) saveDay({finished_at: new Date().toISOString()});
   }, [finished, saved, d, allRes, studentId, userId, reload, extra, run, day]);
 
   if (!d || run === undefined) return <div className="loader small"/>;

@@ -69,7 +69,7 @@ function GamesView({studentId,role,open,onOpen,onClose,mount}:Props):ReactNode{
  /* ---------- host: apply + broadcast ---------- */
  const apply=useCallback((a:Action,actor:Role)=>{const s=ref.current;if(!s)return;const n=reduce(s,a,actor,Date.now());if(n===s)return;
   // flashcard results count as practice for personal words only (host only → never twice); bank words have no row
-  if(a.a==='mark'&&s.flash){const c=s.flash.cards[s.flash.index];if(c&&UUID.test(c.id))void supabase()!.rpc('record_vocab_practice',{item:c.id,correct:a.result==='good'})}
+  if(a.a==='mark'&&s.flash){const c=s.flash.cards[s.flash.index];if(c&&UUID.test(c.id))void supabase()!.rpc('record_vocab_practice',{item:c.id,correct:a.result==='good'}).then(()=>{},()=>{})}
   ref.current=n;setState(n);send(wire(n,Date.now()))},[]);
  const broadcast=useCallback((s:GameState|null)=>{if(s)send(wire(s,Date.now()))},[]);
  useEffect(()=>{if(host&&state)sessionStorage.setItem(store,JSON.stringify(state))},[host,state,store]);
