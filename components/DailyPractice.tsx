@@ -191,18 +191,18 @@ export function DailyPlayer({studentId, level, lang, userId, autoStart = false, 
   /** v117: a level word of the built-in bank joins the word bank (label 'level') the first time it is answered; it then
    *  follows the 3-day learning phase like every own word. Before v117.sql it stays a practice item (v116). */
   function record(qq: Question, practiceOk: boolean, ok: boolean, x: {text?: string; how?: 'unknown' | 'other'}) {
-    const b = bankWord(qq) ? bankById.get(qq.ref) : undefined;
-    if (!b) return log(qq, practiceOk, ok, x, null);
-    void supabase()!.rpc('adopt_level_word', {p_student: studentId, p_term: b.term, p_translation: b.en}).then(r => log(qq, practiceOk, ok, x, r.error || !r.data ? null : String(r.data)));
+    const b = bankWord(qq) ? bankById.get(qq.ref) : undefined, sec = (Date.now() - shownAt.current) / 1000;
+    if (!b) return log(qq, practiceOk, ok, x, null, sec);
+    void supabase()!.rpc('adopt_level_word', {p_student: studentId, p_term: b.term, p_translation: b.en}).then(r => log(qq, practiceOk, ok, x, r.error || !r.data ? null : String(r.data), sec));
   }
-  function log(qq: Question, practiceOk: boolean, ok: boolean, x: {text?: string; how?: 'unknown' | 'other'}, adopted: string | null) {
+  function log(qq: Question, practiceOk: boolean, ok: boolean, x: {text?: string; how?: 'unknown' | 'other'}, adopted: string | null, sec: number) {
     const result = qq.kind === 'flash' ? (ok ? 'self_known' : 'self_again') : x.how === 'unknown' ? 'unknown' : x.how === 'other' ? 'other' : ok ? (tried.length ? 'second' : 'correct') : 'wrong';
     const prompt = qq.prompt || (qq.tiles || []).join(' / ');
     void logPractice(supabase()!, studentId, {source: 'daily', result, item_kind: qq.source === 'word' ? 'word' : qq.source === 'mistake' ? 'mistake' : qq.source === 'homework' ? 'homework' : 'grammar',
       // v116: a level word of the built-in bank (gr:wb:…) is not in the word list → kept as a practice item
       vocab_id: adopted || (qq.source === 'word' && !bankWord(qq) ? qq.ref : null), ref: adopted || (qq.source === 'word' && !bankWord(qq)) ? null : qq.ref, topic: bankWord(qq) ? null : qq.label || null, topic_key: qq.ref.startsWith('gr:tp:') ? qq.ref.slice(6) : null,
       qtype: qq.kind, direction: qq.dir || null, prompt: qq.sub && prompt ? prompt : prompt || qq.sub, answer: tried.length ? tried[0] : x.text, answer2: tried.length ? x.text : undefined,
-      correct: qq.kind === 'flash' ? qq.flip : qq.answers[0], accepted: qq.answers.slice(1), hint: hint || null, explanation: qq.explain || null, seconds: (Date.now() - shownAt.current) / 1000}, practiceOk);
+      correct: qq.kind === 'flash' ? qq.flip : qq.answers[0], accepted: qq.answers.slice(1), hint: hint || null, explanation: qq.explain || null, seconds: sec}, practiceOk);
   }
   /** the answer of question i in today's run (local copy + daily_runs) */
   function saveRun(ok: boolean) {
@@ -319,8 +319,9 @@ export function DailyPlayer({studentId, level, lang, userId, autoStart = false, 
       {hint !== null && !fb && <div className={'dp-hintbox' + (other ? ' other' : '')} role="status"><b>{other ? tx('Dat is correct — maar niet wat we hier oefenen.') : tx('Bijna! Probeer het nog een keer.')}</b>{hint && <p>{hint}</p>}</div>}
       {q.kind === 'mc' && <div className="dp-options">{(q.options || []).map(o => { const right = q.answers.includes(o), was = tried.includes(o); const cls = fb ? (right ? ' right' : given === o || was ? ' wrongpick' : '') : was ? ' tried' : '';
         return <button key={o} type="button" className={'dp-opt' + cls} disabled={!!fb || was} aria-disabled={was || undefined} onClick={() => { setGiven(o); if (right) { if (hint !== null) answer(true, withHint(), false, {text: o}); else answer(true, undefined, true, {text: o}); } else if (!firstMiss(o)) answer(false, undefined, false, {text: o}); }}>{o}{fb && q.otr?.[o] && <small className="dp-otr">{q.otr[o]}</small>}</button>; })}</div>}
+      {/* v129 (owner): "Ik wist het" goes straight to the next question; after "Nog niet" the answer stays to look at */}
       {q.kind === 'flash' && (!flipped ? <button type="button" className="button dp-flip" onClick={() => setFlipped(true)}><Eye size={15}/> {t('Toon antwoord')}</button>
-        : <><p className="dp-flipped">{q.flip}</p>{!fb && <div className="dp-options two"><button type="button" className="dp-opt" onClick={() => answer(false)}>{t('Nog niet')}</button><button type="button" className="dp-opt good" onClick={() => answer(true)}>{t('Ik wist het')}</button></div>}</>)}
+        : <><p className="dp-flipped">{q.flip}</p>{!fb && <div className="dp-options two"><button type="button" className="dp-opt" onClick={() => answer(false)}>{t('Nog niet')}</button><button type="button" className="dp-opt good" onClick={() => { answer(true); next(); }}>{t('Ik wist het')}</button></div>}</>)}
       {q.kind === 'order' && !fb && <form className="dp-input" onSubmit={e => { e.preventDefault(); if (complete) check(); }}>
         <WordTiles key={q.id + '-' + tried.length} words={q.tiles || []} end={q.end} onChange={(v, c) => { setGiven(v); setComplete(c); }}/>
         <div className="row"><button type="submit" className="button" disabled={!complete}>{t('Controleren')}</button>
