@@ -30,7 +30,7 @@ export function LanguageProvider({children}:{children:React.ReactNode}){
  useEffect(()=>{let v:string|null=null;try{v=localStorage.getItem(KEY)}catch{}if(!isLang(v)){const b=(navigator.language||'').slice(0,2).toLowerCase();v=isLang(b)?b:'nl'}if(isLang(v))apply(v)},[]);// eslint-disable-line react-hooks/exhaustive-deps
  // restore the saved choice after logging in
  useEffect(()=>{if(!user)return;void supabase()?.from('profiles').select('preferred_language').eq('id',user.id).maybeSingle().then(({data})=>{const p=(data as {preferred_language?:string}|null)?.preferred_language;if(isLang(p)&&p!==getLang())apply(p)})},[user?.id]);// eslint-disable-line react-hooks/exhaustive-deps
- function change(x:Lang){apply(x);if(user)void supabase()?.rpc('set_my_language',{lang:x})}
+ function change(x:Lang){apply(x);if(user)void supabase()?.rpc('set_my_language',{lang:x}).then(()=>{},()=>{})}
  return <Context.Provider value={{lang,setLang:change}}><Fragment key={remountKey}>{children}</Fragment></Context.Provider>
 }
 export const useLanguage=()=>useContext(Context);

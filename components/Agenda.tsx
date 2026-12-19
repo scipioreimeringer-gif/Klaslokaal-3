@@ -43,7 +43,7 @@ export function useLessons(range:{from:string;to:string}|null,mode:'teacher'|'st
 /** Saves the browser time zone in the profile once per session (so the other side can see your local time). */
 export function useSyncTimeZone(){
  const {user}=useAuth();
- useEffect(()=>{if(!user)return;const k='teachy-tz-synced-'+user.id;const tz=browserTimeZone();try{if(sessionStorage.getItem(k)===tz)return;sessionStorage.setItem(k,tz)}catch{}void supabase()?.rpc('set_my_timezone',{tz})},[user?.id]);
+ useEffect(()=>{if(!user)return;const k='teachy-tz-synced-'+user.id;const tz=browserTimeZone();try{if(sessionStorage.getItem(k)===tz)return;sessionStorage.setItem(k,tz)}catch{}void supabase()?.rpc('set_my_timezone',{tz}).then(()=>{},()=>{})},[user?.id]);
 }
 function usePeopleTz(){const {user}=useAuth();const [m,setM]=useState<Map<string,string>>(new Map());
  useEffect(()=>{if(!user)return;void supabase()?.rpc('people_timezones').then(({data})=>setM(new Map(((data||[]) as {user_id:string;timezone:string|null}[]).filter(x=>x.timezone).map(x=>[x.user_id,x.timezone!]))))},[user?.id]);return m}
