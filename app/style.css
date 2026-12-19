@@ -2248,3 +2248,4 @@ html body .agenda-title{font-size:19px;font-weight:600}
 .pp-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:8px 18px;width:100%}
 .pp-list label{display:grid;grid-template-columns:minmax(0,1fr) 84px auto;align-items:center;gap:8px}.pp-list b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
 .preply-prices .cur,.preply-price .cur{width:64px}
+.preply-price .ld-price-form .sel-field{width:min(230px,56vw);max-width:none}
