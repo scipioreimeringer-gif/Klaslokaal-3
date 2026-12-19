@@ -22,7 +22,7 @@ test('language logic kept: change (with confirm), add (own data via teacher_add_
   assert.match(page, /from\('students'\)\.update\(\{curriculum_subject:v/);
   assert.match(page, /confirm\(t\('De taal van deze leerling wijzigen naar \{0\}\?/);
   assert.match(page, /rpc\('teacher_add_language',\{p_source:s\.id,p_language:add\}\)/);
-  assert.match(page, /siblings=\{items\.filter\(x=>x\.id!==current\.id&&!x\.archived_at&&x\.email\.toLowerCase\(\)===current\.email\.toLowerCase\(\)\)\}/, 'other languages of the same student as chips');
+  assert.match(page, /siblings=\{kin\.languages\}/, 'v131 (lib/family.ts relatives): other languages of the same student as chips');
   assert.match(page, /onClick=\{\(\)=>onOpen\(x\.id\)\}/, 'chip opens that language (its own record and data)');
   assert.match(page, /LANGUAGES\.filter\(l=>!taken\.has\(l\.code\)\)/, 'cannot add a language twice');
 });

@@ -7,6 +7,7 @@ import {ClipboardList,ArrowRight} from 'lucide-react';
 import {supabase} from '../lib/supabase';
 import {useAuth} from './Auth';
 import {dueIn} from '../lib/homework';
+import {forChild} from '../lib/family';
 import {t} from '../lib/i18n';
 
 export type OpenHw={id:string;title:string;student_id:string;due_at:string|null};
@@ -23,7 +24,7 @@ async function load(uid:string,ids:string[]):Promise<OpenHw[]>{
 /** Forget the cached list (after handing in) so the badge updates at once. */
 export function refreshOpenHomework(){cache=null}
 export function useOpenHomework(){
- const {user,studentLinks}=useAuth();const ids=studentLinks.map(l=>l.id).sort();const [rows,setRows]=useState<OpenHw[]|null>(null);
+ const {user,studentLinks,child}=useAuth();const ids=forChild(studentLinks,child).map(l=>l.id).sort();const [rows,setRows]=useState<OpenHw[]|null>(null);
  useEffect(()=>{if(!user||!ids.length){setRows([]);return}let live=true;const f=(r:OpenHw[])=>{if(live)setRows(r)};subs.add(f);void load(user.id,ids).then(f);return()=>{live=false;subs.delete(f)}},[user?.id,ids.join(',')]);// eslint-disable-line react-hooks/exhaustive-deps
  return rows;
 }

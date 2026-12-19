@@ -18,6 +18,7 @@ import {asLvl,isLvl,LVLS,type Lvl} from '../../lib/practice';
 import {t} from '../../lib/i18n';
 import {RouteCard} from '../../components/DailyRoute';
 import {ForYouCard} from '../../components/ForYou';
+import {useAuth} from '../../components/Auth';
 
 /** v54: practice in the ACTIVE learning language (same choice as "Mijn talen" in the sidebar) at the student's own
  *  level for that language — or, for now, another level (only on this page; the profile level stays the same). */
@@ -33,7 +34,7 @@ function Page(){
  const full=rel?items.find(s=>s.id===rel.id)||null:null;
  // own level for this language: the student's choice (settings) → the teacher's / self-study level → A1
  const ownLevel:Lvl=asLvl(prefs.levels[code]||card?.level||full?.level||'A1');
- const tmpKey='teachy-plevel-'+code;
+ const {child}=useAuth();const tmpKey='teachy-plevel-'+code+(child?'@'+child:'');
  const [pick,setPick]=useState<'mine'|Lvl>('mine');
  useEffect(()=>{try{const v=sessionStorage.getItem(tmpKey);setPick(isLvl(v)?v:'mine')}catch{setPick('mine')}},[tmpKey]);
  const choose=(v:string)=>{const p=isLvl(v)?v:'mine';setPick(p);try{if(p==='mine')sessionStorage.removeItem(tmpKey);else sessionStorage.setItem(tmpKey,p)}catch{/* private mode */}};

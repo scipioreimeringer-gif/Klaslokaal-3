@@ -6,16 +6,17 @@ import {Sparkles,X,CalendarCheck,ClipboardList,FileText,Languages,Wand2,Gamepad2
 import {useAuth} from './Auth';
 import {supabase} from '../lib/supabase';
 import {authedPost} from '../lib/learning';
+import {forChild} from '../lib/family';
 import {t} from '../lib/i18n';
 
 type Plan={focus:string;warmup:string[];review:string[];activities:{title:string;minutes:number;description:string}[];vocabulary:string[];homework_check:string;goals:string[];data_note:string};
 
 /** The single AI entry point. Opens on demand; never open by default during a lesson. */
 export function AssistantPanel({studentId,onClose}:{studentId?:string|null;onClose:()=>void}){
- const {user,mode,studentLinks}=useAuth();const [students,setStudents]=useState<{id:string;name:string}[]>([]);const [sel,setSel]=useState(studentId||'');const [plan,setPlan]=useState<Plan|null>(null);const [busy,setBusy]=useState(false);const [err,setErr]=useState('');
+ const {user,mode,studentLinks,child}=useAuth();const [students,setStudents]=useState<{id:string;name:string}[]>([]);const [sel,setSel]=useState(studentId||'');const [plan,setPlan]=useState<Plan|null>(null);const [busy,setBusy]=useState(false);const [err,setErr]=useState('');
  const teacher=mode==='teacher';
- useEffect(()=>{if(!user)return;if(teacher)void supabase()!.from('students').select('id,name,archived_at').eq('teacher_id',user.id).order('name').then(({data,error})=>{const rows=(data||[]) as {id:string;name:string;archived_at?:string|null}[];if(error)void supabase()!.from('students').select('id,name').eq('teacher_id',user.id).order('name').then(r=>setStudents((r.data||[]) as {id:string;name:string}[]));else setStudents(rows.filter(r=>!r.archived_at))});else setStudents(studentLinks.map(s=>({id:s.id,name:(s.subject||s.name)+(s.teacher_name?' — '+s.teacher_name:'')})))},[user?.id,teacher,studentLinks]);
- useEffect(()=>{if(!sel&&students[0])setSel(studentId||students[0].id)},[students,sel,studentId]);
+ useEffect(()=>{if(!user)return;if(teacher)void supabase()!.from('students').select('id,name,archived_at').eq('teacher_id',user.id).order('name').then(({data,error})=>{const rows=(data||[]) as {id:string;name:string;archived_at?:string|null}[];if(error)void supabase()!.from('students').select('id,name').eq('teacher_id',user.id).order('name').then(r=>setStudents((r.data||[]) as {id:string;name:string}[]));else setStudents(rows.filter(r=>!r.archived_at))});else setStudents(forChild(studentLinks,child).map(s=>({id:s.id,name:(s.child?s.child+' · ':'')+(s.subject||s.name)+(s.teacher_name?' — '+s.teacher_name:'')})))},[user?.id,teacher,studentLinks,child]);
+ useEffect(()=>{if(students[0]&&(!sel||(!studentId&&!students.some(s=>s.id===sel))))setSel(studentId||students[0].id)},[students,sel,studentId]);
  async function prepare(){if(!sel)return;setBusy(true);setErr('');setPlan(null);try{setPlan(await authedPost<Plan>(supabase()!,'/api/ai/prepare',{studentId:sel}))}catch(e){setErr(e instanceof Error?e.message:String(e))}setBusy(false)}
  const base=teacher?`/leerlingen?student=${sel}`:`/mijn-profiel?student=${sel}`;
  return <aside className="assistant" role="dialog" aria-label={t("AI-assistent")}>

@@ -1,0 +1,45 @@
+// v131: two learners on one account — separate profiles, no doubles by accident, only the own teacher, the parent's screen follows.
+import {PGlite} from '@electric-sql/pglite';
+import {pgcrypto} from '@electric-sql/pglite/contrib/pgcrypto';
+import {sql, SUPABASE_EMULATION, MIGRATIONS, as} from './emulation.mjs';
+let passes = 0, failures = 0;
+const ok = (c, m) => { c ? passes++ : failures++; console.log(`  ${c ? '✓' : '✗'} ${m}`); };
+const pg = new PGlite({extensions: {pgcrypto}});
+await pg.exec(SUPABASE_EMULATION);
+for (const f of [...MIGRATIONS, 'v26.sql', 'v27.sql', 'v28.sql', 'v29.sql', 'v30.sql', 'v31.sql', 'v32.sql']) await pg.exec(sql(f));
+const T = '00000000-0000-0000-0000-0000000001b1', M = '00000000-0000-0000-0000-0000000001b2', T2 = '00000000-0000-0000-0000-0000000001b3', O = '00000000-0000-0000-0000-0000000001b4';
+for (const [u, r] of [[T, 'teacher'], [M, 'student'], [T2, 'teacher'], [O, 'student']]) await pg.exec(`insert into auth.users(id,email,email_confirmed_at) values ('${u}','${u}@x.nl',now()); insert into public.profiles(id,email,role) values ('${u}','${u}@x.nl','${r}') on conflict (id) do update set role=excluded.role;`);
+const add = async (t, u, n) => (await pg.query(`insert into public.students(teacher_id,user_id,email,name,curriculum_subject,level) values ($1,$2,$3,$4,'nl','A2') returning id`, [t, u, u + '@x.nl', n])).rows[0].id;
+const both = await add(T, M, 'Lars & Valerie'), other = await add(T, O, 'Piet'), elsewhere = await add(T2, M, 'Mama');
+await pg.query(`insert into public.vocab_items(student_id,term) values ($1,'huis')`, [both]);
+const before = (await pg.query(`select id,email,user_id,level,room_code from public.students order by id`)).rows;
+await pg.exec(sql('v131.sql')); await pg.exec(sql('v131.sql'));
+ok(JSON.stringify((await pg.query(`select id,email,user_id,level,room_code from public.students order by id`)).rows) === JSON.stringify(before), 'runs twice; existing students unchanged');
+const q = (u, t, p = []) => as(pg, u, () => pg.query(t, p));
+const fails = async (p, re) => { try { await p; return false; } catch (e) { return re.test(String(e.message)); } };
+const sib = (u, src, n, own = null, lv = '') => q(u, 'select public.teacher_add_sibling($1,$2,$3,$4) id', [src, n, own, lv]).then(r => r.rows[0].id);
+const row = async id => (await pg.query('select * from public.students where id=$1', [id])).rows[0];
+
+ok(await fails(sib(T2, both, 'X'), /Not authorized/) && await fails(sib(M, both, 'X'), /Not authorized/), 'another teacher or the account itself cannot add one');
+ok(await fails(sib(T, both, 'Valerie', 'valerie '), /NAME_EXISTS/) && await fails(sib(T, both, '  '), /INVALID_NAME/), 'two different names needed');
+const lars = await sib(T, both, 'Lars', 'Valerie', 'A1'); const L = await row(lars), V = await row(both);
+ok(V.name === 'Valerie' && V.level === 'A2' && (await pg.query('select count(*)::int n from public.vocab_items where student_id=$1', [both])).rows[0].n === 1, 'the existing profile becomes Valerie and keeps level and words');
+ok(L.name === 'Lars' && L.level === 'A1' && L.user_id === M && L.email === V.email && L.curriculum_subject === 'nl', 'Lars: same account and e-mail, own level, nothing to accept');
+ok(L.room_code && L.room_code !== V.room_code, 'own classroom');
+ok((await q(M, 'select id from public.students')).rows.length === 3 && (await q(M, 'select * from public.my_pending_student_links()')).rows.length === 0, 'the parent sees both at once, without an invitation');
+ok((await q(O, 'select id from public.students')).rows.length === 1 && (await q(T2, 'select id from public.students')).rows.length === 1, 'nobody else sees them');
+ok(await fails(sib(T, both, 'lars'), /NAME_EXISTS/), 'clicking twice does not make a second Lars');
+ok(await fails(q(T, `insert into public.students(teacher_id,email,name,curriculum_subject) values ('${T}','${M}@x.nl','Dubbel','nl')`), /unique|duplicate/i), 'a plain double profile is still refused');
+const pt = (await q(T, 'select public.teacher_add_language($1,$2) id', [lars, 'pt'])).rows[0].id;
+const pt2 = (await q(T, 'select public.teacher_add_language($1,$2) id', [both, 'pt'])).rows[0].id;
+ok((await row(pt)).name === 'Lars' && (await row(pt2)).name === 'Valerie' && await fails(q(T, 'select public.teacher_add_language($1,$2)', [lars, 'pt']), /LANGUAGE_EXISTS/), 'each child can have an extra language, once');
+
+const room = async (u, id) => (await q(u, 'select public.family_room($1) id', [id])).rows[0].id;
+ok(await room(M, both) === null, 'teacher nowhere: stay');
+await q(T, 'select public.room_here($1)', [lars]); ok(await room(M, both) === lars && await room(M, lars) === lars, "teacher with Lars: the parent's screen goes to Lars");
+await q(T, 'select public.room_here($1)', [both]); ok(await room(M, lars) === both, 'teacher switches to Valerie: the screen follows');
+ok(await room(O, both) === null && await room(T2, both) === null, 'others learn nothing');
+await q(T2, 'select public.room_here($1)', [lars]); await q(M, 'select public.room_here($1)', [lars]); ok(await room(M, lars) === both, 'only the own teacher decides');
+await pg.query(`update public.students set room_opened_at = now() - interval '3 minutes'`); ok(await room(M, lars) === null, 'teacher gone: no more moving');
+await pg.query(`update public.students set room_opened_at = null`); await q(T, 'select public.room_here($1)', [other]); ok((await row(other)).room_opened_at === null, 'nothing is kept for other students');
+console.log(`\n${passes} passed, ${failures} failed`); process.exit(failures ? 1 : 0);
