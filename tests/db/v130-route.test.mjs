@@ -83,7 +83,8 @@ r = await post(person('ana', b)); await flush();
 ok(r.s === 200 && r.status === 'pending' && r.payment_info.includes('TESTREKENING'), 'booked: waiting for payment, instructions shown');
 const ev = [...G.busy.values()];
 ok(ev.length === 1 && same(ev[0].start.dateTime, b), 'the time is blocked in Google right away, without the teacher being online');
-ok(!/ana|x\.test|lingavio\.test|EUR|1000|A2|Werk/i.test(JSON.stringify(ev[0]).replace(/"bron":"lingavio"/, '')) && !ev[0].description && !(ev[0].attendees || []).length, 'the block has no name, address, price, goal or link');
+// random ids are left out (only when they look like one): "a2" in an id is not the level A2
+ok(!/ana|x\.test|lingavio\.test|EUR|1000|A2|Werk/i.test(JSON.stringify(ev[0]).replace(/"bron":"lingavio"/, '').replace(/"(id|booking_id)":"[0-9a-v-]{20,64}"/g, '')) && !ev[0].description && !(ev[0].attendees || []).length, 'the block has no name, address, price, goal or link');
 ok(mails.length === 0, 'no mail service set up → nothing sent, booking still works');
 Object.assign(process.env, {MAIL_API_KEY: 'k', MAIL_FROM: 'Test <a@b.test>'});
 ok((await cron.GET(new Request('http://x/', {headers: {authorization: 'Bearer fout'}}))).status === 401, 'cron needs its secret');

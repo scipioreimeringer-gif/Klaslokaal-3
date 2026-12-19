@@ -31,6 +31,6 @@ export function preplyBill(e: PreplyEvent & {id: string}, prices: PreplyPrice[])
 /** Students in these lessons without a price (trial lessons need none), each with the length of their lesson. */
 export function unpriced(events: PreplyEvent[], prices: PreplyPrice[]) {
   const m = new Map<string, {name: string; minutes: number}>();
-  for (const e of events) { const name = preplyStudent(e.title); if (!m.has(name.toLowerCase()) && !preplyMoney(e, prices)) m.set(name.toLowerCase(), {name, minutes: mins(e)}); }
+  for (const e of events) { const name = preplyStudent(e.title); if (name !== 'Preply' && !m.has(name.toLowerCase()) && !preplyMoney(e, prices)) m.set(name.toLowerCase(), {name, minutes: mins(e)}); }
   return [...m.values()].sort((a, b) => a.name.localeCompare(b.name));
 }

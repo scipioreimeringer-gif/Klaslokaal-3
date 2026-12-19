@@ -2240,6 +2240,9 @@ html body .agenda-title{font-size:19px;font-weight:600}
 .kind-badge.k-preply{background:#fdeaf1;color:#8f1f4c}
 .gcal-import{display:grid;gap:4px;padding:10px;border-radius:12px;background:#fdf4f8}
 .agenda-gcal{margin-top:14px}
+.gcal-cals{display:grid;gap:6px;margin:0;padding:10px;border:1px solid var(--line,#e6ecef);border-radius:12px;min-width:0}
+.gcal-cals label span{overflow-wrap:anywhere}
+.agenda-gcal label.row{flex-wrap:nowrap;align-items:flex-start}.agenda-gcal label.row input{flex:none;margin-top:4px}
 .agenda-clash{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
 /* v126: what a Preply lesson earns */
 .agenda-item.k-preply .ai-price{color:inherit}.agenda-item.k-preply .ai-price.earned{color:var(--tone-green)}

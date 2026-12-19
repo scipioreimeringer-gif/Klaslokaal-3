@@ -15,7 +15,7 @@ function Back(){
  const [msg,setMsg]=useState('');const done=useRef(false);
  useEffect(()=>{if(!user||done.current)return;done.current=true;
   if(denied||!code||!state){setMsg(t('Google Calendar is niet verbonden: de toestemming is niet gegeven.'));return}
-  void calendarApi('callback',{code,state}).then(()=>router.replace('/agenda?google=kies'),e=>setMsg(e instanceof Error?e.message:String(e)))},[user,code,state,denied,router]);
+  void calendarApi<{preply?:boolean;left?:boolean}>('callback',{code,state}).then(r=>router.replace(r.preply?'/agenda?google=preply'+(r.left?'&rest=1':''):'/agenda?google=kies'),e=>setMsg(e instanceof Error?e.message:String(e)))},[user,code,state,denied,router]);
  return <section className="card" style={{maxWidth:560}}><h2>{t('Google Calendar verbinden')}</h2>
   {msg?<><p className="notice">{msg}</p><Link className="button" href="/agenda">{t('Terug naar de agenda')}</Link></>:<><div className="loader small"/><p className="muted">{t('Bezig met verbinden…')}</p></>}</section>
 }

@@ -33,8 +33,9 @@ export const sha256 = (s: string) => createHash('sha256').update(s).digest('hex'
 export const busyId = (itemId: string) => 'lv' + createHmac('sha256', key()).update('busy:' + itemId).digest('hex').slice(0, 40);
 
 /** OAuth state: who started the connection, signed by the server, valid 10 minutes (CSRF + no account mix-ups). */
-export function signState(uid: string) {
-  const body = Buffer.from(JSON.stringify({u: uid, e: Date.now() + 600e3, n: randomUUID()})).toString('base64url');
+/* v131 kind: '' = the normal (business) connection, 'preply' / 'preply-names' = the separate Preply account. */
+export function signState(uid: string, kind = '') {
+  const body = Buffer.from(JSON.stringify({u: uid, k: kind, e: Date.now() + 600e3, n: randomUUID()})).toString('base64url');
   return body + '.' + createHmac('sha256', key()).update(body).digest('base64url');
 }
 export function verifyState(state: string, uid: string) {
@@ -47,9 +48,12 @@ export function verifyState(state: string, uid: string) {
   return s.u === uid && s.e > Date.now();
 }
 
-export function authUrl(redirectUri: string, state: string) {
+/** v131: which connection a state belongs to; only after verifyState. */
+export const stateKind = (state: string) => String((JSON.parse(Buffer.from(state.split('.')[0], 'base64url').toString()) as {k?: string}).k || '');
+
+export function authUrl(redirectUri: string, state: string, scopes = GCAL_SCOPES) {
   need();
-  const p = new URLSearchParams({client_id: process.env.GOOGLE_CLIENT_ID!, redirect_uri: redirectUri, response_type: 'code', scope: GCAL_SCOPES.join(' '),
+  const p = new URLSearchParams({client_id: process.env.GOOGLE_CLIENT_ID!, redirect_uri: redirectUri, response_type: 'code', scope: scopes.join(' '),
     // v52: select_account → Google always lets the teacher choose the account (never silently the old one)
     access_type: 'offline', prompt: 'select_account consent', include_granted_scopes: 'false', state});
   return 'https://accounts.google.com/o/oauth2/v2/auth?' + p.toString();
@@ -65,12 +69,12 @@ async function tokenCall(params: Record<string, string>) {
   if (!r.ok) { if (j.error === 'invalid_grant') throw new RevokedError('revoked'); throw new GoogleError(r.status, j.error || 'token', j.error_description || 'Google-aanmelding mislukt'); }
   return j;
 }
-export async function exchangeCode(code: string, redirectUri: string) {
+export async function exchangeCode(code: string, redirectUri: string, scopes = GCAL_SCOPES) {
   need();
   const j = await tokenCall({code, redirect_uri: redirectUri, grant_type: 'authorization_code'});
   if (!j.refresh_token) throw new HttpError(400, 'Google gaf geen blijvende toegang terug. Probeer opnieuw te verbinden.');
   const granted = String(j.scope || '').split(' ');
-  if (!GCAL_SCOPES.every(s => granted.includes(s))) throw new HttpError(400, 'Geef Lingavio toegang tot je agenda’s en afspraken (beide vinkjes) om te synchroniseren.');
+  if (!scopes.every(s => granted.includes(s))) throw new HttpError(400, scopes === GCAL_SCOPES ? 'Geef Lingavio toegang tot je agenda’s en afspraken (beide vinkjes) om te synchroniseren.' : 'Zet bij Google alle vinkjes aan. Lingavio vraagt alleen wat nodig is.');
   return {access: j.access_token!, refresh: j.refresh_token};
 }
 export async function accessToken(refreshEnc: string) {

@@ -4,8 +4,9 @@ import 'server-only';
 import {createHash, createHmac} from 'node:crypto';
 import {createClient, type SupabaseClient} from '@supabase/supabase-js';
 import {mailFor, type BookingMessage} from '../booking/core';
-import {decrypt, encrypt, gcalConfigured, syncTeacher, type Ctx} from './gcal';
+import {decrypt, encrypt, gcalConfigured, type Ctx} from './gcal';
 import {importCtx, syncImport} from './gcalImport';
+import {shieldCtx, shieldReady, syncBusy, syncMain, syncShield} from './shield';
 
 export const bookingConfigured = () => !!(process.env.SUPABASE_SECRET_KEY && process.env.NEXT_PUBLIC_SUPABASE_URL);
 export const mailConfigured = () => !!(process.env.MAIL_API_KEY && process.env.MAIL_FROM);
@@ -26,6 +27,10 @@ const webhook = (origin: string) => { const u = process.env.GCAL_WEBHOOK_URL || 
 export async function calendarReady(db: SupabaseClient, teacher: string, required: boolean, origin: string, maxAgeMs: number): Promise<boolean> {
   const t = teacherDb(db, teacher), {data, error} = await t.rpc('gcal_context');
   if (error) return false;
+  if (gcalConfigured() && !await syncBusy(t, maxAgeMs)) return false;                    // v131: other appointments of the business account
+  const shield = await shieldCtx(t).catch(() => undefined);
+  if (shield === undefined) return false;
+  if (shield) return gcalConfigured() && shieldReady(t, shield, maxAgeMs);               // v131: the separate Preply account decides
   const ctx = data as Ctx | null, imp = ctx ? await importCtx(t) : null;
   if (!ctx || !imp?.calendar_id) return !required;
   if (ctx.status === 'revoked' || !gcalConfigured()) return false;
@@ -36,11 +41,11 @@ export async function calendarReady(db: SupabaseClient, teacher: string, require
 /** Sends the new / moved / cancelled lesson to Google right away (also blocks the time on Preply). A failure stays
  *  queued in calendar_outbox and is visible in the agenda; the booking itself never depends on it. */
 export async function pushCalendar(db: SupabaseClient, teacher: string, origin: string) {
-  try {
-    const t = teacherDb(db, teacher);
-    if (!gcalConfigured() || !(await t.rpc('gcal_context')).data) return;
-    await syncTeacher(t, origin, webhook(origin));
-  } catch { console.error('booking: calendar sync failed'); }
+  if (!gcalConfigured()) return;
+  const t = teacherDb(db, teacher);
+  // v131: two independent accounts; a problem with one never stops the other
+  const r = await Promise.allSettled([syncShield(t, false), (async () => { if ((await t.rpc('gcal_context')).data) await syncMain(t, origin, webhook(origin)); })()]);
+  if (r.some(x => x.status === 'rejected')) console.error('booking: calendar sync failed');
 }
 
 const pageUrl = () => process.env.BOOKING_PAGE_URL || 'https://www.learnwithscip.com/book';
