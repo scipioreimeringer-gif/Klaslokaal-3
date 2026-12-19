@@ -2260,3 +2260,15 @@ html body .agenda-title{font-size:19px;font-weight:600}
 .agenda-weeksum{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:flex-end;gap:2px 18px;padding:6px 12px;background:#f3faf8;font-size:12.5px}
 .agenda-weeksum .pm-label{margin-right:auto;font-weight:600;color:#4a666b}
 @media(max-width:640px){.agenda-grid.month .ai-price{display:none}}
+
+/* v130: trial lessons from the website */
+.wb-list{list-style:none;margin:0;padding:0}
+.wb-row{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;padding:12px 0;border-top:1px solid var(--line)}
+.wb-row:first-child{border-top:0}.wb-row p{margin:4px 0 0}.wb-row .grow{min-width:220px}
+.wb-form{display:grid;gap:14px;margin-top:14px}.wb-form h3{margin:8px 0 0}.wb-form .button{justify-self:start}
+.wb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+.wb-grid .label{min-height:2.4em;display:flex;align-items:flex-end}
+.wb-week{display:grid;gap:8px}.wb-week label{display:grid;grid-template-columns:110px 1fr;gap:10px;align-items:center}.wb-week span{text-transform:capitalize;font-weight:650;font-size:13.5px}
+.wb-ex{display:grid;grid-template-columns:150px 150px 1fr auto;gap:8px;align-items:center}
+.field.bad{border-color:var(--coral-600)}
+@media(max-width:640px){.wb-week label{grid-template-columns:1fr;gap:4px}.wb-ex{grid-template-columns:1fr 1fr}}
