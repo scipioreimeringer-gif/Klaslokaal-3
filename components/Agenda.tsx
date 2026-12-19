@@ -1,6 +1,6 @@
 'use client';
 // Lesson agenda (v30): planned lessons per teacher–student relation, shown in each viewer's own time zone.
-import {useCallback,useEffect,useMemo,useState} from 'react';
+import {Fragment,useCallback,useEffect,useMemo,useState} from 'react';
 import {Sel} from './Dropdown';
 import {Select,Initials} from './Select';
 import Link from 'next/link';
@@ -15,6 +15,7 @@ import {dayValue,fmtMoney,fmtPrice,withTariff,type BillLesson,type Tariff} from 
 import {preplyBill,preplyMoney,type PreplyPrice} from '../lib/preply';
 import {PreplyLessonPrice,PreplyPrices} from './PreplyMoney';
 import {MoneyAmount} from './MoneyAmount';
+import {PeriodCards,WeekLine} from './PeriodMoney';
 import {useAuth} from './Auth';
 import {Avatar} from './Avatar';
 import {Flag} from './Flag';
@@ -22,7 +23,7 @@ import {GoogleCalendarPanel,requestCalendarSync} from './GoogleCalendar';
 import {PayIcon,LessonPayment} from './Payments';
 import {loadStudents,type StudentRecord} from '../lib/data';
 import {languageName,relationLanguage} from '../lib/languages';
-import {LESSON_COLUMNS,type Lesson,type LessonState,type View,lessonState,stateLabel,browserTimeZone,dayKey,addDays,clock,fmtDay,fmtWhen,minutesOf,gridDays,shift,byDay,nextLesson,countdown,planningError,classroomHref,timeZones} from '../lib/lessons';
+import {LESSON_COLUMNS,type Lesson,type LessonState,type View,lessonState,stateLabel,browserTimeZone,dayKey,addDays,clock,fmtDay,fmtWhen,minutesOf,gridDays,weekStart,shift,byDay,nextLesson,countdown,planningError,classroomHref,timeZones} from '../lib/lessons';
 
 /* ---------------- data ---------------- */
 type Ctx={lessons:Lesson[];relations:Map<string,StudentRecord>;ready:boolean;error:string;loaded:boolean;reload:()=>void};
@@ -151,7 +152,9 @@ export function AgendaView({openNew,openId,openBooking}:{openNew?:boolean;openId
   function setFilter(f:AgendaFilter){setFilterState(f);try{localStorage.setItem('teachy-agenda-filter',f)}catch{}}
  const [anchor,setAnchor]=useState(()=>dayKey(Date.now(),tz));
  const days=gridDays(anchor,view);
- const range=useMemo(()=>({from:new Date(Date.parse(days[0]+'T00:00:00Z')-86400e3).toISOString(),to:new Date(Date.parse(days[days.length-1]+'T00:00:00Z')+2*86400e3).toISOString()}),[days[0],days[days.length-1]]);// eslint-disable-line react-hooks/exhaustive-deps
+ // v128: always the whole month (in full weeks), so the week and month totals are complete in every view
+ const span=gridDays(anchor,'month'),first=span[0],final=span[span.length-1];
+ const range=useMemo(()=>({from:new Date(Date.parse(first+'T00:00:00Z')-86400e3).toISOString(),to:new Date(Date.parse(final+'T00:00:00Z')+2*86400e3).toISOString()}),[first,final]);// eslint-disable-line react-hooks/exhaustive-deps
  const {items,preply,relations,learnerIds,ready,personalReady,error,loaded,reload}=useAgenda(range);
  const isLearner=learnerIds.size>0;const multi=canTeach&&isLearner;const shown:AgendaFilter=multi?readFilter(filter,canTeach):'all';
  const [open,setOpen]=useState<AgendaItem|null>(null);const [form,setForm]=useState<{lesson?:Lesson;day?:string}|null>(openNew&&canTeach?{}:null);
@@ -179,6 +182,14 @@ export function AgendaView({openNew,openId,openBooking}:{openNew?:boolean;openId
  async function undoMove(i:AgendaItem){setMoved(null);const zone=i.kind==='personal'?i.event.timezone:i.lesson.timezone;
   const err=await saveStart(i,dayKey(i.starts_at,zone)+' '+clock(i.starts_at,zone));if(err)setMoved({text:err});else changed()}
  const groups=spreadByDay(visible,tz,dayKey,addDays);const today=dayKey(now,tz);
+ // v128: what a period is worth — lessons given (earned) and still to come, own lessons and Preply together
+ const billOf=(i:AgendaItem):BillLesson[]=>i.kind==='teach'?[i.lesson as BillLesson]:i.kind==='personal'&&i.event.kind==='preply'&&preply?[preplyBill(i.event,preply)]:[];
+ const bills=canTeach?items.flatMap(i=>billOf(i).map(b=>({b,d:dayKey(b.starts_at,tz)}))):[];
+ const total=(from:string,to:string)=>dayValue(bills.filter(x=>x.d>=from&&x.d<=to).map(x=>x.b),now);
+ const weekLabel=(from:string)=>from===weekStart(today)?t('Deze week'):fmtDay(from,{day:'numeric',month:'short'})+' – '+fmtDay(addDays(from,6),{day:'numeric',month:'short'});
+ const sameMonth=anchor.slice(0,7)===today.slice(0,7);const wk=weekStart(view==='month'?today:anchor);
+ const periods=[...(view!=='month'||sameMonth?[{label:weekLabel(wk),p:total(wk,addDays(wk,6))}]:[]),
+  {label:sameMonth?t('Deze maand'):new Date(anchor+'T12:00:00Z').toLocaleDateString(locale(),{month:'long',year:'numeric',timeZone:'UTC'}),p:total(anchor.slice(0,8)+'01',anchor.slice(0,8)+'31')}];
  function setV(v:View){setView(v);try{localStorage.setItem('teachy-agenda-view',v)}catch{}}
  const title=view==='month'?new Date(anchor+'T12:00:00Z').toLocaleDateString(locale(),{month:'long',year:'numeric',timeZone:'UTC'}):view==='week'?`${fmtDay(days[0],{day:'numeric',month:'short'})} – ${fmtDay(days[6],{day:'numeric',month:'short',year:'numeric'})}`:fmtDay(anchor,{weekday:'long',day:'numeric',month:'long',year:'numeric'});
  const zones=useMemo(()=>timeZones(),[]);const changed=()=>{reload();requestCalendarSync()};
@@ -208,19 +219,20 @@ export function AgendaView({openNew,openId,openBooking}:{openNew?:boolean;openId
   {/* v124: a Lingavio lesson at the same time as an imported Preply lesson (booked before either side knew) */}
   {loaded&&preplyClashes(items,now).map(i=>i.kind==='personal'?null:<div key={'c'+i.key} className="notice agenda-clash" role="alert"><span>{t('Let op: je Lingavio-les van {0} valt samen met een Preply-les.',fmtWhen(i.lesson,tz))}</span><button type="button" className="button small secondary" onClick={()=>setOpen(i)}>{t('Les bekijken')}</button></div>)}
   {loaded&&preply&&<PreplyPrices events={items.flatMap(i=>i.kind==='personal'&&i.event.kind==='preply'?[i.event]:[])} prices={preply} onSaved={reload}/>}
+  {loaded&&canTeach&&<PeriodCards list={periods}/>}
   {!loaded?<div className="loader small"/>:<div className={'agenda-grid '+view}>
    {view==='month'&&[1,2,3,4,5,6,7].map(i=><div key={i} className="agenda-dow">{fmtDay(days[i-1],{weekday:'short'})}</div>)}
-   {days.map(d=>{const list=groups.get(d)||[];const out=view==='month'&&d.slice(0,7)!==anchor.slice(0,7);return <div key={d} className={'agenda-day'+(d===today?' today':'')+(new Date(d+'T00:00:00Z').getUTCDay()%6===0?' weekend':'')+(out?' out':'')+(drag&&over===d&&drag.from!==d?' drop':'')} data-day={d}
+   {days.map((d,n)=>{const list=groups.get(d)||[];const out=view==='month'&&d.slice(0,7)!==anchor.slice(0,7);return <Fragment key={d}><div className={'agenda-day'+(d===today?' today':'')+(new Date(d+'T00:00:00Z').getUTCDay()%6===0?' weekend':'')+(out?' out':'')+(drag&&over===d&&drag.from!==d?' drop':'')} data-day={d}
      onDragOver={e=>{if(!drag)return;e.preventDefault();e.dataTransfer.dropEffect='move';if(over!==d)setOver(d)}} onDrop={e=>{if(!drag)return;e.preventDefault();void dropOn(d)}}>
     <div className="agenda-dhead"><span className="ad-num">{view==='month'?Number(d.slice(8)):fmtDay(d,{weekday:'short',day:'numeric',month:'short'})}</span>
      {/* v88 teacher: what this day is worth — earned (lessons given) or planned */}
-     {canTeach&&(()=>{const v=dayValue(list.flatMap(i=>i.kind==='teach'?[i.lesson as BillLesson]:i.kind==='personal'&&i.event.kind==='preply'&&preply?[preplyBill(i.event,preply)]:[]),now);const e=Object.keys(v.earned).length,p=Object.keys(v.planned).length;
+     {canTeach&&(()=>{const v=dayValue(list.flatMap(billOf),now);const e=Object.keys(v.earned).length,p=Object.keys(v.planned).length;
       return e||p?<MoneyAmount className={'ag-money'+(e?' earned':'')} m={e?v.earned:v.planned} hint={e?t('Verdiend op deze dag'):t('Gepland op deze dag')} suffix={e&&p?' +':''}/>:null})()}
      {canTeach&&ready&&<button className="iconbtn tiny" title={t('Les inplannen')} aria-label={t('Les inplannen')} onClick={()=>setForm({day:d})}><Plus size={14}/></button>}</div>
     {list.map(i=>{const blk=i.kind==='personal'&&i.event.kind==='block';const pre=i.kind==='personal'&&i.event.kind==='preply';const I=blk?Ban:pre?Presentation:KIND_ICON[i.kind];const lbl=blk?t('Geblokkeerd'):pre?'Preply':kindLabel(i.kind);const rel=i.kind==='personal'?undefined:relations.get(i.lesson.student_id);const st=i.kind==='personal'?(Date.parse(i.ends_at)<=now?'completed':'scheduled'):lessonState(i.lesson,now);const lang=i.kind==='personal'?'':langOf(i.lesson,rel);const text=itemText(i,rel,teacherName);
      const can=dragInfo(i,now,tz,dayKey);
      return <button key={i.key} draggable={can&&!moving} onDragStart={e=>{e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',text);setMoved(null);setDrag({item:i,from:d})}} onDragEnd={()=>{setDrag(null);setOver('')}} className={'agenda-item k-'+i.kind+(can?' can-drag':'')+(drag?.item.key===i.key||moving===i.key?' dragging':'')+(blk?' k-block':pre?' k-preply':'')+(i.kind==='teach'?' pay-'+(i.lesson.payment_status==='paid'?'paid':i.lesson.payment_status==='open'||i.lesson.payment_status==='reported'?'open':'unknown'):'')+(i.kind!=='personal'&&i.lesson.status==='completed'?' is-done':'')+' '+st} onClick={()=>setOpen(i)} title={lbl+' · '+text+(can?' — '+t('Sleep naar een andere dag om te verplaatsen'):'')} aria-label={lbl+' · '+text+' · '+clock(i.starts_at,tz)}>
-     <span className="ai-time">{i.kind!=='teach'&&<I size={13} aria-hidden className="ai-kind"/>}{blk&&(dayKey(i.starts_at,tz)<d||clock(i.starts_at,tz)==='00:00')&&(dayKey(Date.parse(i.ends_at)-1,tz)>d||clock(i.ends_at,tz)==='00:00')?t('Hele dag'):<>{clock(i.starts_at,tz)}{view!=='month'&&'–'+clock(i.ends_at,tz)}</>}{view==='month'&&lang&&<Flag code={lang} size={14}/>}</span>
+     <span className="ai-time">{i.kind!=='teach'&&<I size={13} aria-hidden className="ai-kind"/>}{blk&&(dayKey(i.starts_at,tz)<d||clock(i.starts_at,tz)==='00:00')&&(dayKey(Date.parse(i.ends_at)-1,tz)>d||clock(i.ends_at,tz)==='00:00')?t('Hele dag'):<>{clock(i.starts_at,tz)}<span className="ai-end">–{clock(i.ends_at,tz)}</span></>}{view==='month'&&lang&&<Flag code={lang} size={14}/>}</span>
      {/* v111: the person first — the language is the flag (month) or the line below (day/week) */}
      <span className="ai-name">{i.kind==='personal'?text:i.kind==='teach'?(rel?.name||t('Leerling')):(teacherName(i.lesson.student_id)||t('Docent'))}</span>
      {view!=='month'&&<span className="ai-sub">{lang?<><Flag code={lang} size={14}/> {languageName(lang)}</>:lbl}{i.kind!=='personal'&&i.lesson.series_id&&<Repeat size={12} aria-label={t('Wekelijks')}/>}</span>}
@@ -230,10 +242,10 @@ export function AgendaView({openNew,openId,openBooking}:{openNew?:boolean;openId
      {i.kind==='personal'&&pre&&preply&&(()=>{const m=preplyMoney(i.event,preply);return m?<span className={'ai-price'+(st==='completed'&&m.net?' earned':'')}>{m.trial?t('Proefles'):fmtPrice(m.net,m.currency,locale())}</span>:null})()}
      {i.kind!=='personal'&&i.lesson.payment_status==='reported'&&<PayIcon status="reported"/>}{i.kind!=='personal'&&i.lesson.status==='completed'&&<span className="done-check" title={t('Les afgerond')} aria-label={t('Les afgerond')}><Check size={12} strokeWidth={3.6}/></span>}</button>})}
     {!list.length&&view!=='month'&&<p className="agenda-none">{t('Geen afspraken')}</p>}
-   </div>})}
+   </div>{view==='month'&&n%7===6&&<WeekLine label={weekLabel(days[n-6])} p={total(days[n-6],d)}/>}</Fragment>})}
   </div>}
   {moved&&<div className="agenda-moved" role="status"><span>{moved.text}</span>{moved.item&&<button type="button" className="button small secondary" onClick={()=>void undoMove(moved.item!)}>{t('Ongedaan maken')}</button>}<button type="button" className="iconbtn" aria-label={t('Sluiten')} onClick={()=>setMoved(null)}><X size={16}/></button></div>}
-  {loaded&&ready&&!visible.length&&<div className="emptystate"><CalendarDays size={30}/><strong>{t('Geen afspraken in deze periode')}</strong>{canTeach?<button className="button small" onClick={()=>setForm({})}><CalendarPlus size={15}/> {t('Les inplannen')}</button>:<p className="muted">{t('Zodra je docent een les inplant, zie je die hier.')}</p>}</div>}
+  {loaded&&ready&&!days.some(d=>groups.get(d)?.length)&&<div className="emptystate"><CalendarDays size={30}/><strong>{t('Geen afspraken in deze periode')}</strong>{canTeach?<button className="button small" onClick={()=>setForm({})}><CalendarPlus size={15}/> {t('Les inplannen')}</button>:<p className="muted">{t('Zodra je docent een les inplant, zie je die hier.')}</p>}</div>}
   {open&&open.kind!=='personal'&&<LessonDetail lesson={open.lesson} rel={relations.get(open.lesson.student_id)} mode={open.kind==='teach'?'teacher':'student'} teacherName={teacherName} onClose={()=>setOpen(null)} onEdit={()=>{setForm({lesson:open.lesson});setOpen(null)}} onChanged={()=>{setOpen(null);changed()}}/>}
   {open&&open.kind==='personal'&&<PersonalDetail ev={open.event} tz={tz} preply={preply} onPriced={()=>{setOpen(null);reload()}} onClose={()=>setOpen(null)} onEdit={()=>{setPform({event:open.event});setOpen(null)}} onChanged={()=>{setOpen(null);changed()}}/>}
   {form&&canTeach&&<LessonForm initial={form.lesson} day={form.day} relations={[...relations.values()].filter(r=>!r.archived_at&&r.teacher_id===user?.id)} busy={items} onClose={()=>setForm(null)} onSaved={()=>{setForm(null);changed()}}/>}
