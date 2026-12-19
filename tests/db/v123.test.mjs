@@ -39,7 +39,7 @@ const wrap = async f => { try { return {data: await f(), error: null}; } catch (
 let lessonsFail = false;
 const db = {
   rpc: (n, p = {}) => wrap(async () => { const k = Object.keys(p); return (await q(`select public.${n}(${k.map((x, i) => `${x} => $${i + 1}`).join(',')}) r`, k.map(x => p[x] !== null && typeof p[x] === 'object' ? JSON.stringify(p[x]) : p[x]))).rows[0].r; }),
-  from: () => { let a, b; const c = {select: () => c, eq: () => c, order: () => c, range: (x, y) => { a = x; b = y; return wrap(async () => { if (lessonsFail) throw new Error('lessons unavailable'); return (await q(`select id,status from public.lessons where teacher_id=$1 order by id offset $2 limit $3`, [T, a, b - a + 1])).rows; }); }}; return c; },
+  from: table => { if (table === 'personal_events') { const d = {delete: () => d, eq: () => d, select: () => wrap(async () => (await q("delete from public.personal_events where owner_id=$1 and kind='preply' returning id", [T])).rows)}; return d; } let a, b; const c = {select: () => c, eq: () => c, order: () => c, range: (x, y) => { a = x; b = y; return wrap(async () => { if (lessonsFail) throw new Error('lessons unavailable'); return (await q(`select id,status from public.lessons where teacher_id=$1 order by id offset $2 limit $3`, [T, a, b - a + 1])).rows; }); }}; return c; },
 };
 globalThis.__auth = async () => ({db, user: {id: T}});
 

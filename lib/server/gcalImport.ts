@@ -11,6 +11,12 @@ export async function importCtx(db: SupabaseClient): Promise<ImportCtx | null> {
   const {data, error} = await db.rpc('gcal_import');
   return error ? null : data as ImportCtx | null;
 }
+/** v125: every copy of a Preply lesson of this account, past ones too (only copies: the lessons live in Preply / Google).
+ *  Runs with the user's own rights (RLS: own appointments only). */
+export async function removeImported(db: SupabaseClient, uid: string): Promise<number> {
+  const {data, error} = await db.from('personal_events').delete().eq('owner_id', uid).eq('kind', 'preply').select('id');
+  return error ? 0 : (data || []).length;                                              // before v59.sql/v124.sql there are none
+}
 export async function readWindow(token: string, calendarId: string) {
   const from = new Date(Date.now() - 30 * 86400e3).toISOString(), to = new Date(Date.now() + 180 * 86400e3).toISOString();
   const events: ImportEvent[] = [];
