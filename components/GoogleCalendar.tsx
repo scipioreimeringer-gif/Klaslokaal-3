@@ -52,7 +52,7 @@ export function GoogleCalendarPanel({onSynced}:{onSynced:()=>void}){
  const timer=useRef<ReturnType<typeof setTimeout>|null>(null);
  // v123: a failed check is NOT "not connected": the last known status stays and the panel says so
  const [unknown,setUnknown]=useState(false);const [offMsg,setOffMsg]=useState('');
- const load=useCallback(async()=>{try{setSt(await calendarApi<Status>('status'));setUnknown(false)}catch{setUnknown(true)}},[]);
+ const load=useCallback(async()=>{try{const s=await calendarApi<Status&{cleared?:number}>('status');setSt(s);setUnknown(false);if(s.cleared)onSynced()}catch{setUnknown(true)}},[onSynced]);
  const sync=useCallback(async(retry=false)=>{setBusy('sync');setMsg('');try{const r=await calendarApi<{applied?:number;conflicts?:number;needsCalendar?:boolean;imported?:number}>('sync',{retry});if((r.applied||0)>0||(r.conflicts||0)>0||r.imported!==undefined)onSynced()}catch(e){setMsg(e instanceof Error?e.message:String(e))}setBusy('');await load()},[load,onSynced]);
  // recovery: every time the agenda opens, missed Google notifications are caught up (incremental sync)
  useEffect(()=>{void (async()=>{await load()})()},[load]);
@@ -80,7 +80,7 @@ export function GoogleCalendarPanel({onSynced}:{onSynced:()=>void}){
  async function disconnect(){if(!confirm(t('Google Calendar ontkoppelen?')+(st?.email?'\n'+t('Account: {0}',st.email):'')+'\n\n'+t('Lingavio vergeet dit Google-account: de opgeslagen toegang, de gekozen agenda en de synchronisatie worden verwijderd. Lessen, leerlingen en afspraken in Lingavio blijven bestaan.')))return;
   // v123: a separate question, because Lingavio can no longer reach those events afterwards
   const remove=st?.status!=='revoked'&&confirm(t('Ook de afspraken die Lingavio in Google heeft gezet verwijderen?')+'\n\n'+t('OK = verwijderen uit Google. Annuleren = in Google laten staan (ze worden niet meer bijgewerkt). Je lessen in Lingavio blijven in beide gevallen bestaan.'));
-  setBusy('off');setMsg('');setOffMsg('');try{const r=await calendarApi<{removed?:number;incomplete?:boolean}>('disconnect',{remove});setCals(null);setOpen(false);setMsg('');setDone(true);
+  setBusy('off');setMsg('');setOffMsg('');try{const r=await calendarApi<{removed?:number;incomplete?:boolean}>('disconnect',{remove});setCals(null);setOpen(false);setMsg('');setDone(true);onSynced(); // v125: the Preply lessons are gone from the agenda right away
    setOffMsg(!remove?'':r.incomplete?t('Niet alle afspraken konden uit Google worden verwijderd. Verbind opnieuw en klik op “Oude Lingavio-afspraken opruimen”.'):t('{0} oude afspraak/afspraken verwijderd.',r.removed||0))}catch(e){setMsg(e instanceof Error?e.message:String(e))}setBusy('');await load()}
  const err=st.status==='revoked'||!!st.last_error||(st.failed||0)>0;
  if(!st.connected)return <div className="gcal-bar"><span className="gcal-chip off"><CalendarCheck2 size={14} aria-hidden/> {t('Google Calendar niet verbonden')}</span>

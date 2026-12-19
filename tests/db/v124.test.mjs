@@ -40,7 +40,7 @@ const wrap = async f => { try { return {data: await f(), error: null}; } catch (
 let lessonsFail = false;
 const db = {
   rpc: (n, p = {}) => wrap(async () => { const k = Object.keys(p); return (await q(`select public.${n}(${k.map((x, i) => `${x} => $${i + 1}`).join(',')}) r`, k.map(x => p[x] !== null && typeof p[x] === 'object' ? JSON.stringify(p[x]) : p[x]))).rows[0].r; }),
-  from: () => { let a, b; const c = {select: () => c, eq: () => c, order: () => c, range: (x, y) => { a = x; b = y; return wrap(async () => { if (lessonsFail) throw new Error('lessons unavailable'); return (await q(`select id,status from public.lessons where teacher_id=$1 order by id offset $2 limit $3`, [T, a, b - a + 1])).rows; }); }}; return c; },
+  from: table => { if (table === 'personal_events') { const d = {delete: () => d, eq: () => d, select: () => wrap(async () => (await q("delete from public.personal_events where owner_id=$1 and kind='preply' returning id", [T])).rows)}; return d; } let a, b; const c = {select: () => c, eq: () => c, order: () => c, range: (x, y) => { a = x; b = y; return wrap(async () => { if (lessonsFail) throw new Error('lessons unavailable'); return (await q(`select id,status from public.lessons where teacher_id=$1 order by id offset $2 limit $3`, [T, a, b - a + 1])).rows; }); }}; return c; },
 };
 // the webhook has no user session: the same database, without auth.uid()
 globalThis.__anonDb = {rpc: (n, p) => wrap(async () => { const k = Object.keys(p); return (await pg.query(`select public.${n}(${k.map((x, i) => `${x} => $${i + 1}`).join(',')}) r`, k.map(x => p[x] !== null && typeof p[x] === 'object' ? JSON.stringify(p[x]) : p[x]))).rows[0].r; })};
@@ -130,10 +130,13 @@ ok(/Backend/.test(bad.importError) && (await rows()).length === 2 && /Backend/.t
 await post('sync'); ok(!(await status()).import.error, 'and it recovers by itself');
 
 console.log('stopping');
-await post('import', {id: ''}); ok((await rows()).length === 0, 'switched off: the copies of coming lessons are gone');
-await post('import', {id: 'preply@g'}); ok((await rows()).length === 2, 'on again');
+put('preply@g', ev('old', -5, 9, 'Vroeger')); await post('sync'); ok((await rows()).length === 3, 'a past lesson is shown too');
+await post('import', {id: ''}); ok((await rows()).length === 0, 'switched off: all copies are gone, past ones too');
+await post('import', {id: 'preply@g'}); ok((await rows()).length === 3, 'on again');
 await post('disconnect', {remove: true});
-ok((await rows()).length === 0 && live('preply@g').length === 2 && (await q("select count(*)::int n from public.personal_events where title='Tandarts'")).rows[0].n === 1, 'disconnected: copies gone, Preply calendar and own appointment untouched');
+ok((await rows()).length === 0 && live('preply@g').length === 3 && (await q("select count(*)::int n from public.personal_events where title='Tandarts'")).rows[0].n === 1, 'disconnected: copies gone, Preply calendar and own appointment untouched');
+await pg.exec(`insert into public.personal_events(owner_id,kind,external_id,title,starts_at,ends_at) values ('${T}','preply','left','Rest','${at(-9, 9)}','${at(-9, 10)}')`);
+ok((await status()).cleared === 1 && (await rows()).length === 0 && (await status()).cleared === 0, 'what an earlier disconnect left behind is cleared on opening the agenda');
 ok(!G.writes.includes('preply@g'), 'nothing was ever written to the Preply calendar');
 
 console.log(`\n${passes} passed, ${failures} failed`);

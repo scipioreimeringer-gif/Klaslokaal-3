@@ -2,7 +2,7 @@
 // Every action runs with the teacher's own Supabase session (RLS + checked functions); tokens stay on the server.
 import {authUser, HttpError, jsonError} from '../../../../lib/server/ai';
 import {accessToken, authUrl, cleanupOldEvents, encrypt, exchangeCode, gcalConfigured, listCalendars, ownEventIds, primaryEmail, RECENT, removeEvents, revoke, RevokedError, signState, stopChannel, syncTeacher, verifyState, type Ctx} from '../../../../lib/server/gcal';
-import {importCtx, syncImport} from '../../../../lib/server/gcalImport';
+import {importCtx, removeImported, syncImport} from '../../../../lib/server/gcalImport';
 
 export const maxDuration = 60;
 const REVOKED = 'Google heeft de toegang ingetrokken of de verbinding is verlopen. Ontkoppel en verbind Google Calendar opnieuw.';
@@ -24,11 +24,13 @@ async function ctxOf(db: Awaited<ReturnType<typeof authUser>>['db']) {
 export async function GET(req: Request, {params}: {params: Promise<{action: string}>}) {
   try {
     const {action} = await params;
-    const {db} = await authUser(req);
+    const {db, user} = await authUser(req);
     if (action === 'status') {
       const r = await db.rpc('gcal_status');
       if (r.error) return Response.json({configured: gcalConfigured(), migration: false, connected: false});
       const s = r.data as {connected?: boolean; status?: string};
+      // v125: not connected = no Preply lessons either (also clears what an earlier disconnect left behind)
+      if (s.connected === false) return Response.json({configured: gcalConfigured(), migration: true, ...s, cleared: await removeImported(db, user.id)});
       // v52: access withdrawn in the Google account (or an unreadable token) is noticed right away, also when no
       // calendar was chosen yet (then no sync runs) — the agenda shows it and offers to disconnect / reconnect
       if (s.connected && s.status !== 'revoked' && gcalConfigured()) {
@@ -141,7 +143,7 @@ export async function POST(req: Request, {params}: {params: Promise<{action: str
       if (id && !cal) throw new HttpError(400, 'Deze agenda is niet gevonden in je Google-account.');
       const r = await db.rpc('gcal_set_import', {p_calendar: id || null, p_name: cal?.name || null});
       if (r.error) throw new HttpError(/gcal_set_import/.test(r.error.message) ? 503 : 400, /gcal_set_import/.test(r.error.message) ? 'Voer eerst supabase/v124.sql uit.' : r.error.message);
-      if (old?.calendar_id && old.calendar_id !== id) await stopChannel(token, old.channel_id, old.resource_id);
+      if (old?.calendar_id && old.calendar_id !== id) { await stopChannel(token, old.channel_id, old.resource_id); await removeImported(db, user.id); }
       return Response.json(await syncImport(db, ctx, webhookOf(req)));
     }
 
@@ -174,6 +176,7 @@ export async function POST(req: Request, {params}: {params: Promise<{action: str
       }
       const r = await db.rpc('gcal_disconnect');
       if (r.error) throw new HttpError(500, r.error.message);
+      await removeImported(db, user.id);
       let gone: {removed: number; failed: number; left: number} | null = null;
       if (ctx && token && mine) try {
         const cals = (await listCalendars(token)).filter(c => c.owner || c.id === ctx.calendar_id).map(c => c.id);
