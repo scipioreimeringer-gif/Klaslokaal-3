@@ -9,14 +9,19 @@ import {supabase} from '../lib/supabase';
 import {t,locale} from '../lib/i18n';
 import {useAuth} from './Auth';
 import {earnings,fmtMoney,type BillLesson,type Money} from '../lib/billing';
+import {preplyBill,type PreplyPrice} from '../lib/preply';
 import {MoneyAmount} from './MoneyAmount';
 
 const main = (m: Money) => Object.entries(m).sort((a, b) => b[1] - a[1])[0]?.[0];
 export function Earnings(){
  const {user}=useAuth();const [ls,setLs]=useState<BillLesson[]|null>(null);
  useEffect(()=>{if(!user)return;let off=false;const d=new Date();const from=new Date(d.getFullYear(),d.getMonth(),Math.min(1,d.getDate()-7)).toISOString();
-  void supabase()!.from('lessons').select('id,student_id,starts_at,ends_at,status,price_cents,currency,payment_status').eq('teacher_id',user.id).gte('starts_at',from).lt('starts_at',new Date(d.getFullYear(),d.getMonth()+1,1).toISOString()).limit(1000)
-   .then(r=>{if(!off)setLs(r.error?[]:(r.data||[]) as BillLesson[])});return()=>{off=true}},[user?.id]);// eslint-disable-line react-hooks/exhaustive-deps
+  const to=new Date(d.getFullYear(),d.getMonth()+1,1).toISOString(),db=supabase()!;
+  // v126: Preply lessons count too, after commission (nothing before v126.sql)
+  const extra=db.from('preply_prices').select('*').eq('owner_id',user.id).then(async p=>{if(p.error||!p.data?.length)return [];const ev=await db.from('personal_events').select('id,title,starts_at,ends_at,external_id').eq('owner_id',user.id).eq('kind','preply').gte('starts_at',from).lt('starts_at',to).limit(1000);
+   return (ev.data||[]).map(e=>preplyBill(e,p.data as PreplyPrice[]))},()=>[] as BillLesson[]);
+  void db.from('lessons').select('id,student_id,starts_at,ends_at,status,price_cents,currency,payment_status').eq('teacher_id',user.id).gte('starts_at',from).lt('starts_at',to).limit(1000)
+   .then(async r=>{const more=await extra;if(!off)setLs([...(r.error?[]:(r.data||[]) as BillLesson[]),...more])});return()=>{off=true}},[user?.id]);// eslint-disable-line react-hooks/exhaustive-deps
  if(!ls)return null;
  const e=earnings(ls),loc=locale();
  if(!e.priced)return <section className="card earn earn-empty"><Coins size={18} aria-hidden/><div><b>{t('Zie wat je verdient')}</b><p className="muted small">{t('Stel een lesprijs in (in een les in de agenda, of vast per leerling bij Betalingen). Dan zie je hier per dag, week en maand wat je verdient.')}</p></div><Link className="button small secondary" href="/betalingen">{t('Lesprijzen instellen')}</Link></section>;

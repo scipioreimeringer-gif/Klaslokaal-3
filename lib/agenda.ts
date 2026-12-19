@@ -7,7 +7,7 @@
 import type {Lesson} from './lessons.ts';
 
 export type AgendaKind = 'teach' | 'learn' | 'personal';
-export type PersonalEvent = {id: string; title: string; notes: string | null; starts_at: string; ends_at: string; timezone: string; blocks_lessons: boolean; kind?: 'personal' | 'block' | 'preply'};
+export type PersonalEvent = {id: string; title: string; notes: string | null; starts_at: string; ends_at: string; timezone: string; blocks_lessons: boolean; kind?: 'personal' | 'block' | 'preply'; external_id?: string | null};
 export type AgendaItem =
   | {key: string; kind: 'teach' | 'learn'; starts_at: string; ends_at: string; lesson: Lesson}
   | {key: string; kind: 'personal'; starts_at: string; ends_at: string; event: PersonalEvent};
