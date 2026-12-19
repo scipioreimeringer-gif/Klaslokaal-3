@@ -1,0 +1,41 @@
+// v126: own prices for Preply lessons — private to the owner, scopes all / from / one, trial lessons, safe to run twice.
+import {PGlite} from '@electric-sql/pglite';
+import {sql, SUPABASE_EMULATION, MIGRATIONS, as} from './emulation.mjs';
+import {pgcrypto} from '@electric-sql/pglite/contrib/pgcrypto';
+import {preplyMoney} from '../../lib/preply.ts';
+
+let passes = 0, failures = 0;
+const ok = (c, m) => { c ? passes++ : failures++; console.log(`  ${c ? '✓' : '✗'} ${m}`); };
+const pg = new PGlite({extensions: {pgcrypto}});
+await pg.exec(SUPABASE_EMULATION);
+for (const f of [...MIGRATIONS, 'v26.sql', 'v27.sql', 'v126.sql']) await pg.exec(sql(f));
+const A = '00000000-0000-0000-0000-000000000e21', B = '00000000-0000-0000-0000-000000000e22';
+for (const u of [A, B]) await pg.exec(`insert into auth.users(id,email,email_confirmed_at) values ('${u}','${u}@x.nl',now()); insert into public.profiles(id,email,role) values ('${u}','${u}@x.nl','teacher') on conflict (id) do update set role=excluded.role;`);
+const q = (u, t, p = []) => as(pg, u, () => pg.query(t, p));
+const price = (u, scope, who, ext, start, cents, cur = 'USD', fee = 18) => q(u, 'select public.set_preply_price($1,$2,$3,$4,$5,50,$6,$7)', [scope, who, ext, start, cents, cur, fee]);
+const trial = (u, ext, on) => q(u, 'select public.set_preply_trial($1,$2)', [ext, on]);
+const rows = async u => (await q(u, 'select * from public.preply_prices')).rows.map(r => ({...r, valid_from: new Date(r.valid_from).toISOString()}));
+const ev = d => ({title: 'Nikil - Preply lesson', external_id: 'e' + d, starts_at: `2026-12-${d}T12:00:00.000Z`, ends_at: `2026-12-${d}T12:50:00.000Z`});
+const net = async (u, d) => preplyMoney(ev(d), await rows(u))?.net ?? null;
+const fails = async p => { try { await p; return false; } catch { return true; } };
+
+await price(A, 'all', ' Nikil ', '', null, 2500);
+ok(await net(A, 10) === 2050 && await net(A, 20) === 2050, 'a student price counts for every lesson, 18% off');
+ok((await rows(B)).length === 0 && await net(B, 10) === null, 'another teacher sees nothing');
+await price(A, 'from', 'Nikil', 'e15', ev(15).starts_at, 3000);
+ok(await net(A, 14) === 2050 && await net(A, 15) === 2460 && await net(A, 20) === 2460, 'a new price counts from that lesson on; earlier lessons keep theirs');
+await price(A, 'one', 'Nikil', 'e16', ev(16).starts_at, 1000);
+ok(await net(A, 16) === 820 && await net(A, 17) === 2460, 'one lesson has its own price');
+await trial(A, 'e16', true); ok(await net(A, 16) === 0, 'trial lesson = 0');
+await trial(A, 'e16', false); ok(await net(A, 16) === 820, 'no trial after all: its price is back');
+await price(A, 'from', 'Nikil', 'e16', ev(16).starts_at, 4000);
+ok(await net(A, 15) === 2460 && await net(A, 16) === 3280, 'a price from this lesson on replaces the own price of this lesson');
+await price(A, 'all', 'Nikil', 'e16', ev(16).starts_at, 2000);
+ok((await rows(A)).filter(r => r.student).length === 1 && await net(A, 20) === 1640, '"all lessons" replaces the earlier prices of this student');
+await price(B, 'all', 'Nikil', '', null, 900);
+ok(await net(A, 20) === 1640 && await net(B, 20) === 738, 'two teachers with the same student name never touch each other');
+ok(await fails(q(B, `insert into public.preply_prices(owner_id,student,price_cents) values ('${A}','x',1)`)), 'nobody writes a price for someone else');
+ok(await fails(price(A, 'all', '', '', null, 1)) && await fails(price(A, 'all', 'x', '', null, -1)) && await fails(price(A, 'x', 'x', '', null, 1)) && await fails(price(A, 'all', 'x', '', null, 1, 'dollar')) && await fails(price(A, 'all', 'x', '', null, 1, 'USD', 101)), 'empty name, negative amount, unknown scope, currency or percentage are refused');
+ok(await fails(q('', 'select public.set_preply_trial($1,true)', ['z'])), 'not logged in: refused');
+const n = (await rows(A)).length; await pg.exec(sql('v126.sql')); ok((await rows(A)).length === n, 'running the SQL twice changes nothing');
+console.log(`\n${passes} passed, ${failures} failed`); process.exit(failures ? 1 : 0);

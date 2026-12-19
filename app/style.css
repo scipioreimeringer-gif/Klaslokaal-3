@@ -2241,3 +2241,10 @@ html body .agenda-title{font-size:19px;font-weight:600}
 .gcal-import{display:grid;gap:4px;padding:10px;border-radius:12px;background:#fdf4f8}
 .agenda-gcal{margin-top:14px}
 .agenda-clash{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+/* v126: what a Preply lesson earns */
+.agenda-item.k-preply .ai-price{color:inherit}.agenda-item.k-preply .ai-price.earned{color:var(--tone-green)}
+.preply-prices{display:grid;gap:10px;margin-bottom:12px;padding:10px 14px;border-radius:14px;background:#fdf4f8;border:1px solid #f6d3e1}
+.preply-prices form,.preply-price .ld-price-form{display:grid;gap:10px;justify-items:start}
+.pp-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:8px 18px;width:100%}
+.pp-list label{display:grid;grid-template-columns:minmax(0,1fr) 84px auto;align-items:center;gap:8px}.pp-list b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.preply-prices .cur,.preply-price .cur{width:64px}
