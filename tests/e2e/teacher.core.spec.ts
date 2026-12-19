@@ -70,7 +70,7 @@ test('agenda opens (no lesson is created)', async ({page}) => {
 });
 
 // v111: a fictional lesson next month is dragged one day further, moved back with "Ongedaan maken", and removed again.
-test('agenda: drag a lesson to another day and undo; a chosen student closes the list; 50 minutes is standard', async ({page}) => {
+test('agenda: drag a lesson to another day and undo; a chosen student closes the list; the length is typed', async ({page}) => {
   const db = await as('teacher'), {nl} = await relations();
   const d = new Date(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() + 1); const month = d.toISOString().slice(0, 7);
   const {data, error} = await db.rpc('schedule_lessons', {p_student: nl, p_local_start: `${month}-14 06:10`, p_tz: 'Europe/Amsterdam', p_minutes: 50, p_weeks: 1, p_language: 'nl', p_notes: ''});
@@ -89,9 +89,13 @@ test('agenda: drag a lesson to another day and undo; a chosen student closes the
     await page.getByRole('button', {name: 'Ongedaan maken'}).click();
     await expect(item).toBeVisible();
     expect(await day()).toBe(`${month}-14`);
-    await page.goto('/agenda?nieuw=1');
+    await page.evaluate(() => localStorage.setItem('teachy-durations', '[25,50]')); await page.goto('/agenda?nieuw=1');
     const form = page.getByRole('dialog', {name: 'Les inplannen'});
-    await expect(form.locator('.dur-chips [aria-pressed=true]')).toHaveText('50');
+    // v131: the length is typed; last used lengths are one click away and go with a right click
+    const min = form.getByLabel('Aantal minuten'); await expect(min).toHaveValue('25'); await min.fill('35'); await expect(form.locator('.dur-end')).toContainText('10:35');
+    const chip = form.locator('.dur-chips button', {hasText: /^50$/}); await chip.click(); await expect(min).toHaveValue('50');
+    await chip.click({button: 'right'}); await form.getByRole('button', {name: 'Verwijderen', exact: true}).click(); await expect(chip).toHaveCount(0); await expect(min).toHaveValue('50');
+    expect(await page.evaluate(() => localStorage.getItem('teachy-durations'))).toBe('[25]');
     await form.getByText('Meer opties').click();
     await form.getByRole('combobox').nth(1).click(); // language: a list inside a <label>
     await page.getByRole('option').nth(1).click();

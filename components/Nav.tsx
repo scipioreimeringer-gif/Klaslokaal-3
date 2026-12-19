@@ -6,6 +6,7 @@ import {useEffect,useState,useSyncExternalStore} from 'react';
 import {LayoutDashboard,UsersRound,Video,CalendarDays,Sparkles,Library,ShieldCheck,BookOpen,Menu,LogOut,Presentation,Home,Route,Gamepad2,ClipboardList,ListTodo,Wallet,TrendingUp,ChevronDown,PanelLeftClose,PanelLeftOpen,Globe} from 'lucide-react';
 import {TaskBadge} from './Tasks';
 import {HomeworkBadge} from './OpenHomework';
+import {ChildChooser,ChildSwitch,FamilyFromUrl} from './Family';
 import {LanguagePicker} from './I18n';
 import {useAuth} from './Auth';
 import {supabase} from '../lib/supabase';
@@ -28,7 +29,7 @@ function writeSide(v:boolean){try{localStorage.setItem(SIDE_KEY,v?'collapsed':'o
 let groupCache:Record<string,boolean>|null=null;
 
 function Frame({children}:{children:React.ReactNode}){
- const {user,role,mode,setMode,canTeach,studentLinks}=useAuth();
+ const {user,role,mode,setMode,canTeach,studentLinks,family,child}=useAuth();
  // v56: AI lesson reports catch up by themselves — whenever a teacher opens Lingavio (at most every 10 minutes per
  // device) recordings with consent but without a report are processed, failed ones retried, waiting drafts published
  useEffect(()=>{if(!user||!canTeach||mode!=='teacher')return;const k='teachy-report-catchup-'+user.id;try{const last=+(localStorage.getItem(k)||0);if(Date.now()-last<10*60e3)return;localStorage.setItem(k,String(Date.now()))}catch{/* private mode */}
@@ -76,6 +77,7 @@ function Frame({children}:{children:React.ReactNode}){
     <button className="iconbtn menu-btn" aria-label={tt("Menu openen of sluiten")} title={tt("Menu openen of sluiten")} aria-expanded={open||!collapsed} onClick={toggleSide}><Menu size={20}/></button>
     <span className="topbar-title">{mode==='teacher'?tt('Jouw onderwijsruimte'):tt('Jouw leeromgeving')}</span>
     <div className="topbar-actions">
+     {mode==='student'&&<ChildSwitch/>}
      {both&&<div className="mode-switch" role="group" aria-label={tt("Profiel kiezen")}><button aria-pressed={mode==='teacher'} onClick={()=>switchTo('teacher')}><Presentation size={15}/><span>{tt('Docent')}</span></button><button aria-pressed={mode==='student'} onClick={()=>switchTo('student')}><BookOpen size={15}/><span>{tt('Mijn leeromgeving')}</span></button></div>}
      {/* v115: the classroom is a place you go to, not a page: one button top right (the last student's room; choose
          another student in the classroom before joining). Not connected until you press Deelnemen. */}
@@ -83,7 +85,9 @@ function Frame({children}:{children:React.ReactNode}){
      <LanguagePicker/>
     </div>
    </header>
-   <div className="page">{children}</div>
+   {mode==='student'&&family.length>1&&<FamilyFromUrl/>}
+   {/* v131: brothers/sisters on one account: first who is learning; agenda, account and classroom are for the whole family */}
+   <div className="page">{mode==='student'&&family.length>1&&!child&&!/^\/(agenda|account|klaslokaal)/.test(path)?<ChildChooser/>:children}</div>
   </main>
   <AssistantLauncher/>
   <nav className="bottomnav" aria-label={tt("Snelmenu")}>{links.slice(0,4).map(({href,icon:Icon,label})=><Link key={href} href={href} className={active(href)?'active':''}><Icon size={20}/><span>{label}</span></Link>)}<button onClick={()=>setOpen(true)}><Menu size={20}/><span>{tt("Meer")}</span></button></nav>

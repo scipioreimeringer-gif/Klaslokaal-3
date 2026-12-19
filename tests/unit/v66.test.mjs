@@ -11,11 +11,10 @@ import {templateFor, itemProblem, AVOID_WORDS} from '../../lib/homework/template
 import {planBlocks, assignTopics, applyTemplates, cleanItems, blocksFor} from '../../lib/homework/plan.ts';
 
 test('duration: standard 50 (v111), 30/45/60/90 or own minutes, end time shown, used for lessons and bookings', () => {
-  const a = read('components/Agenda.tsx');
-  assert.match(a, /const DURATIONS=\[30,45,50,60,90\]/);
-  assert.match(a, /export function DurationPicker/);
+  const a = read('components/Agenda.tsx'), d = read('components/DurationPicker.tsx');   // v131: typed + last used, no fixed list
+  assert.match(d, /export function DurationPicker/); assert.ok(!/DURATIONS/.test(a + d));
   assert.ok((a.match(/<DurationPicker /g) || []).length >= 2, 'lesson form and booking form');
-  assert.match(a, /t\('Zelf bepalen'\)/); assert.match(a, /t\('tot \{0\}'/);
+  assert.match(d, /t\('Laatst gebruikt'\)/); assert.match(d, /t\('tot \{0\}'/);
   assert.match(a, /joint_seconds/, 'planned / together / recording kept separately');
 });
 

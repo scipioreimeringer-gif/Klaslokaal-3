@@ -14,6 +14,8 @@ import {t,locale} from '../lib/i18n';
 import {dayValue,fmtMoney,fmtPrice,withTariff,type BillLesson,type Tariff} from '../lib/billing';
 import {preplyBill,preplyMoney,type PreplyPrice} from '../lib/preply';
 import {PreplyLessonPrice,PreplyPrices} from './PreplyMoney';
+import {linkName} from '../lib/family';
+import {DurationPicker,recentDurations,rememberDuration} from './DurationPicker';
 import {MoneyAmount} from './MoneyAmount';
 import {PeriodCards,WeekLine} from './PeriodMoney';
 import {useAuth} from './Auth';
@@ -67,7 +69,7 @@ export function NextLessonPanel({mode,compact=false}:{mode:'teacher'|'student';c
  const {studentLinks}=useAuth();useSyncTimeZone();const now=useNow();const tz=browserTimeZone();
  const range=useMemo(()=>({from:new Date(Date.now()-12*3600e3).toISOString(),to:new Date(Date.now()+60*86400e3).toISOString()}),[]);
  const {lessons,relations,ready,loaded,error}=useLessons(range,mode);
- const teacherName=(sid:string)=>studentLinks.find(x=>x.id===sid)?.teacher_name||'';
+ const teacherName=(sid:string)=>linkName(studentLinks.find(x=>x.id===sid));
  const next=nextLesson(lessons,now);
  // v43: "DAARNA" = the next three lessons after the next one (any day), compact
  const after=lessons.filter(l=>l.status!=='cancelled'&&l.status!=='completed'&&Date.parse(l.ends_at)>now&&l.id!==next?.id).sort((a,b)=>a.starts_at.localeCompare(b.starts_at)).slice(0,3);
@@ -163,7 +165,7 @@ export function AgendaView({openNew,openId,openBooking}:{openNew?:boolean;openId
  const [showCancelled,setShowCancelled]=useState(false);
  // v45: /agenda?les=<id> opens the details of that lesson — only when I give or follow it
  useEffect(()=>{if(!openId||!/^[0-9a-f-]{36}$/i.test(openId)||!user||!loaded)return;let off=false;void supabase()?.from('lessons').select(LESSON_COLUMNS).eq('id',openId).maybeSingle().then(({data})=>{if(off||!data)return;const it=mergeAgenda(user.id,[[data as Lesson]],learnerIds)[0];if(it){setOpen(it);setAnchor(dayKey(it.starts_at,tz))}});return()=>{off=true}},[openId,user?.id,loaded]);// eslint-disable-line react-hooks/exhaustive-deps
- const teacherName=(sid:string)=>studentLinks.find(x=>x.id===sid)?.teacher_name||'';
+ const teacherName=(sid:string)=>linkName(studentLinks.find(x=>x.id===sid));
  const visible=applyFilter(items,shown).filter(i=>showCancelled||i.kind==='personal'||i.lesson.status!=='cancelled');
  // v111: drag an appointment to another day (same start time); the database still refuses double bookings
  const [drag,setDrag]=useState<{item:AgendaItem;from:string}|null>(null);const [over,setOver]=useState('');const [moving,setMoving]=useState('');
@@ -450,17 +452,8 @@ function LessonDetail({lesson:l,rel,mode,teacherName,onClose,onEdit,onChanged}:{
 }
 
 /* ---------------- plan / change a lesson (teacher) ---------------- */
-/* v66: lesson length — v111: 50 minutes is the standard lesson; 30 / 45 / 50 / 60 / 90 minutes or "Zelf bepalen" (any number of minutes); the end time is shown */
-const DURATIONS=[30,45,50,60,90];
+/* v131: the length is typed; before anything was planned it starts at 50 minutes, after that at the length used last */
 export const STANDARD_MINUTES=50;
-export function DurationPicker({value,onChange,min=10,max=480,startMs,tz}:{value:number;onChange:(m:number)=>void;min?:number;max?:number;startMs?:number;tz?:string}){
- const [custom,setCustom]=useState(!DURATIONS.includes(value));
- const end=startMs!=null&&!Number.isNaN(startMs)&&tz?clock(startMs+value*60e3,tz):'';
- return <span className="dur-pick"><span className="dur-chips" role="group" aria-label={t('Lesduur')}>
-  {DURATIONS.map(m=><button key={m} type="button" aria-pressed={!custom&&value===m} title={m+' '+t('minuten')} onClick={()=>{setCustom(false);onChange(m)}}>{m}</button>)}<button type="button" aria-pressed={custom} onClick={()=>setCustom(true)}>{t('Zelf bepalen')}</button></span>
-  {custom&&<input className="field dur-min" type="number" min={min} max={max} step={5} value={value} aria-label={t('Aantal minuten')} onChange={e=>onChange(Math.max(min,Math.min(max,Math.round(+e.target.value||min))))}/>}
-  {end&&<small className="muted dur-end">{t('tot {0}',end)}</small>}</span>
-}
 function LessonForm({initial,day,relations,busy=[],onClose,onSaved}:{initial?:Lesson;day?:string;relations:StudentRecord[];busy?:AgendaItem[];onClose:()=>void;onSaved:()=>void}){
  const people=usePeopleTz();const myTz=browserTimeZone();
  const [student,setStudent]=useState(initial?.student_id||relations[0]?.id||'');
@@ -468,7 +461,9 @@ function LessonForm({initial,day,relations,busy=[],onClose,onSaved}:{initial?:Le
  const [tz,setTz]=useState(initial?.timezone||myTz);
  const [date,setDate]=useState(initial?dayKey(initial.starts_at,initial.timezone):(day||dayKey(Date.now()+86400e3,myTz)));
  const [time,setTime]=useState(initial?clock(initial.starts_at,initial.timezone):'10:00');
- const [minutes,setMinutes]=useState(initial?minutesOf(initial):STANDARD_MINUTES);
+ // lengths of the lessons already given, newest first (only until this device has its own list)
+ const [seed]=useState(()=>busy.filter(i=>i.kind==='teach').sort((a,b)=>b.starts_at.localeCompare(a.starts_at)).map(minutesOf));
+ const [minutes,setMinutes]=useState(()=>initial?minutesOf(initial):recentDurations(seed)[0]||STANDARD_MINUTES);
  const [language,setLanguage]=useState(initial?.language||'');
  const [weekly,setWeekly]=useState(false);const [weeks,setWeeks]=useState(8);
  const [notes,setNotes]=useState('');const [saving,setBusy]=useState(false);const [msg,setMsg]=useState('');
@@ -480,9 +475,9 @@ function LessonForm({initial,day,relations,busy=[],onClose,onSaved}:{initial?:Le
  async function save(){if(!student||!date||!time)return;setBusy(true);setMsg('');const db=supabase()!;const local=`${date} ${time}`;
   if(initial){const r=await db.rpc('reschedule_lesson',{p_id:initial.id,p_local_start:local,p_tz:tz,p_minutes:minutes});
    if(!r.error&&(language||null)!==(initial.language||null)){const u=await db.from('lessons').update({language:language||null}).eq('id',initial.id);if(u.error){setBusy(false);setMsg(planningError(u.error.message));return}}
-   setBusy(false);if(r.error){setMsg(planningError(r.error.message));return}onSaved();return}
+   setBusy(false);if(r.error){setMsg(planningError(r.error.message));return}rememberDuration(minutes,seed);onSaved();return}
   const r=await db.rpc('schedule_lessons',{p_student:student,p_local_start:local,p_tz:tz,p_minutes:minutes,p_weeks:weekly?weeks:1,p_language:language||null,p_notes:notes});
-  setBusy(false);if(r.error){setMsg(planningError(r.error.message));return}onSaved()}
+  setBusy(false);if(r.error){setMsg(planningError(r.error.message));return}rememberDuration(minutes,seed);onSaved()}
  const zones=useMemo(()=>timeZones(),[]);
  return <div className="modal-scrim" onClick={onClose}><div className="modal card lesson-form" role="dialog" aria-modal="true" aria-label={initial?t('Les wijzigen'):t('Les inplannen')} onClick={e=>e.stopPropagation()}>
   <div className="row between lf-head"><span className="lf-ico" aria-hidden>{initial?<CalendarClock size={20}/>:<CalendarPlus size={20}/>}</span><div className="grow"><h3>{initial?t('Les wijzigen'):t('Les inplannen')}</h3>
@@ -494,7 +489,7 @@ function LessonForm({initial,day,relations,busy=[],onClose,onSaved}:{initial?:Le
    <label className="stack"><span className="label">{t('Datum')}</span><input className="field" type="date" value={date} onChange={e=>setDate(e.target.value)} required/></label>
    <label className="stack"><span className="label">{t('Begintijd')}</span><input className="field" type="time" value={time} step={300} onChange={e=>setTime(e.target.value)} required/></label>
   </div>
-  <div className="stack"><span className="label">{t('Lesduur')} ({t('minuten')})</span><DurationPicker value={minutes} onChange={setMinutes} startMs={startPreview} tz={tz}/></div>
+  <div className="stack"><span className="label">{t('Lesduur')} ({t('minuten')})</span><DurationPicker value={minutes} onChange={setMinutes} startMs={startPreview} tz={tz} seed={seed}/></div>
   {studentTz&&studentTz!==tz&&!Number.isNaN(startPreview)&&<p className="muted small">{t('Voor de leerling: {0} ({1})',`${fmtDay(dayKey(startPreview,studentTz),{weekday:'short',day:'numeric',month:'short'})} ${clock(startPreview,studentTz)}`,studentTz.replace(/_/g,' '))}</p>}
   {!initial&&<><label className="row lf-opt"><input type="checkbox" checked={weekly} onChange={e=>setWeekly(e.target.checked)}/> <Repeat size={15}/> {t('Elke week herhalen')}</label>
    {weekly&&<label className="stack"><span className="label">{t('Aantal weken (inclusief deze)')}</span><input className="field" type="number" min={2} max={52} value={weeks} onChange={e=>setWeeks(Math.max(2,Math.min(52,+e.target.value||2)))}/><small className="muted">{t('Lessen blijven op dezelfde lokale tijd, ook bij zomer- en wintertijd.')}</small></label>}</>}

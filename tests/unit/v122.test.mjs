@@ -2,7 +2,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import {readFileSync} from 'node:fs'; import vm from 'node:vm';
 const html = readFileSync('public/legacy/index.html', 'utf8');
 const start = html.indexOf('/* ==================================================================== v122:');
-const block = html.slice(start, html.indexOf('\n})();\n</script>', start));
+const block = html.slice(start, html.indexOf('\n/* ====', start));
 
 function room({isT = true, slides = [], key = null, screen = false} = {}) {
   const open = {cv: false, wb: false, scr: false, games: false}, log = [], pdfIn = {click: () => log.push('picker')};

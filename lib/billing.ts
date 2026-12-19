@@ -32,9 +32,11 @@ export function summary(lessons: BillLesson[], packages: BillPackage[], month: s
   return {received, outstanding, givenValue, lessonsGiven, prepaidLeft: packages.reduce((n, p) => n + Math.max(0, p.remaining), 0)};
 }
 
-export function fmtMoney(m: Money, locale = 'nl-NL') {
+/** whole = without cents; zeros = also show an amount of 0 (v131, the bars in the agenda). */
+export function fmtMoney(m: Money, locale = 'nl-NL', whole = false, zeros = false) {
+  const digits = whole ? {minimumFractionDigits: 0, maximumFractionDigits: 0} : {};
   const n: Money = {}; for (const [c, v] of Object.entries(m)) add(n, c, v); // v118: "DOL" and "USD" are one currency
-  const parts = Object.entries(n).filter(([, v]) => v).map(([cur, cents]) => { try { return new Intl.NumberFormat(locale, {style: 'currency', currency: cur}).format(cents / 100); } catch { return `${(cents / 100).toFixed(2)} ${cur}`; } });
+  const parts = Object.entries(n).filter(([, v]) => v || zeros).map(([cur, cents]) => { try { return new Intl.NumberFormat(locale, {style: 'currency', currency: cur, ...digits}).format(cents / 100); } catch { return `${(cents / 100).toFixed(2)} ${cur}`; } });
   return parts.length ? parts.join(' + ') : '—';
 }
 export const fmtPrice = (cents: number | null | undefined, cur: string | null | undefined, locale = 'nl-NL') => cents == null || !cur ? '' : fmtMoney({[cur]: cents}, locale);

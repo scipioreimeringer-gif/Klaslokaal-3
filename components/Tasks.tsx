@@ -10,13 +10,14 @@ import {t,locale} from '../lib/i18n';
 import {useAuth} from './Auth';
 import {loadStudents} from '../lib/data';
 import {browserTimeZone,dayKey} from '../lib/lessons';
+import {forChild} from '../lib/family';
 import {teacherTasks,studentTasks,manualTasks,combine,sortTasks,filterTasks,badgeCount,isOverdue,type Task,type TaskFilter,type TaskRole,type Priority,type ManualRow,type TeacherInput,type StudentInput} from '../lib/tasks';
 
 type Loaded={tasks:Task[];ready:boolean;roles:TaskRole[];at:number};
-let cache:{uid:string;data:Loaded}|null=null;
+let cache:{uid:string;child:string;data:Loaded}|null=null;
 export const tasksChanged=()=>{cache=null;if(typeof window!=='undefined')window.dispatchEvent(new Event('teachy-tasks-changed'))};
 
-async function loadTasks(uid:string,canTeach:boolean,teacherName:(sid:string)=>string):Promise<Loaded>{
+async function loadTasks(uid:string,canTeach:boolean,teacherName:(sid:string)=>string,notMine:Set<string>):Promise<Loaded>{
  const db=supabase()!;const now=Date.now();const tz=browserTimeZone();const lists:Task[][]=[];const roles:TaskRole[]=[];
  const [manual,dis]=await Promise.all([db.from('tasks').select('id,title,notes,priority,due_at,role,student_id,done_at').eq('owner_id',uid).order('created_at',{ascending:false}).limit(300),
   db.from('task_dismissals').select('task_key').eq('owner_id',uid).limit(1000)]);
@@ -37,7 +38,7 @@ async function loadTasks(uid:string,canTeach:boolean,teacherName:(sid:string)=>s
     submissions:((subs.data||[]) as unknown as {id:string;assignment_id:string;submitted_at:string;feedback_published_at:string|null;assignments:{title:string;student_id:string}|{title:string;student_id:string}[]}[]).map(s=>{const a=Array.isArray(s.assignments)?s.assignments[0]:s.assignments;return {id:s.id,assignment_id:s.assignment_id,submitted_at:s.submitted_at,feedback_published_at:s.feedback_published_at,title:a?.title||'',student_id:a?.student_id||''}}),
     failedReports:((fail.data||[]) as {id:string;student_id:string;lesson_date:string;is_test?:boolean}[]).filter(a=>!a.is_test)};
    lists.push(teacherTasks(input,now,tz))}}
- const mine=(await loadStudents(db,{userId:uid})).data.filter(s=>s.user_id===uid);
+ const mine=(await loadStudents(db,{userId:uid})).data.filter(s=>s.user_id===uid&&!notMine.has(s.id));   // v131: not the tasks of a brother or sister
  if(mine.length){roles.push('student');const ids=mine.map(s=>s.id);
   const [as,subs,les,...cons]=await Promise.all([
    db.from('assignments').select('id,title,student_id,due_at,published_at').in('student_id',ids).not('published_at','is',null).order('created_at',{ascending:false}).limit(200),
@@ -53,12 +54,13 @@ async function loadTasks(uid:string,canTeach:boolean,teacherName:(sid:string)=>s
 }
 
 export function useTasks(){
- const {user,canTeach,studentLinks}=useAuth();const [st,setSt]=useState<Loaded|null>(null);const [tick,setTick]=useState(0);
+ const {user,canTeach,studentLinks,child}=useAuth();const [st,setSt]=useState<Loaded|null>(null);const [tick,setTick]=useState(0);
  const tn=useCallback((sid:string)=>studentLinks.find(x=>x.id===sid)?.teacher_name||'',[studentLinks]);
  useEffect(()=>{const h=()=>setTick(x=>x+1);window.addEventListener('teachy-tasks-changed',h);return()=>window.removeEventListener('teachy-tasks-changed',h)},[]);
  useEffect(()=>{if(!user)return;let off=false;
-  if(cache&&cache.uid===user.id&&Date.now()-cache.data.at<120e3){setSt(cache.data);return}
-  void loadTasks(user.id,canTeach,tn).then(d=>{cache={uid:user.id,data:d};if(!off)setSt(d)},()=>{if(!off)setSt({tasks:[],ready:false,roles:[],at:Date.now()})});return()=>{off=true}},[user?.id,canTeach,tick]);// eslint-disable-line react-hooks/exhaustive-deps
+  if(cache&&cache.uid===user.id&&cache.child===child&&Date.now()-cache.data.at<120e3){setSt(cache.data);return}
+  const mine=new Set(forChild(studentLinks,child).map(l=>l.id));
+  void loadTasks(user.id,canTeach,tn,new Set(studentLinks.filter(l=>!mine.has(l.id)).map(l=>l.id))).then(d=>{cache={uid:user.id,child,data:d};if(!off)setSt(d)},()=>{if(!off)setSt({tasks:[],ready:false,roles:[],at:Date.now()})});return()=>{off=true}},[user?.id,canTeach,tick,child]);// eslint-disable-line react-hooks/exhaustive-deps
  return {state:st,reload:()=>{cache=null;setTick(x=>x+1)}};
 }
 

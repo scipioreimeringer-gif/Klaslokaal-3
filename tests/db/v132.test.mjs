@@ -25,7 +25,7 @@ const ok = (c, m, x) => { if (c) { passes++; console.log('  ✓ ' + m); } else {
 const pg = new PGlite({extensions: {pgcrypto}, parsers: {1082: v => v, 1184: v => new Date(v.replace(' ', 'T').replace(/([+-]\d\d)$/, '$1:00')).toISOString(), 1114: v => v}});
 await pg.exec(SUPABASE_EMULATION); await pg.exec('create role service_role');
 for (const f of [...MIGRATIONS, 'v26.sql', 'v27.sql', 'v28.sql', 'v29.sql', 'v30.sql', 'v31.sql', 'v32.sql', 'v33.sql', 'v34.sql', 'v35.sql', 'v38.sql', 'v40.sql', 'v43.sql', 'v44.sql', 'v45.sql', 'v47.sql', 'v48.sql',
-  'v52.sql', 'v56.sql', 'v57.sql', 'v58.sql', 'v59.sql', 'v60.sql', 'v61.sql', 'v119.sql', 'v120.sql', 'v124.sql', 'v126.sql', 'v130.sql', 'v132.sql', 'v132.sql']) await pg.exec(sql(f));
+  'v52.sql', 'v56.sql', 'v57.sql', 'v58.sql', 'v59.sql', 'v60.sql', 'v61.sql', 'v119.sql', 'v120.sql', 'v124.sql', 'v126.sql', 'v130.sql', 'v131.sql', 'v132.sql', 'v132.sql']) await pg.exec(sql(f));
 await pg.exec('grant usage on schema public to service_role');
 const T = '00000000-0000-0000-0000-000000131a01', L = '00000000-0000-0000-0000-000000131a02', T2 = '00000000-0000-0000-0000-000000131a03';
 for (const [id, mail, role] of [[T, 'docent@x.test', 'teacher'], [L, 'leerling@x.test', 'student'], [T2, 'ander@x.test', 'teacher']])
