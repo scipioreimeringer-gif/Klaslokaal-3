@@ -27,10 +27,10 @@ const webhook = (origin: string) => { const u = process.env.GCAL_WEBHOOK_URL || 
 export async function calendarReady(db: SupabaseClient, teacher: string, required: boolean, origin: string, maxAgeMs: number): Promise<boolean> {
   const t = teacherDb(db, teacher), {data, error} = await t.rpc('gcal_context');
   if (error) return false;
-  if (gcalConfigured() && !await syncBusy(t, maxAgeMs)) return false;                    // v131: other appointments of the business account
+  if (gcalConfigured() && !await syncBusy(t, maxAgeMs)) return false;                    // v132: other appointments of the business account
   const shield = await shieldCtx(t).catch(() => undefined);
   if (shield === undefined) return false;
-  if (shield) return gcalConfigured() && shieldReady(t, shield, maxAgeMs);               // v131: the separate Preply account decides
+  if (shield) return gcalConfigured() && shieldReady(t, shield, maxAgeMs);               // v132: the separate Preply account decides
   const ctx = data as Ctx | null, imp = ctx ? await importCtx(t) : null;
   if (!ctx || !imp?.calendar_id) return !required;
   if (ctx.status === 'revoked' || !gcalConfigured()) return false;
@@ -43,7 +43,7 @@ export async function calendarReady(db: SupabaseClient, teacher: string, require
 export async function pushCalendar(db: SupabaseClient, teacher: string, origin: string) {
   if (!gcalConfigured()) return;
   const t = teacherDb(db, teacher);
-  // v131: two independent accounts; a problem with one never stops the other
+  // v132: two independent accounts; a problem with one never stops the other
   const r = await Promise.allSettled([syncShield(t, false), (async () => { if ((await t.rpc('gcal_context')).data) await syncMain(t, origin, webhook(origin)); })()]);
   if (r.some(x => x.status === 'rejected')) console.error('booking: calendar sync failed');
 }

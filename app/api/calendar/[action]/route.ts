@@ -24,10 +24,10 @@ async function ctxOf(db: Awaited<ReturnType<typeof authUser>>['db']) {
   return data as Ctx | null;
 }
 
-/** v131: the separate Preply account. When it was the normal connection until now, that one moves out first: Lingavio's
+/** v132: the separate Preply account. When it was the normal connection until now, that one moves out first: Lingavio's
  *  own events (perhaps with names) leave the account and its old token is forgotten. Past Preply lessons stay. */
 async function connectPreply(db: Awaited<ReturnType<typeof authUser>>['db'], uid: string, code: string, redirect: string, names: boolean) {
-  if ((await db.rpc('shield_status')).error) throw new HttpError(503, 'Voer eerst supabase/v131.sql uit.');
+  if ((await db.rpc('shield_status')).error) throw new HttpError(503, 'Voer eerst supabase/v132.sql uit.');
   if (!(await db.rpc('is_teacher')).data) throw new HttpError(403, 'Alleen voor docenten.');
   const t = await exchangeCode(code, redirect, names ? [...SHIELD_SCOPES, NAMES_SCOPE] : SHIELD_SCOPES), email = await primaryEmail(t.access);
   if (!email) throw new HttpError(502, 'Google gaf niet door welk account dit is. Probeer opnieuw.');
@@ -69,7 +69,7 @@ export async function GET(req: Request, {params}: {params: Promise<{action: stri
         }
       }
       const imp = s.connected ? await importCtx(db) : null;                                 // v124 (null before v124.sql)
-      const busy = await busyCfg(db), shield = !!await shieldCtx(db).catch(() => null);      // v131 (null before v131.sql)
+      const busy = await busyCfg(db), shield = !!await shieldCtx(db).catch(() => null);      // v132 (null before v132.sql)
       return Response.json({configured: gcalConfigured(), migration: true, ...s, shield, busy: busy && {calendars: busy.calendars, at: busy.at, error: busy.error}, import: shield ? null : imp && {calendar_id: imp.calendar_id, calendar_name: imp.calendar_name, at: imp.at, error: imp.error}});
     }
     if (action === 'calendars') {
@@ -87,7 +87,7 @@ export async function POST(req: Request, {params}: {params: Promise<{action: str
     const {action} = await params;
     const {db, user} = await authUser(req);
     const body = await req.json().catch(() => ({})) as Record<string, unknown>;
-    // v131: a student booked, moved or cancelled → the teacher's calendars (and the Preply block) follow right away,
+    // v132: a student booked, moved or cancelled → the teacher's calendars (and the Preply block) follow right away,
     // also when the teacher is offline. Only the own teachers; nothing about the result goes back.
     if (action === 'notify') {
       const {data} = await db.from('students').select('teacher_id').eq('user_id', user.id).limit(20);
@@ -108,7 +108,7 @@ export async function POST(req: Request, {params}: {params: Promise<{action: str
       }
       const r = await db.rpc('gcal_set_types', {p_teaching: body.teaching === true, p_learning: body.learning === true, p_personal: body.personal === true});
       if (r.error) throw new HttpError(/gcal_set_types/.test(r.error.message) ? 503 : 400, /gcal_set_types/.test(r.error.message) ? 'Voer eerst supabase/v57.sql uit.' : r.error.message);
-      // v131: other appointments in this account block lesson time too (only start and end are read)
+      // v132: other appointments in this account block lesson time too (only start and end are read)
       if (body.block === true) {
         const c = await ctxOf(db), st = (await db.rpc('gcal_status')).data as {email?: string | null; calendar_name?: string | null} | null;
         const list = [c?.calendar_id ? {id: c.calendar_id, name: st?.calendar_name || ''} : null, st?.email && st.email !== c?.calendar_id ? {id: st.email, name: st.email} : null].filter(Boolean);
@@ -131,7 +131,7 @@ export async function POST(req: Request, {params}: {params: Promise<{action: str
       if (kind) return Response.json(await connectPreply(db, user.id, String(body.code || ''), redirectOf(req), kind === 'preply-names'));
       const t = await exchangeCode(String(body.code || ''), redirectOf(req));
       const email = await primaryEmail(t.access);
-      // v131: names may never go to the account that Preply reads
+      // v132: names may never go to the account that Preply reads
       const a = (await db.rpc('shield_status')).data as {email?: string} | null;
       if (a?.email && (!email || a.email.toLowerCase() === email.toLowerCase())) throw new HttpError(409, 'Dit is je Preply-account. Kies hier je zakelijke Google-account.');
       // v52: another Google account than before → the old one is cleaned up first (its push channel stopped and its
@@ -154,7 +154,7 @@ export async function POST(req: Request, {params}: {params: Promise<{action: str
       const cals = await listCalendars(token);
       if (!cals.some(c => c.id === id)) throw new HttpError(400, 'Kies een agenda waarin je afspraken mag maken.');
       if ((await importCtx(db))?.calendar_id === id) throw new HttpError(400, 'Uit deze agenda leest Lingavio je Preply-lessen. Kies een andere agenda voor je Lingavio-lessen.');
-      if (((await db.rpc('gcal_status')).data as {busy_only?: boolean} | null)?.busy_only !== true) await guardNames(db, id); // v131
+      if (((await db.rpc('gcal_status')).data as {busy_only?: boolean} | null)?.busy_only !== true) await guardNames(db, id); // v132
       const moved = ctx.calendar_id && ctx.calendar_id !== id ? ctx.calendar_id : null;
       const ids = moved ? await ownEventIds(db, user.id, ctx).catch(() => null) : null;
       if (moved) await stopChannel(token, ctx.channel_id, ctx.resource_id);
@@ -196,11 +196,11 @@ export async function POST(req: Request, {params}: {params: Promise<{action: str
     }
 
     if (action === 'busy-from') {
-      // v131: which calendars of the business account block lesson time ([] = none)
+      // v132: which calendars of the business account block lesson time ([] = none)
       const ctx = await ctxOf(db); if (!ctx) throw new HttpError(404, 'Google Calendar is niet verbonden.');
       const ids = Array.isArray(body.ids) ? body.ids.map(String) : [], all = await listCalendars(await accessToken(ctx.refresh_enc), true);
       const r = await db.rpc('gcal_busy_set', {p_calendars: all.filter(c => ids.includes(c.id)).slice(0, 20).map(c => ({id: c.id, name: c.name}))});
-      if (r.error) throw new HttpError(503, 'Voer eerst supabase/v131.sql uit.');
+      if (r.error) throw new HttpError(503, 'Voer eerst supabase/v132.sql uit.');
       await syncBusy(db); await syncShield(db, false).catch(() => null);
       return Response.json({ok: true});
     }

@@ -1,5 +1,5 @@
 -- =====================================================================
--- Lingavio v131 — two strictly separated Google accounts: "synchronise availability, never learner data".
+-- Lingavio v132 — two strictly separated Google accounts: "synchronise availability, never learner data".
 --
 --   Account B (business)  the existing connection (calendar_connections): full lessons. New: other busy appointments in
 --                         chosen calendars block lesson time too (only start and end are stored).

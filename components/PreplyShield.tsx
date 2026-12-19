@@ -1,5 +1,5 @@
 'use client';
-// v131: the separate Preply account (teacher). Two Google accounts that never see each other's appointments: Lingavio reads
+// v132: the separate Preply account (teacher). Two Google accounts that never see each other's appointments: Lingavio reads
 // only busy times here and puts only "Busy" blocks in its own calendar. The browser never sees a token.
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {AlertTriangle,Check,Link2,Loader2,RefreshCw,ShieldCheck,Unplug} from 'lucide-react';

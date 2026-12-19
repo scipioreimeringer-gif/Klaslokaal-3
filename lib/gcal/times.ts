@@ -1,4 +1,4 @@
-// v131: busy times between two separated Google accounts (pure, unit-tested). Only start and end: this file never
+// v132: busy times between two separated Google accounts (pure, unit-tested). Only start and end: this file never
 // handles a title, name, description, guest or link.
 export type Range = {start: string; end: string};
 export type BusyTime = Range & {id: string};

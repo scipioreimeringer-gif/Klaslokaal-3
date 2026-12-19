@@ -16,7 +16,7 @@ type Status={configured:boolean;migration?:boolean;connected:boolean;email?:stri
  busy_only?:boolean;
  // v124 (null before v124.sql): the calendar from which Preply lessons are read
  import?:{calendar_id:string|null;calendar_name:string|null;at:string|null;error:string|null}|null;
- // v131: is there a separate Preply account, and which calendars of THIS account block lesson time (null before v131.sql)
+ // v132: is there a separate Preply account, and which calendars of THIS account block lesson time (null before v132.sql)
  shield?:boolean;busy?:{calendars:{id:string;name:string}[]|null;at:string|null;error:string|null}|null};
 type Types={teaching:boolean;learning:boolean;personal:boolean;busy?:boolean;block?:boolean};
 /** v57: a calendar that belongs to another platform (e.g. "Preply Schedule") should not receive private lessons. */
@@ -77,7 +77,7 @@ export function GoogleCalendarPanel({onSynced}:{onSynced:()=>void}){
   setBusy('clean');setMsg('');setCleanMsg('');try{const r=await calendarApi<{removed:number;failed:number;left?:number}>('cleanup',{});setCleanMsg(t('{0} oude afspraak/afspraken verwijderd.',r.removed)+(r.failed?' '+t('{0} konden niet worden verwijderd.',r.failed):'')+(r.left?' '+t('Nog {0} te gaan: klik nog een keer.',r.left):''))}catch(e){setMsg(e instanceof Error?e.message:String(e))}setBusy('');await load()}
  // v124: Preply lessons into the Lingavio agenda (the chosen calendar is only read)
  async function importFrom(id:string){setBusy('cal');setMsg('');try{const r=await calendarApi<{importError?:string}>('import',{id});if(r.importError)setMsg(r.importError);onSynced()}catch(e){setMsg(e instanceof Error?e.message:String(e))}setBusy('');await load()}
- // v131: which calendars of this (business) account block lesson time
+ // v132: which calendars of this (business) account block lesson time
  async function busyFrom(id:string,on:boolean){const now=(st?.busy?.calendars||[]).map(c=>c.id);setBusy('cal');setMsg('');try{await calendarApi('busy-from',{ids:on?[...now,id]:now.filter(x=>x!==id)});onSynced()}catch(e){setMsg(e instanceof Error?e.message:String(e))}setBusy('');await load()}
  async function invite(on:boolean){setBusy('sync');try{await calendarApi('settings',{invite:on})}catch(e){setMsg(e instanceof Error?e.message:String(e))}setBusy('');await load()}
  // v52: always possible, also when Google already withdrew the access; removes the stored token, account, calendar

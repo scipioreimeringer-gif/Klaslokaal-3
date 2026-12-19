@@ -33,7 +33,7 @@ export const sha256 = (s: string) => createHash('sha256').update(s).digest('hex'
 export const busyId = (itemId: string) => 'lv' + createHmac('sha256', key()).update('busy:' + itemId).digest('hex').slice(0, 40);
 
 /** OAuth state: who started the connection, signed by the server, valid 10 minutes (CSRF + no account mix-ups). */
-/* v131 kind: '' = the normal (business) connection, 'preply' / 'preply-names' = the separate Preply account. */
+/* v132 kind: '' = the normal (business) connection, 'preply' / 'preply-names' = the separate Preply account. */
 export function signState(uid: string, kind = '') {
   const body = Buffer.from(JSON.stringify({u: uid, k: kind, e: Date.now() + 600e3, n: randomUUID()})).toString('base64url');
   return body + '.' + createHmac('sha256', key()).update(body).digest('base64url');
@@ -48,7 +48,7 @@ export function verifyState(state: string, uid: string) {
   return s.u === uid && s.e > Date.now();
 }
 
-/** v131: which connection a state belongs to; only after verifyState. */
+/** v132: which connection a state belongs to; only after verifyState. */
 export const stateKind = (state: string) => String((JSON.parse(Buffer.from(state.split('.')[0], 'base64url').toString()) as {k?: string}).k || '');
 
 export function authUrl(redirectUri: string, state: string, scopes = GCAL_SCOPES) {

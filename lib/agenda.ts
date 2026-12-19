@@ -57,7 +57,7 @@ export function overlaps(items: AgendaItem[], start: number, end: number, ignore
 /** v111: may I drag this to another day? Only lessons I give that still have to start, and my own one-day appointments. */
 export function dragInfo(i: AgendaItem, now: number, tz: string, dayKeyFn: (iso: string | number, tz: string) => string) {
   if (i.kind === 'learn') return false;
-  if (i.kind === 'personal' && (i.event.kind === 'preply' || i.event.kind === 'busy')) return false;      // v124/v131: a copy; moved in Preply or Google itself
+  if (i.kind === 'personal' && (i.event.kind === 'preply' || i.event.kind === 'busy')) return false;      // v124/v132: a copy; moved in Preply or Google itself
   if (i.kind === 'teach') return i.lesson.status === 'scheduled' && Date.parse(i.starts_at) > now;
   return dayKeyFn(i.starts_at, tz) === dayKeyFn(Date.parse(i.ends_at) - 1, tz);
 }

@@ -42,6 +42,6 @@ test('wiring: SQL, server, route and panel', () => {
   const route = read('app/api/calendar/[action]/route.ts');
   assert.match(route, /action === 'busy'/); assert.match(route, /action === 'cleanup'/); assert.match(route, /gcal_set_busy_only/);
   const ui = read('components/GoogleCalendar.tsx');
-  assert.match(ui, /Alleen als “Bezet” \(zonder namen\)/); assert.match(ui, /busy:!st\.shield/, 'new connections start privacy-friendly; v131: full lessons only next to a separate Preply account');
+  assert.match(ui, /Alleen als “Bezet” \(zonder namen\)/); assert.match(ui, /busy:!st\.shield/, 'new connections start privacy-friendly; v132: full lessons only next to a separate Preply account');
   assert.match(ui, /calendarApi<\{removed:number;failed:number;left\?:number\}>\('cleanup'/); assert.match(ui, /if\(!confirm\(t\('Oude Lingavio-afspraken/);
 });

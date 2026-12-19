@@ -1,4 +1,4 @@
-// v131: the separate Preply account (Google account A). Every action runs with the teacher's own session; the token stays
+// v132: the separate Preply account (Google account A). Every action runs with the teacher's own session; the token stays
 // on the server. The browser only gets: which account, which calendars are read, and whether it works.
 import {authUser, HttpError, jsonError} from '../../../../../lib/server/ai';
 import {authUrl, gcalConfigured, signState} from '../../../../../lib/server/gcal';

@@ -193,7 +193,7 @@ export function AgendaView({openNew,openId,openBooking}:{openNew?:boolean;openId
   {label:sameMonth?t('Deze maand'):new Date(anchor+'T12:00:00Z').toLocaleDateString(locale(),{month:'long',year:'numeric',timeZone:'UTC'}),p:total(anchor.slice(0,8)+'01',anchor.slice(0,8)+'31')}];
  function setV(v:View){setView(v);try{localStorage.setItem('teachy-agenda-view',v)}catch{}}
  const title=view==='month'?new Date(anchor+'T12:00:00Z').toLocaleDateString(locale(),{month:'long',year:'numeric',timeZone:'UTC'}):view==='week'?`${fmtDay(days[0],{day:'numeric',month:'short'})} – ${fmtDay(days[6],{day:'numeric',month:'short',year:'numeric'})}`:fmtDay(anchor,{weekday:'long',day:'numeric',month:'long',year:'numeric'});
- const zones=useMemo(()=>timeZones(),[]);const changed=()=>{reload();requestCalendarSync();if(items.some(i=>i.kind==='learn'))void calendarApi('notify',{}).catch(()=>{})}; // v131: my teacher's calendar follows
+ const zones=useMemo(()=>timeZones(),[]);const changed=()=>{reload();requestCalendarSync();if(items.some(i=>i.kind==='learn'))void calendarApi('notify',{}).catch(()=>{})}; // v132: my teacher's calendar follows
  // v59: simple per role — filters only for someone who both teaches and learns; teachers: "+ Toevoegen" +
  // "Beschikbaarheid instellen"; learners: "Les boeken"; everything else (time zone, cancelled, Google) under "Meer opties"
  const filters=FILTERS.filter(f=>f!=='teach'||canTeach);

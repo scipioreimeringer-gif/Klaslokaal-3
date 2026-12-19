@@ -1,5 +1,5 @@
 import 'server-only';
-// v131: two strictly separated Google accounts. Account B (business) is the normal connection with the full lessons;
+// v132: two strictly separated Google accounts. Account B (business) is the normal connection with the full lessons;
 // account A (Preply) is this separate one. Lingavio asks A only for busy times and puts only "Busy" blocks in a calendar
 // of its own there. Both accounts have their own token; no event is ever copied from one to the other.
 import type {SupabaseClient} from '@supabase/supabase-js';
@@ -21,7 +21,7 @@ export const LEAK = 'Stop: je zakelijke agenda is ook zichtbaar in je Preply-acc
 
 export type ShieldCtx = {refresh_enc: string; names: boolean; calendar_id: string | null; calendars: {id: string; name: string}[]; status: string; last_error: string | null; leak: boolean; read_at: string | null;
   business_calendar: string | null; business_busy_only: boolean};
-/** null = no separate Preply account (or before v131.sql). */
+/** null = no separate Preply account (or before v132.sql). */
 export async function shieldCtx(db: SupabaseClient): Promise<ShieldCtx | null> {
   const {data, error} = await db.rpc('shield_context');
   if (error && !/shield_context|Not allowed/.test(error.message)) throw new HttpError(500, 'database');

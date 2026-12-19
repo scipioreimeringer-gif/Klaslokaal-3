@@ -1,4 +1,4 @@
-// v131: busy times between two separated Google accounts — only start and end, time zones, no loops, small permissions.
+// v132: busy times between two separated Google accounts — only start and end, time zones, no loops, small permissions.
 import test from 'node:test'; import assert from 'node:assert/strict'; import {readFileSync} from 'node:fs';
 import {blockBody, blockDiff, busyTimes, dayStart, ownBusyTimes} from '../../lib/gcal/times.ts';
 const read = p => readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
