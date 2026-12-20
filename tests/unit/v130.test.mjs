@@ -1,6 +1,6 @@
 // v130: trial lessons from the website — reading week times, input rules, e-mail texts, no secrets towards the browser.
 import test from 'node:test'; import assert from 'node:assert/strict'; import {readFileSync} from 'node:fs';
-import {BookingInput, mailFor} from '../../lib/booking/core.ts';
+import {BookingInput, mailFor, ownerMailOnly, PAY_LATER} from '../../lib/booking/core.ts';
 import {firstSettings, parseBlocks, parseWeek, showBlocks, weekText} from '../../lib/booking/form.ts';
 
 test('times as text: readable, sorted, no overlap; empty = closed', () => {
@@ -30,6 +30,15 @@ test('e-mails: payment details only while waiting, time in the zone of the reade
   const e = mailFor({...m, kind: 'expired'}, 'https://x/#b=1', ''); assert.ok(!e.text.includes('#b=1') && !e.text.includes('REKENING'));
   const o = mailFor({...m, kind: 'owner_new'}, 'https://x/#b=1', 'https://l/agenda'); assert.ok(o.to === 'd@x.test' && o.text.includes('15:00') && !o.text.includes('#b=1') && !/Niveau|false|null/.test(o.text));
   assert.equal(mailFor({...m, kind: 'iets'}, '', ''), null);
+});
+test('v134: the teacher reads name, level and time first; without fixed payment details everybody knows what happens next', () => {
+  const m = {id: 1, kind: 'owner_new', slug: 's', first_name: 'Ana', last_name: 'B', email: 'a@x.test', language: 'es', level: 'A2', goal: 'Werk', starts_at: '2027-01-11T18:00:00Z', visitor_timezone: 'Europe/Amsterdam', teacher_timezone: 'America/Sao_Paulo',
+    minutes: 25, payment_due: '2027-01-10T18:00:00Z', price_cents: 1000, currency: 'EUR', payment_info: PAY_LATER, change_hours: 24, teacher: 'Docent', owner_email: 'd@x.test'};
+  const o = mailFor(m, '', 'https://l/agenda');
+  assert.equal(o.subject, 'Nieuwe proefles: Ana B (A2)'); assert.equal(o.replyTo, 'a@x.test'); assert.match(o.text, /in je agenda in Lingavio/); assert.match(o.text, /Niveau: A2\nLes: maandag 11 januari 2027/); assert.match(o.text, /Beantwoord deze mail/);
+  assert.doesNotMatch(mailFor({...m, payment_info: 'REKENING'}, '', '').text, /Beantwoord deze mail/); assert.doesNotMatch(mailFor({...m, kind: 'owner_moved'}, '', '').text, /Beantwoord/);
+  const s = mailFor({...m, kind: 'request'}, '', ''); assert.ok(s.text.includes('Te enviaré un mensaje') && !s.text.includes(PAY_LATER));
+  assert.ok(ownerMailOnly('Lingavio <onboarding@resend.dev>') && !ownerMailOnly('Scipio <les@learnwithscip.com>'));
 });
 test('the secret key stays on the server; nothing about a visitor is logged; no extra cron that a free plan refuses', () => {
   const srv = readFileSync('lib/server/booking.ts', 'utf8'), route = readFileSync('app/api/booking/[slug]/route.ts', 'utf8'), ui = readFileSync('components/WebsiteBookings.tsx', 'utf8');

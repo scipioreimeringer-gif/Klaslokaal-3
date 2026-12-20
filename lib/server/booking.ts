@@ -3,13 +3,15 @@ import 'server-only';
 // Supabase secret key (SUPABASE_SECRET_KEY, never in the browser). Nothing about a visitor or a token is ever logged.
 import {createHash, createHmac} from 'node:crypto';
 import {createClient, type SupabaseClient} from '@supabase/supabase-js';
-import {mailFor, type BookingMessage} from '../booking/core';
+import {mailFor, ownerMailOnly, type BookingMessage} from '../booking/core';
 import {decrypt, encrypt, gcalConfigured, type Ctx} from './gcal';
 import {importCtx, syncImport} from './gcalImport';
 import {shieldCtx, shieldReady, syncBusy, syncMain, syncShield} from './shield';
 
 export const bookingConfigured = () => !!(process.env.SUPABASE_SECRET_KEY && process.env.NEXT_PUBLIC_SUPABASE_URL);
 export const mailConfigured = () => !!(process.env.MAIL_API_KEY && process.env.MAIL_FROM);
+/** false = off · 'owner' = only the teacher gets mail · true = students too */
+export const mailMode = () => !mailConfigured() ? false : ownerMailOnly(process.env.MAIL_FROM!) ? 'owner' as const : true;
 export const serviceDb = () => createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, {auth: {persistSession: false, autoRefreshToken: false}});
 export const hashToken = (t: string) => createHash('sha256').update(t).digest('hex');
 /** The manage link is also needed in later e-mails; without GCAL_TOKEN_KEY those simply have no link. */
@@ -55,7 +57,9 @@ export async function sendMessages(db: SupabaseClient, origin: string): Promise<
   if (!mailConfigured()) return {sent, failed};
   const {data, error} = await db.rpc('booking_srv_messages');
   if (error) { console.error('booking: messages unavailable'); return {sent, failed}; }
+  const all = mailMode() === true;
   for (const m of (data || []) as (BookingMessage & {token_enc: string | null})[]) {
+    if (!all && !m.kind.startsWith('owner_')) continue;                                  // not possible yet: no error, stays unsent
     const secret = openToken(m.token_enc), mail = mailFor(m, secret ? `${pageUrl()}#b=${secret}` : '', origin + '/agenda/proeflessen');
     let problem: string | null = null;
     if (mail) try {

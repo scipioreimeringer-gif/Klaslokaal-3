@@ -89,6 +89,10 @@ ok(mails.length === 0, 'no mail service set up → nothing sent, booking still w
 Object.assign(process.env, {MAIL_API_KEY: 'k', MAIL_FROM: 'Test <a@b.test>'});
 ok((await cron.GET(new Request('http://x/', {headers: {authorization: 'Bearer fout'}}))).status === 401, 'cron needs its secret');
 const tick = async () => (await cron.GET(new Request('http://x/', {headers: {authorization: 'Bearer cron'}}))).json();
+{ // v134: Resend's shared test address reaches only the teacher → nothing to students, and that is no error
+  const from = process.env.MAIL_FROM; process.env.MAIL_FROM = 'Lingavio <onboarding@resend.dev>'; r = await tick();
+  ok(r.sent === 1 && r.failed === 0 && mails.length === 1 && mails[0].to[0] === 'docent@x.test' && /Nieuwe proefles.*\(A2\)/.test(mails[0].subject) && /Niveau: A2/.test(mails[0].text), 'shared test address → only the teacher gets the notice, with the level');
+  process.env.MAIL_FROM = from; mails.length = 0; await pg.exec("update public.booking_messages set sent_at=null, attempts=0, taken_at=null"); }
 globalThis.mailDown = true; r = await tick(); ok(r.failed === 2, 'mail service down → kept for later'); globalThis.mailDown = false;
 await pg.exec(`update public.booking_messages set taken_at=now()-interval '1 hour'`); r = await tick();
 ok(r.sent === 2 && mails.some(m => m.to[0] === 'ana@x.test' && m.text.includes('TESTREKENING') && m.text.includes('#b=' + tok('ana'))) && mails.some(m => m.to[0] === 'docent@x.test'), 'sent later: student gets payment details and the personal link, teacher gets a notice');
