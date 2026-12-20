@@ -1,8 +1,11 @@
 // v45: Google Calendar for teachers — status, connect (OAuth), calendars, sync, settings, disconnect.
 // Every action runs with the teacher's own Supabase session (RLS + checked functions); tokens stay on the server.
 import {authUser, HttpError, jsonError} from '../../../../lib/server/ai';
-import {accessToken, authUrl, cleanupOldEvents, encrypt, exchangeCode, gcalConfigured, listCalendars, ownEventIds, primaryEmail, RECENT, removeEvents, revoke, RevokedError, signState, stopChannel, syncTeacher, verifyState, type Ctx} from '../../../../lib/server/gcal';
+import {accessToken, authUrl, cleanupOldEvents, encrypt, exchangeCode, gcalConfigured, listCalendars, ownEventIds, primaryEmail, RECENT, removeEvents, revoke, RevokedError, signState, stateKind, stopChannel, verifyState, type Ctx} from '../../../../lib/server/gcal';
 import {importCtx, removeImported, syncImport} from '../../../../lib/server/gcalImport';
+import {bookingConfigured, pushCalendar, serviceDb} from '../../../../lib/server/booking';
+import {busyCfg, connectShield, guardNames, NAMES_SCOPE, SHIELD_SCOPES, shieldCtx, syncBusy, syncMain, syncShield} from '../../../../lib/server/shield';
+import {after} from 'next/server';
 
 export const maxDuration = 60;
 const REVOKED = 'Google heeft de toegang ingetrokken of de verbinding is verlopen. Ontkoppel en verbind Google Calendar opnieuw.';
@@ -19,6 +22,29 @@ async function ctxOf(db: Awaited<ReturnType<typeof authUser>>['db']) {
   const {data, error} = await db.rpc('gcal_context');
   if (error) throw new HttpError(/gcal_context/.test(error.message) ? 503 : 500, /gcal_context/.test(error.message) ? 'Voer eerst supabase/v45.sql uit.' : error.message);
   return data as Ctx | null;
+}
+
+/** v132: the separate Preply account. When it was the normal connection until now, that one moves out first: Lingavio's
+ *  own events (perhaps with names) leave the account and its old token is forgotten. Past Preply lessons stay. */
+async function connectPreply(db: Awaited<ReturnType<typeof authUser>>['db'], uid: string, code: string, redirect: string, names: boolean) {
+  if ((await db.rpc('shield_status')).error) throw new HttpError(503, 'Voer eerst supabase/v132.sql uit.');
+  if (!(await db.rpc('is_teacher')).data) throw new HttpError(403, 'Alleen voor docenten.');
+  const t = await exchangeCode(code, redirect, names ? [...SHIELD_SCOPES, NAMES_SCOPE] : SHIELD_SCOPES), email = await primaryEmail(t.access);
+  if (!email) throw new HttpError(502, 'Google gaf niet door welk account dit is. Probeer opnieuw.');
+  const old = await ctxOf(db), oldEmail = old ? ((await db.rpc('gcal_status')).data as {email?: string | null} | null)?.email || null : null;
+  let left = false, moved = false;
+  if (old && !oldEmail) throw new HttpError(409, 'Ontkoppel eerst je gewone Google-koppeling en probeer het dan opnieuw.');
+  if (old && oldEmail!.toLowerCase() === email.toLowerCase()) {
+    const mine = (await ownEventIds(db, uid, old)).mine;
+    let token: string | null = null;
+    try { token = await accessToken(old.refresh_enc); await stopChannel(token, old.channel_id, old.resource_id); const i = await importCtx(db); if (i) await stopChannel(token, i.channel_id, i.resource_id); } catch { /* old access already gone */ }
+    // first forget the links, then remove: a removed event can never come back as "cancelled in Google"
+    const d = await db.rpc('gcal_disconnect'); if (d.error) throw new HttpError(500, d.error.message);
+    moved = true;
+    try { const r = await removeEvents(token!, (await listCalendars(token!)).filter(c => c.owner || c.id === old.calendar_id).map(c => c.id), {keep: () => new Set(), mine, since: 0}, 30000); left = r.failed + r.left > 0; } catch { left = true; }
+  }
+  await connectShield(db, email, t.refresh, t.access, names);
+  return {ok: true, preply: true, moved, left};
 }
 
 export async function GET(req: Request, {params}: {params: Promise<{action: string}>}) {
@@ -43,7 +69,8 @@ export async function GET(req: Request, {params}: {params: Promise<{action: stri
         }
       }
       const imp = s.connected ? await importCtx(db) : null;                                 // v124 (null before v124.sql)
-      return Response.json({configured: gcalConfigured(), migration: true, ...s, import: imp && {calendar_id: imp.calendar_id, calendar_name: imp.calendar_name, at: imp.at, error: imp.error}});
+      const busy = await busyCfg(db), shield = !!await shieldCtx(db).catch(() => null);      // v132 (null before v132.sql)
+      return Response.json({configured: gcalConfigured(), migration: true, ...s, shield, busy: busy && {calendars: busy.calendars, at: busy.at, error: busy.error}, import: shield ? null : imp && {calendar_id: imp.calendar_id, calendar_name: imp.calendar_name, at: imp.at, error: imp.error}});
     }
     if (action === 'calendars') {
       const ctx = await ctxOf(db);
@@ -60,6 +87,14 @@ export async function POST(req: Request, {params}: {params: Promise<{action: str
     const {action} = await params;
     const {db, user} = await authUser(req);
     const body = await req.json().catch(() => ({})) as Record<string, unknown>;
+    // v132: a student booked, moved or cancelled → the teacher's calendars (and the Preply block) follow right away,
+    // also when the teacher is offline. Only the own teachers; nothing about the result goes back.
+    if (action === 'notify') {
+      const {data} = await db.from('students').select('teacher_id').eq('user_id', user.id).limit(20);
+      const ids = [...new Set(((data || []) as {teacher_id: string}[]).map(x => x.teacher_id))].filter(id => id !== user.id).slice(0, 5), origin = originOf(req);
+      if (ids.length && bookingConfigured()) after(async () => { const s = serviceDb(); for (const id of ids) await pushCalendar(s, id, origin); });
+      return Response.json({ok: true});
+    }
     // v57: every account with lessons (given or followed) may connect its OWN Google account (before v57.sql: teachers only)
     const may = await db.rpc('gcal_may_connect');
     const allowed = may.error ? (await db.rpc('is_teacher')).data : may.data;
@@ -73,21 +108,32 @@ export async function POST(req: Request, {params}: {params: Promise<{action: str
       }
       const r = await db.rpc('gcal_set_types', {p_teaching: body.teaching === true, p_learning: body.learning === true, p_personal: body.personal === true});
       if (r.error) throw new HttpError(/gcal_set_types/.test(r.error.message) ? 503 : 400, /gcal_set_types/.test(r.error.message) ? 'Voer eerst supabase/v57.sql uit.' : r.error.message);
+      // v132: other appointments in this account block lesson time too (only start and end are read)
+      if (body.block === true) {
+        const c = await ctxOf(db), st = (await db.rpc('gcal_status')).data as {email?: string | null; calendar_name?: string | null} | null;
+        const list = [c?.calendar_id ? {id: c.calendar_id, name: st?.calendar_name || ''} : null, st?.email && st.email !== c?.calendar_id ? {id: st.email, name: st.email} : null].filter(Boolean);
+        if (!(await db.rpc('gcal_busy_set', {p_calendars: list})).error) await syncBusy(db);
+      }
       // v123: left by an earlier connection: this account's own cancelled lessons and events in the other mode (with names)
       let stale = 0;
       try {
         const ctx = await ctxOf(db);
         if (ctx?.calendar_id) { const ids = await ownEventIds(db, user.id, ctx); stale = (await removeEvents(await accessToken(ctx.refresh_enc), [ctx.calendar_id], {keep: () => ids.keep, mine: ids.mine, since: RECENT(), names: !!ctx.busy_only}, 15000)).removed; }
       } catch (e) { if (e instanceof RevokedError) throw e; /* the sync itself goes on; "Opruimen" can do it later */ }
-      return Response.json({queued: r.data, stale, ...(await syncTeacher(db, originOf(req), webhookOf(req)))});
+      return Response.json({queued: r.data, stale, ...(await syncMain(db, originOf(req), webhookOf(req)))});
     }
 
     if (action === 'connect') return Response.json({url: authUrl(redirectOf(req), signState(user.id))});
 
     if (action === 'callback') {
       if (!verifyState(String(body.state || ''), user.id)) throw new HttpError(400, 'De koppeling is verlopen of hoort bij een ander account. Probeer opnieuw.');
+      const kind = stateKind(String(body.state));
+      if (kind) return Response.json(await connectPreply(db, user.id, String(body.code || ''), redirectOf(req), kind === 'preply-names'));
       const t = await exchangeCode(String(body.code || ''), redirectOf(req));
       const email = await primaryEmail(t.access);
+      // v132: names may never go to the account that Preply reads
+      const a = (await db.rpc('shield_status')).data as {email?: string} | null;
+      if (a?.email && (!email || a.email.toLowerCase() === email.toLowerCase())) throw new HttpError(409, 'Dit is je Preply-account. Kies hier je zakelijke Google-account.');
       // v52: another Google account than before → the old one is cleaned up first (its push channel stopped and its
       // access withdrawn where still possible); the database then starts this account from scratch (v52.sql)
       const old = await ctxOf(db).catch(() => null), oldEmail = old ? await db.rpc('gcal_status').then(x => (x.data as {email?: string | null} | null)?.email || null, () => null) : null;
@@ -108,6 +154,7 @@ export async function POST(req: Request, {params}: {params: Promise<{action: str
       const cals = await listCalendars(token);
       if (!cals.some(c => c.id === id)) throw new HttpError(400, 'Kies een agenda waarin je afspraken mag maken.');
       if ((await importCtx(db))?.calendar_id === id) throw new HttpError(400, 'Uit deze agenda leest Lingavio je Preply-lessen. Kies een andere agenda voor je Lingavio-lessen.');
+      if (((await db.rpc('gcal_status')).data as {busy_only?: boolean} | null)?.busy_only !== true) await guardNames(db, id); // v132
       const moved = ctx.calendar_id && ctx.calendar_id !== id ? ctx.calendar_id : null;
       const ids = moved ? await ownEventIds(db, user.id, ctx).catch(() => null) : null;
       if (moved) await stopChannel(token, ctx.channel_id, ctx.resource_id);
@@ -116,20 +163,20 @@ export async function POST(req: Request, {params}: {params: Promise<{action: str
       // v123: another calendar = moving: Lingavio's own events leave the old one (the links are gone, so this can no
       // longer be seen as "deleted in Google" and never touches a lesson)
       if (moved && ids) await removeEvents(token, [moved], {keep: () => new Set(), mine: ids.mine, since: RECENT()}, 15000).catch(() => null);
-      return Response.json({queued: r.data, ...(await syncTeacher(db, originOf(req), webhookOf(req)))});
+      return Response.json({queued: r.data, ...(await syncMain(db, originOf(req), webhookOf(req)))});
     }
 
     if (action === 'busy') {
       const b = await db.rpc('gcal_set_busy_only', {p_on: body.on === true});
       if (b.error) throw new HttpError(/gcal_set_busy_only/.test(b.error.message) ? 503 : 400, /gcal_set_busy_only/.test(b.error.message) ? 'Voer eerst supabase/v119.sql uit.' : b.error.message);
-      return Response.json({queued: b.data, ...(await syncTeacher(db, originOf(req), webhookOf(req)))});
+      return Response.json({queued: b.data, ...(await syncMain(db, originOf(req), webhookOf(req)))});
     }
 
     if (action === 'cleanup') {
       // v119/v123: old Lingavio events in the other calendars + events without a current lesson in the chosen one
       const ctx = await ctxOf(db); if (!ctx) throw new HttpError(404, 'Google Calendar is niet verbonden.');
       const done = await cleanupOldEvents(db, user.id, await accessToken(ctx.refresh_enc), ctx);
-      const s = await syncTeacher(db, originOf(req), webhookOf(req)) as {failed?: number};
+      const s = await syncMain(db, originOf(req), webhookOf(req)) as {failed?: number};
       if (!s.failed) await db.rpc('gcal_clear_error');                                    // our own clean-up is no "changed in Google" warning
       return Response.json(done);
     }
@@ -137,6 +184,7 @@ export async function POST(req: Request, {params}: {params: Promise<{action: str
     if (action === 'import') {
       // v124: the calendar with Preply lessons: read only, '' = stop
       const ctx = await ctxOf(db); if (!ctx) throw new HttpError(404, 'Google Calendar is niet verbonden.');
+      if (body.id && await shieldCtx(db)) throw new HttpError(400, 'Je Preply-tijden komen al uit je aparte Preply-account.');
       const id = String(body.id || ''), old = await importCtx(db), token = await accessToken(ctx.refresh_enc);
       if (id && id === ctx.calendar_id) throw new HttpError(400, 'In deze agenda zet Lingavio zelf je lessen. Kies de agenda waarin Preply je lessen zet.');
       const cal = id ? (await listCalendars(token, true)).find(c => c.id === id) : null;
@@ -147,10 +195,20 @@ export async function POST(req: Request, {params}: {params: Promise<{action: str
       return Response.json(await syncImport(db, ctx, webhookOf(req)));
     }
 
+    if (action === 'busy-from') {
+      // v132: which calendars of the business account block lesson time ([] = none)
+      const ctx = await ctxOf(db); if (!ctx) throw new HttpError(404, 'Google Calendar is niet verbonden.');
+      const ids = Array.isArray(body.ids) ? body.ids.map(String) : [], all = await listCalendars(await accessToken(ctx.refresh_enc), true);
+      const r = await db.rpc('gcal_busy_set', {p_calendars: all.filter(c => ids.includes(c.id)).slice(0, 20).map(c => ({id: c.id, name: c.name}))});
+      if (r.error) throw new HttpError(503, 'Voer eerst supabase/v132.sql uit.');
+      await syncBusy(db); await syncShield(db, false).catch(() => null);
+      return Response.json({ok: true});
+    }
+
     if (action === 'sync') {
       if (body.retry === true) await db.rpc('gcal_clear_error');
       // v124: Preply lessons at the same time; a failure there has its own message and never stops the normal sync
-      const [own, preply] = await Promise.allSettled([syncTeacher(db, originOf(req), webhookOf(req)), ctxOf(db).then(c => syncImport(db, c, webhookOf(req)))]);
+      const [own, preply] = await Promise.allSettled([syncMain(db, originOf(req), webhookOf(req)), ctxOf(db).then(c => syncImport(db, c, webhookOf(req))), syncBusy(db, 30e3)]);
       if (own.status === 'rejected') throw own.reason;
       return Response.json({...own.value, ...(preply.status === 'fulfilled' ? preply.value : {})});
     }
@@ -158,7 +216,7 @@ export async function POST(req: Request, {params}: {params: Promise<{action: str
     if (action === 'settings') {
       const r = await db.rpc('gcal_set_invite', {p_on: body.invite === true});
       if (r.error) throw new HttpError(500, r.error.message);
-      return Response.json(await syncTeacher(db, originOf(req), webhookOf(req)));
+      return Response.json(await syncMain(db, originOf(req), webhookOf(req)));
     }
 
     if (action === 'disconnect') {

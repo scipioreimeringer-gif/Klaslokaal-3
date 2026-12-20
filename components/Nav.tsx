@@ -3,7 +3,7 @@ import {Logo} from './Logo';
 import Link from 'next/link';
 import {usePathname,useRouter} from 'next/navigation';
 import {useEffect,useState,useSyncExternalStore} from 'react';
-import {LayoutDashboard,UsersRound,Video,CalendarDays,Sparkles,Library,ShieldCheck,BookOpen,Menu,LogOut,Presentation,Home,Route,Gamepad2,ClipboardList,ListTodo,Wallet,TrendingUp,ChevronDown,PanelLeftClose,PanelLeftOpen} from 'lucide-react';
+import {LayoutDashboard,UsersRound,Video,CalendarDays,Sparkles,Library,ShieldCheck,BookOpen,Menu,LogOut,Presentation,Home,Route,Gamepad2,ClipboardList,ListTodo,Wallet,TrendingUp,ChevronDown,PanelLeftClose,PanelLeftOpen,Globe} from 'lucide-react';
 import {TaskBadge} from './Tasks';
 import {HomeworkBadge} from './OpenHomework';
 import {ChildChooser,ChildSwitch,FamilyFromUrl} from './Family';
@@ -45,7 +45,7 @@ function Frame({children}:{children:React.ReactNode}){
  const work=[{href:'/',icon:LayoutDashboard,label:tt('Dashboard')},{href:'/leerlingen',icon:UsersRound,label:tt('Leerlingen')},{href:'/agenda',icon:CalendarDays,label:tt('Agenda')}];
  const groups:{id:string;label:string;items:typeof work}[]=[
   {id:'material',label:tt('Lesmateriaal'),items:[{href:'/leerlijnen',icon:Route,label:tt('Leerlijnen')},{href:'/tools',icon:Sparkles,label:tt('AI & tools')},{href:'/bibliotheek',icon:Library,label:tt('Bibliotheek')}]},
-  {id:'admin',label:tt('Administratie'),items:[{href:'/taken',icon:ListTodo,label:tt('Taken')},{href:'/betalingen',icon:Wallet,label:tt('Betalingen')}]},
+  {id:'admin',label:tt('Administratie'),items:[{href:'/taken',icon:ListTodo,label:tt('Taken')},{href:'/betalingen',icon:Wallet,label:tt('Betalingen')},{href:'/agenda/proeflessen',icon:Globe,label:tt('Proeflessen')}]},
   ...(role==='admin'?[{id:'beheer',label:tt('Beheer'),items:[{href:'/beheer',icon:ShieldCheck,label:tt('Docenten beheren')}]}]:[])];
  // v114: homework has its own menu item with the number of open assignments (was hidden in Mijn lessen → Huiswerk)
  const studentNav=[{href:'/',icon:Home,label:tt('Overzicht')},{href:HW_HREF,icon:ClipboardList,label:tt('Huiswerk')},{href:'/oefenen',icon:Gamepad2,label:tt('Oefenen')},{href:'/mijn-profiel',icon:BookOpen,label:tt('Mijn lessen')},{href:'/voortgang',icon:TrendingUp,label:tt('Voortgang')},{href:'/agenda',icon:CalendarDays,label:tt('Agenda')},{href:'/klaslokaal/live',icon:Video,label:tt('Klaslokaal')}];
@@ -58,7 +58,7 @@ function Frame({children}:{children:React.ReactNode}){
  const meta=(user?.user_metadata||{}) as {avatar_url?:string;picture?:string};const avatar=meta.avatar_url||meta.picture||'';
  const [roomHref,setRoomHref]=useState('/klaslokaal/live');useEffect(()=>{try{const id=localStorage.getItem('teachy-last-room');if(id&&/^[0-9a-f-]{36}$/i.test(id))setRoomHref('/klaslokaal/live?student='+id)}catch{/* private mode */}},[path]);
  const [hwTab,setHwTab]=useState(false);useEffect(()=>{setHwTab(/[?&]tab=huiswerk\b/.test(window.location.search))},[path]);
- const active=(href:string)=>href==='/'?path==='/':href===HW_HREF?path==='/mijn-profiel'&&hwTab:href==='/mijn-profiel'?path.startsWith(href)&&!hwTab:path.startsWith(href);
+ const active=(href:string)=>href==='/'?path==='/':href===HW_HREF?path==='/mijn-profiel'&&hwTab:href==='/mijn-profiel'?path.startsWith(href)&&!hwTab:href==='/agenda'?path==='/agenda'||path.startsWith('/agenda/google'):path.startsWith(href);
  function switchTo(m:'teacher'|'student'){setMode(m);setOpen(false);router.push('/')}
  return <div className={'shell'+(collapsed?' side-collapsed':'')}>
   <aside className={'side'+(open?' open':'')}>

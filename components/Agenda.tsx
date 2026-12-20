@@ -21,7 +21,8 @@ import {PeriodCards,WeekLine} from './PeriodMoney';
 import {useAuth} from './Auth';
 import {Avatar} from './Avatar';
 import {Flag} from './Flag';
-import {GoogleCalendarPanel,requestCalendarSync} from './GoogleCalendar';
+import {calendarApi,GoogleCalendarPanel,requestCalendarSync} from './GoogleCalendar';
+import {PreplyShield} from './PreplyShield';
 import {PayIcon,LessonPayment} from './Payments';
 import {loadStudents,type StudentRecord} from '../lib/data';
 import {languageName,relationLanguage} from '../lib/languages';
@@ -194,7 +195,7 @@ export function AgendaView({openNew,openId,openBooking}:{openNew?:boolean;openId
   {label:sameMonth?t('Deze maand'):new Date(anchor+'T12:00:00Z').toLocaleDateString(locale(),{month:'long',year:'numeric',timeZone:'UTC'}),p:total(anchor.slice(0,8)+'01',anchor.slice(0,8)+'31')}];
  function setV(v:View){setView(v);try{localStorage.setItem('teachy-agenda-view',v)}catch{}}
  const title=view==='month'?new Date(anchor+'T12:00:00Z').toLocaleDateString(locale(),{month:'long',year:'numeric',timeZone:'UTC'}):view==='week'?`${fmtDay(days[0],{day:'numeric',month:'short'})} – ${fmtDay(days[6],{day:'numeric',month:'short',year:'numeric'})}`:fmtDay(anchor,{weekday:'long',day:'numeric',month:'long',year:'numeric'});
- const zones=useMemo(()=>timeZones(),[]);const changed=()=>{reload();requestCalendarSync()};
+ const zones=useMemo(()=>timeZones(),[]);const changed=()=>{reload();requestCalendarSync();if(items.some(i=>i.kind==='learn'))void calendarApi('notify',{}).catch(()=>{})}; // v132: my teacher's calendar follows
  // v59: simple per role — filters only for someone who both teaches and learns; teachers: "+ Toevoegen" +
  // "Beschikbaarheid instellen"; learners: "Les boeken"; everything else (time zone, cancelled, Google) under "Meer opties"
  const filters=FILTERS.filter(f=>f!=='teach'||canTeach);
@@ -231,7 +232,7 @@ export function AgendaView({openNew,openId,openBooking}:{openNew?:boolean;openId
      {canTeach&&(()=>{const v=dayValue(list.flatMap(billOf),now);const e=Object.keys(v.earned).length,p=Object.keys(v.planned).length;
       return e||p?<MoneyAmount className={'ag-money'+(e?' earned':'')} m={e?v.earned:v.planned} hint={e?t('Verdiend op deze dag'):t('Gepland op deze dag')} suffix={e&&p?' +':''}/>:null})()}
      {canTeach&&ready&&<button className="iconbtn tiny" title={t('Les inplannen')} aria-label={t('Les inplannen')} onClick={()=>setForm({day:d})}><Plus size={14}/></button>}</div>
-    {list.map(i=>{const blk=i.kind==='personal'&&i.event.kind==='block';const pre=i.kind==='personal'&&i.event.kind==='preply';const I=blk?Ban:pre?Presentation:KIND_ICON[i.kind];const lbl=blk?t('Geblokkeerd'):pre?'Preply':kindLabel(i.kind);const rel=i.kind==='personal'?undefined:relations.get(i.lesson.student_id);const st=i.kind==='personal'?(Date.parse(i.ends_at)<=now?'completed':'scheduled'):lessonState(i.lesson,now);const lang=i.kind==='personal'?'':langOf(i.lesson,rel);const text=itemText(i,rel,teacherName);
+    {list.map(i=>{const goo=i.kind==='personal'&&i.event.kind==='busy';const blk=goo||i.kind==='personal'&&i.event.kind==='block';const pre=i.kind==='personal'&&i.event.kind==='preply';const I=blk?Ban:pre?Presentation:KIND_ICON[i.kind];const lbl=goo?t('Bezet (Google)'):blk?t('Geblokkeerd'):pre?'Preply':kindLabel(i.kind);const rel=i.kind==='personal'?undefined:relations.get(i.lesson.student_id);const st=i.kind==='personal'?(Date.parse(i.ends_at)<=now?'completed':'scheduled'):lessonState(i.lesson,now);const lang=i.kind==='personal'?'':langOf(i.lesson,rel);const text=itemText(i,rel,teacherName);
      const can=dragInfo(i,now,tz,dayKey);const short=!blk&&isShort(i); // v133: up to 30 minutes = a card of half the height
      return <button key={i.key} draggable={can&&!moving} onDragStart={e=>{e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',text);setMoved(null);setDrag({item:i,from:d})}} onDragEnd={()=>{setDrag(null);setOver('')}} className={'agenda-item k-'+i.kind+(short?' is-short':'')+(can?' can-drag':'')+(drag?.item.key===i.key||moving===i.key?' dragging':'')+(blk?' k-block':pre?' k-preply':'')+(i.kind==='teach'?' pay-'+(i.lesson.payment_status==='paid'?'paid':i.lesson.payment_status==='open'||i.lesson.payment_status==='reported'?'open':'unknown'):'')+(i.kind!=='personal'&&i.lesson.status==='completed'?' is-done':'')+' '+st} onClick={()=>setOpen(i)} title={lbl+' · '+text+(can?' — '+t('Sleep naar een andere dag om te verplaatsen'):'')} aria-label={lbl+' · '+text+' · '+clock(i.starts_at,tz)}>
      <span className="ai-time">{i.kind!=='teach'&&<I size={13} aria-hidden className="ai-kind"/>}{blk&&(dayKey(i.starts_at,tz)<d||clock(i.starts_at,tz)==='00:00')&&(dayKey(Date.parse(i.ends_at)-1,tz)>d||clock(i.ends_at,tz)==='00:00')?t('Hele dag'):<>{clock(i.starts_at,tz)}<span className="ai-end">–{clock(i.ends_at,tz)}</span></>}{(view==='month'||short)&&lang&&<Flag code={lang} size={14}/>}</span>
@@ -256,7 +257,7 @@ export function AgendaView({openNew,openId,openBooking}:{openNew?:boolean;openId
   {avail&&<AvailabilityForm onClose={()=>setAvail(false)}/>}
   {booking&&<BookingForm relations={learnRels} teacherName={teacherName} tz={tz} onClose={()=>setBooking(false)} onBooked={()=>{setBooking(false);changed()}}/>}
   {/* v124: the connection itself is always visible (it was hidden under "Meer opties") */}
-  {ready&&<div className="agenda-gcal"><GoogleCalendarPanel onSynced={reload}/></div>}
+  {ready&&<div className="agenda-gcal"><GoogleCalendarPanel onSynced={reload}/>{canTeach&&<PreplyShield onSynced={reload}/>}</div>}
   <details className="agenda-more"><summary>{t('Meer opties')}</summary>
    <label className="row small muted"><input type="checkbox" checked={showCancelled} onChange={e=>setShowCancelled(e.target.checked)}/> {t('Geannuleerde tonen')}</label>
    <label className="muted small agenda-tz">{t('Tijdzone')}: <Sel className="field inline" value={tz} onChange={e=>setTz(e.target.value)}>{(zones.includes(tz)?zones:[tz,...zones]).map(z=><option key={z} value={z}>{z.replace(/_/g,' ')}</option>)}</Sel></label>
@@ -359,16 +360,16 @@ function PersonalDetail({ev,tz,preply:prices,onPriced,onClose,onEdit,onChanged}:
  const [msg,setMsg]=useState('');
  useEffect(()=>{const k=(e:KeyboardEvent)=>{if(e.key==='Escape')onClose()};window.addEventListener('keydown',k);return()=>window.removeEventListener('keydown',k)},[onClose]);
  async function remove(){if(!confirm(t('Deze afspraak verwijderen?')))return;const {error}=await supabase()!.from('personal_events').delete().eq('id',ev.id);if(error){setMsg(error.message);return}onChanged()}
- const preply=ev.kind==='preply';
+ const preply=ev.kind==='preply',google=ev.kind==='busy';
  return <div className="modal-scrim" onClick={onClose}><div className="modal card lesson-detail k-personal" role="dialog" aria-modal="true" aria-label={t('Afspraak')} onClick={e=>e.stopPropagation()}>
-  <div className="row between"><div className="row"><span className={'kind-badge k-personal'+(preply?' k-preply':'')}>{preply?<Presentation size={14}/>:<UserRound size={14}/>} {preply?'Preply':t('Persoonlijk')}</span><strong>{ev.title}</strong></div><button className="iconbtn" aria-label={t('Sluiten')} onClick={onClose}><X size={18}/></button></div>
+  <div className="row between"><div className="row"><span className={'kind-badge k-personal'+(preply?' k-preply':'')}>{preply?<Presentation size={14}/>:<UserRound size={14}/>} {preply?'Preply':google?'Google':t('Persoonlijk')}</span><strong>{google?t('Bezet (Google)'):ev.title}</strong></div><button className="iconbtn" aria-label={t('Sluiten')} onClick={onClose}><X size={18}/></button></div>
   <p className="ld-when"><Clock size={15}/> {fmtWhen(ev,tz)} <small className="muted">({minutesOf(ev)} {t('min')})</small></p>
   {preply&&prices&&ev.external_id&&<PreplyLessonPrice ev={ev} prices={prices} onSaved={onPriced}/>}
   {ev.notes&&<p className="muted">{ev.notes}</p>}
   <p className="muted small">{ev.blocks_lessons?t('Telt als bezet bij het plannen van lessen.'):t('Telt niet als bezet bij het plannen van lessen.')}</p>
-  {preply?<p className="muted small">{t('Deze les komt uit Preply. Verplaatsen of annuleren doe je in Preply; Lingavio neemt dat over.')}</p>:<AddToCalendar item={{kind:'personal',item_id:ev.id,starts_at:ev.starts_at,ends_at:ev.ends_at,timezone:ev.timezone,title:ev.title}}/>}
+  {preply?<p className="muted small">{t('Deze les komt uit Preply. Verplaatsen of annuleren doe je in Preply; Lingavio neemt dat over.')}</p>:google?<p className="muted small">{t('Deze tijd is bezet in je Google-agenda. Wijzigen doe je daar; Lingavio neemt dat over.')}</p>:<AddToCalendar item={{kind:'personal',item_id:ev.id,starts_at:ev.starts_at,ends_at:ev.ends_at,timezone:ev.timezone,title:ev.title}}/>}
   {msg&&<p className="notice">{msg}</p>}
-  {!preply&&<div className="row ld-actions"><button className="button small secondary" onClick={onEdit}><Pencil size={14}/> {t('Wijzigen')}</button><button className="button small secondary danger-text" onClick={()=>void remove()}><Trash2 size={14}/> {t('Verwijderen')}</button></div>}
+  {!preply&&!google&&<div className="row ld-actions"><button className="button small secondary" onClick={onEdit}><Pencil size={14}/> {t('Wijzigen')}</button><button className="button small secondary danger-text" onClick={()=>void remove()}><Trash2 size={14}/> {t('Verwijderen')}</button></div>}
  </div></div>
 }
 function PersonalForm({initial,day,tz,busy,onClose,onSaved}:{initial?:PersonalEvent;day?:string;tz:string;busy:AgendaItem[];onClose:()=>void;onSaved:()=>void}){

@@ -7,7 +7,7 @@
 import type {Lesson} from './lessons.ts';
 
 export type AgendaKind = 'teach' | 'learn' | 'personal';
-export type PersonalEvent = {id: string; title: string; notes: string | null; starts_at: string; ends_at: string; timezone: string; blocks_lessons: boolean; kind?: 'personal' | 'block' | 'preply'; external_id?: string | null};
+export type PersonalEvent = {id: string; title: string; notes: string | null; starts_at: string; ends_at: string; timezone: string; blocks_lessons: boolean; kind?: 'personal' | 'block' | 'preply' | 'busy'; external_id?: string | null};
 export type AgendaItem =
   | {key: string; kind: 'teach' | 'learn'; starts_at: string; ends_at: string; lesson: Lesson}
   | {key: string; kind: 'personal'; starts_at: string; ends_at: string; event: PersonalEvent};
@@ -57,7 +57,7 @@ export function overlaps(items: AgendaItem[], start: number, end: number, ignore
 /** v111: may I drag this to another day? Only lessons I give that still have to start, and my own one-day appointments. */
 export function dragInfo(i: AgendaItem, now: number, tz: string, dayKeyFn: (iso: string | number, tz: string) => string) {
   if (i.kind === 'learn') return false;
-  if (i.kind === 'personal' && i.event.kind === 'preply') return false;      // v124: a copy; moved in Preply itself
+  if (i.kind === 'personal' && (i.event.kind === 'preply' || i.event.kind === 'busy')) return false;      // v124/v132: a copy; moved in Preply or Google itself
   if (i.kind === 'teach') return i.lesson.status === 'scheduled' && Date.parse(i.starts_at) > now;
   return dayKeyFn(i.starts_at, tz) === dayKeyFn(Date.parse(i.ends_at) - 1, tz);
 }

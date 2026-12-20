@@ -11,6 +11,7 @@ export const jsonError=e=>Response.json({error:e.message},{status:e.status||500}
 registerHooks({resolve(s, c, next) {
   if (s === '@supabase/supabase-js') return {url: 'data:text/javascript,' + encodeURIComponent('export const createClient=()=>globalThis.__anonDb;'), shortCircuit: true};
   if (s === 'server-only') return {url: 'data:text/javascript,', shortCircuit: true};
+  if (s === 'next/server') return {url: 'data:text/javascript,export const after=()=>{}', shortCircuit: true};
   if (/(^|\/)(server\/)?ai$/.test(s) && s.startsWith('.')) return {url: 'data:text/javascript,' + encodeURIComponent(AI), shortCircuit: true};
   if (s.startsWith('.') && !/node_modules/.test(c.parentURL || '') && !/\.(ts|mjs|js|json)$/.test(s)) return next(s + '.ts', c);
   return next(s, c);

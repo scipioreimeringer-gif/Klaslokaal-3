@@ -14,6 +14,7 @@ export async function importCtx(db: SupabaseClient): Promise<ImportCtx | null> {
 /** v125: every copy of a Preply lesson of this account, past ones too (only copies: the lessons live in Preply / Google).
  *  Runs with the user's own rights (RLS: own appointments only). */
 export async function removeImported(db: SupabaseClient, uid: string): Promise<number> {
+  if ((await db.rpc('shield_context')).data) return 0;                                  // v132: they belong to the separate Preply account
   const {data, error} = await db.from('personal_events').delete().eq('owner_id', uid).eq('kind', 'preply').select('id');
   return error ? 0 : (data || []).length;                                              // before v59.sql/v124.sql there are none
 }

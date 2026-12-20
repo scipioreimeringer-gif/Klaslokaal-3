@@ -66,7 +66,7 @@ test('OAuth: only the two calendar scopes, separate consent, offline access, sig
   const code = s.replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '');
   assert.ok(!/auth\/calendar'|auth\/calendar"|gmail|drive|contacts|userinfo/i.test(code), 'no broader scopes');
   assert.match(s, /access_type: 'offline', prompt: 'select_account consent', include_granted_scopes: 'false'/);
-  assert.match(s, /if \(!GCAL_SCOPES\.every\(s => granted\.includes\(s\)\)\)/, 'partial consent is refused with a clear message');
+  assert.match(s, /if \(!scopes\.every\(s => granted\.includes\(s\)\)\)/, 'partial consent is refused with a clear message');
   assert.match(s, /return s\.u === uid && s\.e > Date\.now\(\);/, 'state bound to the user and time-limited');
   assert.match(s, /timingSafeEqual/);
 });
@@ -96,5 +96,5 @@ test('sync: local changes first, then incremental Google changes; expired sync t
   const p = read('components/GoogleCalendar.tsx');
   assert.match(p, /'Opnieuw synchroniseren'/); assert.match(p, /'Google Calendar verbonden'/);
   assert.match(read('components/Agenda.tsx'), /onSaved=\{\(\)=>\{setForm\(null\);changed\(\)\}\}/); // v57: changed() = reload + requestCalendarSync
-  assert.match(read('components/Agenda.tsx'), /const changed=\(\)=>\{reload\(\);requestCalendarSync\(\)\}/);
+  assert.match(read('components/Agenda.tsx'), /const changed=\(\)=>\{reload\(\);requestCalendarSync\(\);/);
 });

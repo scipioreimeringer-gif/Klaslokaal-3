@@ -15,8 +15,10 @@ type Status={configured:boolean;migration?:boolean;connected:boolean;email?:stri
  // v119 (absent before v119.sql): only "Bezet" goes to Google — no names, links or descriptions
  busy_only?:boolean;
  // v124 (null before v124.sql): the calendar from which Preply lessons are read
- import?:{calendar_id:string|null;calendar_name:string|null;at:string|null;error:string|null}|null};
-type Types={teaching:boolean;learning:boolean;personal:boolean;busy?:boolean};
+ import?:{calendar_id:string|null;calendar_name:string|null;at:string|null;error:string|null}|null;
+ // v132: is there a separate Preply account, and which calendars of THIS account block lesson time (null before v132.sql)
+ shield?:boolean;busy?:{calendars:{id:string;name:string}[]|null;at:string|null;error:string|null}|null};
+type Types={teaching:boolean;learning:boolean;personal:boolean;busy?:boolean;block?:boolean};
 /** v57: a calendar that belongs to another platform (e.g. "Preply Schedule") should not receive private lessons. */
 export const looksForeign=(name:string|null|undefined)=>/preply|italki|verbling|cambly|amazing\s*talker/i.test(name||'');
 export function typesText(s:Pick<Status,'sync_teaching'|'sync_learning'|'sync_personal'|'is_teacher'>){
@@ -24,7 +26,7 @@ export function typesText(s:Pick<Status,'sync_teaching'|'sync_learning'|'sync_pe
 function TypesPicker({st,busy,onSave,first}:{st:Status;busy:boolean;onSave:(x:Types)=>void;first:boolean}){
  const teacher=st.is_teacher!==false;
  const canBusy=st.busy_only!==undefined; // v119: privacy-friendly default for a new connection
- const [v,setV]=useState<Types>(()=>first?{teaching:teacher,learning:true,personal:false,...(canBusy?{busy:true}:{})}:{teaching:teacher&&st.sync_teaching!==false,learning:!!st.sync_learning,personal:!!st.sync_personal,...(canBusy?{busy:!!st.busy_only}:{})});
+ const [v,setV]=useState<Types>(()=>first?{teaching:teacher,learning:true,personal:false,...(canBusy?{busy:!st.shield}:{}),...(st.busy&&teacher?{block:true}:{})}:{teaching:teacher&&st.sync_teaching!==false,learning:!!st.sync_learning,personal:!!st.sync_personal,...(canBusy?{busy:!!st.busy_only}:{})});
  const foreign=looksForeign(st.calendar_name);const [ok,setOk]=useState(!foreign);
  return <div className="gcal-types">
   <p className="small"><strong>{first?t('Wat wil je naar Google Agenda sturen?'):t('Wat wordt gesynchroniseerd')}</strong><br/><span className="muted">{t('Account: {0} · Doelagenda: {1}',st.email||'Google',st.calendar_name||'—')}</span></p>
@@ -32,6 +34,7 @@ function TypesPicker({st,busy,onSave,first}:{st:Status;busy:boolean;onSave:(x:Ty
   <label className="row small"><input type="checkbox" checked={v.learning} onChange={e=>setV({...v,learning:e.target.checked})}/> {t('Lessen die ik volg')}</label>
   <label className="row small"><input type="checkbox" checked={v.personal} onChange={e=>setV({...v,personal:e.target.checked})}/> {t('Persoonlijke afspraken')}</label>
   {canBusy&&<label className="row small gcal-busy"><input type="checkbox" checked={!!v.busy} onChange={e=>setV({...v,busy:e.target.checked})}/> <span><strong>{t('Alleen als “Bezet” (zonder namen)')}</strong><br/><span className="muted">{t('Google en andere platforms die deze agenda lezen (zoals Preply) zien alleen “Bezet”: geen namen, beschrijvingen of links.')}</span></span></label>}
+  {first&&v.block!==undefined&&<label className="row small"><input type="checkbox" checked={v.block} onChange={e=>setV({...v,block:e.target.checked})}/> <span>{t('Andere afspraken in dit account blokkeren ook mijn lestijd (alleen begin en eind)')}</span></label>}
   {foreign&&<p className="notice small" role="alert"><AlertTriangle size={14}/> {t('“{0}” lijkt de agenda van een ander lesplatform. Lessen en afspraken uit Lingavio komen daar dan ook in te staan. Kies liever je eigen agenda.',st.calendar_name||'')}
    <label className="row small"><input type="checkbox" checked={ok} onChange={e=>setOk(e.target.checked)}/> {t('Ik weet het zeker: gebruik deze agenda')}</label></p>}
   <button type="button" className="button small" disabled={busy||!ok} onClick={()=>onSave(v)}>{first?t('Toestemming geven en synchroniseren'):t('Keuze opslaan')}</button>
@@ -74,6 +77,8 @@ export function GoogleCalendarPanel({onSynced}:{onSynced:()=>void}){
   setBusy('clean');setMsg('');setCleanMsg('');try{const r=await calendarApi<{removed:number;failed:number;left?:number}>('cleanup',{});setCleanMsg(t('{0} oude afspraak/afspraken verwijderd.',r.removed)+(r.failed?' '+t('{0} konden niet worden verwijderd.',r.failed):'')+(r.left?' '+t('Nog {0} te gaan: klik nog een keer.',r.left):''))}catch(e){setMsg(e instanceof Error?e.message:String(e))}setBusy('');await load()}
  // v124: Preply lessons into the Lingavio agenda (the chosen calendar is only read)
  async function importFrom(id:string){setBusy('cal');setMsg('');try{const r=await calendarApi<{importError?:string}>('import',{id});if(r.importError)setMsg(r.importError);onSynced()}catch(e){setMsg(e instanceof Error?e.message:String(e))}setBusy('');await load()}
+ // v132: which calendars of this (business) account block lesson time
+ async function busyFrom(id:string,on:boolean){const now=(st?.busy?.calendars||[]).map(c=>c.id);setBusy('cal');setMsg('');try{await calendarApi('busy-from',{ids:on?[...now,id]:now.filter(x=>x!==id)});onSynced()}catch(e){setMsg(e instanceof Error?e.message:String(e))}setBusy('');await load()}
  async function invite(on:boolean){setBusy('sync');try{await calendarApi('settings',{invite:on})}catch(e){setMsg(e instanceof Error?e.message:String(e))}setBusy('');await load()}
  // v52: always possible, also when Google already withdrew the access; removes the stored token, account, calendar
  // choice, sync state, push channel and lesson↔event links — never lessons, students or appointments
@@ -103,6 +108,9 @@ export function GoogleCalendarPanel({onSynced}:{onSynced:()=>void}){
    {st.import&&st.calendar_id&&st.confirmed&&<div className="gcal-import"><label className="stack"><span className="label">{t('Preply-lessen tonen in Lingavio')}</span>
     {cals?<Select label={t('Preply-lessen tonen in Lingavio')} value={st.import.calendar_id||''} onChange={v=>void importFrom(String(v))} options={[{value:'',label:t('Niet tonen')},...readable.filter(c=>c.id!==st.calendar_id).sort((a,b)=>Number(/preply/i.test(b.name))-Number(/preply/i.test(a.name))).map(c=>({value:c.id,label:c.name}))]} disabled={!!busy}/>:<div className="loader small"/>}</label>
     <small className="muted">{t('Kies de agenda waarin Preply je lessen zet (meestal “Preply Schedule”). Lingavio leest alleen de titel en de tijd en zet er niets in. Alleen jij ziet deze lessen; ze blokkeren de tijd voor je Lingavio-leerlingen.')}</small></div>}
+   {st.is_teacher!==false&&st.busy&&st.calendar_id&&st.confirmed&&<fieldset className="gcal-cals"><legend className="label">{t('Andere afspraken die lestijd blokkeren')}</legend>
+    {cals?readable.map(c=><label key={c.id} className="row small"><input type="checkbox" checked={!!st.busy?.calendars?.some(x=>x.id===c.id)} disabled={!!busy} onChange={e=>void busyFrom(c.id,e.target.checked)}/> <span>{c.name}</span></label>):<div className="loader small"/>}
+    <small className="muted">{t('Lingavio leest alleen begin en eind, geen titels.')}</small>{st.busy.error&&<small className="danger-text" role="alert">{t(st.busy.error)}</small>}</fieldset>}
    {st.is_teacher!==false&&!st.busy_only&&<label className="row small"><input type="checkbox" checked={!!st.invite_students} disabled={!!busy||!st.calendar_id} onChange={e=>void invite(e.target.checked)}/> {t('Leerling uitnodigen als gast (e-mailadres uit het leerlingprofiel)')}</label>}
    <div className="row"><button type="button" className="button small secondary" disabled={!!busy||!st.calendar_id} onClick={()=>void sync(true)}><RefreshCw size={14}/> {t('Nu synchroniseren')}</button>
     <button type="button" className="button small secondary danger-text" disabled={!!busy} onClick={()=>void disconnect()}><Unplug size={14}/> {t('Ontkoppelen')}</button></div>
