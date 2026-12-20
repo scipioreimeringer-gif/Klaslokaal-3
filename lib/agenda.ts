@@ -67,3 +67,5 @@ export function movedStart(startIso: string, zone: string, from: string, to: str
   const days = Math.round((Date.parse(to + 'T00:00:00Z') - Date.parse(from + 'T00:00:00Z')) / 86400e3);
   return addDaysFn(dayKeyFn(startIso, zone), days) + ' ' + clockFn(startIso, zone);
 }
+/** v133: up to 30 minutes is a short appointment; its card takes half the height of a longer one. */
+export const isShort = (i: {starts_at: string; ends_at: string}) => Date.parse(i.ends_at) - Date.parse(i.starts_at) <= 30 * 60e3;

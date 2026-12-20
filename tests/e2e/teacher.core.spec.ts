@@ -89,6 +89,16 @@ test('agenda: drag a lesson to another day and undo; a chosen student closes the
     await page.getByRole('button', {name: 'Ongedaan maken'}).click();
     await expect(item).toBeVisible();
     expect(await day()).toBe(`${month}-14`);
+    // v133: start time and length changed in the lesson's own window; up to 30 minutes = half the height
+    const long = (await item.boundingBox())!.height; await item.click();
+    const detail = page.getByRole('dialog', {name: 'Les', exact: true}); await detail.getByRole('button', {name: 'Tijd wijzigen'}).click();
+    await detail.getByLabel('Begintijd').fill('06:20'); await detail.getByLabel('Aantal minuten').fill('25');
+    if (process.env.ZZ_SHOT) await page.screenshot({path: process.env.ZZ_SHOT + '-form.png'});
+    await detail.getByRole('button', {name: 'Opslaan', exact: true}).first().click(); await expect(detail).toHaveCount(0);
+    const short = page.locator(`[data-day="${month}-14"] .agenda-item.is-short`, {hasText: '06:20'}); await expect(short).toContainText('06:45');
+    expect(Math.abs((await short.boundingBox())!.height * 2 + 4 - long)).toBeLessThanOrEqual(2);
+    if (process.env.ZZ_SHOT) await page.screenshot({path: process.env.ZZ_SHOT + '-month.png', fullPage: true});
+    const row = (await db.from('lessons').select('starts_at,ends_at').eq('id', id).single()).data!; expect(Date.parse(row.ends_at) - Date.parse(row.starts_at)).toBe(25 * 60e3); expect(await day()).toBe(`${month}-14`);
     await page.evaluate(() => localStorage.setItem('teachy-durations', '[25,50]')); await page.goto('/agenda?nieuw=1');
     const form = page.getByRole('dialog', {name: 'Les inplannen'});
     // v131: the length is typed; last used lengths are one click away and go with a right click

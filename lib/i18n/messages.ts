@@ -755,6 +755,7 @@ export const M: Record<string, [string, string, string, string, string]> = {
  "Toch laten doorgaan": ["Let it go ahead after all","Manter a aula","Mantener la clase","Maintenir le cours","Doch stattfinden lassen"],
  "Les wijzigen": ["Change lesson","Alterar aula","Cambiar clase","Modifier le cours","Stunde ändern"],
  "Datum": ["Date","Data","Fecha","Date","Datum"],
+ "Tijd wijzigen": ["Change time","Alterar horário","Cambiar la hora","Modifier l’heure","Zeit ändern"],
  "Begintijd": ["Start time","Horário de início","Hora de inicio","Heure de début","Beginn"],
  "Lesduur": ["Lesson length","Duração da aula","Duración de la clase","Durée du cours","Dauer der Stunde"],
  "Taal van de les": ["Language of the lesson","Idioma da aula","Idioma de la clase","Langue du cours","Sprache der Stunde"],
