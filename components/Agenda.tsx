@@ -6,7 +6,7 @@ import {Select,Initials} from './Select';
 import Link from 'next/link';
 import {LessonTopics} from './LessonTopics';
 import {Check,CalendarClock,CalendarDays,CalendarPlus,ChevronLeft,ChevronRight,Clock,Video,X,Repeat,Sparkles,Mic,FileText,ClipboardList,Pencil,Ban,Presentation,GraduationCap,UserRound,Plus,Trash2} from 'lucide-react';
-import {mergeAgenda,applyFilter,readFilter,overlaps,spreadByDay,dragInfo,movedStart,FILTERS,PERSONAL_COLUMNS,type AgendaItem,type AgendaKind,type AgendaFilter,type PersonalEvent} from '../lib/agenda';
+import {mergeAgenda,applyFilter,readFilter,overlaps,spreadByDay,dragInfo,movedStart,isShort,FILTERS,PERSONAL_COLUMNS,type AgendaItem,type AgendaKind,type AgendaFilter,type PersonalEvent} from '../lib/agenda';
 import {preplyClashes} from '../lib/gcal/import';
 import {googleTemplateUrl,outlookUrl,icsFile,type ExtraItem} from '../lib/gcal/items';
 import {supabase} from '../lib/supabase';
@@ -232,12 +232,12 @@ export function AgendaView({openNew,openId,openBooking}:{openNew?:boolean;openId
       return e||p?<MoneyAmount className={'ag-money'+(e?' earned':'')} m={e?v.earned:v.planned} hint={e?t('Verdiend op deze dag'):t('Gepland op deze dag')} suffix={e&&p?' +':''}/>:null})()}
      {canTeach&&ready&&<button className="iconbtn tiny" title={t('Les inplannen')} aria-label={t('Les inplannen')} onClick={()=>setForm({day:d})}><Plus size={14}/></button>}</div>
     {list.map(i=>{const blk=i.kind==='personal'&&i.event.kind==='block';const pre=i.kind==='personal'&&i.event.kind==='preply';const I=blk?Ban:pre?Presentation:KIND_ICON[i.kind];const lbl=blk?t('Geblokkeerd'):pre?'Preply':kindLabel(i.kind);const rel=i.kind==='personal'?undefined:relations.get(i.lesson.student_id);const st=i.kind==='personal'?(Date.parse(i.ends_at)<=now?'completed':'scheduled'):lessonState(i.lesson,now);const lang=i.kind==='personal'?'':langOf(i.lesson,rel);const text=itemText(i,rel,teacherName);
-     const can=dragInfo(i,now,tz,dayKey);
-     return <button key={i.key} draggable={can&&!moving} onDragStart={e=>{e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',text);setMoved(null);setDrag({item:i,from:d})}} onDragEnd={()=>{setDrag(null);setOver('')}} className={'agenda-item k-'+i.kind+(can?' can-drag':'')+(drag?.item.key===i.key||moving===i.key?' dragging':'')+(blk?' k-block':pre?' k-preply':'')+(i.kind==='teach'?' pay-'+(i.lesson.payment_status==='paid'?'paid':i.lesson.payment_status==='open'||i.lesson.payment_status==='reported'?'open':'unknown'):'')+(i.kind!=='personal'&&i.lesson.status==='completed'?' is-done':'')+' '+st} onClick={()=>setOpen(i)} title={lbl+' · '+text+(can?' — '+t('Sleep naar een andere dag om te verplaatsen'):'')} aria-label={lbl+' · '+text+' · '+clock(i.starts_at,tz)}>
-     <span className="ai-time">{i.kind!=='teach'&&<I size={13} aria-hidden className="ai-kind"/>}{blk&&(dayKey(i.starts_at,tz)<d||clock(i.starts_at,tz)==='00:00')&&(dayKey(Date.parse(i.ends_at)-1,tz)>d||clock(i.ends_at,tz)==='00:00')?t('Hele dag'):<>{clock(i.starts_at,tz)}<span className="ai-end">–{clock(i.ends_at,tz)}</span></>}{view==='month'&&lang&&<Flag code={lang} size={14}/>}</span>
+     const can=dragInfo(i,now,tz,dayKey);const short=!blk&&isShort(i); // v133: up to 30 minutes = a card of half the height
+     return <button key={i.key} draggable={can&&!moving} onDragStart={e=>{e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',text);setMoved(null);setDrag({item:i,from:d})}} onDragEnd={()=>{setDrag(null);setOver('')}} className={'agenda-item k-'+i.kind+(short?' is-short':'')+(can?' can-drag':'')+(drag?.item.key===i.key||moving===i.key?' dragging':'')+(blk?' k-block':pre?' k-preply':'')+(i.kind==='teach'?' pay-'+(i.lesson.payment_status==='paid'?'paid':i.lesson.payment_status==='open'||i.lesson.payment_status==='reported'?'open':'unknown'):'')+(i.kind!=='personal'&&i.lesson.status==='completed'?' is-done':'')+' '+st} onClick={()=>setOpen(i)} title={lbl+' · '+text+(can?' — '+t('Sleep naar een andere dag om te verplaatsen'):'')} aria-label={lbl+' · '+text+' · '+clock(i.starts_at,tz)}>
+     <span className="ai-time">{i.kind!=='teach'&&<I size={13} aria-hidden className="ai-kind"/>}{blk&&(dayKey(i.starts_at,tz)<d||clock(i.starts_at,tz)==='00:00')&&(dayKey(Date.parse(i.ends_at)-1,tz)>d||clock(i.ends_at,tz)==='00:00')?t('Hele dag'):<>{clock(i.starts_at,tz)}<span className="ai-end">–{clock(i.ends_at,tz)}</span></>}{(view==='month'||short)&&lang&&<Flag code={lang} size={14}/>}</span>
      {/* v111: the person first — the language is the flag (month) or the line below (day/week) */}
      <span className="ai-name">{i.kind==='personal'?text:i.kind==='teach'?(rel?.name||t('Leerling')):(teacherName(i.lesson.student_id)||t('Docent'))}</span>
-     {view!=='month'&&<span className="ai-sub">{lang?<><Flag code={lang} size={14}/> {languageName(lang)}</>:lbl}{i.kind!=='personal'&&i.lesson.series_id&&<Repeat size={12} aria-label={t('Wekelijks')}/>}</span>}
+     {view!=='month'&&!short&&<span className="ai-sub">{lang?<><Flag code={lang} size={14}/> {languageName(lang)}</>:lbl}{i.kind!=='personal'&&i.lesson.series_id&&<Repeat size={12} aria-label={t('Wekelijks')}/>}</span>}
      {/* v115: what this lesson earns, also in the month view (green once the lesson is done) */}
      {i.kind==='teach'&&i.lesson.price_cents!=null&&i.lesson.status!=='cancelled'&&<span className={'ai-price'+(st==='completed'?' earned':'')}>{fmtPrice(i.lesson.price_cents,i.lesson.currency,locale())}</span>}
      {/* v126: a Preply lesson — what you receive after commission */}
@@ -405,7 +405,7 @@ function localToInstant(date:string,time:string,tz:string){try{const guess=Date.
 type Links={recordings:number;analysis:{id:string;status:string}|null;homework:number;notes:boolean;joint?:number;recMin?:number};
 function LessonDetail({lesson:l,rel,mode,teacherName,onClose,onEdit,onChanged}:{lesson:Lesson;rel?:StudentRecord;mode:'teacher'|'student';teacherName:(id:string)=>string;onClose:()=>void;onEdit:()=>void;onChanged:()=>void}){
  const now=useNow();const tz=browserTimeZone();const people=usePeopleTz();const st=lessonState(l,now);const lang=langOf(l,rel);
- const [notes,setNotes]=useState('');const [savedNotes,setSavedNotes]=useState('');const [msg,setMsg]=useState('');const [links,setLinks]=useState<Links|null>(null);
+ const [notes,setNotes]=useState('');const [savedNotes,setSavedNotes]=useState('');const [msg,setMsg]=useState('');const [links,setLinks]=useState<Links|null>(null);const [editTime,setEditTime]=useState(false);
  const otherTz=mode==='teacher'?(rel?.user_id?people.get(rel.user_id):undefined):people.get(l.teacher_id);
  useEffect(()=>{const k=(e:KeyboardEvent)=>{if(e.key==='Escape')onClose()};window.addEventListener('keydown',k);return()=>window.removeEventListener('keydown',k)},[onClose]);
  useEffect(()=>{const db=supabase();if(mode!=='teacher'||!db)return;void db.from('lesson_teacher_notes').select('notes').eq('lesson_id',l.id).maybeSingle().then(({data})=>{const n=(data as {notes?:string}|null)?.notes||'';setNotes(n);setSavedNotes(n)})},[l.id,mode]);
@@ -423,7 +423,8 @@ function LessonDetail({lesson:l,rel,mode,teacherName,onClose,onEdit,onChanged}:{
  return <div className="modal-scrim" onClick={onClose}><div className="modal card lesson-detail" role="dialog" aria-modal="true" aria-label={t('Les')} onClick={e=>e.stopPropagation()}>
   <div className="row between"><div className="row"><Who l={l} rel={rel} mode={mode} teacherName={teacherName} size={44}/></div><button className="iconbtn" aria-label={t('Sluiten')} onClick={onClose}><X size={18}/></button></div>
   <div className="ld-meta"><span className={'kind-badge k-'+(mode==='teacher'?'teach':'learn')}>{mode==='teacher'?<Presentation size={14}/>:<GraduationCap size={14}/>} {mode==='teacher'?t('Jij geeft deze les'):t('Jij volgt deze les')}</span><StatusChip state={st}/>{lang&&<span><Flag code={lang} size={16}/> {languageName(lang)}{rel?.level?' · '+rel.level:''}</span>}{(rel?.subject||rel?.curriculum_subject)&&(rel?.subject||languageName(rel?.curriculum_subject||''))!==(lang?languageName(lang):'')&&<span>{rel?.subject||languageName(rel?.curriculum_subject||'')}</span>}{l.series_id&&<span><Repeat size={14}/> {t('Wekelijks')}</span>}</div>
-  <p className="ld-when"><Clock size={15}/> {fmtWhen(l,tz)} <small className="muted">({minutesOf(l)} {t('min')})</small></p>
+  {editTime?<LessonTime lesson={l} onClose={()=>setEditTime(false)} onSaved={onChanged}/>
+   :<p className="ld-when"><Clock size={15}/> {fmtWhen(l,tz)} <small className="muted">({minutesOf(l)} {t('min')})</small>{mode==='teacher'&&l.status!=='cancelled'&&<button type="button" className="button small secondary ld-edit" onClick={()=>setEditTime(true)}><Pencil size={14}/> {t('Tijd wijzigen')}</button>}</p>}
   {otherTz&&otherTz!==tz&&<p className="muted small">{mode==='teacher'?t('Voor de leerling: {0} ({1})',clock(l.starts_at,otherTz)+'–'+clock(l.ends_at,otherTz),otherTz.replace(/_/g,' ')):t('Voor je docent: {0} ({1})',clock(l.starts_at,otherTz)+'–'+clock(l.ends_at,otherTz),otherTz.replace(/_/g,' '))}</p>}
   {st==='scheduled'&&<p className="next-count">{countdown(l.starts_at,now)}</p>}
   {st!=='cancelled'&&<div className="row"><Link className="button" href={classroomHref(l,mode)}><Video size={16}/> {t('Naar het klaslokaal')}</Link>
@@ -448,6 +449,23 @@ function LessonDetail({lesson:l,rel,mode,teacherName,onClose,onEdit,onChanged}:{
    {st==='cancelled'&&Date.parse(l.starts_at)>now&&<button className="button small secondary" onClick={()=>void restore()}>{t('Toch laten doorgaan')}</button>}
   </div>}
  </div></div>
+}
+
+/** v133: start time and length of this one lesson, changed in place (the day stays; another day = "Verplaatsen").
+ *  Also for a lesson that is already over, when it took shorter or longer. The database refuses double bookings. */
+function LessonTime({lesson:l,onClose,onSaved}:{lesson:Lesson;onClose:()=>void;onSaved:()=>void}){
+ const zone=l.timezone,day=dayKey(l.starts_at,zone);const [time,setTime]=useState(clock(l.starts_at,zone));const [minutes,setMinutes]=useState(minutesOf(l));
+ const [saving,setSaving]=useState(false);const [msg,setMsg]=useState('');const start=localToInstant(day,time,zone);
+ async function save(){if(Number.isNaN(start))return;setSaving(true);setMsg('');
+  const {error}=await supabase()!.rpc('reschedule_lesson',{p_id:l.id,p_local_start:day+' '+time,p_tz:zone,p_minutes:minutes});
+  setSaving(false);if(error){setMsg(planningError(error.message));return}rememberDuration(minutes);onSaved()}
+ return <form className="ld-time lesson-form" onSubmit={e=>{e.preventDefault();void save()}}>
+  <label className="stack"><span className="label">{t('Begintijd')}</span><input className="field" type="time" value={time} step={300} required autoFocus onChange={e=>setTime(e.target.value)}/></label>
+  <div className="stack"><span className="label">{t('Lesduur')} ({t('minuten')})</span><DurationPicker value={minutes} onChange={setMinutes} startMs={start} tz={zone} seed={[minutesOf(l)]}/></div>
+  {zone!==browserTimeZone()&&<p className="muted small">{t('Tijden in {0}',zone.replace(/_/g,' '))}</p>}
+  {msg&&<p className="notice" role="alert">{msg}</p>}
+  <div className="row"><button className="button small" disabled={saving||Number.isNaN(start)}>{saving?t('Opslaan…'):t('Opslaan')}</button><button type="button" className="button small secondary" onClick={onClose}>{t('Annuleren')}</button></div>
+ </form>
 }
 
 /* ---------------- plan / change a lesson (teacher) ---------------- */
