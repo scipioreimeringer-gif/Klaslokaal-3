@@ -1,5 +1,6 @@
-// v132: busy times between two separated Google accounts (pure, unit-tested). Only start and end: this file never
-// handles a title, name, description, guest or link.
+// v132: busy times between two separated Google accounts (pure, unit-tested). Only start and end; never a name,
+// description, guest or link. v137: the owner may choose to see the titles of the own Google appointments (ownBusyTimes);
+// nothing that goes to the Preply account can hold one (blockBody).
 export type Range = {start: string; end: string};
 export type BusyTime = Range & {id: string};
 const DAY = 86400e3;
@@ -27,17 +28,17 @@ export function dayStart(day: string, tz: string) {
   for (let i = 0; i < 2; i++) t += want - wall(t);
   return t;
 }
-export type RawBusy = {id?: string; status?: string; transparency?: string; start?: {dateTime?: string; date?: string}; end?: {dateTime?: string; date?: string};
+export type RawBusy = {id?: string; summary?: string; status?: string; transparency?: string; start?: {dateTime?: string; date?: string}; end?: {dateTime?: string; date?: string};
   extendedProperties?: {private?: Record<string, string>}; attendees?: {self?: boolean; responseStatus?: string}[]};
 /** Busy appointments of the business account, without Lingavio's own (those are lessons already) and without invitations
  *  the owner declined. `idOf` turns the Google id into a meaningless one. */
-export function ownBusyTimes(items: RawBusy[], tz: string, idOf: (id: string) => string): BusyTime[] {
+export function ownBusyTimes(items: RawBusy[], tz: string, idOf: (id: string) => string, titles = false): (BusyTime & {title?: string})[] {
   return items.flatMap(e => {
     const p = e.extendedProperties?.private || {};
     if (!e.id || e.status === 'cancelled' || e.transparency === 'transparent' || p.teachy === '1' || p.bron === 'lingavio' || e.attendees?.some(a => a.self && a.responseStatus === 'declined')) return [];
     const at = (x?: {dateTime?: string; date?: string}) => x?.dateTime ? Date.parse(x.dateTime) : x?.date ? dayStart(x.date, tz) : NaN;
     const s = at(e.start), n = at(e.end);
-    return n > s ? pieces(s, n).map((r, i) => ({id: `${idOf(e.id!)}:${i}`, ...r})) : [];
+    return n > s ? pieces(s, n).map((r, i) => ({id: `${idOf(e.id!)}:${i}`, ...r, ...(titles && e.summary?.trim() ? {title: e.summary.trim().slice(0, 200)} : {})})) : [];
   });
 }
 

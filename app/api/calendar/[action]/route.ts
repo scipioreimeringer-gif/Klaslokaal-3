@@ -199,7 +199,10 @@ export async function POST(req: Request, {params}: {params: Promise<{action: str
       // v132: which calendars of the business account block lesson time ([] = none)
       const ctx = await ctxOf(db); if (!ctx) throw new HttpError(404, 'Google Calendar is niet verbonden.');
       const ids = Array.isArray(body.ids) ? body.ids.map(String) : [], all = await listCalendars(await accessToken(ctx.refresh_enc), true);
-      const r = await db.rpc('gcal_busy_set', {p_calendars: all.filter(c => ids.includes(c.id)).slice(0, 20).map(c => ({id: c.id, name: c.name}))});
+      // v137: titles only after an explicit choice; switching them off also forgets the stored ones (an empty list clears all)
+      const had = !!(await busyCfg(db))?.calendars?.some(c => c.titles), titles = typeof body.titles === 'boolean' ? body.titles : had;
+      if (had && !titles) await db.rpc('gcal_busy_set', {p_calendars: []});
+      const r = await db.rpc('gcal_busy_set', {p_calendars: all.filter(c => ids.includes(c.id)).slice(0, 20).map(c => ({id: c.id, name: c.name, ...(titles ? {titles: true} : {})}))});
       if (r.error) throw new HttpError(503, 'Voer eerst supabase/v132.sql uit.');
       await syncBusy(db); await syncShield(db, false).catch(() => null);
       return Response.json({ok: true});

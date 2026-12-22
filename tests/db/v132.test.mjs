@@ -130,6 +130,13 @@ ok(t.length === 3 && same(t[0].starts_at, at(5, 14)) && t.every(x => x.title ===
 ok(t[1] && Date.parse(t[2].ends_at) - Date.parse(t[1].starts_at) === 48 * 3600e3 && new Date(t[1].starts_at).getUTCHours() === 3, 'an all-day appointment counts as the whole days in the calendar\'s own time zone', t);
 ok(asked.filter(x => x.who === 'B' && x.path.endsWith('/zaak@g.test/events')).every(x => !/summary|description|location/.test(x.fields)), 'the title is not even asked for');
 ok(await lesson(at(5, 14, 30)).then(() => false, e => /DOUBLE_BOOKING_PERSONAL/.test(e.message)), 'Lingavio refuses a lesson at such a time');
+r = await M('busy-from', {ids: ['zaak@g.test'], titles: true}); t = await times('busy');
+ok(r.s === 200 && t.length === 3 && t[0].title === 'Geheim: tandarts' && t[1].title === 'Geheim: strand' && (await M('status')).busy.calendars[0].titles === true, 'v137: after the explicit choice the owner sees the titles', t);
+ok(asked.filter(x => x.who === 'B' && x.path.endsWith('/zaak@g.test/events')).every(x => !/description|location|displayName|email/.test(x.fields)), 'v137: only the title is asked for, never a description, place or guest');
+await M('busy-from', {ids: ['zaak@g.test', 'lessen']}); ok((await M('status')).busy.calendars.every(c => c.titles) && (await times('busy'))[0].title === 'Geheim: tandarts', 'v137: another calendar added: the choice stays');
+await pg.exec(`insert into public.personal_events(owner_id,kind,external_id,title,starts_at,ends_at,timezone,blocks_lessons) values ('${T}','busy','g:oud:0','Geheim: vorige week',now()-interval '7 days',now()-interval '7 days'+interval '1 hour','UTC',true)`);
+await M('busy-from', {ids: ['zaak@g.test'], titles: false}); t = await times('busy');
+ok(t.length === 3 && t.every(x => x.title === 'Bezet'), 'v137: switched off: every stored title is gone, past ones too; the times still block', t);
 
 console.log('the Preply account');
 ok((await P('status')).connected === false && (await P('sync', {})).s === 200, 'not connected: nothing happens');
@@ -138,6 +145,7 @@ r = await connect('preply', 'B'); ok(r.s === 409 || r.moved, 'the same account f
 if (r.moved) { ok(!live(G.B.cals.lessen).length && !(await M('status')).connected, 'same account chosen: the old connection and its events with names are gone first'); await P('disconnect', {}); }
 for (const c of Object.keys(G.B.cals)) if (G.B.cals[c].app) delete G.B.cals[c];
 await connect('', 'B'); await M('calendar', {id: 'lessen', name: 'Lessen'}); await M('types', {teaching: true, learning: false, personal: false, busy: false, block: true});
+await M('busy-from', {ids: ['zaak@g.test'], titles: true}); ok((await times('busy'))[0].title === 'Geheim: tandarts', 'v137: from here on with titles: all leak checks below must still hold');
 ok((await pg.query('select status from public.lessons where id=$1', [l1])).rows[0].status === 'scheduled' && live(G.B.cals.lessen).length === 1, 'the lesson itself survived; back in B after reconnecting');
 
 G.A.cals.sched.ev.set('p1', {id: 'p1', status: 'confirmed', summary: 'Geheime Preply-naam - Preply lesson', start: {dateTime: at(4, 18)}, end: {dateTime: at(4, 18, 50)}});
