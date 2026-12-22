@@ -4,7 +4,7 @@ import {PGlite} from '@electric-sql/pglite';
 import {pgcrypto} from '@electric-sql/pglite/contrib/pgcrypto';
 import {createHash, randomUUID} from 'node:crypto';
 import {sql, SUPABASE_EMULATION, MIGRATIONS, as} from './emulation.mjs';
-import {enterByInvitation, lookAtInvitation} from '../../lib/invite.ts';
+import {DAY, enterByInvitation, lookAtInvitation, trialMail} from '../../lib/invite.ts';
 
 let passes = 0, failures = 0;
 const ok = (c, m) => { if (c) passes++; else failures++; console.log(`  ${c ? '✓' : '✗'} ${m}`); };
@@ -30,7 +30,7 @@ async function runSql(text, vals) {
   await pg.exec('begin');
   try {
     await pg.exec('set local role service_role');
-    const rows = (await pg.query(text, vals)).rows;
+    const rows = JSON.parse(JSON.stringify((await pg.query(text, vals)).rows));   // times as ISO text with milliseconds, like the real API
     await pg.exec('commit');
     return {data: rows, error: null};
   } catch (e) { await pg.exec('rollback'); return {data: null, error: {message: e.message}}; }
@@ -89,5 +89,18 @@ ok(await state(await link(trap, T2)) === 'login' && await linkedTo(trap) === nul
 await student('Mia', 'mia@x.nl');
 const mia2 = await student('Mia', 'mia@x.nl', T2), n = accounts.size;
 ok(await state(await link(mia2, T2)) === 'login' && accounts.size === n, 'an address of another teacher\'s student: log in, no account made');
-console.log(`v135: ${passes} ok, ${failures} failed`);
+
+// v136: trial lesson link
+const day = Date.now() + DAY + 60e3, ends = async x => Math.round((await pg.query('select extract(epoch from expires_at-created_at)::float s from public.student_invitations where token_hash=$1', [x])).rows[0].s);
+const anna = await student('Anna', trialMail()), a1 = await link(anna), late = await link(anna), look = await lookAtInvitation(db, a1);
+ok(look.state === 'ask' && look.name === 'Anna' && look.mail === '' && await ends(a1) === 86400, 'trial: shows only the name; the link gets an end date one day after it was made');
+ok((await lookAtInvitation(db, late, day)).state === 'gone' && (await enterByInvitation(db, a1, day)).state === 'gone' && await linkedTo(anna) === null, 'trial: after a day the link is dead');
+ok(await state(a1) === 'in' && await state(a1) === 'in' && (await q(await linkedTo(anna), 'select name from public.students')).rows.map(r => r.name).join() === 'Anna', 'trial: works all day, and only for the own profile');
+const trialAccount = await linkedTo(anna);
+await pg.query(`insert into public.vocab_items(student_id,term) values ($1,'fiets')`, [anna]);
+await q(T, 'select public.teacher_unlink_student($1)', [anna]); await q(T, `update public.students set email='anna@x.nl' where id=$1`, [anna]);
+const real = await link(anna); ok(await state(a1) === 'gone' && await state(real) === 'in' && await linkedTo(anna) !== trialAccount, 'becomes a student: the trial link is over, the normal link makes an account with the real address');
+ok(await state(a1) === 'gone' && (await enterByInvitation(db, real, day)).state === 'in', 'the trial link stays dead, the normal link keeps working');
+ok((await q(trialAccount, 'select id from public.students')).rows.length === 0 && (await q(await linkedTo(anna), 'select term from public.vocab_items')).rows.length === 1, 'the trial login sees nothing any more; the words of the lesson are kept');
+console.log(`v135/v136: ${passes} ok, ${failures} failed`);
 process.exit(failures ? 1 : 0);

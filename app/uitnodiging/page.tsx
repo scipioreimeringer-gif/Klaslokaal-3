@@ -8,13 +8,14 @@ import {useAuth} from '../../components/Auth';
 import {Logo} from '../../components/Logo';
 import {LanguagePicker} from '../../components/I18n';
 import {supabase} from '../../lib/supabase';
+import {isTrial,trialOver} from '../../lib/invite';
 import {t} from '../../lib/i18n';
 
 type Reply={state:string;student?:string;name?:string;teacher?:string;mail?:string;hash?:string};
 const ask=(body:object):Promise<Reply>=>fetch('/api/invitation',{method:'POST',body:JSON.stringify(body)}).then(r=>r.json().catch(()=>({state:'error'}))).catch(()=>({state:'error'}));
 const room=(id:string)=>window.location.replace('/klaslokaal/live?student='+encodeURIComponent(id));
 function Claim(){
- const token=useSearchParams()?.get('token')||'';const {user,loading,studentLinks}=useAuth();
+ const params=useSearchParams(),token=params?.get('token')||'',proef=!!params?.get('proef');const {user,loading,studentLinks}=useAuth();
  const [state,setState]=useState<'busy'|'ask'|'no'|'gone'|'other'|'error'>('busy');const [who,setWho]=useState<Reply|null>(null);const seen=useRef('');const entering=useRef(false);
  useEffect(()=>{if(loading||entering.current)return;const step=user?.id||'new';if(seen.current===step)return;seen.current=step;
   void(async()=>{const w=await ask({token});
@@ -22,13 +23,15 @@ function Claim(){
     if(!user)return login();const r=await supabase()!.rpc('claim_student_invitation',{invitation_token:token});
     if(!r.error)return room(r.data as string);if(studentLinks.length===1)return room(studentLinks[0].id);return setState(/already used/.test(r.error.message)?'gone':'other')}
    if(w.state!=='ask'||!w.student){setState(w.state==='gone'?'gone':'error');return}setWho(w);
-   if(!user){setState('ask');return}
-   if(studentLinks.some(s=>s.id===w.student))return room(w.student);
+   const linked=studentLinks.some(s=>s.id===w.student);
+   if(!user||(isTrial(user.email)&&!linked)){setState('ask');return}   // v136: a used-up trial login on this device never blocks another link
+   if(linked)return trialOver(user)?enter():room(w.student);
    // signed in with the invited address, but not connected yet
    const db=supabase()!;let {error}=await db.rpc('claim_student_invitation',{invitation_token:token});
    if(error)({error}=await db.rpc('accept_student_link',{target:w.student}));
    if(error)setState('other');else room(w.student)})()},[loading,user?.id]);// eslint-disable-line react-hooks/exhaustive-deps
- function login(){window.location.replace('/uitnodiging?token='+encodeURIComponent(token)+'&login=1')}
+ async function login(){if(proef)return setState('error');   // v136: a trial student has nothing to log in with
+  if(isTrial(user?.email))await supabase()!.auth.signOut({scope:'local'});window.location.replace('/uitnodiging?token='+encodeURIComponent(token)+'&login=1')}
  async function enter(){entering.current=true;setState('busy');const r=await ask({action:'enter',token});
   if(r.state==='login')return login();
   if(r.state!=='in'||!r.hash||!r.student){entering.current=false;setState(r.state==='gone'?'gone':'error');return}
@@ -37,7 +40,7 @@ function Claim(){
   gone:t('Deze link werkt niet meer. Vraag je docent om een nieuwe link, of log in als je al een account hebt.'),
   other:t('Je bent hier ingelogd als {0}. Deze link is voor een andere leerling. Open de link in een privévenster of op een ander apparaat.',user?.email||''),error:t('Het openen is niet gelukt. Controleer je internet en probeer het opnieuw.')}[state];
  return <div className="auth-wrap"><section className="auth-card inv-card"><div className="auth-top"><div className="auth-logo"><Logo size={34}/> {t('Lingavio')}</div><LanguagePicker/></div>
-  <h1>{state==='ask'?t('Ben jij {0}?',who?.name||''):t('Welkom bij je les')}</h1>{state==='ask'&&<p className="muted small">{who?.mail}</p>}{state==='busy'&&<div className="loader small" aria-hidden/>}<p role="status">{text}</p>
+  <h1>{state==='ask'?t('Ben jij {0}?',who?.name||''):t('Welkom bij je les')}</h1>{state==='ask'&&who?.mail&&<p className="muted small">{who.mail}</p>}{state==='busy'&&<div className="loader small" aria-hidden/>}<p role="status">{text}</p>
   {state==='ask'&&<><button className="button inv-yes" onClick={()=>void enter()}><Video size={18}/> {t('Ja, naar de les')}</button><button className="linklike" onClick={()=>setState('no')}>{t('Nee, dat ben ik niet')}</button>
    <p className="muted small">{t('Door verder te gaan ga je akkoord met de')} <Link href="/terms">{t('Gebruiksvoorwaarden')}</Link> {t('en het')} <Link href="/privacy">{t('Privacybeleid')}</Link>.</p></>}
   {state==='no'&&<button className="button secondary" onClick={()=>setState('ask')}>{t('Terug')}</button>}

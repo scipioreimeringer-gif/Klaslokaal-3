@@ -14,7 +14,7 @@ function world({inv = {}, students, users = []} = {}) {
     createUser: async a => { log.push('create'); if (users.some(u => u.email === a.email)) return {data: {user: null}, error: {message: 'email_exists'}}; const u = {id: 'new', identities: [{provider: 'email'}], ...a}; users.push(u); return {data: {user: u}, error: null}; },
     getUserById: async id => ({data: {user: users.find(u => u.id === id) || null}, error: null}),
     generateLink: async ({email}) => { log.push('link'); return {data: {user: users.find(u => u.email === email), properties: {hashed_token: 'secret'}}, error: null}; }};
-  return {log, users, t, look: () => lookAtInvitation({from}, 'h', NOW), go: () => enterByInvitation({from, auth: {admin}}, 'h', NOW)};
+  return {log, users, t, look: () => lookAtInvitation({from}, 'h', NOW), go: (now = NOW) => enterByInvitation({from, auth: {admin}}, 'h', now)};
 }
 const made = {id: 'u1', email: 'lars@x.test', app_metadata: {teachy_invite: T}, identities: [{provider: 'email'}]};
 const linked = [{id: 's1', teacher_id: T, name: 'Lars', email: 'lars@x.test', user_id: 'u1'}];
@@ -39,7 +39,7 @@ test('an address or account another teacher also has must log in', async () => {
   await refused(world({students: [...linked, {id: 's2', teacher_id: 'teacher-2', email: 'old@x.test', user_id: 'u1'}], users: [made]}));
 });
 test('the link keeps working after 7 days, until the teacher disconnects or archives the student', async () => {
-  assert.equal((await world({inv: {expires_at: '2026-12-22T09:59:00Z'}}).go()).state, 'in');
+  assert.equal((await world({inv: {created_at: '2026-12-22T00:00:00Z', expires_at: '2026-12-29T00:00:00Z'}}).go(Date.parse('2027-02-01T00:00:00Z'))).state, 'in');
   assert.equal((await world({inv: {claimed_at: '2026-12-22T09:30:00Z'}, students: linked, users: [made]}).go()).state, 'in');
   const old = {created_at: '2026-12-20T00:00:00Z'};
   for (const o of [{inv: {claimed_at: '2026-12-22T09:30:00Z'}}, {students: [{...linked[0], archived_at: '2026-12-22T09:30:00Z'}]}, {inv: {token_hash: 'x'}}, {inv: {...old, claimed_at: '2026-12-21T00:00:00Z'}, students: linked}, {inv: {...old, expires_at: '2026-12-22T09:59:00Z'}}]) {

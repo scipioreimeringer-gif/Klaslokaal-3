@@ -10,7 +10,7 @@ import {Logo} from './Logo';
 import {useAuth} from './Auth';
 import {supabase} from '../lib/supabase';
 import {authFetch} from '../lib/authFetch';
-import {isDirect} from '../lib/invite';
+import {isDirect,isTrial,trialOver} from '../lib/invite';
 import {t} from '../lib/i18n';
 
 const WANT='teachy-connect';
@@ -27,11 +27,15 @@ export function LinkAccount({landing=false}:{landing?:boolean}){
  async function google(){setBusy(true);try{sessionStorage.setItem(WANT,email)}catch{}
   const {error}=await supabase()!.auth.signInWithOAuth({provider:'google',options:{redirectTo:window.location.origin+'/koppelen',queryParams:{login_hint:email,prompt:'select_account'}}});if(error){setMsg(error.message);setBusy(false)}}
  async function mail(){setBusy(true);const r=await post({action:'mail'});setBusy(false);setMsg(r.state==='ok'?t("Controleer je e-mail en klik op de inloglink."):t('Versturen is niet gelukt. Probeer het over een minuut opnieuw.'))}
- return <div className="auth-wrap"><section className="auth-card inv-card"><div className="auth-top"><div className="auth-logo"><Logo size={34}/> {t('Lingavio')}</div><LanguagePicker/></div>
+ const top=<div className="auth-top"><div className="auth-logo"><Logo size={34}/> {t('Lingavio')}</div><LanguagePicker/></div>;
+ const back=studentLinks.length>0&&<Link className="linklike" href={'/klaslokaal/live?student='+encodeURIComponent(studentLinks[0].id)}><Video size={15}/> {t('Terug naar de les')}</Link>;
+ // v136: a trial student has no address to connect: the teacher adds it when the student continues
+ if(isTrial(user?.email))return <div className="auth-wrap"><section className="auth-card inv-card">{top}<h1>{trialOver(user)?t('Je proefles is afgelopen'):t('Je proefles')}</h1><p>{t('Wil je verder met les? Geef je docent je e-mailadres. Je krijgt dan een eigen account.')}</p>{!trialOver(user)&&back}</section></div>;
+ return <div className="auth-wrap"><section className="auth-card inv-card">{top}
   <h1>{t('Koppel je account')}</h1>{busy?<div className="loader small" aria-hidden/>:<>
   <p>{wanted?t('Je koos een ander Google-account. Kies het account van {0}.',wanted):t('Zo vind je je lessen, woorden en huiswerk altijd terug. Je doet dit één keer, met {0}.',email)}</p>
   <button className="button auth-google" onClick={()=>void google()}><span className="g-mark"><GoogleG/></span><span className="g-sep" aria-hidden="true"/><span>{t('Koppelen met Google')}</span></button>
   {!wanted&&<button className="button secondary inv-yes" onClick={()=>void mail()}><Mail size={18}/> {t('Koppelen via e-mail')}</button>}</>}
   {msg&&<p role="status">{msg}</p>}
-  {!wanted&&studentLinks.length>0&&<Link className="linklike" href={'/klaslokaal/live?student='+encodeURIComponent(studentLinks[0].id)}><Video size={15}/> {t('Terug naar de les')}</Link>}</section></div>
+  {!wanted&&back}</section></div>
 }
