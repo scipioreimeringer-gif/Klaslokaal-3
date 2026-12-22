@@ -17,17 +17,22 @@ function Claim(){
  const token=useSearchParams()?.get('token')||'';const {user,loading,studentLinks}=useAuth();
  const [state,setState]=useState<'busy'|'ask'|'no'|'gone'|'other'|'error'>('busy');const [who,setWho]=useState<Reply|null>(null);const seen=useRef('');const entering=useRef(false);
  useEffect(()=>{if(loading||entering.current)return;const step=user?.id||'new';if(seen.current===step)return;seen.current=step;
-  void(async()=>{const w=await ask({token});if(w.state!=='ask'||!w.student){setState(w.state==='gone'?'gone':'error');return}setWho(w);
+  void(async()=>{const w=await ask({token});
+   if(w.state==='login'){ // the server cannot open links itself (no key, or trouble): log in with the invited address, as before
+    if(!user)return login();const r=await supabase()!.rpc('claim_student_invitation',{invitation_token:token});
+    if(!r.error)return room(r.data as string);if(studentLinks.length===1)return room(studentLinks[0].id);return setState(/already used/.test(r.error.message)?'gone':'other')}
+   if(w.state!=='ask'||!w.student){setState(w.state==='gone'?'gone':'error');return}setWho(w);
    if(!user){setState('ask');return}
    if(studentLinks.some(s=>s.id===w.student))return room(w.student);
    // signed in with the invited address, but not connected yet
    const db=supabase()!;let {error}=await db.rpc('claim_student_invitation',{invitation_token:token});
    if(error)({error}=await db.rpc('accept_student_link',{target:w.student}));
    if(error)setState('other');else room(w.student)})()},[loading,user?.id]);// eslint-disable-line react-hooks/exhaustive-deps
+ function login(){window.location.replace('/uitnodiging?token='+encodeURIComponent(token)+'&login=1')}
  async function enter(){entering.current=true;setState('busy');const r=await ask({action:'enter',token});
-  if(r.state==='login')return window.location.replace('/uitnodiging?token='+encodeURIComponent(token)+'&login=1');
+  if(r.state==='login')return login();
   if(r.state!=='in'||!r.hash||!r.student){entering.current=false;setState(r.state==='gone'?'gone':'error');return}
-  const {error}=await supabase()!.auth.verifyOtp({token_hash:r.hash,type:'email'});if(error){entering.current=false;setState('error');return}room(r.student)}
+  const {error}=await supabase()!.auth.verifyOtp({token_hash:r.hash,type:'email'});if(error)login();else room(r.student)}
  const text={busy:t('Je klaslokaal wordt geopend…'),ask:who?.teacher?t('{0} wacht op je in het online klaslokaal.',who.teacher):'',no:t('Vraag je docent om de juiste link.'),
   gone:t('Deze link werkt niet meer. Vraag je docent om een nieuwe link, of log in als je al een account hebt.'),
   other:t('Je bent hier ingelogd als {0}. Deze link is voor een andere leerling. Open de link in een privévenster of op een ander apparaat.',user?.email||''),error:t('Het openen is niet gelukt. Controleer je internet en probeer het opnieuw.')}[state];

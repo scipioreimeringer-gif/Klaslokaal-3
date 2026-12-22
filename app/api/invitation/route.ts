@@ -29,5 +29,5 @@ export async function POST(req: Request) {
     if (typeof b.token !== 'string' || !/^[0-9a-f]{64}$/.test(b.token)) return out({state: 'gone'});
     const hash = hashToken(b.token);
     return out(b.action === 'enter' ? await enterByInvitation(serviceDb(), hash) : await lookAtInvitation(serviceDb(), hash));
-  } catch { return out({state: 'error'}, 500); }
+  } catch { return out({state: 'login'}); }   // never a dead end: logging in with the invited address always works
 }
