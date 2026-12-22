@@ -7,7 +7,7 @@ import {niceDate} from '../lib/data';
 import {supabase} from '../lib/supabase';
 import {addVocab,authedPost,loadVocab,loadGlosses,withMeaning,LEVELS,VOCAB_STATUS_LABEL,type VocabItem} from '../lib/learning';
 import {checkText,mcOptions,practiceOrder} from '../lib/answers';
-import {wordDeck,quizOptions,quizAnswer,grammarQuiz,matchDeck,flashFace,sentenceSet,conjugationSet,correctionSet,progressOf,levelNum,rng,shuffle,DECK,MATCH,type Lvl,type OwnWord,type Card,type TItem,type SessionRow,ownConjugations} from '../lib/practice';
+import {wordDeck,quizOptions,quizAnswer,grammarQuiz,matchDeck,flashFace,sentenceSet,conjugationSet,correctionSet,progressOf,levelNum,rng,shuffle,DECK,MATCH,type Lvl,type OwnWord,type Card,type TItem,type SessionRow,ownConjugations,bareForm} from '../lib/practice';
 import {answerVariants} from '../lib/quiz';
 import {focusKeysOf} from '../lib/curriculum/focus';
 import {useExplainLang,ExplainLangSelect,NoteList} from './ExplainLang';
@@ -353,7 +353,7 @@ export function Typing({deck,ctx,onDone}:{deck:Card[];ctx:Ctx;onDone:(s:string)=
 export function TypeGame({title,intro,kind,items,ctx,onDone,long,conj}:{title:string;intro:string;kind:string;items:TItem[];ctx:Ctx;onDone:(s:string)=>void;long?:boolean;conj?:boolean}){
  const [i,setI]=useState(0);const [val,setVal]=useState('');const [res,setRes]=useState<null|'correct'|'accent'|'wrong'>(null);const score=useRef(0);const started=useRef(Date.now());const wrong=useRef<string[]>([]);const inp=useRef<HTMLInputElement&HTMLTextAreaElement>(null);
  const it=items[i];
- const norm=(s:string)=>long?s.replace(/[.,!?;:"“”'’¿¡]/g,'').replace(/\s+/g,' ').trim():s;
+ const norm=(s:string)=>conj?bareForm(s):long?s.replace(/[.,!?;:"“”'’¿¡]/g,'').replace(/\s+/g,' ').trim():s;
  async function submit(e:React.FormEvent){e.preventDefault();if(res){setRes(null);setVal('');if(i+1>=items.length){await saveGameSession(ctx,kind,score.current,items.length,started.current,{wrong:wrong.current,own:items.filter(x=>x.source==='own').length,bank:items.filter(x=>x.source==='bank').length});onDone(tt('{0}: {1} van {2} goed',title,score.current,items.length))}else{setI(i+1);setTimeout(()=>inp.current?.focus(),0)}return}
   if(!val.trim())return;const r=checkText(norm(val),it.answers.map(norm));setRes(r);const ok=r!=='wrong';recordItem(ctx,it,ok,{source:kind as Attempt['source'],qtype:long?'correct':'fill',direction:it.vocabId?'active':null,prompt:it.prompt,answer:val,correct:it.answers[0],accepted:it.answers.slice(1),hint:it.hint,explanation:it.explain});if(ok)score.current++;else wrong.current.push(it.answers[0])}
  if(!it)return null;

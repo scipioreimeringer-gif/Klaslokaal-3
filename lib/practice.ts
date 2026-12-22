@@ -157,6 +157,13 @@ export function conjugationSet(lang: string, level: Lvl, n: number, seed: number
 /** v62: conjugation items from the student's OWN verbs in the central word bank — only verbs with a complete,
  *  valid conjugation (6 forms); Portuguese only the unambiguous persons (eu, ele/ela, nós, eles/elas). */
 const PRON: Record<string, [number, string][]> = {nl: [[0, 'ik'], [1, 'jij'], [2, 'hij/zij'], [3, 'wij'], [4, 'jullie'], [5, 'zij']], pt: [[0, 'eu'], [2, 'ele/ela'], [3, 'nós'], [5, 'eles/elas']]};
+/** v139: a stored form may carry its persons ("eles/elas/vocês pretendem", "ik loop", "falam (vocês)"): only the verb form counts. */
+const PERSON = '(?:a\\s+gente|voc[eê]s?|eles?|elas?|eu|tu|n[oó]s|v[oó]s|ik|jij|jullie|je|hij|zij|ze|het|wij|we|men|u)', SEP = '\\s*(?:[/,|]|\\s(?:of|ou|e|en)\\s)\\s*';
+const PERSONS = `\\(?${PERSON}(?:${SEP}${PERSON}|\\s*\\(${PERSON}(?:${SEP}${PERSON})*\\))*\\)?`;
+const BEFORE = new RegExp(`^${PERSONS}(?:\\s*:\\s*|\\s+)(?=\\S)`, 'iu'), AFTER = new RegExp(`\\s+\\(${PERSON}(?:${SEP}${PERSON})*\\)$`, 'iu');
+export const bareForm = (s: string) => s.trim().replace(BEFORE, '').replace(AFTER, '').trim();
+/** "kunt/kan" = two good answers. */
+const forms1 = (s: string) => { const b = bareForm(s), parts = b.split(/\s*\/\s*/); return parts.length > 1 && parts.every(x => /^\p{L}+$/u.test(x)) ? parts : [b]; };
 export function ownConjugations(own: (OwnWord & {grammar?: {pos?: string; conj_present?: string[]; conj_past?: string[]; past_sg?: string; past_pl?: string; participle?: string; aux?: string} | null})[], lang: string, level: Lvl, n: number, seed: number): TItem[] {
   const r = rng(seed), P = PRON[lang]; if (!P) return [];
   const out: TItem[] = [];
@@ -172,17 +179,17 @@ export function ownConjugations(own: (OwnWord & {grammar?: {pos?: string; conj_p
     }
     if (lang === 'nl' && levelNum(level) > 1 && g.past_sg && g.past_pl && (mode === 1 || !g.conj_present)) {
       const inf = (w.term || '').trim(), pl = (seed + out.length) % 2 === 1;
-      out.push({key: 'own-past:' + w.id + (pl ? ':pl' : ':sg'), vocabId: w.id, prompt: `${pl ? 'wij' : 'ik'} ___ (${inf})`, hint: `${inf} · verleden tijd · ${pl ? 'wij' : 'ik'}`, answers: [(pl ? g.past_pl : g.past_sg).trim()], notes: [], source: 'own', label: 'verleden tijd', conj: {verb: inf, tense: 'verleden tijd', person: pl ? 'wij' : 'ik', meaning: w.translation}});
+      out.push({key: 'own-past:' + w.id + (pl ? ':pl' : ':sg'), vocabId: w.id, prompt: `${pl ? 'wij' : 'ik'} ___ (${inf})`, hint: `${inf} · verleden tijd · ${pl ? 'wij' : 'ik'}`, answers: forms1(pl ? g.past_pl : g.past_sg), notes: [], source: 'own', label: 'verleden tijd', conj: {verb: inf, tense: 'verleden tijd', person: pl ? 'wij' : 'ik', meaning: w.translation}});
       continue;
     }
     const tenses: [string, string[] | undefined][] = [['tegenwoordige tijd', g.conj_present], ...(levelNum(level) > 1 ? [['verleden tijd', g.conj_past] as [string, string[] | undefined]] : [])];
     const ok = tenses.filter(([, f]) => Array.isArray(f) && f.length >= 6 && f.every(x => typeof x === 'string' && x.trim()));
     if (!ok.length) continue;
     const [tense, forms] = ok[Math.floor(r() * ok.length)], [i, pron] = P[Math.floor(r() * P.length)];
-    const form = forms![i].trim().replace(new RegExp('^' + pron.split('/')[0] + '\\s+', 'i'), '');      // "ik loop" → "loop"
+    const good = forms1(forms![i]), form = good[0];
     const inf = (w.term || '').trim();
     if (!form || !inf || form.toLowerCase() === inf.toLowerCase() && tense !== 'tegenwoordige tijd') continue;
-    out.push({key: 'own-conj:' + w.id + ':' + tense + ':' + i, vocabId: w.id, prompt: `${pron} ___ (${inf})`, hint: `${inf} · ${tense} · ${pron}`, answers: [form], notes: [], source: 'own', label: tense, conj: {verb: inf, tense, person: pron, meaning: w.translation}});
+    out.push({key: 'own-conj:' + w.id + ':' + tense + ':' + i, vocabId: w.id, prompt: `${pron} ___ (${inf})`, hint: `${inf} · ${tense} · ${pron}`, answers: good, notes: [], source: 'own', label: tense, conj: {verb: inf, tense, person: pron, meaning: w.translation}});
   }
   return out.filter(validItem);
 }

@@ -16,7 +16,7 @@ import {preplyBill,preplyMoney,type PreplyPrice} from '../lib/preply';
 import {PreplyLessonPrice,PreplyPrices} from './PreplyMoney';
 import {linkName} from '../lib/family';
 import {DurationPicker,recentDurations,rememberDuration} from './DurationPicker';
-import {AgendaMoney} from './MoneyAmount';
+import {MoneyAmount} from './MoneyAmount';
 import {PeriodCards,WeekLine} from './PeriodMoney';
 import {useAuth} from './Auth';
 import {Avatar} from './Avatar';
@@ -232,7 +232,7 @@ export function AgendaView({openNew,openId,openBooking}:{openNew?:boolean;openId
     <div className="agenda-dhead"><span className="ad-num">{view==='month'?Number(d.slice(8)):fmtDay(d,{weekday:'short',day:'numeric',month:'short'})}</span>
      {/* v88 teacher: what this day is worth — earned (lessons given) or planned */}
      {canTeach&&(()=>{const v=dayValue(list.flatMap(billOf),now);const e=Object.keys(v.earned).length,p=Object.keys(v.planned).length;
-      return e||p?<AgendaMoney className={'ag-money'+(e?' earned':'')} m={e?v.earned:v.planned} hint={e?t('Verdiend op deze dag'):t('Gepland op deze dag')} suffix={e&&p?' +':''}/>:null})()}
+      return e||p?<MoneyAmount className={'ag-money'+(e?' earned':'')} m={e?v.earned:v.planned} hint={e?t('Verdiend op deze dag'):t('Gepland op deze dag')} suffix={e&&p?' +':''}/>:null})()}
      {canTeach&&ready&&<button className="iconbtn tiny" title={t('Les inplannen')} aria-label={t('Les inplannen')} onClick={()=>setForm({day:d})}><Plus size={14}/></button>}</div>
     {list.map(i=>{const goo=i.kind==='personal'&&i.event.kind==='busy';const blk=goo||i.kind==='personal'&&i.event.kind==='block';const pre=i.kind==='personal'&&i.event.kind==='preply';const I=blk?Ban:pre?Presentation:KIND_ICON[i.kind];const lbl=goo?(googleTitle(i.event)?'Google':t('Bezet (Google)')):blk?t('Geblokkeerd'):pre?'Preply':kindLabel(i.kind);const rel=i.kind==='personal'?undefined:relations.get(i.lesson.student_id);const st=i.kind==='personal'?(Date.parse(i.ends_at)<=now?'completed':'scheduled'):lessonState(i.lesson,now);const lang=i.kind==='personal'?'':langOf(i.lesson,rel);const text=itemText(i,rel,teacherName);
      const can=dragInfo(i,now,tz,dayKey);const short=!blk&&isShort(i); // v133: up to 30 minutes = a card of half the height
@@ -242,9 +242,9 @@ export function AgendaView({openNew,openId,openBooking}:{openNew?:boolean;openId
      <span className="ai-name">{i.kind==='personal'?text:i.kind==='teach'?(rel?.name||t('Leerling')):(teacherName(i.lesson.student_id)||t('Docent'))}</span>
      {view!=='month'&&!short&&<span className="ai-sub">{lang?<><Flag code={lang} size={14}/> {languageName(lang)}</>:lbl}{i.kind!=='personal'&&i.lesson.series_id&&<Repeat size={12} aria-label={t('Wekelijks')}/>}</span>}
      {/* v115: what this lesson earns, also in the month view (green once the lesson is done) */}
-     {i.kind==='teach'&&i.lesson.price_cents!=null&&i.lesson.status!=='cancelled'&&<AgendaMoney inside className={'ai-price'+(st==='completed'?' earned':'')} m={{[i.lesson.currency||'EUR']:i.lesson.price_cents}}/>}
+     {i.kind==='teach'&&i.lesson.price_cents!=null&&i.lesson.status!=='cancelled'&&<MoneyAmount inside className={'ai-price'+(st==='completed'?' earned':'')} m={{[i.lesson.currency||'EUR']:i.lesson.price_cents}}/>}
      {/* v126: a Preply lesson — what you receive after commission */}
-     {i.kind==='personal'&&pre&&preply&&(()=>{const m=preplyMoney(i.event,preply);return !m?null:m.trial?<span className="ai-price">{t('Proefles')}</span>:<AgendaMoney inside className={'ai-price'+(st==='completed'&&m.net?' earned':'')} m={{[m.currency]:m.net}}/>})()}
+     {i.kind==='personal'&&pre&&preply&&(()=>{const m=preplyMoney(i.event,preply);return !m?null:m.trial?<span className="ai-price">{t('Proefles')}</span>:<MoneyAmount inside className={'ai-price'+(st==='completed'&&m.net?' earned':'')} m={{[m.currency]:m.net}}/>})()}
      {i.kind!=='personal'&&i.lesson.payment_status==='reported'&&<PayIcon status="reported"/>}{i.kind!=='personal'&&i.lesson.status==='completed'&&<span className="done-check" title={t('Les afgerond')} aria-label={t('Les afgerond')}><Check size={12} strokeWidth={3.6}/></span>}</button>})}
     {!list.length&&view!=='month'&&<p className="agenda-none">{t('Geen afspraken')}</p>}
    </div>{view==='month'&&n%7===6&&<WeekLine label={weekLabel(days[n-6])} p={total(days[n-6],d)}/>}</Fragment>})}

@@ -83,16 +83,20 @@ async function loadData(uid:string):Promise<Data>{const db=supabase()!;const stu
  const records=await db.from('payment_records').select('id,student_id,paid_on,amount_cents,currency,note,credit_lessons,voided_at').order('paid_on',{ascending:false}).limit(300).then(r=>(r.error?[]:r.data||[]) as Rec[]);
  return {lessons,packages,students,records}}
 
+/** v139: the standard price per student (own students only, RLS): the same totals on the dashboard, in the agenda and here. */
+export async function loadTariffs():Promise<Record<string,Tariff>>{const {data}=await supabase()!.from('student_billing').select('student_id,price_cents,currency').then(r=>r,()=>({data:null}));
+ return Object.fromEntries(((data||[]) as ({student_id:string}&Tariff)[]).map(b=>[b.student_id,b]))}
+
 /** Teacher dashboard: compact finance card (only when billing is on). */
 /** v74: this month's registered figures (per currency; nothing estimated) — shared by the card and the dashboard tiles. */
 export function useFinanceSummary(){const {user}=useAuth();const {on}=useBillingEnabled();const [d,setD]=useState<Data|null>(null);
- useEffect(()=>{if(on&&user)void loadData(user.id).then(setD)},[on,user?.id]);// eslint-disable-line react-hooks/exhaustive-deps
+ useEffect(()=>{if(on&&user)void Promise.all([loadData(user.id),loadTariffs()]).then(([x,tr])=>setD({...x,lessons:withTariff(x.lessons,tr)}))},[on,user?.id]);// eslint-disable-line react-hooks/exhaustive-deps
  return on&&d?summary(d.lessons,d.packages,new Date().toISOString().slice(0,7)):null}
 export function FinanceCard(){const s=useFinanceSummary();
  if(!s)return null;const loc=locale();
  return <section className="card finance-card"><div className="row between"><h3><Wallet size={16}/> {t('Betalingen deze maand')}</h3><Link className="textlink" href="/betalingen">{t('Alles bekijken')} →</Link></div>
   <dl className="fin-grid"><div><dt>{t('Ontvangen')}</dt><dd><MoneyAmount m={s.received }/></dd></div><div><dt>{t('Openstaand')}</dt><dd><MoneyAmount m={s.outstanding }/></dd></div>
-   <div><dt>{t('Gegeven lessen')}</dt><dd>{s.lessonsGiven} <small className="muted">({t('waarde')} {fmtMoney(s.givenValue,loc)})</small></dd></div><div><dt>{t('Vooruitbetaald')}</dt><dd>{t('{0} lessen',s.prepaidLeft)}</dd></div></dl></section>}
+   <div><dt>{t('Gegeven lessen')}</dt><dd>{s.lessonsGiven} <small className="muted">({t('waarde')} <MoneyAmount m={s.givenValue}/>)</small></dd></div><div><dt>{t('Vooruitbetaald')}</dt><dd>{t('{0} lessen',s.prepaidLeft)}</dd></div></dl></section>}
 
 /** "Betalingen" page: switch on/off, tariffs per student, packages, overview per student and month. */
 export function PaymentsPage(){
@@ -133,7 +137,7 @@ export function PaymentsPage(){
       <input className="field inline" inputMode="decimal" placeholder="45" value={tr.price} onChange={e=>setTariffs(m=>({...m,[x.id]:{...m[x.id],price:e.target.value}}))} aria-label={t('Prijs per les voor {0}',x.name)}/>
       <span className="muted">{tr.currency||'EUR'}</span><button className="button small" disabled={!tr.price.trim()} type="submit"><Check size={14}/> {t('Opslaan')}</button></form>:null})}</div></section>:null})()}
    <dl className="fin-grid card"><div><dt>{t('Ontvangen')}</dt><dd><MoneyAmount m={s.received }/></dd></div><div><dt>{t('Openstaand')}</dt><dd><MoneyAmount m={s.outstanding }/></dd></div>
-    <div><dt>{t('Gegeven lessen')}</dt><dd>{s.lessonsGiven} <small className="muted">({t('waarde')} {fmtMoney(s.givenValue,loc)})</small></dd></div><div><dt>{t('Vooruitbetaald')}</dt><dd>{t('{0} lessen',s.prepaidLeft)}</dd></div></dl>
+    <div><dt>{t('Gegeven lessen')}</dt><dd>{s.lessonsGiven} <small className="muted">({t('waarde')} <MoneyAmount m={s.givenValue}/>)</small></dd></div><div><dt>{t('Vooruitbetaald')}</dt><dd>{t('{0} lessen',s.prepaidLeft)}</dd></div></dl>
    <section className="card"><h3>{t('Lessen')}</h3>{rows.length?<table className="pay-table"><tbody>{rows.map(l=><tr key={l.id}><td>{new Date(l.starts_at).toLocaleDateString(loc,{day:'numeric',month:'short'})}</td><td>{name(l.student_id)}</td><td>{fmtPrice(l.price_cents,l.currency,loc)}</td>
     <td><span className={'pay-chip p-'+l.payment_status}>{t(PAY_LABEL[l.payment_status as PayStatus])}</span></td><td>{(l.payment_status==='open'||l.payment_status==='reported')&&<button className="button small secondary" onClick={()=>void setPaid(l.id)}><Check size={13}/> {t('Betaald')}</button>}</td></tr>)}</tbody></table>:<p className="muted small">{t('Geen lessen met een betaalstatus in deze maand.')}</p>}</section>
    {regOpen&&<RegisterPayment data={d} initial={sid} onClose={()=>setRegOpen(false)} onSaved={()=>{setRegOpen(false);void load()}}/>}
