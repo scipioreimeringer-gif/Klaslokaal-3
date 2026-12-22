@@ -2328,3 +2328,5 @@ html body .agenda-title{font-size:19px;font-weight:600}
 @media(max-width:640px){.wb-hero{padding:20px;gap:14px}.wb-days>div{grid-template-columns:1fr;gap:6px}.wb-card{padding:14px;gap:12px}.wb-date{width:54px}.wb-save{bottom:calc(76px + env(safe-area-inset-bottom))}}
 @media(max-width:1180px){.wb-save{padding-right:84px}}
 @media(prefers-reduced-motion:reduce){.wb-hero,.wb-switch,.wb-switch span{transition:none}}
+/* v135: invitation link ("Ben jij dit?") and connecting an own login afterwards */
+.inv-card{display:grid;gap:14px;justify-items:center;text-align:center}.inv-card .auth-top{width:100%}.inv-card h1,.inv-card p{margin:0;overflow-wrap:anywhere}.inv-card .inv-yes,.inv-card .auth-google{width:100%;min-height:52px;justify-content:center;font-size:16px}

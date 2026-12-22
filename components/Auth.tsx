@@ -11,6 +11,8 @@ import {Logo} from './Logo';
 import Link from 'next/link';
 import {usePathname} from 'next/navigation';
 import {PUBLIC_PATHS} from '../lib/legal/site';
+import {isDirect} from '../lib/invite';
+import {LinkAccount} from './LinkAccount';
 
 export type Role='admin'|'teacher'|'student'|'pending_teacher'|'rejected_teacher';
 export type Mode='teacher'|'student';
@@ -91,6 +93,8 @@ export function AuthGate({children}:{children:React.ReactNode}){
  if(path==='/'&&!user)return <>{children}</>;
  if(!db)return <div className="auth-wrap"><section className="auth-card"><h1>{tt("Configuratie ontbreekt")}</h1><p>{tt("Controleer de Supabase-omgevingsvariabelen")} <code>{tt("NEXT_PUBLIC_SUPABASE_URL")}</code> {tt("en")} <code>{tt("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY")}</code> {tt("in Vercel.")}</p></section></div>;
  if(loading)return <div className="auth-wrap"><div className="loader" aria-label={tt("Account laden")}/></div>;
+ // v135: an invitation link lets a new student in by itself; &login=1 = this address has its own account and logs in
+ if(!user&&path==='/uitnodiging'&&!new URLSearchParams(window.location.search).has('login'))return <>{children}</>;
  if(!user)return <div className="auth-wrap"><section className="auth-card auth-login">
   <div className="auth-top"><div className="auth-logo"><Logo size={46}/> {tt("Lingavio")}</div><LanguagePicker/></div><LoginArt/><h1>{isNew?tt("Account aanmaken"):tt("Welkom")}</h1>
   <p className="auth-lead">{isNew?tt("Maak je account aan met Google of met een inloglink per e-mail. Daarna kies je je docent- of leerlingprofiel."):tt("Log in met je Google-account. Daarna kies je je docent- of leerlingprofiel. Beide werken met hetzelfde account.")}</p>
@@ -105,6 +109,8 @@ export function AuthGate({children}:{children:React.ReactNode}){
   <p className="auth-note auth-legal"><ShieldCheck size={20} aria-hidden/><span>{tt("Door verder te gaan ga je akkoord met de")} <Link href="/terms">{tt("Gebruiksvoorwaarden")}</Link> {tt("en het")} <Link href="/privacy">{tt("Privacybeleid")}</Link>.</span></p>
   <Link className="auth-home" href="/">{tt("← Naar de homepage")}</Link>
  </section></div>;
+ // v135: came in with an invitation link → the classroom is open, the rest of Lingavio asks to connect an own login first
+ if(isDirect(user)&&!path.startsWith('/klaslokaal')&&path!=='/uitnodiging'&&path!=='/koppelen')return <LinkAccount/>;
  if(!mode)return <ProfileChooser/>;
  return <>{children}</>;
 }
