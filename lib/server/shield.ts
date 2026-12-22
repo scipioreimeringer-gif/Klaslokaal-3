@@ -48,9 +48,10 @@ async function tokenOf(db: SupabaseClient, c: ShieldCtx) {
 }
 
 /* ---------------- account B: other busy appointments block lesson time too ---------------- */
-type BusyCfg = {calendars: {id: string; name: string}[] | null; at: string | null; error: string | null; status: string} | null;
+type BusyCfg = {calendars: {id: string; name: string; titles?: boolean}[] | null; at: string | null; error: string | null; status: string} | null;
 export async function busyCfg(db: SupabaseClient): Promise<BusyCfg> { const {data, error} = await db.rpc('gcal_busy'); return error ? null : data as BusyCfg; }
-/** true = known well enough (or not used). Only times are asked for: the title is not in the list of fields. */
+/** true = known well enough (or not used). Only times are asked for; the title only
+ *  after the explicit choice (v137), for the owner's own agenda. */
 export async function syncBusy(db: SupabaseClient, maxAgeMs = 0): Promise<boolean> {
   const cfg = await busyCfg(db);
   if (!cfg?.calendars?.length) return true;
@@ -66,9 +67,9 @@ export async function syncBusy(db: SupabaseClient, maxAgeMs = 0): Promise<boolea
       for (let i = 0; ; i++) {
         if (i >= 20) throw new Error('too many');                                         // an incomplete list would look "free"
         const p = new URLSearchParams({singleEvents: 'true', timeMin: from, timeMax: to, maxResults: '250',
-          fields: 'timeZone,nextPageToken,items(id,status,transparency,start,end,extendedProperties/private,attendees(self,responseStatus))', ...(page ? {pageToken: page} : {})});
+          fields: `timeZone,nextPageToken,items(id,${cal.titles ? 'summary,' : ''}status,transparency,start,end,extendedProperties/private,attendees(self,responseStatus))`, ...(page ? {pageToken: page} : {})});
         const j = await patient(() => g<{items?: RawBusy[]; timeZone?: string; nextPageToken?: string}>(token, `/calendars/${enc(cal.id)}/events?` + p.toString()));
-        out.push(...ownBusyTimes(j.items || [], j.timeZone || 'UTC', id => 'g:' + sha256(cal.id + ' ' + id).slice(0, 32)));
+        out.push(...ownBusyTimes(j.items || [], j.timeZone || 'UTC', id => 'g:' + sha256(cal.id + ' ' + id).slice(0, 32), !!cal.titles));
         if (!j.nextPageToken) return out;
         page = j.nextPageToken;
       }
