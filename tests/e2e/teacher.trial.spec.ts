@@ -27,6 +27,7 @@ test('v136: name + one click = a link for one student; nothing is made without t
   await page.getByRole('button', {name: 'Proefleslink'}).click(); await expect(page.getByLabel('Proefleslink')).toHaveValue(/proef=1/); await shot(page, 'profile');
   await page.getByPlaceholder('E-mailadres').fill('Anna@teachyrooms.test'); await page.getByRole('button', {name: 'Wordt leerling'}).click();
   await expect(page.getByText('is nu je leerling')).toBeVisible(); expect(saved[0]).toMatchObject({email: 'anna@teachyrooms.test'}); await expect(page.getByRole('button', {name: 'Uitnodigingslink'})).toBeVisible();
+  await page.unrouteAll({behavior: 'ignoreErrors'});   // a request still under way must not fail the next test
 });
 
 test('v136: the trial student: the classroom is open, outside it only a way back, and after the day it ends', async ({browser}) => {

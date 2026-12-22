@@ -5,7 +5,7 @@ test('v138: click a lesson price: lesson, day, week and month change together', 
   const s = new Date(); s.setHours(12, 0, 0, 0); const e = new Date(+s + 50 * 60e3);
   await page.route('**/api/fx', r => r.fulfill({json: {date: '2026-12-22', rates: {USD: 1.25, EUR: 1}}}));
   await page.route('**/rest/v1/personal_events*', r => r.fulfill({json: [{id: '00000000-0000-4000-8000-000000000138', owner_id: 'x', kind: 'preply', external_id: 'p1', title: 'Testpersoon - Preply lesson', notes: '', starts_at: s.toISOString(), ends_at: e.toISOString(), timezone: 'UTC', blocks_lessons: true}]}));
-  await page.route('**/rest/v1/preply_prices*', r => r.fulfill({json: [{student: '', external_id: '', valid_from: '1970-01-01T00:00:00+00:00', price_cents: 6000, minutes: 50, currency: 'USD', fee_pct: 18, trial: null}]}));
+  await page.route('**/rest/v1/preply_prices*', r => r.fulfill({json: [{student: 'testpersoon', external_id: '', valid_from: '1970-01-01T00:00:00+00:00', price_cents: 6000, minutes: 50, currency: 'USD', fee_pct: 18, trial: null}]}));
   await page.route('**/rest/v1/lessons*', r => r.request().method() === 'GET' ? r.fulfill({json: []}) : r.abort());
   await page.route('**/api/calendar/**', r => r.fulfill({json: {migration: false, connected: false}}));
   await page.goto('/agenda'); await page.evaluate(() => localStorage.removeItem('teachy-money-view')); await page.reload();
