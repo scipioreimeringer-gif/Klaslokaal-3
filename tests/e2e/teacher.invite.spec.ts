@@ -5,13 +5,14 @@ import {as, relations} from './db';
 import {statePath} from './env';
 
 const shot = async (p: Page, n: string) => { if (process.env.ZZ_SHOT) await p.screenshot({path: `${process.env.ZZ_SHOT}-${n}.png`}); };
-const visitor = async (browser: Browser, state: string | {cookies: []; origins: []} = {cookies: [], origins: []}) => { const c = await browser.newContext({storageState: state}); return {c, p: await c.newPage()}; };
+type State = NonNullable<Parameters<Browser['newContext']>[0]>['storageState'];
+const visitor = async (browser: Browser, state: State) => { const c = await browser.newContext({storageState: state, locale: 'nl-NL'}); return {c, p: await c.newPage()}; };
 const play = (p: Page, f: (action: string) => object) => p.route('**/api/invitation', r => r.fulfill({json: f((r.request().postDataJSON() as {action?: string}).action || 'look')}));
 
 test('v135: "Ben jij dit?", an own account still logs in, a dead link says so, no dead end without the server key', async ({browser, page}) => {
   const {nl} = await relations(), r = await (await as('teacher')).rpc('create_student_invitation', {target_student: nl}); expect(r.error).toBeNull();
   const url = '/uitnodiging?token=' + r.data, ask = {state: 'ask', student: nl, name: 'Lisa Test', teacher: 'Docent Test', mail: 'l…@teachyrooms.test'};
-  const {c, p} = await visitor(browser);
+  const {c, p} = await visitor(browser, {cookies: await page.context().cookies(), origins: []}); // only the Preview's own access cookie; Lingavio keeps its session in localStorage
   await p.setViewportSize({width: 390, height: 800}); await play(p, a => a === 'look' ? ask : {state: 'login', student: nl}); await p.goto(url);
   await expect(p.getByRole('heading', {name: 'Ben jij Lisa Test?'})).toBeVisible({timeout: 20_000}); await expect(p.getByText('Docent Test wacht op je')).toBeVisible(); await shot(p, 'ask');
   await p.getByRole('button', {name: 'Nee, dat ben ik niet'}).click(); await expect(p.getByRole('status')).toContainText('juiste link'); await p.getByRole('button', {name: 'Terug'}).click();
