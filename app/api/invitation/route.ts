@@ -2,8 +2,9 @@
 // The token travels in the body and is never logged.
 import {createClient} from '@supabase/supabase-js';
 import {authUser} from '../../../lib/server/ai';
-import {bookingConfigured, hashToken, serviceDb} from '../../../lib/server/booking';
+import {bookingConfigured, hashToken, serverKey, serviceDb} from '../../../lib/server/booking';
 import {checkProof, makeProof} from '../../../lib/server/inviteProof';
+import {checkKey} from '../../../lib/keyCheck';
 import {enterByInvitation, isDirect, lookAtInvitation} from '../../../lib/invite';
 
 export const dynamic = 'force-dynamic';
@@ -12,8 +13,9 @@ const out = (b: unknown, status = 200) => Response.json(b, {status, headers: {'C
 export async function POST(req: Request) {
   try {
     const raw = await req.text(), b = (raw.length < 600 ? JSON.parse(raw) : {}) as {action?: string; token?: unknown; proof?: unknown};
+    if (b.action === 'check') { await authUser(req); return out(await checkKey(serverKey(), serviceDb)); }
     if (!bookingConfigured()) return out({state: 'login'});
-    const key = process.env.SUPABASE_SECRET_KEY!;
+    const key = serverKey();
     if (b.action === 'mail' || b.action === 'own') {
       const {user} = await authUser(req);
       if (b.action === 'own') {

@@ -2,17 +2,19 @@ import 'server-only';
 // v130: trial lessons from the teacher's website. Only this server code can reach the booking functions: it uses the
 // Supabase secret key (SUPABASE_SECRET_KEY, never in the browser). Nothing about a visitor or a token is ever logged.
 import {createHash, createHmac} from 'node:crypto';
+import {cleanKey} from '../keyCheck';
 import {createClient, type SupabaseClient} from '@supabase/supabase-js';
 import {mailFor, ownerMailOnly, type BookingMessage} from '../booking/core';
 import {decrypt, encrypt, gcalConfigured, type Ctx} from './gcal';
 import {importCtx, syncImport} from './gcalImport';
 import {shieldCtx, shieldReady, syncBusy, syncMain, syncShield} from './shield';
 
-export const bookingConfigured = () => !!(process.env.SUPABASE_SECRET_KEY && process.env.NEXT_PUBLIC_SUPABASE_URL);
+export const serverKey = () => cleanKey(process.env.SUPABASE_SECRET_KEY);
+export const bookingConfigured = () => !!(serverKey() && process.env.NEXT_PUBLIC_SUPABASE_URL);
 export const mailConfigured = () => !!(process.env.MAIL_API_KEY && process.env.MAIL_FROM);
 /** false = off · 'owner' = only the teacher gets mail · true = students too */
 export const mailMode = () => !mailConfigured() ? false : ownerMailOnly(process.env.MAIL_FROM!) ? 'owner' as const : true;
-export const serviceDb = () => createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, {auth: {persistSession: false, autoRefreshToken: false}});
+export const serviceDb = () => createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, serverKey(), {auth: {persistSession: false, autoRefreshToken: false}});
 export const hashToken = (t: string) => createHash('sha256').update(t).digest('hex');
 /** The manage link is also needed in later e-mails; without GCAL_TOKEN_KEY those simply have no link. */
 export const sealToken = (t: string) => { try { return process.env.GCAL_TOKEN_KEY ? encrypt(t) : null; } catch { return null; } };

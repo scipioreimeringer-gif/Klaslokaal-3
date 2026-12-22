@@ -7,12 +7,20 @@ import {Sel} from './Dropdown';
 import {supabase} from '../lib/supabase';
 import {LANGUAGES,languageName} from '../lib/languages';
 import {trialMail} from '../lib/invite';
+import {authFetch} from '../lib/authFetch';
+import type {KeyState} from '../lib/keyCheck';
 import {t} from '../lib/i18n';
 
 const look=(token:string)=>fetch('/api/invitation',{method:'POST',body:JSON.stringify({token})}).then(r=>r.json().catch(()=>null)).then(r=>(r as {state?:string}|null)?.state||'').catch(()=>'');
-/** Without the server key such a link opens nothing: then no student and no link are made at all. */
-export const trialReady=async()=>await look('0'.repeat(64))==='gone';
-export const NOT_READY='De proefleslink werkt nog niet, omdat de server nog niet goed is ingesteld (SUPABASE_SECRET_KEY in Vercel). Er is niets aangemaakt.';
+/** '' = the server can open links; otherwise what the teacher has to do. Then no trial student and no link are made. */
+export async function keyProblem():Promise<string>{
+ const r=await authFetch(supabase()!,'/api/invitation',{method:'POST',body:JSON.stringify({action:'check'})}).then(x=>x.json().catch(()=>null)).catch(()=>null) as KeyState|null;
+ switch(r?.state){case 'ready':return '';
+  case 'nokey':return t('De server heeft nog geen sleutel. Zet SUPABASE_SECRET_KEY in Vercel en kies daarna Redeploy.');
+  case 'public':return t('In Vercel staat de openbare sleutel. Zet bij SUPABASE_SECRET_KEY de geheime sleutel uit Supabase; die begint met sb_secret_. Kies daarna Redeploy.');
+  case 'refused':return t('Supabase herkent de sleutel niet. Kopieer de geheime sleutel opnieuw uit je Production-project in Supabase, zet hem bij SUPABASE_SECRET_KEY in Vercel en kies daarna Redeploy.');
+  case 'trouble':return t('De sleutel is goed, maar de server kan de uitnodigingen niet openen (code {0}).',r.code||'?');}
+ return t('Het openen is niet gelukt. Controleer je internet en probeer het opnieuw.')}
 /** New link for this student; looking at it once is what limits it to a day (lib/invite.ts). */
 export async function trialUrl(student:string):Promise<string>{const {data,error}=await supabase()!.rpc('create_student_invitation',{target_student:student});
  return !error&&await look(data as string)==='ask'?window.location.origin+'/uitnodiging?proef=1&token='+encodeURIComponent(data as string):''}
@@ -25,7 +33,7 @@ export function TrialUrl({url,name}:{url:string;name:string}){
 export function TrialForm({teacher,onClose,onMade}:{teacher:string;onClose:()=>void;onMade:()=>void}){
  const [name,setName]=useState('');const [lang,setLang]=useState('nl');const [busy,setBusy]=useState(false);const [msg,setMsg]=useState('');const [made,setMade]=useState<{id:string;name:string;url:string}|null>(null);
  async function make(){const n=name.trim();if(!n||busy)return;setBusy(true);setMsg('');
-  if(!await trialReady()){setBusy(false);setMsg(t(NOT_READY));return}
+  const problem=await keyProblem();if(problem){setBusy(false);setMsg(problem);return}
   const {data,error}=await supabase()!.from('students').insert({teacher_id:teacher,name:n,email:trialMail(),subject:languageName(lang),curriculum_subject:lang}).select('id').single();
   if(error){setBusy(false);setMsg(error.message);return}
   const url=await trialUrl(data.id);setBusy(false);setMade({id:data.id,name:n,url});if(!url)setMsg(t('De link maken is niet gelukt. Open het profiel van {0} en klik op Proefleslink.',n));onMade()}

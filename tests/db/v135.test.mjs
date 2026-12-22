@@ -30,7 +30,7 @@ async function runSql(text, vals) {
   await pg.exec('begin');
   try {
     await pg.exec('set local role service_role');
-    const rows = (await pg.query(text, vals)).rows;
+    const rows = JSON.parse(JSON.stringify((await pg.query(text, vals)).rows));   // times as ISO text with milliseconds, like the real API
     await pg.exec('commit');
     return {data: rows, error: null};
   } catch (e) { await pg.exec('rollback'); return {data: null, error: {message: e.message}}; }
