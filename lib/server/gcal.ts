@@ -5,6 +5,7 @@ import {createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, r
 import {createClient, type SupabaseClient} from '@supabase/supabase-js';
 import {HttpError} from './ai';
 import {eventBody, eventIdFor, mergeAttendees, relevant, staleEvent, toApply, type GEvent, type OutboxRow} from '../gcal/map';
+import {isTrial} from '../invite';
 import {extraEventBody, extraEventId, extraFingerprint, type ExtraItem} from '../gcal/items';
 
 /** Only what is needed: list the teacher's calendars (read-only) and manage events. No Gmail, Drive, contacts or profile. */
@@ -109,7 +110,7 @@ export async function pushOutbox(db: SupabaseClient, token: string, ctx: {calend
   for (let round = 0; round < 5; round++) {
     const {data, error} = await db.rpc('gcal_outbox', {p_limit: 50});
     if (error) throw new Error(error.message);
-    const rows = (data || []) as OutboxRow[];
+    const rows = ((data || []) as OutboxRow[]).map(r => isTrial(r.student_email) ? {...r, student_email: null} : r);   // v136: a trial student has no address to invite
     if (!rows.length) break;
     for (const r of rows) {
       // v119 busy: never guests or e-mails from Google (an earlier invitation is removed by the empty guest list)

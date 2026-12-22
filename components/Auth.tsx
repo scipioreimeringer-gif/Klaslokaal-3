@@ -11,7 +11,7 @@ import {Logo} from './Logo';
 import Link from 'next/link';
 import {usePathname} from 'next/navigation';
 import {PUBLIC_PATHS} from '../lib/legal/site';
-import {isDirect} from '../lib/invite';
+import {isDirect,trialOver} from '../lib/invite';
 import {LinkAccount} from './LinkAccount';
 
 export type Role='admin'|'teacher'|'student'|'pending_teacher'|'rejected_teacher';
@@ -110,7 +110,7 @@ export function AuthGate({children}:{children:React.ReactNode}){
   <Link className="auth-home" href="/">{tt("← Naar de homepage")}</Link>
  </section></div>;
  // v135: came in with an invitation link → the classroom is open, the rest of Lingavio asks to connect an own login first
- if(isDirect(user)&&!path.startsWith('/klaslokaal')&&path!=='/uitnodiging'&&path!=='/koppelen')return <LinkAccount/>;
+ if(isDirect(user)&&(!path.startsWith('/klaslokaal')||trialOver(user))&&path!=='/uitnodiging'&&path!=='/koppelen')return <LinkAccount/>;
  if(!mode)return <ProfileChooser/>;
  return <>{children}</>;
 }
