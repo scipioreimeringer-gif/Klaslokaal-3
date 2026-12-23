@@ -56,14 +56,16 @@ export function LessonPayment({lesson:l,mode,onChanged}:{lesson:Lesson;mode:'tea
  </div>
 }
 
-type Rec={id:string;student_id:string;paid_on:string;amount_cents:number|null;currency:string|null;note:string|null;credit_lessons:number;voided_at:string|null};
+type Rec={id:string;student_id:string;paid_on:string;amount_cents:number|null;currency:string|null;note:string|null;credit_lessons:number;voided_at:string|null;package_id?:string|null};
 type Data={lessons:(BillLesson&{student_id:string})[];packages:(BillPackage&{student_id:string})[];students:StudentRecord[];records:Rec[]};
 async function loadData(uid:string):Promise<Data>{const db=supabase()!;const students=(await loadStudents(db,{teacherId:uid})).data;
  const since=new Date(Date.now()-400*86400e3).toISOString();
  const lessons=await db.from('lessons').select('*').eq('teacher_id',uid).gte('starts_at',since).order('starts_at',{ascending:false}).then(r=>(r.data||[]) as Data['lessons']);
  const packages=(await Promise.all(students.map(s=>db.rpc('package_balance',{sid:s.id}).then(r=>((r.data||[]) as BillPackage[]).map(p=>({...p,student_id:s.id})))))).flat();
- const records=await db.from('payment_records').select('id,student_id,paid_on,amount_cents,currency,note,credit_lessons,voided_at').order('paid_on',{ascending:false}).limit(300).then(r=>(r.error?[]:r.data||[]) as Rec[]);
- return {lessons,packages,students,records}}
+ const records=await db.from('payment_records').select('id,student_id,paid_on,amount_cents,currency,note,credit_lessons,voided_at,package_id').order('paid_on',{ascending:false}).limit(300).then(r=>(r.error?[]:r.data||[]) as Rec[]);
+ // v144: a lesson paid from a package is not received twice (the package itself is the payment)
+ const priced=new Set(packages.filter(p=>p.price_cents!=null).map(p=>p.id)),viaPack=new Set(records.filter(r=>r.package_id&&priced.has(r.package_id)).map(r=>r.id));
+ return {lessons:lessons.map(l=>viaPack.has((l as {payment_record_id?:string}).payment_record_id||'')?{...l,from_package:true}:l),packages,students,records}}
 
 /** v139: the standard price per student (own students only, RLS): the same totals on the dashboard, in the agenda and here. */
 export async function loadTariffs():Promise<Record<string,Tariff>>{const {data}=await supabase()!.from('student_billing').select('student_id,price_cents,currency').then(r=>r,()=>({data:null}));
@@ -93,10 +95,6 @@ export function PaymentsPage(){
   const kept=await keepOldPrice(supabase()!,id,new Date().toISOString());if(kept){setMsg(kept);return}   // v142: past lessons keep the price they had
   const {error}=await supabase()!.from('student_billing').upsert({student_id:id,price_cents:Number.isFinite(cents as number)?cents:null,currency:normCur(x.currency||'EUR').toUpperCase().slice(0,3),default_minutes:x.minutes?+x.minutes:null,method:x.method||null,mode:x.mode,updated_at:new Date().toISOString()},{onConflict:'student_id'});
   setMsg(error?error.message:t('Opgeslagen ✓'))}
- async function addPackage(id:string){const n=prompt(t('Hoeveel lessen zitten er in het pakket?'),'4');if(!n||!(+n>0))return;const price=prompt(t('Prijs van het pakket (leeg = onbekend)'),'')||'';
-  const cur=tariffs[id]?.currency||'EUR';const paid=confirm(t('Is het pakket al betaald?'));
-  const {error}=await supabase()!.from('lesson_packages').insert({student_id:id,lessons_total:Math.min(200,Math.round(+n)),price_cents:price.trim()?Math.round(parseFloat(price.replace(',','.'))*100):null,currency:cur,paid_at:paid?new Date().toISOString():null,confirmed_by:paid?user?.id:null});
-  if(error){setMsg(error.message);return}await load()}
  async function setPaid(id:string){const {error}=await supabase()!.rpc('set_payment',{p_lesson:id,p_status:'paid'});if(error)setMsg(error.message);await load()}
  const lessons=useMemo(()=>d?withTariff(d.lessons,saved):[],[d,saved]);
  const rows=useMemo(()=>lessons.filter(l=>l.payment_status&&(!sid||l.student_id===sid)&&l.starts_at.slice(0,7)===month),[lessons,sid,month]);
@@ -136,7 +134,7 @@ export function PaymentsPage(){
       <input className="field inline" placeholder={t('Betaalmethode')} value={tr.method} onChange={e=>up('method',e.target.value)}/>
       <Sel className="field inline" value={tr.mode} onChange={e=>up('mode',e.target.value)} aria-label={t('Betaling per')}><option value="lesson">{t('Per les')}</option><option value="package">{t('Pakket')}</option><option value="month">{t('Per maand')}</option></Sel>
       <button className="button small secondary" onClick={()=>void saveTariff(x.id)}>{t('Opslaan')}</button>
-      <button className="button small secondary" onClick={()=>void addPackage(x.id)}><Package size={13}/> {t('Pakket registreren')}</button>
+      <Link className="button small secondary" href={'/leerlingen?student='+encodeURIComponent(x.id)}><Package size={13}/> {t('Pakket registreren')}</Link>
       {pks.length>0&&<span className="muted small">{pks.map(p=>t('{0} van {1} over',p.remaining,p.lessons_total)+(p.paid_at?'':' · '+t('nog niet betaald'))).join(' · ')}</span>}</div>})}
    </details></>}
  </>

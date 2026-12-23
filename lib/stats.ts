@@ -100,3 +100,13 @@ export function mergeLessons(entries: LessonLike[], sessions: SessionLike[] | nu
 export function distinctWords(vocab: {student_id: string; term?: string | null}[]): number {
   return new Set(vocab.map(v => v.student_id + '|' + String(v.term || '').trim().toLowerCase()).filter(k => !k.endsWith('|'))).size;
 }
+
+/** v144 (owner): lessons given = lessons in the agenda that are over (not cancelled, nobody missing), recorded or not, plus
+ *  classroom lessons on days without one in the agenda. */
+export type AgendaLike = {student_id: string; starts_at: string; ends_at: string; status: string};
+export function lessonsGiven(agenda: AgendaLike[], classroom: LessonLike[], now = Date.now()): LessonLike[] {
+  const day = (iso: string) => { const d = new Date(iso); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const own = agenda.filter(l => l.status === 'completed' || l.status === 'scheduled' && Date.parse(l.ends_at) <= now).map(l => ({student_id: l.student_id, lesson_date: day(l.starts_at)}));
+  const days = new Set(own.map(l => l.student_id + '|' + l.lesson_date));
+  return [...own, ...classroom.filter(l => !days.has(l.student_id + '|' + l.lesson_date))].sort((a, b) => a.lesson_date.localeCompare(b.lesson_date));
+}

@@ -39,3 +39,6 @@ export async function applyPrice(db: SupabaseClient, c: Change): Promise<Result>
   const u = await db.from('student_billing').upsert({student_id: c.student, ...price, updated_at: new Date().toISOString()}, {onConflict: 'student_id'});
   return {error: u.error?.message || '', count};
 }
+
+/** v144: what a lesson of `minutes` costs inside a package of `lessons` × `unit` minutes (the same rule as in the database). */
+export const share = (total: number, lessons: number, unit: number, minutes: number) => Math.round(total * minutes / (lessons * unit));
