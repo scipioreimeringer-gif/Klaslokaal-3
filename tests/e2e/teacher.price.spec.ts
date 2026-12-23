@@ -56,6 +56,7 @@ test('v142: the screens: price with the student; in the agenda one lesson or the
   expect(sent).toHaveLength(1); expect(sent[0].url).toContain('id=in.(' + lessons[0].id + ')'); expect(sent[0].body).toEqual({price_cents: 3000, currency: 'EUR'});   // only this lesson, standard price untouched
   sent.length = 0; await open(); await form.getByRole('button', {name: 'Geldt voor'}).or(form.locator('.sel-field button, .sel button')).first().click(); await page.getByRole('option', {name: 'Lessen die ik kies'}).click();
   await expect(form.getByRole('checkbox')).toHaveCount(3); await expect(form.getByRole('checkbox').first()).toBeChecked(); await form.getByRole('checkbox').nth(1).check(); await shot('agenda-kies');
+  expect((await form.locator('.sel').first().boundingBox())!.width).toBeGreaterThan(200);   // the whole choice is readable
   await form.getByLabel('Prijs per les').fill('35'); await form.getByRole('button', {name: 'Opslaan'}).click(); await expect(d).toHaveCount(0);
   expect(sent).toHaveLength(1); expect(sent[0].url).toContain('id=in.(' + lessons[0].id + ',' + lessons[1].id + ')');
 });
