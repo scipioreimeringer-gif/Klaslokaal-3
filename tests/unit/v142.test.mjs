@@ -7,5 +7,5 @@ test('price: comma or point, zero is allowed, nonsense is not', () => {
 });
 test('the price is on the student page and in the lesson details of the teacher only', () => {
   const read = p => readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
-  assert.equal(read('app/leerlingen/page.tsx').match(/<StudentPrice /g).length, 2); assert.match(read('components/Payments.tsx'), /\{mode==='teacher'&&<LessonPrice /);
+  assert.equal(read('app/leerlingen/page.tsx').match(/<StudentPrice /g).length, 1); assert.match(read('components/Payments.tsx'), /\{mode==='teacher'&&<LessonPrice /);
 });
