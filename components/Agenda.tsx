@@ -17,13 +17,15 @@ import {PreplyLessonPrice,PreplyPrices} from './PreplyMoney';
 import {linkName} from '../lib/family';
 import {DurationPicker,recentDurations,rememberDuration} from './DurationPicker';
 import {MoneyAmount} from './MoneyAmount';
+import {isOver,isTrialLesson,lessonTone} from '../lib/lessonTone';
 import {PeriodCards,WeekLine} from './PeriodMoney';
 import {useAuth} from './Auth';
 import {Avatar} from './Avatar';
 import {Flag} from './Flag';
 import {calendarApi,GoogleCalendarPanel,requestCalendarSync} from './GoogleCalendar';
 import {PreplyShield} from './PreplyShield';
-import {PayIcon,LessonPayment} from './Payments';
+import {PayIcon,LessonPayment,useBillingEnabled} from './Payments';
+import {PAY_LABEL} from '../lib/billing';
 import {loadStudents,type StudentRecord} from '../lib/data';
 import {languageName,relationLanguage} from '../lib/languages';
 import {LESSON_COLUMNS,type Lesson,type LessonState,type View,lessonState,stateLabel,browserTimeZone,dayKey,addDays,clock,fmtDay,fmtWhen,minutesOf,gridDays,weekStart,shift,byDay,nextLesson,countdown,planningError,classroomHref,timeZones} from '../lib/lessons';
@@ -158,6 +160,7 @@ export function AgendaView({openNew,openId,openBooking}:{openNew?:boolean;openId
  // v128: always the whole month (in full weeks), so the week and month totals are complete in every view
  const span=gridDays(anchor,'month'),first=span[0],final=span[span.length-1];
  const range=useMemo(()=>({from:new Date(Date.parse(first+'T00:00:00Z')-86400e3).toISOString(),to:new Date(Date.parse(final+'T00:00:00Z')+2*86400e3).toISOString()}),[first,final]);// eslint-disable-line react-hooks/exhaustive-deps
+ const {on:billing}=useBillingEnabled();
  const {items,preply,relations,learnerIds,ready,personalReady,error,loaded,reload}=useAgenda(range);
  const isLearner=learnerIds.size>0;const multi=canTeach&&isLearner;const shown:AgendaFilter=multi?readFilter(filter,canTeach):'all';
  const [open,setOpen]=useState<AgendaItem|null>(null);const [form,setForm]=useState<{lesson?:Lesson;day?:string}|null>(openNew&&canTeach?{}:null);
@@ -235,17 +238,20 @@ export function AgendaView({openNew,openId,openBooking}:{openNew?:boolean;openId
       return e||p?<MoneyAmount className={'ag-money'+(e?' earned':'')} m={e?v.earned:v.planned} hint={e?t('Verdiend op deze dag'):t('Gepland op deze dag')} suffix={e&&p?' +':''}/>:null})()}
      {canTeach&&ready&&<button className="iconbtn tiny" title={t('Les inplannen')} aria-label={t('Les inplannen')} onClick={()=>setForm({day:d})}><Plus size={14}/></button>}</div>
     {list.map(i=>{const goo=i.kind==='personal'&&i.event.kind==='busy';const blk=goo||i.kind==='personal'&&i.event.kind==='block';const pre=i.kind==='personal'&&i.event.kind==='preply';const I=blk?Ban:pre?Presentation:KIND_ICON[i.kind];const lbl=goo?(googleTitle(i.event)?'Google':t('Bezet (Google)')):blk?t('Geblokkeerd'):pre?'Preply':kindLabel(i.kind);const rel=i.kind==='personal'?undefined:relations.get(i.lesson.student_id);const st=i.kind==='personal'?(Date.parse(i.ends_at)<=now?'completed':'scheduled'):lessonState(i.lesson,now);const lang=i.kind==='personal'?'':langOf(i.lesson,rel);const text=itemText(i,rel,teacherName);
+     // v141: colour = trial / paid / not paid; every lesson that is over gets the check mark (Preply too)
+     const trial=i.kind==='teach'&&isTrialLesson(i.lesson,rel?.email),tone=i.kind==='teach'?lessonTone(i.lesson,rel?.email,!!billing):'',done=i.kind==='personal'?pre&&st==='completed':isOver(i.lesson,now);
+     const info=lbl+(trial?' · '+t('Proefles'):'')+' · '+text+(i.kind==='teach'&&i.lesson.payment_status&&i.lesson.payment_status!=='na'?' · '+t(PAY_LABEL[i.lesson.payment_status]):'');
      const can=dragInfo(i,now,tz,dayKey);const short=!blk&&isShort(i); // v133: up to 30 minutes = a card of half the height
-     return <button key={i.key} draggable={can&&!moving} onDragStart={e=>{e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',text);setMoved(null);setDrag({item:i,from:d})}} onDragEnd={()=>{setDrag(null);setOver('')}} className={'agenda-item k-'+i.kind+(short?' is-short':'')+(can?' can-drag':'')+(drag?.item.key===i.key||moving===i.key?' dragging':'')+(blk?' k-block':pre?' k-preply':'')+(i.kind==='teach'?' pay-'+(i.lesson.payment_status==='paid'?'paid':i.lesson.payment_status==='open'||i.lesson.payment_status==='reported'?'open':'unknown'):'')+(i.kind!=='personal'&&i.lesson.status==='completed'?' is-done':'')+' '+st} onClick={()=>setOpen(i)} title={lbl+' · '+text+(can?' — '+t('Sleep naar een andere dag om te verplaatsen'):'')} aria-label={lbl+' · '+text+' · '+clock(i.starts_at,tz)}>
+     return <button key={i.key} draggable={can&&!moving} onDragStart={e=>{e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',text);setMoved(null);setDrag({item:i,from:d})}} onDragEnd={()=>{setDrag(null);setOver('')}} className={'agenda-item k-'+i.kind+(short?' is-short':'')+(can?' can-drag':'')+(drag?.item.key===i.key||moving===i.key?' dragging':'')+(blk?' k-block':pre?' k-preply':'')+(tone?' pay-'+tone:'')+(done?' is-done':'')+' '+st} onClick={()=>setOpen(i)} title={info+(can?' — '+t('Sleep naar een andere dag om te verplaatsen'):'')} aria-label={info+' · '+clock(i.starts_at,tz)}>
      <span className="ai-time">{i.kind!=='teach'&&<I size={13} aria-hidden className="ai-kind"/>}{blk&&(dayKey(i.starts_at,tz)<d||clock(i.starts_at,tz)==='00:00')&&(dayKey(Date.parse(i.ends_at)-1,tz)>d||clock(i.ends_at,tz)==='00:00')?t('Hele dag'):<>{clock(i.starts_at,tz)}<span className="ai-end">–{clock(i.ends_at,tz)}</span></>}{(view==='month'||short)&&lang&&<Flag code={lang} size={14}/>}</span>
      {/* v111: the person first — the language is the flag (month) or the line below (day/week) */}
      <span className="ai-name">{i.kind==='personal'?text:i.kind==='teach'?(rel?.name||t('Leerling')):(teacherName(i.lesson.student_id)||t('Docent'))}</span>
-     {view!=='month'&&!short&&<span className="ai-sub">{lang?<><Flag code={lang} size={14}/> {languageName(lang)}</>:lbl}{i.kind!=='personal'&&i.lesson.series_id&&<Repeat size={12} aria-label={t('Wekelijks')}/>}</span>}
+     {view!=='month'&&!short&&<span className="ai-sub">{lang?<><Flag code={lang} size={14}/> {trial?t('Proefles'):languageName(lang)}</>:trial?t('Proefles'):lbl}{i.kind!=='personal'&&i.lesson.series_id&&<Repeat size={12} aria-label={t('Wekelijks')}/>}</span>}
      {/* v115: what this lesson earns, also in the month view (green once the lesson is done) */}
      {i.kind==='teach'&&i.lesson.price_cents!=null&&i.lesson.status!=='cancelled'&&<MoneyAmount inside className={'ai-price'+(st==='completed'?' earned':'')} m={{[i.lesson.currency||'EUR']:i.lesson.price_cents}}/>}
      {/* v126: a Preply lesson — what you receive after commission */}
      {i.kind==='personal'&&pre&&preply&&(()=>{const m=preplyMoney(i.event,preply);return !m?null:m.trial?<span className="ai-price">{t('Proefles')}</span>:<MoneyAmount inside className={'ai-price'+(st==='completed'&&m.net?' earned':'')} m={{[m.currency]:m.net}}/>})()}
-     {i.kind!=='personal'&&i.lesson.payment_status==='reported'&&<PayIcon status="reported"/>}{i.kind!=='personal'&&i.lesson.status==='completed'&&<span className="done-check" title={t('Les afgerond')} aria-label={t('Les afgerond')}><Check size={12} strokeWidth={3.6}/></span>}</button>})}
+     {i.kind!=='personal'&&i.lesson.payment_status==='reported'&&<PayIcon status="reported"/>}{done&&<span className="done-check" title={t('Les afgerond')} aria-label={t('Les afgerond')}><Check size={12} strokeWidth={3.6}/></span>}</button>})}
     {!list.length&&view!=='month'&&<p className="agenda-none">{t('Geen afspraken')}</p>}
    </div>{view==='month'&&n%7===6&&<WeekLine label={weekLabel(days[n-6])} p={total(days[n-6],d)}/>}</Fragment>})}
   </div>}

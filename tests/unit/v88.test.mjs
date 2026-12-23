@@ -35,7 +35,7 @@ test('price: teacher sets it in the lesson; the student does not see it in the l
   assert.match(read('app/home-client.tsx'), /<Earnings\/>/);
   const a = read('components/Agenda.tsx');
   assert.match(a, /canTeach&&\(\(\)=>\{const v=dayValue/);
-  assert.match(a, /view!=='month'&&!short&&<span className="ai-sub">[\s\S]{0,300}i\.kind==='teach'&&i\.lesson\.price_cents!=null/);
+  assert.match(a, /view!=='month'&&!short&&<span className="ai-sub">[\s\S]{0,380}i\.kind==='teach'&&i\.lesson\.price_cents!=null/);
 });
 
 test('typography: Lexend for reading + Bricolage Grotesque for character, self-hosted; calm labels; readable small buttons', () => {

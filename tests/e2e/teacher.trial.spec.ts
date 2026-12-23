@@ -36,5 +36,5 @@ test('v136: the trial student: the classroom is open, outside it only a way back
   await p.goto('/klaslokaal/live?student=' + nl); await expect(p.frameLocator('iframe.live-frame').locator('.dock')).toBeVisible({timeout: 40_000});
   await p.goto('/oefenen'); await expect(p.getByRole('heading', {name: 'Je proefles', exact: true})).toBeVisible({timeout: 20_000}); await expect(p.getByRole('link', {name: 'Terug naar de les'})).toBeVisible(); await expect(p.getByText('Koppelen met Google')).toHaveCount(0); await shot(p, 'outside');
   hours = 40; await p.goto('/klaslokaal/live?student=' + nl); await expect(p.getByRole('heading', {name: 'Je proefles is afgelopen'})).toBeVisible({timeout: 20_000});
-  await p.route('**/api/invitation', r => r.fulfill({json: {state: 'login'}})); await p.goto('/uitnodiging?proef=1&token=' + 'c'.repeat(64)); await expect(p.getByRole('heading', {name: 'Welkom bij je les'})).toBeVisible(); await c.close();
+  await p.route('**/api/invitation', r => r.fulfill({json: {state: 'login'}})); await p.goto('/uitnodiging?proef=1&token=' + 'c'.repeat(64)); await expect(p).toHaveURL(/klaslokaal\/live/, {timeout: 20_000}); await expect(p.getByRole('heading', {name: 'Je proefles is afgelopen'})).toBeVisible({timeout: 20_000});   // the old link: never a login page, the same clear end await c.close();
 });
