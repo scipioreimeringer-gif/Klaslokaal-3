@@ -3,7 +3,7 @@ import {useCallback,useEffect,useRef,useState,Suspense} from 'react';
 import {Sel} from '../../components/Dropdown';
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
-import {Video,Link2,ArrowLeft,Plus,Copy,FileText,UserCheck,UserX,Info,X,ChevronDown,CalendarDays,UserRound,UsersRound,Languages as LangIcon,Ticket} from 'lucide-react';
+import {Video,Link2,ArrowLeft,Plus,Copy,FileText,UserCheck,UserX,Info,X,ChevronRight,CalendarDays,UsersRound,Languages as LangIcon,Ticket} from 'lucide-react';
 import Nav from '../../components/Nav';
 import {useAuth} from '../../components/Auth';
 import {StudentWorkspace} from '../../components/StudentData';
@@ -19,6 +19,7 @@ import {toneOf} from '../../lib/tone';
 import {relatives} from '../../lib/family';
 import {SiblingForm} from '../../components/SiblingForm';
 import {TrialForm,TrialNext,TrialUrl,keyProblem,trialUrl} from '../../components/TrialLink';
+import {StudentPrice} from '../../components/LessonPrice';
 import {isTrial} from '../../lib/invite';
 
 /** v101: the student's own Canvas outside a lesson (same storage as in the classroom; no call, no camera). */
@@ -55,8 +56,8 @@ function Page(){
  const {user,mode,canTeach}=useAuth();const router=useRouter();const selected=useQueryParam('student')||'';const wantNew=useQueryParam('nieuw')==='1';const tab=useQueryParam('tab');
  const [items,setItems]=useState<StudentRecord[]>([]);const [name,setName]=useState('');const [email,setEmail]=useState('');const [subject,setSubject]=useState('');const [lang,setLangRaw]=useState('nl');const setLang=(v:string)=>setLangRaw(v);const [message,setMessage]=useState('');const [busy,setBusy]=useState(false);const [inviteLink,setInviteLink]=useState('');const [direct,setDirect]=useState(true);const [saveState,setSaveState]=useState('');
  const timers=useRef<Record<string,ReturnType<typeof setTimeout>>>({});const nameRef=useRef<HTMLInputElement>(null);const [showArchived,setShowArchived]=useState(false);
- // v89: one open card at a time; next planned lesson per student (one query); add form folded away until needed
- const [openId,setOpenId]=useState('');const [nextLessons,setNextLessons]=useState<Map<string,string>>(new Map());const [adding,setAdding]=useState(false);const [trialForm,setTrialForm]=useState(false);const trial=(s?:StudentRecord)=>isTrial(s?.email);
+ // v89: next planned lesson per student (one query); add form folded away until needed
+ const [nextLessons,setNextLessons]=useState<Map<string,string>>(new Map());const [adding,setAdding]=useState(false);const [trialForm,setTrialForm]=useState(false);const trial=(s?:StudentRecord)=>isTrial(s?.email);
  useEffect(()=>{if(!user)return;let off=false;void supabase()!.from('lessons').select('student_id,starts_at').eq('teacher_id',user.id).eq('status','scheduled').gte('starts_at',new Date().toISOString()).order('starts_at').limit(300)
   .then(r=>{if(off||r.error)return;const m=new Map<string,string>();for(const x of (r.data||[]) as {student_id:string;starts_at:string}[])if(!m.has(x.student_id))m.set(x.student_id,x.starts_at);setNextLessons(m)});return()=>{off=true}},[user?.id]);// eslint-disable-line react-hooks/exhaustive-deps
  async function setArchived(s:StudentRecord,archive:boolean){const {error}=await supabase()!.from('students').update({archived_at:archive?new Date().toISOString():null}).eq('id',s.id);if(error){setMessage(/archived_at/.test(error.message)?t("Database-update v28 ontbreekt: voer supabase/v28.sql uit."):error.message);return}setMessage(archive?t("{0} is gearchiveerd. Alle gegevens blijven bewaard.", s.name):t("{0} is weer actief.", s.name));await load();if(archive)select('')}
@@ -89,6 +90,7 @@ function Page(){
    <div className="ph-actions"><Link className="button" href={'/klaslokaal/live?student='+encodeURIComponent(current.id)}><Video size={15}/> {t("Les starten")}</Link><Link className="button secondary" href={canvasHref(current.id)} title={t("Het Canvas van deze leerling openen, zonder les te starten")}><FileText size={15}/> {t("Canvas")}</Link>{oldBoard===current.id&&<Link className="button secondary small" href={'/lesruimte?student='+encodeURIComponent(current.id)} title={t("Oud tekstbord (alleen lezen en kopiëren)")}>{t("Oud tekstbord")}</Link>}<button className="button secondary" disabled={busy} onClick={()=>void invite()}><Link2 size={15}/> {trial(current)?t('Proefleslink'):t("Uitnodigingslink")}</button></div>
   </header>
   <LanguageBar key={current.id+(current.curriculum_subject||'')} s={current} siblings={kin.languages} onChanged={()=>void load()} onOpen={id=>select(id)}/>
+  <StudentPrice key={'price-'+current.id} studentId={current.id}/>
   {kin.siblings.length>0&&<div className="langbar sib-bar" role="group" aria-label={t('Broer of zus')}><span className="lb-label"><UsersRound size={14} aria-hidden/> {t('Broer of zus')}</span>{kin.siblings.map(x=><button key={x.id} type="button" className="lb-chip" onClick={()=>select(x.id)}>{x.name}</button>)}</div>}
   {sibFor===current.id&&<SiblingForm key={current.id} s={current} onClose={()=>setSibFor('')} onDone={(id,n)=>{setSibFor('');setMessage(t('{0} is toegevoegd, met hetzelfde e-mailadres.',n));void load().then(()=>select(id))}}/>}
   {message&&<p className="muted small" role="status">{message}</p>}
@@ -114,19 +116,11 @@ function Page(){
   {(adding||wantNew)&&<section className="card"><div className="row between"><h3><Plus size={17}/> {t("Leerling toevoegen")}</h3><button className="iconbtn" aria-label={t("Sluiten")} onClick={()=>{setAdding(false);if(wantNew)router.push('/leerlingen')}}><X size={16}/></button></div><p className="muted">{t("Gebruik het e-mailadres waarmee de leerling inlogt (bijvoorbeeld Google). Iemand die zelf docent is, kan zo ook bij jou leerling zijn met hetzelfde account.")}</p>
    <form className="row" onSubmit={e=>{e.preventDefault();void add()}}><input ref={nameRef} className="field" placeholder={t("Naam")} value={name} onChange={e=>setName(e.target.value)} required/><input className="field" type="email" placeholder={t("E-mailadres")} value={email} onChange={e=>setEmail(e.target.value)} required/><Sel className="field" aria-label={t("Taal")} value={lang} onChange={e=>setLang(e.target.value)}><option value="">{t("Taal kiezen…")}</option>{LANGUAGES.map(l=><option key={l.code} value={l.code}>{l.name}</option>)}<option value="-">{t("Ander vak (geen taal)")}</option></Sel><input className="field" placeholder={t("Vak / niveau (optioneel), bijv. B1")} value={subject} onChange={e=>setSubject(e.target.value)}/><button className="button" disabled={busy} type="submit">{t("Toevoegen")}</button></form></section>}
   <div className="chipbar list-toggle"><button aria-pressed={!showArchived} onClick={()=>setShowArchived(false)}>{t("Actief ({0})", active.length)}</button><button aria-pressed={showArchived} onClick={()=>setShowArchived(true)}>{t("Gearchiveerd ({0})", archived.length)}</button></div>
-  {/* v89: a card folds open (full width) with quick actions: classroom, Canvas, profile + the next lesson */}
-  <div className="profile-grid">{listed.map(s=>{const isOpen=openId===s.id,nl=nextLessons.get(s.id);return <div key={s.id} className={'profile-student sc tone-'+toneOf(s.id)+(s.archived_at?' archived':'')+(isOpen?' open':'')}>
-   <button className="sc-head" aria-expanded={isOpen} aria-controls={'sc-'+s.id} onClick={()=>setOpenId(isOpen?'':s.id)}><Avatar className="avatar" userId={s.user_id} name={s.name} size={40}/><span className="grow"><strong>{s.name}</strong><small><Flag code={subjectOf(s)} size={16}/> {languageName(subjectOf(s))}{s.level?' · '+s.level:''}{!s.curriculum_subject&&<em className="lang-unset"> · {t('taal niet vastgezet')}</em>} · {trial(s)?<b className="trial-tag">{t('Proefles')}</b>:s.user_id?t("gekoppeld"):t("niet gekoppeld")}</small></span><ChevronDown size={18} className="sc-chev" aria-hidden/></button>
+  {/* v143 (owner): a click on the card goes straight to the profile, nothing folds open */}
+  <div className="profile-grid">{listed.map(s=>{const nl=nextLessons.get(s.id);return <div key={s.id} className={'profile-student sc tone-'+toneOf(s.id)+(s.archived_at?' archived':'')}>
+   <Link className="sc-head" href={'/leerlingen?student='+encodeURIComponent(s.id)}><Avatar className="avatar" userId={s.user_id} name={s.name} size={40}/><span className="grow"><strong>{s.name}</strong><small><Flag code={subjectOf(s)} size={16}/> {languageName(subjectOf(s))}{s.level?' · '+s.level:''}{!s.curriculum_subject&&<em className="lang-unset"> · {t('taal niet vastgezet')}</em>} · {trial(s)?<b className="trial-tag">{t('Proefles')}</b>:s.user_id?t("gekoppeld"):t("niet gekoppeld")}</small></span><ChevronRight size={18} className="sc-chev" aria-hidden/></Link>
    {/* v115: the two things you do most, always visible on the card */}
-   {!s.archived_at&&!isOpen&&<div className="sc-quick"><Link className="sc-q room" href={'/klaslokaal/live?student='+encodeURIComponent(s.id)}><Video size={15}/> {t('Klaslokaal')}</Link><Link className="sc-q" href={canvasHref(s.id)}><FileText size={15}/> {t('Canvas')}</Link>{nl&&<span className="sc-q-next"><CalendarDays size={13} aria-hidden/> {new Date(nl).toLocaleString(locale(),{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</span>}</div>}
-   {isOpen&&<div className="sc-body" id={'sc-'+s.id}>
-    <p className="sc-next"><CalendarDays size={15} aria-hidden/> {nl?<>{t('Volgende les')}: <b>{new Date(nl).toLocaleString(locale(),{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}</b></>:<span className="muted">{t('Nog geen les gepland')}</span>}</p>
-    <div className="sc-actions">
-     <Link className="button" href={'/klaslokaal/live?student='+encodeURIComponent(s.id)}><Video size={16}/> {t("Klaslokaal")}</Link>
-     <Link className="button secondary" href={canvasHref(s.id)}><FileText size={16}/> {t("Canvas")}</Link>
-     <button className="button secondary" onClick={()=>select(s.id)}><UserRound size={16}/> {t("Profiel openen")}</button>
-    </div>
-   </div>}
+   {!s.archived_at&&<div className="sc-quick"><Link className="sc-q room" href={'/klaslokaal/live?student='+encodeURIComponent(s.id)}><Video size={15}/> {t('Klaslokaal')}</Link><Link className="sc-q" href={canvasHref(s.id)}><FileText size={15}/> {t('Canvas')}</Link>{nl&&<span className="sc-q-next"><CalendarDays size={13} aria-hidden/> {new Date(nl).toLocaleString(locale(),{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</span>}</div>}
   </div>})}</div>
   {!listed.length&&<p className="muted">{showArchived?t("Geen gearchiveerde leerlingen."):t("Nog geen actieve leerlingen.")}</p>}
  </>

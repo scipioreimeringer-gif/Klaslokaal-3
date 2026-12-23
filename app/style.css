@@ -1703,16 +1703,7 @@ html body .fig b,html body .earn-figs b,html body .ag-money,html body .ai-price,
 .sc-head:focus-visible{outline:2px solid var(--teal-400);outline-offset:-2px}
 .sc-head strong{font-size:15px}
 .sc-chev{flex:none;color:var(--muted);transition:transform .2s}
-.profile-student.sc.open{grid-column:1/-1;border-color:var(--teal-400);box-shadow:0 12px 30px rgba(12,72,83,.12)}
-.profile-student.sc.open .sc-chev{transform:rotate(180deg);color:var(--teal-500)}
-.sc-body{padding:0 16px 16px 68px;display:grid;gap:12px;animation:scIn .18s ease}
-.sc-next{display:flex;align-items:center;gap:7px;margin:0;font-size:14px}
-.sc-next svg{color:var(--teal-500)}
-.sc-actions{display:flex;flex-wrap:wrap;gap:8px}
-.sc-actions .button{min-height:44px}
-@keyframes scIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
-@media(max-width:600px){.sc-body{padding:0 14px 14px}.sc-actions .button{flex:1 1 140px;justify-content:center}}
-@media(prefers-reduced-motion:reduce){.sc-body{animation:none}.sc-chev,.profile-student.sc{transition:none}}
+@media(prefers-reduced-motion:reduce){.sc-chev,.profile-student.sc{transition:none}}
 
 /* === v93: public pages — landing (/), /privacy, /terms, /contact (no account needed) === */
 .pub{min-height:100vh;display:flex;flex-direction:column;background:#fbfefd;color:var(--ink);font-size:15.5px;line-height:1.6}
@@ -2339,3 +2330,9 @@ html body .agenda-title{font-size:19px;font-weight:600}
 .agenda-item.k-teach.pay-plain{border-left-color:var(--teal-500);background:#e8f5f3;color:var(--petrol-800)}
 .agenda-item.k-personal:not(.k-block):not(.k-preply){border-left-color:var(--petrol-700);background:#fff;color:var(--petrol-800);box-shadow:inset 0 0 0 1px var(--line)}
 .agenda-item.is-done .ai-kind{display:none}.agenda-item.is-done .ai-time{padding-right:20px} /* room for the check mark */
+/* v142: lesson price on the student's page; choosing several lessons in the agenda */
+.ld-price-form .sel.sel-field.inline{width:min(260px,58vw);max-width:none}.student-price{margin:0 0 12px}.student-price p.row{align-items:center;margin:0}.student-price .ld-price-form{padding:12px 14px;border-radius:14px;background:#fff;border:1px solid var(--line);justify-items:start}
+.price-pick{display:grid;gap:2px;max-height:210px;overflow:auto;padding:6px 10px;border:1px solid var(--line);border-radius:12px;background:#fff}.price-pick label{gap:8px;padding:5px 0;cursor:pointer}.price-pick .muted{margin-left:auto}
+/* v143: student cards: equal heights in a row, room under the buttons; the whole top opens the profile */
+.profile-grid:not(.room-grid){align-items:stretch}.profile-student.sc{display:flex;flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:0}
+.sc-head{text-decoration:none}.sc-head:hover .sc-chev{transform:translateX(2px);color:var(--teal-500)}.profile-student.sc .sc-quick{margin-top:auto;padding:0 16px 14px}

@@ -8,12 +8,10 @@ import {fileURLToPath} from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const read = f => readFileSync(path.join(root, f), 'utf8');
 
-test('student cards: one open at a time, accessible, with classroom, Canvas and profile', () => {
+test('student cards: a click opens the profile; classroom and Canvas on the card', () => {
   const p = read('app/leerlingen/page.tsx');
-  assert.match(p, /aria-expanded=\{isOpen\} aria-controls=\{'sc-'\+s\.id\}/);
-  assert.match(p, /onClick=\{\(\)=>setOpenId\(isOpen\?'':s\.id\)\}/);
+  assert.match(p, /<Link className="sc-head" href=\{'\/leerlingen\?student='\+encodeURIComponent\(s\.id\)\}>/); assert.doesNotMatch(p, /openId|isOpen/); // v143: straight to the profile, nothing folds open
   assert.match(p, /href=\{canvasHref\(s\.id\)\}/); // v101: Canvas outside the lesson (?modus=canvas) instead of the classroom with the Canvas panel open
-  assert.match(p, /\{t\("Profiel openen"\)\}/);
   assert.match(p, /\(adding\|\|wantNew\)&&<section className="card">/, 'add form only when asked (or ?nieuw=1)');
 });
 

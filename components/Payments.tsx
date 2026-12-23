@@ -11,6 +11,8 @@ import {useAuth} from './Auth';
 import {loadStudents,type StudentRecord} from '../lib/data';
 import {summary,fmtMoney,fmtPrice,PAY_LABEL,withTariff,type BillLesson,type BillPackage,type PayStatus,type Tariff,normCur} from '../lib/billing';
 import {MoneyAmount} from './MoneyAmount';
+import {LessonPrice} from './LessonPrice';
+import {keepOldPrice} from '../lib/pricing';
 import type {Lesson} from '../lib/lessons';
 import {toneOf} from '../lib/tone';
 
@@ -23,26 +25,6 @@ export function PayIcon({status}:{status?:PayStatus|null}){
 export function useBillingEnabled(){const {user,canTeach}=useAuth();const [on,setOn]=useState<boolean|null>(null);
  const load=useCallback(()=>{if(!user||!canTeach){setOn(false);return}void supabase()!.from('profiles').select('billing_enabled').eq('id',user.id).maybeSingle().then(({data,error})=>setOn(!error&&!!(data as {billing_enabled?:boolean}|null)?.billing_enabled))},[user?.id,canTeach]);// eslint-disable-line react-hooks/exhaustive-deps
  useEffect(()=>{load()},[load]);return {on,reload:load}}
-
-/** v88 teacher only: the price of THIS lesson, editable; optionally also the fixed price for this student (new lessons and
- *  already planned lessons without a price). The student does not see the price in the lesson details. */
-function LessonPrice({lesson:l,onChanged}:{lesson:Lesson;onChanged:()=>void}){
- const [edit,setEdit]=useState(false);const [price,setPrice]=useState(l.price_cents!=null?String(l.price_cents/100):'');const [cur,setCur]=useState(l.currency||'EUR');
- const [asDefault,setAsDefault]=useState(l.price_cents==null);const [busy,setBusy]=useState(false);const [msg,setMsg]=useState('');
- async function save(){const cents=Math.round(parseFloat(price.replace(',','.'))*100);if(!Number.isFinite(cents)||cents<0||cents>10000000){setMsg(t('Vul een geldig bedrag in.'));return}
-  const c=normCur(cur||'EUR').slice(0,3);setBusy(true);setMsg('');const db=supabase()!;
-  const u=await db.from('lessons').update({price_cents:cents,currency:c}).eq('id',l.id);
-  if(!u.error&&asDefault){await db.from('student_billing').upsert({student_id:l.student_id,price_cents:cents,currency:c,updated_at:new Date().toISOString()},{onConflict:'student_id'});
-   await db.from('lessons').update({price_cents:cents,currency:c}).eq('student_id',l.student_id).is('price_cents',null).eq('status','scheduled').gt('starts_at',new Date().toISOString())}
-  setBusy(false);if(u.error){setMsg(u.error.message);return}setEdit(false);onChanged()}
- const shown=fmtPrice(l.price_cents,l.currency,locale());
- return <div className="ld-price">
-  {!edit?<p className="row"><span className="muted">{t('Lesprijs')}</span><b>{shown||t('Nog niet ingesteld')}</b><button className="linklike" onClick={()=>setEdit(true)}>{shown?t('Wijzigen'):t('Prijs instellen')}</button></p>
-  :<div className="ld-price-form"><div className="row"><input className="field inline" inputMode="decimal" autoFocus value={price} onChange={e=>setPrice(e.target.value)} placeholder="45" aria-label={t('Prijs per les')}/><input className="field inline cur" maxLength={3} value={cur} onChange={e=>setCur(e.target.value.toUpperCase())} aria-label={t('Valuta')}/>
-    <button className="button small" disabled={busy||!price.trim()} onClick={()=>void save()}><Check size={14}/> {t('Opslaan')}</button><button className="linklike" onClick={()=>setEdit(false)}>{t('Annuleren')}</button></div>
-   <label className="row small"><input type="checkbox" checked={asDefault} onChange={e=>setAsDefault(e.target.checked)}/> {t('Ook als vaste prijs voor deze leerling (nieuwe lessen en geplande lessen zonder prijs)')}</label></div>}
-  {msg&&<p className="notice small">{msg}</p>}
- </div>}
 
 /** In the lesson details: teacher confirms / undoes / records lesson outcome; learner reports and sees packages. */
 export function LessonPayment({lesson:l,mode,onChanged}:{lesson:Lesson;mode:'teacher'|'student';onChanged:()=>void}){
@@ -108,6 +90,7 @@ export function PaymentsPage(){
  useEffect(()=>{if(on)void load()},[on,load]);
  async function toggle(v:boolean){const {error}=await supabase()!.rpc('set_billing_enabled',{p_on:v});if(error){setMsg(/set_billing_enabled/.test(error.message)?t('Voer eerst supabase/v61.sql uit.'):error.message);return}reload()}
  async function saveTariff(id:string){const x=tariffs[id];const cents=x.price.trim()?Math.round(parseFloat(x.price.replace(',','.'))*100):null;
+  const kept=await keepOldPrice(supabase()!,id,new Date().toISOString());if(kept){setMsg(kept);return}   // v142: past lessons keep the price they had
   const {error}=await supabase()!.from('student_billing').upsert({student_id:id,price_cents:Number.isFinite(cents as number)?cents:null,currency:normCur(x.currency||'EUR').toUpperCase().slice(0,3),default_minutes:x.minutes?+x.minutes:null,method:x.method||null,mode:x.mode,updated_at:new Date().toISOString()},{onConflict:'student_id'});
   setMsg(error?error.message:t('Opgeslagen ✓'))}
  async function addPackage(id:string){const n=prompt(t('Hoeveel lessen zitten er in het pakket?'),'4');if(!n||!(+n>0))return;const price=prompt(t('Prijs van het pakket (leeg = onbekend)'),'')||'';
