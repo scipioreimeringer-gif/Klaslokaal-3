@@ -1,7 +1,7 @@
 'use client';
 // v74: the teacher's dashboard figures — registered data only (RLS: the teacher's own students). Money stays per currency
 // (never added across currencies), received = confirmed payments only, planned lessons are counted, never valued as income.
-import {useEffect,useState} from 'react';
+import {useEffect,useState,type ReactNode} from 'react';
 import Link from 'next/link';
 import {Wallet,Hourglass,Clock3,UsersRound,CalendarClock,Target,Sparkles,GraduationCap,ClipboardCheck,Dumbbell,Pencil,Check} from 'lucide-react';
 import {supabase} from '../lib/supabase';
@@ -9,6 +9,8 @@ import {t,locale} from '../lib/i18n';
 import {useAuth} from './Auth';
 import {useFinanceSummary} from './Payments';
 import {fmtMoney,type Money} from '../lib/billing';
+import {preplyStudent} from '../lib/preply';
+import {MoneyAmount} from './MoneyAmount';
 
 type Fig={minutes:number;lessons:number;active:number;planned:number};
 const monthStart=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),1).toISOString()};
@@ -17,10 +19,14 @@ function useFigures(ids:string[]){
  useEffect(()=>{if(!user||!ids.length){setF(ids.length?null:{minutes:0,lessons:0,active:0,planned:0});return}let off=false;const db=supabase()!;const now=Date.now();
   void Promise.all([
    db.from('lesson_sessions').select('student_id,started_at,joint_seconds').in('student_id',ids).gte('started_at',new Date(now-31*86400e3).toISOString()).limit(3000),
-   db.from('lessons').select('id',{count:'exact',head:true}).eq('teacher_id',user.id).neq('status','cancelled').gte('starts_at',new Date(now).toISOString()).lt('starts_at',new Date(now+14*86400e3).toISOString())])
-  .then(([s,l])=>{if(off)return;const rows=(s.error?[]:s.data||[]) as {student_id:string;started_at:string;joint_seconds:number}[];const ms=monthStart();
+   db.from('lessons').select('id',{count:'exact',head:true}).eq('teacher_id',user.id).neq('status','cancelled').gte('starts_at',new Date(now).toISOString()).lt('starts_at',new Date(now+14*86400e3).toISOString()),
+   // v139: Preply lessons are lessons too (they are given outside Lingavio: their planned length counts)
+   db.from('personal_events').select('title,starts_at,ends_at').eq('owner_id',user.id).eq('kind','preply').gte('starts_at',new Date(now-31*86400e3).toISOString()).lt('starts_at',new Date(now+14*86400e3).toISOString()).limit(1000)])
+  .then(([s,l,p])=>{if(off)return;const rows=(s.error?[]:s.data||[]) as {student_id:string;started_at:string;joint_seconds:number}[];const ms=monthStart();
    const month=rows.filter(r=>r.started_at>=ms&&r.joint_seconds>=120);
-   setF({minutes:Math.round(month.reduce((n,r)=>n+r.joint_seconds,0)/60),lessons:month.length,active:new Set(rows.filter(r=>r.joint_seconds>=120).map(r=>r.student_id)).size,planned:l.count||0})});
+   const pre=(p.error?[]:p.data||[]) as {title:string;starts_at:string;ends_at:string}[],given=pre.filter(e=>Date.parse(e.ends_at)<=now),inMonth=given.filter(e=>Date.parse(e.starts_at)>=Date.parse(ms));
+   const who=new Set([...rows.filter(r=>r.joint_seconds>=120).map(r=>r.student_id),...given.filter(e=>Date.parse(e.starts_at)>=now-30*86400e3).map(e=>'preply:'+preplyStudent(e.title).toLowerCase())]);
+   setF({minutes:Math.round(month.reduce((n,r)=>n+r.joint_seconds,0)/60+inMonth.reduce((n,e)=>n+(Date.parse(e.ends_at)-Date.parse(e.starts_at))/60e3,0)),lessons:month.length+inMonth.length,active:who.size,planned:(l.count||0)+pre.filter(e=>Date.parse(e.starts_at)>=now).length})});
   return()=>{off=true}},[key,user?.id]);// eslint-disable-line react-hooks/exhaustive-deps
  return f;
 }
@@ -32,8 +38,8 @@ export function TeacherFigures({ids}:{ids:string[]}){
  const {user}=useAuth();const meta=(user?.user_metadata||{}) as {teacher_goals?:{hours?:number;lessons?:number;revenue?:number;currency?:string}};
  const [goals,setGoals]=useState(meta.teacher_goals||{});const [edit,setEdit]=useState(false);
  const save=(g:typeof goals)=>{setGoals(g);setEdit(false);void supabase()?.auth.updateUser({data:{teacher_goals:g}}).catch(()=>{})};
- const tiles:[typeof Wallet,string,string,string][]=[];
- if(fin){tiles.push([Wallet,fmtMoney(fin.received,loc),t('Ontvangen deze maand'),'tone-green']);tiles.push([Hourglass,fmtMoney(fin.outstanding,loc),t('Openstaande betalingen'),'tone-gold'])}
+ const tiles:[typeof Wallet,ReactNode,string,string][]=[];
+ if(fin){tiles.push([Wallet,<MoneyAmount key="r" m={fin.received}/>,t('Ontvangen deze maand'),'tone-green']);tiles.push([Hourglass,<MoneyAmount key="o" m={fin.outstanding}/>,t('Openstaande betalingen'),'tone-gold'])}
  // v83: empty figures (0) are not shown — no big zeros on the start screen; the row disappears when nothing is left
  if(!f||f.minutes)tiles.push([Clock3,f?hm(f.minutes):'…',t('Lesuren deze maand'),'tone-blue']);
  if(!f||f.active)tiles.push([UsersRound,f?String(f.active):'…',t('Actieve leerlingen (30 dagen)'),'tone-teal']);

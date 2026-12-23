@@ -14,14 +14,14 @@ const zeroLike = (m: Money, of: Money): Money => Object.fromEntries(Object.keys(
 function Bar({p, label}: {p: Period; label: string}) {
   const loc = locale(), all = sum(p.earned, p.planned), earned = sum(p.earned, {});
   const {fx, to, tip} = useMoneyView(Object.keys(all).length > 1), inCur = (m: Money) => inView(m, to, fx);
-  const text = (m: Money, whole = false) => { const x = inCur(m); return x.about + (has(x.m) ? fmtMoney(x.m, loc, whole) : fmtMoney(zeroLike({}, to ? {[to]: 0} : all), loc, whole, true)); };
+  const plain = (m: Money, whole = false) => { const x = inCur(m); return (has(x.m) ? fmtMoney(x.m, loc, whole) : fmtMoney(zeroLike({}, to ? {[to]: 0} : all), loc, whole, true)); }, text = (m: Money) => inCur(m).about + plain(m);
   const one = (m: Money) => (fx ? convert(m, 'EUR', fx.rates) : null) ?? Object.values(m).reduce((a, b) => a + b, 0);
   const pct = Math.round(Math.min(1, one(earned) / (one(all) || 1)) * 100);
   const rest = t('Nog te verdienen') + ': ' + text(sum(p.planned, {})), got = t('Verdiend') + ': ' + text(earned);
   const total = inCur(all);
   return <button type="button" className="pm-bar" onClick={nextView} aria-label={[label, got, rest, t('Klik om om te rekenen naar euro of dollar')].join(' — ')}>
     <span className="pm-fill" style={{width: pct + '%'}} aria-hidden/>
-    <span className="pm-text">{text(earned, true)} <i>/</i> {fmtMoney(total.m, loc, true)} <small>{t('verdiend')}</small></span>
+    <span className="pm-text">{total.about}{plain(earned, true)} <i>/</i> {fmtMoney(total.m, loc, true)} <small>{t('verdiend')}</small></span>
     <span className="pm-tip" role="tooltip"><b>{rest}</b><span>{got}</span><small>{tip}</small></span>
   </button>;
 }

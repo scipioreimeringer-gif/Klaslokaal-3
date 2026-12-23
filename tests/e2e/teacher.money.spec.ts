@@ -12,7 +12,7 @@ test('v138: click a lesson price: lesson, day, week and month change together', 
   const price = page.locator('.agenda-item.k-preply .ai-price'), day = page.locator('.ag-money'), bars = page.locator('.period-money .pm-text');
   await expect(price).toHaveText(/US\$\s?49,20/, {timeout: 20_000}); await expect(day).toHaveText(/US\$\s?49,20/); await expect(bars).toHaveCount(2);
   const all = async (re: RegExp, bar: RegExp) => { await expect(price).toHaveText(re); await expect(day).toHaveText(re); for (const i of [0, 1]) await expect(bars.nth(i)).toHaveText(bar); };
-  await price.click(); await all(/≈ €\s?39,36/, /€\s?39/); await expect(page.getByRole('dialog')).toHaveCount(0);
+  await price.click(); await all(/≈ €\s?39,36/, /^≈ .*€\s?39/); await expect(page.getByRole('dialog')).toHaveCount(0);
   if (process.env.ZZ_SHOT) await page.screenshot({path: process.env.ZZ_SHOT + '-money.png'});
   await page.reload(); await all(/≈ €\s?39,36/, /€\s?39/);
   await day.click(); await all(/^US\$\s?49,20/, /US\$\s?49/); await bars.first().click(); await bars.first().click(); await all(/≈ €\s?39,36/, /€\s?39/);
