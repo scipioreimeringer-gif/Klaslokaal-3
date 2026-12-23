@@ -19,6 +19,7 @@ import {toneOf} from '../../lib/tone';
 import {relatives} from '../../lib/family';
 import {SiblingForm} from '../../components/SiblingForm';
 import {TrialForm,TrialNext,TrialUrl,keyProblem,trialUrl} from '../../components/TrialLink';
+import {StudentPrice} from '../../components/LessonPrice';
 import {isTrial} from '../../lib/invite';
 
 /** v101: the student's own Canvas outside a lesson (same storage as in the classroom; no call, no camera). */
@@ -89,6 +90,7 @@ function Page(){
    <div className="ph-actions"><Link className="button" href={'/klaslokaal/live?student='+encodeURIComponent(current.id)}><Video size={15}/> {t("Les starten")}</Link><Link className="button secondary" href={canvasHref(current.id)} title={t("Het Canvas van deze leerling openen, zonder les te starten")}><FileText size={15}/> {t("Canvas")}</Link>{oldBoard===current.id&&<Link className="button secondary small" href={'/lesruimte?student='+encodeURIComponent(current.id)} title={t("Oud tekstbord (alleen lezen en kopiëren)")}>{t("Oud tekstbord")}</Link>}<button className="button secondary" disabled={busy} onClick={()=>void invite()}><Link2 size={15}/> {trial(current)?t('Proefleslink'):t("Uitnodigingslink")}</button></div>
   </header>
   <LanguageBar key={current.id+(current.curriculum_subject||'')} s={current} siblings={kin.languages} onChanged={()=>void load()} onOpen={id=>select(id)}/>
+  <StudentPrice key={'price-'+current.id} studentId={current.id}/>
   {kin.siblings.length>0&&<div className="langbar sib-bar" role="group" aria-label={t('Broer of zus')}><span className="lb-label"><UsersRound size={14} aria-hidden/> {t('Broer of zus')}</span>{kin.siblings.map(x=><button key={x.id} type="button" className="lb-chip" onClick={()=>select(x.id)}>{x.name}</button>)}</div>}
   {sibFor===current.id&&<SiblingForm key={current.id} s={current} onClose={()=>setSibFor('')} onDone={(id,n)=>{setSibFor('');setMessage(t('{0} is toegevoegd, met hetzelfde e-mailadres.',n));void load().then(()=>select(id))}}/>}
   {message&&<p className="muted small" role="status">{message}</p>}
@@ -121,6 +123,7 @@ function Page(){
    {!s.archived_at&&!isOpen&&<div className="sc-quick"><Link className="sc-q room" href={'/klaslokaal/live?student='+encodeURIComponent(s.id)}><Video size={15}/> {t('Klaslokaal')}</Link><Link className="sc-q" href={canvasHref(s.id)}><FileText size={15}/> {t('Canvas')}</Link>{nl&&<span className="sc-q-next"><CalendarDays size={13} aria-hidden/> {new Date(nl).toLocaleString(locale(),{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</span>}</div>}
    {isOpen&&<div className="sc-body" id={'sc-'+s.id}>
     <p className="sc-next"><CalendarDays size={15} aria-hidden/> {nl?<>{t('Volgende les')}: <b>{new Date(nl).toLocaleString(locale(),{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}</b></>:<span className="muted">{t('Nog geen les gepland')}</span>}</p>
+    <StudentPrice studentId={s.id}/>
     <div className="sc-actions">
      <Link className="button" href={'/klaslokaal/live?student='+encodeURIComponent(s.id)}><Video size={16}/> {t("Klaslokaal")}</Link>
      <Link className="button secondary" href={canvasHref(s.id)}><FileText size={16}/> {t("Canvas")}</Link>
