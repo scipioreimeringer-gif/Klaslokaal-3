@@ -26,7 +26,8 @@ with expected(v, kind, a, b) as (values
   union all  -- data-only migrations: read-only probes
   select * from (values
     (64, 'data', 'nt2 curriculum (68 topics)', '', (select count(*) from public.curriculum_goals where code like 'nt2-%') >= 68),
-    (64, 'constraint', 'status Extra oefenen (review)', '', exists (select 1 from pg_constraint where conname = 'student_goal_progress_status_check' and pg_get_constraintdef(oid) like '%review%'))
+    (64, 'constraint', 'status Extra oefenen (review)', '', exists (select 1 from pg_constraint where conname = 'student_goal_progress_status_check' and pg_get_constraintdef(oid) like '%review%')),
+    (140, 'data', 'break before and after a trial lesson', '', exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'booking_allowed' and p.prosrc like '%s - make_interval(mins => c.buffer_minutes)%'))
   ) p(v, kind, a, b, ok) where p.v between ${from} and ${to})
 select 'v' || v as migration, count(*) filter (where ok) || ' / ' || count(*) as objects_found,
   case when bool_and(ok) then 'complete' when bool_or(ok) then 'partly' else 'missing' end as status,

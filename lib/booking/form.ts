@@ -23,7 +23,7 @@ export function parseWeek(days: string[]): WeekBlock[] | null {
 }
 
 /** First settings shown to a teacher who never saved any; the database row is the truth from the first save on. */
-export const defaultSettings = (timezone: string): BookingSettings => ({slug: '', enabled: false, require_calendar: true, timezone, minutes: 25, buffer_minutes: 5, step_minutes: 30, min_notice_hours: 12, max_days: 30,
+export const defaultSettings = (timezone: string): BookingSettings => ({slug: '', enabled: false, require_calendar: true, timezone, minutes: 25, buffer_minutes: 30, step_minutes: 30, min_notice_hours: 12, max_days: 30,
   pay_hours: 24, pay_before_hours: 3, change_hours: 24, price_cents: 1000, currency: 'EUR', payment_info: '', notify_email: null, week: [], exceptions: []});
 
 /** The owner's own proposal (Monday … Sunday) for the first time this screen opens; only a starting point, never used
