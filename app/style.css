@@ -2338,3 +2338,4 @@ html body .agenda-title{font-size:19px;font-weight:600}
 .agenda-item.k-teach.pay-trial{border-left-color:#8a96a3;background:#eceff2;color:#33414d}.agenda-item.k-teach.pay-trial-paid{border-left-color:#2f74c0;background:#e3eefb;color:#123a63}
 .agenda-item.k-teach.pay-plain{border-left-color:var(--teal-500);background:#e8f5f3;color:var(--petrol-800)}
 .agenda-item.k-personal:not(.k-block):not(.k-preply){border-left-color:var(--petrol-700);background:#fff;color:var(--petrol-800);box-shadow:inset 0 0 0 1px var(--line)}
+.agenda-item.is-done .ai-kind{display:none}.agenda-item.is-done .ai-time{padding-right:20px}.agenda-grid.month .agenda-item.is-done .ai-time{gap:3px} /* room for the check mark */
