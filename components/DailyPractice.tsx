@@ -12,6 +12,7 @@ import {Gapped,WordTiles,ConjInfo,SpotFix,GlossLine} from './ExerciseBits';
 import {spotEligible,tenseLabel} from '../lib/exercise';
 import {authedPost,loadGlosses,withMeaning} from '../lib/learning';
 import {useExplainLang, ExplainLangSelect, NoteList} from './ExplainLang';
+import {NOT_GRAMMAR} from '../lib/grammarFocus';
 import {focusKeysOf} from '../lib/curriculum/focus';
 import {toQuestion,type BankRow} from '../lib/dailyAi';
 import {hintFor,SECOND_CHANCE} from '../lib/feedback';
@@ -60,7 +61,7 @@ export function useDaily(studentId: string, level?: string | null, lang?: string
     const weight = (k: string, r: number) => { const f = focus.get(k); return f === 'review' || f === 'learning' ? r + 3 : f === 'mastered' ? Math.max(1, r - 1) : r; };
     // only mistakes the teacher APPROVED (older reports: already approved), never "for later" material
     const mistakes: Mistake[] = ((s.data || []) as {id: string; lesson_date: string; final: unknown}[]).flatMap(r =>
-      errorsOf(r.final as never).filter(e => e.status !== 'rejected' && !e.later && e.original && e.corrected) // v56: reports are published without approval; only errors the teacher removed are left out
+      errorsOf(r.final as never).filter(e => e.status !== 'rejected' && !e.later && e.original && e.corrected && !NOT_GRAMMAR.has(e.category_key)) // v56: reports are published without approval; only errors the teacher removed are left out
         .map(e => ({key: `err:${r.id}:${e.id}`.slice(0, 200), original: e.original, corrected: e.corrected, why: e.why, type: e.type, label: e.category, repeats: weight(e.category_key, e.repeats || 1), lesson_date: r.lesson_date})));
     const homework: HwItem[] = ((a.data || []) as {id: string; title: string; exercises: {items?: {type: string; prompt: string; options?: string[]; answer?: string; accept?: string[]; explanation?: string}[]} | null}[])
       .flatMap(x => (x.exercises?.items || []).map((it, i) => ({it, i, x})))

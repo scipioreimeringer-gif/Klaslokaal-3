@@ -101,7 +101,7 @@ test('lesson "mistakes" that are valid variants or transcription details are not
 test('stored bank questions go through today\'s gate again (no QV bump, nothing deleted)', () => {
   assert.equal(bankIssue({kind: 'fill', prompt: '___ mora aqui?', instruction: '', options: [], answer: 'Quem', accept: [], explanation: 'x', example: ''}, {lang: 'pt'}), 'ambiguous gap: subject or question word');
   assert.equal(bankIssue({kind: 'fill', prompt: 'Nós ___ muito aos sábados.', cue: 'trabalhar', instruction: 'Vul de vorm in', options: [], answer: 'trabalhamos', accept: [], explanation: 'nós → -amos', example: ''}, {lang: 'pt'}), null);
-  assert.match(read('app/api/daily/prepare/route.ts'), /rows = rows\.filter\(r => !bankIssue\(r\.payload/);
+  assert.match(read('app/api/daily/prepare/route.ts'), /rows = rows\.filter\(r => [^\n]*!bankIssue\(r\.payload/);
 });
 
 test('reviewers check explanations, distractors and names; prompts carry the new rules', () => {

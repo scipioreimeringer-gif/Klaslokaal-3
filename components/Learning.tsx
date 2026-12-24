@@ -52,7 +52,7 @@ function Suggestions({studentId,onAdded}:{studentId:string;onAdded:()=>void}){
   {msg&&<p className="muted" role="status">{msg}</p>}
   {rows.length?<table className="vocab edit">{/* v43: grouped per word class (nouns, verbs, adjectives, adverbs, prepositions, conjunctions, expressions); teacher edits each row */}
    {POS_GROUP_ORDER.map(k=>[k,rows.filter(s=>posKindOf(s.pos)===k)] as const).filter(([,g])=>g.length).map(([k,g])=><tbody key={k}><tr className="pos-group"><th colSpan={4}>{posIcon(g[0].pos)} {tt(POS_GROUP_TITLE[k])} <small className="muted">{g.length}</small></th></tr>{g.map(s=><tr key={s.id}>
-   <td><input className="cell" value={s.term} onChange={e=>up(s.id,{term:e.target.value})} aria-label={tt('Woord')}/>{loose(s)&&<span className="tag uncertain">{tt('zin: maak er een woord van')}</span>}</td>
+   <td><input className="cell" value={s.term} onChange={e=>up(s.id,{term:e.target.value})} aria-label={tt('Woord')}/>{loose(s)&&<span className="tag uncertain">{tt('losse zin of woordgroep: maak er een woord van')}</span>}</td>
    <td><input className="cell" value={s.translation} onChange={e=>up(s.id,{translation:e.target.value})} aria-label={tt('Betekenis')}/></td>
    <td className="muted small-print">{s.pos?(posIcon(s.pos)+' '+s.pos).trim():''}{s.source_page?' · '+s.source_page:''}{s.origin==='analysis'?' · '+tt('AI-lesanalyse'):''}</td>
    <td className="row"><button className="button small" disabled={busy||!s.term.trim()} onClick={()=>void accept([s])}><Check size={13}/> {tt('Toevoegen')}</button><button className="iconbtn danger" title={tt('Afwijzen')} onClick={()=>void reject(s)}><X size={14}/></button></td></tr>)}</tbody>)}</table>
