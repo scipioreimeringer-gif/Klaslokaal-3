@@ -45,7 +45,7 @@ const LINKING = set('omdat doordat hoewel terwijl zodat toen want indien que por
 const POSSESSIVE = set('mijn jouw onze uw meu minha meus minhas nosso nossa seu sua my our mein meine mi mon ma');
 const ALL = Object.keys(SUBJECT);
 
-/* v146 (owner): no loose word groups in the word list — not "adjective + noun" (de juiste techniek, innerlijke kracht) and not
+/* v147 (owner): no loose word groups in the word list — not "adjective + noun" (de juiste techniek, innerlijke kracht) and not
    "dat/deze + noun" (dat verhaal). Only a real saying, a fixed expression or one of these standing word pairs stays whole. */
 const PAIRS: Record<string, Set<string>> = {
   nl: list(`openbaar vervoer|eerste hulp|vrije tijd|sociale media|middelbare school|hoge bloeddruk|voltooid deelwoord|lange termijn|korte termijn|rode draad|goede morgen|goede middag|goede avond|goede reis|goede nacht|prettige dag|fijne dag|fijne avond|prettige kerstdagen|gelukkig nieuwjaar
@@ -152,7 +152,7 @@ export function fitsGame(v: VocabLike, lang?: string | null) {
 export function coreOf(term: string, lang?: string | null): string {
   const t = String(term || '').trim().replace(/[.!?]+$/, ''), w = t.split(/\s+/), code = String(lang || '').slice(0, 2);
   const cut = (code !== 'pt' && /^(geen|niet)$/i.test(w[0]) || code !== 'nl' && /^não$/i.test(w[0])) && w.length > 1 ? w.slice(1).join(' ') : '';
-  // v146: the noun without its adjective or "dat" (only when the article stays certain), the verb without a loose "dat"
+  // v147: the noun without its adjective or "dat" (only when the article stays certain), the verb without a loose "dat"
   const art = /^(de|het)$/i.test(w[0]), last = w[w.length - 1];
   const group = code === 'pt' || cut ? '' : /^dat$/i.test(last) && w.length > 2 ? w.slice(0, -1).join(' ') : w.length === 3 && art && adjNl(w[1].toLowerCase()) ? w[0].toLowerCase() + ' ' + last
     : w.length === 2 && /^(dat|dit)$/i.test(w[0]) ? 'het ' + last : (w.length === 2 && adjNl(w[0].toLowerCase()) || w.length === 3 && /^een$/i.test(w[0]) && adjNl(w[1].toLowerCase())) ? last : '';

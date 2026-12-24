@@ -73,7 +73,7 @@ export async function loadStudentBundle(db: SupabaseClient, studentId: string) {
   const subs = ids.length ? await db.from('homework_submissions').select('assignment_id').in('assignment_id', ids) : {data: [] as {assignment_id: string}[], error: null};
   const missing = isMissingMigration(lessons.error) || isMissingMigration(recordings.error) || isMissingMigration(state.error);
   const L = (lessons.data || []) as LessonEntry[], given = lessonsGiven(agenda.error ? [] : (agenda.data || []) as AgendaLike[], mergeLessons(L, sessions));
-  // v146: words and fixed expressions only — the same rule as the practice; loose groups wait for the teacher under Woorden
+  // v147: words and fixed expressions only — the same rule as the practice; loose groups wait for the teacher under Woorden
   const vocabRows = practisable((vocab.error ? [] : vocab.data || []) as {student_id: string; term: string; translation: string | null; created_at: string; source: string | null; pos: string | null; lang: string | null}[]);
   return {
     given,

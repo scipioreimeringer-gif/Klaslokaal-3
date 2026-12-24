@@ -170,7 +170,7 @@ export function buildDaily(input: {studentId: string; day: string; level?: strin
   const need = {repeats: mistakes.reduce((n, m) => n + m.repeats, 0)};
   // v75: default day = 4 grammar (own learning line) · 3 own words · 2 applications of own mistakes · 1 review; the
   // personal AI questions come first, the built-in material fills what is missing (never invented mistakes)
-  const ai = input.ai, aiQ = ai ? [...ai.error.slice(0, 4), ...ai.topic, ...ai.review.slice(0, 1)].slice(0, 7) : []; // v146: seven personal questions, own grammar mistakes first
+  const ai = input.ai, aiQ = ai ? [...ai.error.slice(0, 4), ...ai.topic, ...ai.review.slice(0, 1)].slice(0, 7) : []; // v147: seven personal questions, own grammar mistakes first
   const mix = ai ? (() => { const open = 7 - aiQ.length, c = Math.min(open, Math.max(0, 2 - ai.error.length)), g = open - c;
       const v = Math.min(3, rankW.length), gg = Math.min(g + (3 - v), rankG.length), cc = Math.min(c, rankM.length);
       return {g: gg + Math.max(0, c - cc), c: cc, p: 0, v: Math.min(rankW.length, max - aiQ.length - gg - cc - Math.max(0, c - cc))}; })()

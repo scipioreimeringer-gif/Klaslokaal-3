@@ -83,7 +83,7 @@ export async function POST(req: Request) {
     const errs = ((s.data || []) as {lesson_date: string; final: unknown}[]).flatMap(r => errorsOf(r.final as never)
       .filter(e => e.status !== 'rejected' && !e.later && e.certainty === 'certain' && e.kind === 'error' && e.original && e.corrected && !notAnError(e.original, e.corrected, subject)).map(e => ({...e, lesson_date: r.lesson_date})))
       .sort((a, b) => (b.repeats || 1) - (a.repeats || 1) || b.lesson_date.localeCompare(a.lesson_date)).slice(0, 60);
-    // v146: the practice is built on GRAMMAR mistakes, per rule; often and lately made first (AI memory: mastered → rarely)
+    // v147: the practice is built on GRAMMAR mistakes, per rule; often and lately made first (AI memory: mastered → rarely)
     const rules = mistakeFocus(errs, day, new Map(((mf.error ? [] : mf.data || []) as {key: string; status: string}[]).map(x => [x.key, x.status])));
     const WANT = placesFor(rules.length, BASE);
     // v108: stored questions go through today's gate again (new checks also protect questions made before them)
@@ -109,7 +109,7 @@ export async function POST(req: Request) {
     const mat = lessonMaterial(summaries.map(r => r.final));
     const labels = [...lg.filter(x => lessonDays.includes(x.lesson_date) && x.outcome !== 'not_covered').map(x => x.custom_title || x.curriculum_goals?.title || ''), ...mat.grammar];
     const lessonT = lessonTargets(labels, goals.filter(x => !x.hidden), level, WANT.topic);
-    // v146: grammar the teacher typed on the latest canvas pages comes first of all lesson topics
+    // v147: grammar the teacher typed on the latest canvas pages comes first of all lesson topics
     const canvas = canvasTopics(((cv.data?.canvas as {pages?: CanvasPage[]} | null)?.pages) || [], goals, level), canvasOf = new Map(canvas.map(c => [c.goal.id, c.text]));
     const canvasT: Target[] = canvas.map(({goal: x}) => ({id: x.id, code: x.code, title: x.title, level: x.level, lesson: true}));
     const recT: Target[] = recs.map(r => byId.get(r.id)!).filter(Boolean).map(x => ({id: x.id, code: x.code, title: x.title, level: x.level}));
@@ -125,7 +125,7 @@ export async function POST(req: Request) {
 
     const fresh = (src: BankRow['source'], key: string) => rows.some(r => r.source === src && (r.topic_key || r.topic) === key && (!r.used_on || (Date.parse(day) - Date.parse(r.used_on)) / 86400e3 >= 3));
     const tTargets = [...ownNeed, ...allT.filter(x => !fresh('topic', (x.code || x.id)!)).slice(0, wantAi.topic)];
-    // v146: one or two questions per rule; a rule without enough usable questions gets new ones (same single batch)
+    // v147: one or two questions per rule; a rule without enough usable questions gets new ones (same single batch)
     const errRows = () => rows.filter(r => r.source === 'error'), errWant = {topic: 0, error: want.error, review: 0}, errPer = Math.max(1, Math.ceil(want.error / Math.max(1, rules.length)));
     const topRules = rules.slice(0, Math.max(1, want.error)), preferErr = new Set(topRules.map(x => x.key));
     const eTargets = topRules.filter(x => pickBank(errRows().filter(r => r.topic_key === x.key), {...errWant, error: errPer}, day, new Set(), right, errPer).length < errPer).map(x => exampleOf(x, day));

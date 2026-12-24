@@ -1,4 +1,4 @@
-// v146 (owner): the daily practice is built on the learner's own GRAMMAR mistakes (de/het, word order, verb forms …), each
+// v147 (owner): the daily practice is built on the learner's own GRAMMAR mistakes (de/het, word order, verb forms …), each
 // tied to its topic of the learning line, plus the grammar the teacher typed on the canvas. Pure, no AI, no database.
 import {canvasBlocks} from './vocab/core.ts';
 import {linkTopic, type LinkGoal} from './curriculum/link.ts';

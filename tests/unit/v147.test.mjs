@@ -1,4 +1,4 @@
-// v146: words and fixed expressions only; daily practice from the learner's own grammar mistakes, the canvas and the learning line.
+// v147: words and fixed expressions only; daily practice from the learner's own grammar mistakes, the canvas and the learning line.
 import test from 'node:test'; import assert from 'node:assert/strict'; import {readFileSync} from 'node:fs';
 import {vocabUnit, practisable, coreOf, fromRecording} from '../../lib/vocab/unit.ts'; import {BY_CODE} from '../../lib/curriculum/registry.ts';
 import {canvasTopics, exampleOf, howTo, mistakeFocus, placesFor, termKeys, topicOfMistake} from '../../lib/grammarFocus.ts'; import {grammarPlan} from '../../lib/dailyGrammar.ts'; import {buildDaily} from '../../lib/daily.ts';
