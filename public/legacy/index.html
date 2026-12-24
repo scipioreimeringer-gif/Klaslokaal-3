@@ -2919,15 +2919,18 @@ if(isT){
     }
     function vpLine(r, title){
       var left = Math.max(0, (r.total || 0) - (r.next || 0));
-      return "<b>" + tidyEsc(title) + "</b><span>" + (r.next || 0) + " / " + (r.total || 0) + " verwerkt · " + (r.added || 0) + " toegevoegd · " + (r.known || 0) + " al aanwezig · " + (r.skipped || 0) + " geen woord · " + left + " te gaan</span>";
+      return "<b>" + tidyEsc(title) + "</b><span>" + (r.next || 0) + " / " + (r.total || 0) + " verwerkt · " + (r.added || 0) + " nieuw · " + (r.known || 0) + " al aanwezig · " + (r.skipped || 0) + " geen woord · " + left + " te gaan</span>";
     }
     function wait(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
     function importPage(b, i, silent){
+      var waiting = 0;   /* v148: words that wait for the teacher's approval */
       var title = (cvDoc && cvDoc.pages[i] && cvDoc.pages[i].title) || ("Pagina " + (i + 1));
       function step(){
         return b.vocab({action:"batch", page:i}).then(function(r){
+          if(r && r.off){ if(!silent) vpShow("<b>" + tidyEsc(title) + "</b><span>Het canvas staat uit als bron voor nieuwe woorden.</span>", ""); return r; }
+          waiting += (r && r.waiting) || 0;
           if(!silent || (r && r.total > 40)) vpShow(vpLine(r || {}, title), r && r.done ? "done" : "");
-          if(r && r.done) return r;
+          if(r && r.done){ if(waiting && vp && !vp.hidden) vp.innerHTML += "<span>Nieuwe woorden wachten in de woordenlijst op je goedkeuring.</span>"; return r; }
           if(r && r.failed){ vpShow(vpLine(r, title) + "<span class=\"err\">Een deel lukte niet (" + tidyEsc(r.error || "fout") + "). Het gaat de volgende keer automatisch verder.</span>", "err"); return r; }
           return wait(r && r.retry ? 4000 : 300).then(step);
         }, function(e){

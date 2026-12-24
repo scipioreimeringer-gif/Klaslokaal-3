@@ -199,7 +199,7 @@ export function StudentWorkspace({studentId,viewer,intro,student,initialTab}:{st
    <h3>{viewer==='teacher'?t("Lessen"):t("Mijn lessen")}</h3><LessonCards cards={cards} viewer={viewer} lang={lang} level={ws.level} onOpen={c=>openLesson(c.key)}/>
    {viewer==='teacher'&&<details className="manage-reports" open={manage} onToggle={e=>setManage((e.currentTarget as HTMLDetailsElement).open)}><summary><Sparkles size={15}/> {t("Alle AI-verslagen en opnames beheren")}</summary><TeacherAnalyses studentId={studentId} lessonLang={lang}/></details>}
    {viewer==='student'&&cards&&!cards.length&&<StudentSummaries studentId={studentId} lessonLang={lang}/>}</>}</section>}
-  {tab==='woorden'&&<section className="card"><h3>{t("Woorden")}</h3><VocabManager studentId={studentId} viewer={viewer}/></section>}
+  {tab==='woorden'&&<section className="card"><h3>{t("Woorden")}</h3><VocabManager studentId={studentId} viewer={viewer} lang={lang}/></section>}
   {tab==='doelen'&&viewer==='teacher'&&<section className="card"><h3><Target size={17}/> {t("Leertraject")}</h3><LearningPath student={ws} viewer={viewer}/></section>}
   {/* v73: the same Voortgang as the main page (Statistieken · Mijn leerlijn · Werkpunten) */}
    {tab==='voortgang'&&viewer==='student'&&<ProgressHub student={ws}/>}

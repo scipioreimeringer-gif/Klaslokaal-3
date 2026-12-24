@@ -8,8 +8,8 @@ import {canvasText, subjectCode, type StudentCtx} from './context';
 import {formatDialogue, mergeSpeakers, speakingTime, unknownLines} from '../transcript';
 import {parseUtterances, wordCount, errorsOf, type Topic, type HistoryItem, type RawChunk} from '../analysis/core';
 import {runPipeline, PIPELINE_VERSION, type Ask, type Store, type AnalysisV2, type Stage} from '../analysis/pipeline';
-import {detectCanvasVocab} from './vocab';
-import {fromRecording, recordingsOn, vocabUnit} from '../vocab/unit';
+import {checkReportWords, detectCanvasVocab, vocabSources} from './vocab';
+import {fromRecording, vocabUnit} from '../vocab/unit';
 import {grammarLabel} from '../vocab/grammar';
 import {publishable} from '../analysis/catchup';
 import {applyMemory} from './memory';
@@ -206,15 +206,17 @@ async function syncVocabulary(db: SupabaseClient, student: StudentCtx, doc: Anal
   // v113: only words and fixed expressions (lib/vocab/unit); an expression is stored with its label, so it is shown and
   // recognised as one in the word list and never mistaken for a loose sentence
   const label = grammarLabel({pos: 'expression'}, o.ui === subject ? 'en' : o.ui, subject);
-  const unitOf = (term: string, kind?: string) => { const u = vocabUnit(term, {lang, pos: kind}); return {kind: u === 'expression' ? 'expression' : 'word', ...(u === 'expression' ? {pos: label} : {})}; };
+  const unitOf = (term: string, kind?: string) => { const u = vocabUnit(term, {lang, pos: kind}); return {kind: u === 'expression' ? 'expression' as const : 'word' as const, ...(u === 'expression' ? {pos: label} : {})}; };
   // v113: the canvas is the main source (always); words from the recording only when the teacher keeps that on, and strictly
   const meta = o.token ? (await db.auth.getUser(o.token).then(r => r.data.user?.user_metadata, () => null)) : null;
-  const useRec = recordingsOn(meta as Record<string, unknown> | null);
+  const useRec = (await vocabSources(db, student.id, meta as Record<string, unknown> | null)).reports;   // v148: per student
   const base = {p_student: student.id, p_lesson_date: o.lessonDate, p_lesson_id: o.lessonId};
-  const merged = await db.rpc('vocab_merge', {...base, p_source: 'ai', p_items: (useRec ? fromRecording(doc.vocabulary || [], {lang, known, key: normTerm}) : []).map(v => ({term: v.term, translation: v.translation, difficult: v.status === 'difficult', lang, ...unitOf(v.term, v.kind)}))});
+  // v148: dictionary form, word forms and combinations taken apart, like words from the canvas (one small check per report)
+  const recWords = await checkReportWords(db, student, (useRec ? fromRecording(doc.vocabulary || [], {lang, known, key: normTerm}) : []).map(v => ({term: v.term, translation: v.translation, difficult: v.status === 'difficult', ...unitOf(v.term, v.kind)})), o);
+  const merged = await db.rpc('vocab_merge', {...base, p_source: 'ai', p_items: recWords});
   if (!merged.error) {
-    const errWords = (doc.errors || []).filter(e => e.word && e.certainty === 'certain' && !e.later && vocabUnit(e.word, {lang}) !== 'phrase' && e.word.trim().split(/\s+/).length <= 3).map(e => ({term: e.word, translation: e.word_en || '', difficult: true, lang, ...unitOf(e.word!)}));
-    if (errWords.length && useRec) await db.rpc('vocab_merge', {...base, p_source: 'error', p_items: errWords});
+    const errWords = !useRec ? [] : (doc.errors || []).filter(e => e.word && e.certainty === 'certain' && !e.later && vocabUnit(e.word, {lang}) !== 'phrase' && e.word.trim().split(/\s+/).length <= 3).map(e => ({term: e.word!, translation: e.word_en || '', difficult: true, ...unitOf(e.word!)}));
+    if (errWords.length) await db.rpc('vocab_merge', {...base, p_source: 'error', p_items: await checkReportWords(db, student, errWords, o)});
     await detectCanvasVocab(db, student, {userId: o.userId, ui: o.ui, lessonDate: o.lessonDate, lessonId: o.lessonId});
     return;
   }

@@ -96,6 +96,6 @@ test('sources: the canvas always; recordings optional (default on) and strict â€
   assert.deepEqual(got, ['de spijt', 'het maakt niet uit', 'een afspraak maken', 'de fiets', 'op tijd']);
   const many = Array.from({length: 30}, (_, i) => w('woord' + i)); assert.equal(fromRecording(many, {lang: 'nl', known: new Set(), key}).length, RECORDING_MAX);
   assert.deepEqual(fromRecording([w('a saudade'), w('eu nÃ£o gosto disso'), w('tanto faz'), w('dar um jeito', 'difficult', 'expression')], {lang: 'pt', known: new Set(), key}).map(v => v.term), ['a saudade', 'tanto faz', 'dar um jeito']);
-  const r = read('lib/server/analysisRunner.ts'); assert.match(r, /useRec \? fromRecording\(/); assert.match(r, /errWords\.length && useRec/);
-  assert.match(read('components/Learning.tsx'), /vocab_from_recordings:v/);
+  const r = read('lib/server/analysisRunner.ts'); assert.match(r, /useRec \? fromRecording\(/); assert.match(r, /errWords = !useRec \? \[\]/);
+  assert.match(read('lib/server/vocab.ts'), /reports: row\?\.from_reports \?\? recordingsOn\(meta\)/, 'v148: per student; the earlier choice of the teacher is the start');
 });

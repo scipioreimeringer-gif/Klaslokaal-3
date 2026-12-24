@@ -718,6 +718,10 @@ details.later{margin:8px 0}details.later>summary{cursor:pointer;color:var(--mute
 .game-guess{text-align:center;padding:18px 8px;border-radius:14px;background:var(--panel-2)}.game-guess strong{font-size:22px}
 .phrase-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}.phrase-list li{display:grid;gap:8px;padding:10px;border:1px solid var(--line);border-radius:12px;background:#fff}.phrase-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:8px}.vocab-phrases p{margin:0}
 .vocab-suggest{margin:0 0 14px;padding:12px;border-radius:14px;background:var(--panel-2);display:grid;gap:8px}.vocab-suggest h4{margin:0;display:flex;align-items:center;gap:6px}
+/* v148: approving words, their forms and the sources */
+.vocab-suggest h5{margin:6px 0;font-size:13px}.vocab-suggest .phrase-list p{margin:0}.vocab-sources{display:grid;gap:6px;margin:0 0 12px}
+.word-forms{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:8px;width:100%;padding:10px 0}.word-forms>label,.word-forms>div:not(.row){display:grid;gap:3px;align-content:start;font-size:12.5px;color:var(--ink-2)}.word-forms>.row,.word-forms>.notice{grid-column:1/-1}
+.vocab-no{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px 16px}.vocab-no li{display:flex;gap:8px;align-items:center}
 @media (max-width:640px){.games-panel{left:8px;right:8px;bottom:8px;width:auto;max-height:70vh;border-radius:16px}}
 
 /* ==========================================================================
