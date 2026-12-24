@@ -2,7 +2,7 @@
 // currencies); money received is kept apart from the value of lessons actually given.
 export type PayStatus = 'open' | 'reported' | 'paid' | 'na';
 export type BillLesson = {id: string; student_id: string; starts_at: string; ends_at: string; status: string; payment_status?: PayStatus | null;
-  price_cents?: number | null; currency?: string | null; payment_confirmed_at?: string | null};
+  price_cents?: number | null; currency?: string | null; payment_confirmed_at?: string | null; /** v144: paid from a package (its price is counted there) */ from_package?: boolean};
 export type BillPackage = {id: string; student_id?: string; lessons_total: number; used: number; remaining: number; price_cents: number | null; currency: string; paid_at: string | null};
 export type Money = Record<string, number>;   // currency → cents
 
@@ -24,7 +24,7 @@ export function summary(lessons: BillLesson[], packages: BillPackage[], month: s
   const received: Money = {}, outstanding: Money = {}, givenValue: Money = {};
   let lessonsGiven = 0;
   for (const l of lessons) {
-    if (l.payment_status === 'paid' && inMonth(l.payment_confirmed_at, month)) add(received, l.currency, l.price_cents);
+    if (l.payment_status === 'paid' && !l.from_package && inMonth(l.payment_confirmed_at, month)) add(received, l.currency, l.price_cents);
     if ((l.payment_status === 'open' || l.payment_status === 'reported') && given(l, now)) add(outstanding, l.currency, l.price_cents);
     if (given(l, now) && inMonth(l.starts_at, month)) { lessonsGiven++; add(givenValue, l.currency, l.price_cents); }
   }

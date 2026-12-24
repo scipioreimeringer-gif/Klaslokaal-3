@@ -20,6 +20,7 @@ import {relatives} from '../../lib/family';
 import {SiblingForm} from '../../components/SiblingForm';
 import {TrialForm,TrialNext,TrialUrl,keyProblem,trialUrl} from '../../components/TrialLink';
 import {StudentPrice} from '../../components/LessonPrice';
+import {StudentPackages} from '../../components/StudentPackages';
 import {isTrial} from '../../lib/invite';
 
 /** v101: the student's own Canvas outside a lesson (same storage as in the classroom; no call, no camera). */
@@ -91,6 +92,7 @@ function Page(){
   </header>
   <LanguageBar key={current.id+(current.curriculum_subject||'')} s={current} siblings={kin.languages} onChanged={()=>void load()} onOpen={id=>select(id)}/>
   <StudentPrice key={'price-'+current.id} studentId={current.id}/>
+  <StudentPackages key={'pack-'+current.id} studentId={current.id}/>
   {kin.siblings.length>0&&<div className="langbar sib-bar" role="group" aria-label={t('Broer of zus')}><span className="lb-label"><UsersRound size={14} aria-hidden/> {t('Broer of zus')}</span>{kin.siblings.map(x=><button key={x.id} type="button" className="lb-chip" onClick={()=>select(x.id)}>{x.name}</button>)}</div>}
   {sibFor===current.id&&<SiblingForm key={current.id} s={current} onClose={()=>setSibFor('')} onDone={(id,n)=>{setSibFor('');setMessage(t('{0} is toegevoegd, met hetzelfde e-mailadres.',n));void load().then(()=>select(id))}}/>}
   {message&&<p className="muted small" role="status">{message}</p>}

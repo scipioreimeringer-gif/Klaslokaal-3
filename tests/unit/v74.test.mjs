@@ -66,7 +66,7 @@ test('teacher figures: per currency, confirmed payments only, planned lessons ne
   const to = read('components/TeacherOverview.tsx');
   assert.match(to, /m=\{fin\.received\}/); assert.match(to, /Omzet in andere valuta telt niet mee voor dit doel\./);
   assert.ok(!/planned[^\n]*price|price[^\n]*planned/.test(to));
-  assert.match(read('lib/billing.ts'), /if \(l\.payment_status === 'paid' && inMonth\(l\.payment_confirmed_at, month\)\) add\(received/);
+  assert.match(read('lib/billing.ts'), /if \(l\.payment_status === 'paid' && !l\.from_package && inMonth\(l\.payment_confirmed_at, month\)\) add\(received/);
   const nav = read('components/Nav.tsx');
   assert.ok(!/SectionLinks|IntersectionObserver/.test(nav), 'v75: the scrollspy sub-menu under Overzicht is removed again');
   for (const x of ['XP', 'Mijlpalen', 'Streak']) assert.ok(!new RegExp(`label:tt\\('${x}'\\)`).test(nav), 'no new main menu items');

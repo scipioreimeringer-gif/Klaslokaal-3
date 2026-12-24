@@ -2336,3 +2336,5 @@ html body .agenda-title{font-size:19px;font-weight:600}
 /* v143: student cards: equal heights in a row, room under the buttons; the whole top opens the profile */
 .profile-grid:not(.room-grid){align-items:stretch}.profile-student.sc{display:flex;flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:0}
 .sc-head{text-decoration:none}.sc-head:hover .sc-chev{transform:translateX(2px);color:var(--teal-500)}.profile-student.sc .sc-quick{margin-top:auto;padding:0 16px 14px}
+/* v144: lesson packages under the lesson price */
+.student-price:has(+.student-packs){margin-bottom:4px}.student-packs{display:grid;gap:4px;margin:0 0 12px}.student-packs p.row{flex-wrap:wrap;align-items:center;margin:0}.student-packs .ld-price-form{padding:12px 14px;border-radius:14px;background:#fff;border:1px solid var(--line);justify-items:start}.pack-fields{align-items:flex-end;flex-wrap:wrap;gap:10px}.pack-fields .stack{gap:4px}.pack-fields .field.inline{max-width:none;width:110px}.pack-fields .field.inline[type=date]{width:150px}.pack-fields .field.cur{width:70px}.pack-fields .sel.sel-field.inline{width:110px}

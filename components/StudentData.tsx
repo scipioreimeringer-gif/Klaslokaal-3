@@ -51,12 +51,17 @@ export function FactsBar({p,focus}:{p:Progress;focus:string[]}){
  </div>
 }
 
+/** v144: the newest words of the word list (older students without a list: the words in the lesson notes). */
+const recentWords=(b:Bundle)=>(b.vocab.length?b.vocab.map(v=>({nl:v.term,uit:v.translation||''})):allWords(b.lessons)).slice(0,24);
+
 /** Per-student charts inside the workspace overview (teacher and student view). */
-function StudentCharts({lessons}:{lessons:LessonEntry[]}){
+function StudentCharts({lessons,given,vocab}:{lessons:LessonEntry[];given:Bundle['given'];vocab:Bundle['vocab']}){
  const L=lessons.map(l=>({student_id:l.student_id,lesson_date:l.lesson_date,words:l.words}));
- const perMonth=lessonsPerMonth(L,6),growth=cumulativeWords(L,6);
+ // v144: lessons as given in the agenda (a recording is not needed); words from the real word list
+ const W=vocab.length?vocab.map(v=>({student_id:v.student_id,lesson_date:v.created_at.slice(0,10),words:[v.term]})):L;
+ const perMonth=lessonsPerMonth(given,6),growth=cumulativeWords(W,6);
  return <div className="chart-grid two">
-  <ChartCard title={t("Lessen per maand")} subtitle={t("Afgelopen 6 maanden")} empty={isEmptySeries(perMonth)} emptyText={t("Nog geen lessen opgeslagen.")} table={perMonth}><BarChart data={perMonth} color={CHART.teal}/></ChartCard>
+  <ChartCard title={t("Lessen per maand")} subtitle={t("Afgelopen 6 maanden")} empty={isEmptySeries(perMonth)} emptyText={t("Nog geen lessen gegeven.")} table={perMonth}><BarChart data={perMonth} color={CHART.teal}/></ChartCard>
   <ChartCard title={t("Woordenschat")} subtitle={t("Totaal aantal woorden")} empty={growth[growth.length-1].value===0} emptyText={t("Nog geen woorden.")} table={growth}><LineChart data={growth} color={CHART.violet}/></ChartCard>
  </div>
 }
@@ -188,7 +193,7 @@ export function StudentWorkspace({studentId,viewer,intro,student,initialTab}:{st
    <a className="tabs-live" href={'/klaslokaal/live?student='+encodeURIComponent(studentId)} title={viewer==='teacher'?t("Les starten"):t("Naar de les")}><Video size={15}/><span className="tab-lbl">{viewer==='teacher'?t("Les starten"):t("Naar de les")}</span></a></nav>
   {!b?<div className="card"><div className="loader small"/></div>:<>
   {b.error&&<div className="notice">{b.error}</div>}
-  {tab==='overzicht'&&<><div className="grid2"><section className="card"><h3><History size={16}/> {t("Laatste les")}</h3><LessonCards cards={cards} viewer={viewer} lang={lang} level={ws.level} onOpen={c=>openLesson(c.key)} limit={1}/></section><section className="card"><h3><NotebookPen size={16}/> {t("Recente woorden")}</h3><ul className="chips">{allWords(b.lessons).slice(0,24).map(w=><li key={w.nl}><b>{w.nl}</b>{w.uit?<span> · {w.uit}</span>:null}</li>)}</ul>{!allWords(b.lessons).length&&<p className="muted">{t("Nog geen woorden.")}</p>}</section></div>{viewer==="teacher"&&<section className="card"><h3><Sparkles size={16}/> {t("Dagelijkse oefening")}</h3><TeacherDailyOverview studentId={studentId}/></section>}{intro}<StudentCharts lessons={b.lessons}/></>}
+  {tab==='overzicht'&&<><div className="grid2"><section className="card"><h3><History size={16}/> {t("Laatste les")}</h3><LessonCards cards={cards} viewer={viewer} lang={lang} level={ws.level} onOpen={c=>openLesson(c.key)} limit={1}/></section><section className="card"><h3><NotebookPen size={16}/> {t("Recente woorden")}</h3><ul className="chips">{recentWords(b).map(w=><li key={w.nl}><b>{w.nl}</b>{w.uit?<span> · {w.uit}</span>:null}</li>)}</ul>{!recentWords(b).length&&<p className="muted">{t("Nog geen woorden.")}</p>}</section></div>{viewer==="teacher"&&<section className="card"><h3><Sparkles size={16}/> {t("Dagelijkse oefening")}</h3><TeacherDailyOverview studentId={studentId}/></section>}{intro}<StudentCharts lessons={b.lessons} given={b.given} vocab={b.vocab}/></>}
   {tab==='lessen'&&<section className="card">{card?<LessonDetail card={card} studentId={studentId} viewer={viewer} entries={b.lessons} lang={lang} level={ws.level} onBack={()=>setLesson(null)} onHomework={()=>setTab('huiswerk')}/>:<>
    <h3>{viewer==='teacher'?t("Lessen"):t("Mijn lessen")}</h3><LessonCards cards={cards} viewer={viewer} lang={lang} level={ws.level} onOpen={c=>openLesson(c.key)}/>
    {viewer==='teacher'&&<details className="manage-reports" open={manage} onToggle={e=>setManage((e.currentTarget as HTMLDetailsElement).open)}><summary><Sparkles size={15}/> {t("Alle AI-verslagen en opnames beheren")}</summary><TeacherAnalyses studentId={studentId} lessonLang={lang}/></details>}
