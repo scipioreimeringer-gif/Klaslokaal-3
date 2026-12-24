@@ -45,6 +45,41 @@ const LINKING = set('omdat doordat hoewel terwijl zodat toen want indien que por
 const POSSESSIVE = set('mijn jouw onze uw meu minha meus minhas nosso nossa seu sua my our mein meine mi mon ma');
 const ALL = Object.keys(SUBJECT);
 
+/* v146 (owner): no loose word groups in the word list — not "adjective + noun" (de juiste techniek, innerlijke kracht) and not
+   "dat/deze + noun" (dat verhaal). Only a real saying, a fixed expression or one of these standing word pairs stays whole. */
+const PAIRS: Record<string, Set<string>> = {
+  nl: list(`openbaar vervoer|eerste hulp|vrije tijd|sociale media|middelbare school|hoge bloeddruk|voltooid deelwoord|lange termijn|korte termijn|rode draad|goede morgen|goede middag|goede avond|goede reis|goede nacht|prettige dag|fijne dag|fijne avond|prettige kerstdagen|gelukkig nieuwjaar
+    |gouden regel|zwarte markt|zwarte piste|witte wijn|rode wijn|blinde darm|blinde vlek|halve maan|volle maan|vaste lasten|vast contract|tijdelijk contract|eigen risico|hele dag|laatste tijd|eerste indruk|tweede kamer|eerste kamer|hartelijke groeten|vriendelijke groeten|harde schijf|kunstmatige intelligentie|gemengde gevoelens|goede doel
+    |moeite waard|eens worden|knoop doorhakken|steentje bijdragen|boot afhouden|onderspit delven|biologische landbouw|samengestelde gezin|kopje koffie`),
+  pt: list('ensino médio|ensino fundamental|ar condicionado|segunda feira|bom dia|boa tarde|boa noite|boa viagem|boa sorte|feliz aniversário|feliz natal|primeiros socorros|redes sociais|meio ambiente|seguro viagem|ponto turístico|trabalho voluntário|home office|agricultura orgânica|espécie ameaçada|ave migratória|mudança climática'),
+};
+const DEMO: Record<string, Set<string>> = {nl: set('dat die dit deze'), pt: set('esse essa esses essas este esta estes estas aquele aquela aqueles aquelas isso isto'), en: set('this that these those'), es: set('este esta estos estas ese esa esos esas aquel aquella'), fr: set('ce cet cette ces'), de: set('dieser diese dieses jener jene jenes')};
+const ADJ_NL = set(`goede slechte grote kleine mooie lelijke nieuwe oude jonge lange korte hoge lage juiste andere eerste tweede derde laatste volgende vorige eigen hele halve beste zwarte witte rode blauwe groene gele bruine grijze oranje roze harde zachte sterke zwakke snelle warme koude drukke rustige dure goedkope
+  vrije volle lege zware lichte dikke dunne brede smalle diepe vroege late open leuke lieve boze blije zieke gezonde droge natte schone vuile rijke arme echte ware vaste losse dezelfde verschillende bepaalde enige vele weinige ander goed groot klein mooi nieuw oud lang kort zwart wit rood blauw groen geel sterk zwak snel`);
+const adjNl = (w: string) => ADJ_NL.has(w) || w.length > 5 && /(ige|lijke|ische|bare|zame|loze|ieve|ele|iele|aire|ante|ente|ende|erde|elde|ste|tale|nale|male|rale|iaanse|andse|elste)$/.test(w) && !/^(ellende|gemeente|bende|legende|garantie|prestatie)$/.test(w);
+/** Verbs that make a real combination with a noun: de was doen, een afspraak maken, rekening houden. */
+const LIGHT = set('maken doen hebben nemen geven houden brengen krijgen stellen leggen zetten slaan lopen gaan vallen trekken laten spelen voeren halen vragen zijn staan komen kijken schieten steken winnen verliezen dragen sluiten vatten lijden oplopen afspreken');
+/** A loose group: true = never one item, whatever label it has. */
+function looseGroup(raw: string, w: string[], langs: string[]): boolean {
+  const n = w.length, art = langs.some(l => ARTICLE[l]?.has(w[0])), core = art ? w.slice(1) : w, k = core.join(' ');
+  if (langs.some(l => PAIRS[l]?.has(k))) return false;
+  if (n > 1 && langs.some(l => DEMO[l]?.has(w[0]))) return true;
+  if (langs.includes('nl')) {
+    if (n > 2 && /^(dat|die|of|dat het)$/.test(w[n - 1])) return true;                                             // zich realiseren dat
+    if (/^[^\s]+(\s+[^\s]+)*\s+\p{Lu}/u.test(raw.trim())) return false;                                              // a name: de Olympische Spelen
+    if (core.length === 2 && adjNl(core[0]) && !LIGHT.has(core[1])) return true;                                   // (de) juiste techniek
+    if (n === 3 && /^(en|of)$/.test(w[1]) && infNl(w[0]) && infNl(w[2])) return true;                              // trappen en slaan
+    if (n === 3 && art && infNl(w[2]) && !LIGHT.has(w[2])) return true;                                            // de regels volgen
+    if (n === 3 && art && !infNl(w[2]) && !PREP.has(w[1])) return true;                                            // het oud huis
+  }
+  return langs.length === 1 && langs[0] === 'pt' && art && n === 3 && !w.some(x => PREP.has(x) && x !== w[0]);     // a casa bonita
+}
+/** Words of the grammar itself (pronouns, demonstratives, articles): learned with the learning line, not as vocabulary —
+ *  unless the teacher or student wrote them down on purpose. */
+const FUNCTION: Record<string, Set<string>> = {nl: set('ik jij je u hij zij ze wij we jullie dat die dit deze de het een er en of'), pt: set('eu tu você ele ela nós vocês eles elas o a os as um uma e ou que')};
+const onPurpose = (v: VocabLike) => vouched(v) || v.source === 'canvas';
+export const isFunctionWord = (term: string, lang?: string | null) => { const s = tidy(term), c = String(lang || '').slice(0, 2); return !!FUNCTION[c]?.has(s) || !c && FUNCTION.nl.has(s); };
+
 /** Is this stored label (or AI kind) an expression / an example sentence? */
 const isExprLabel = (p?: string | null) => /^(expr|uitdr|ausdr|saying|proverb|idiom|gezegde|spreekwoord)/i.test(String(p || '').split('·')[0].trim());
 const isSentLabel = (p?: string | null) => /^(phrase$|sentence|voorbeeldzin|example sentence|frase|phrase exemple|beispielsatz)/i.test(String(p || '').split('·')[0].trim());
@@ -65,6 +100,7 @@ function one(raw: string, o: UnitInfo): Unit {
   if (n > 7 || /[?!]\s*$/.test(raw.trim()) && n > 2 || /\.\s*$/.test(raw.trim()) && n > 3) return 'phrase';
   if (has(ARTICLE, first) && n === 2 && !(IMPERSONAL.has(first) && has(FINITE, last) && !NOUNISH.has(last))) return 'word';
   if (first === 'zich' && n === 2) return 'word';
+  if (looseGroup(raw, w, langs)) return 'phrase';
   // a person as subject, or a sentence glued to another one
   if (has(SUBJECT, first) || n > 2 && w.some((x, i) => i > 0 && has(SUBJECT, x)) || pt && first === 'a' && w[1] === 'gente' && n > 2) return 'phrase';
   if (LINKING.has(first) && n > 2 && !expr) return 'phrase';
@@ -103,7 +139,7 @@ export const vouched = (v: VocabLike) => v.source === 'teacher' || v.source === 
 /** A stored row that still has to be looked at by the teacher (a sentence or loose combination from a lesson or canvas). */
 export const needsReview = (v: VocabLike, lang?: string | null) => !vouched(v) && vocabUnit(v.term || '', {lang: v.lang || lang, pos: v.pos}) === 'phrase';
 /** The rows that games, flashcards, daily practice and homework may use. Nothing is deleted; the rest waits for the teacher. */
-export const practisable = <T extends VocabLike>(rows: T[], lang?: string | null): T[] => rows.filter(v => !needsReview(v, lang));
+export const practisable = <T extends VocabLike>(rows: T[], lang?: string | null): T[] => rows.filter(v => !needsReview(v, lang) && (onPurpose(v) || !isFunctionWord(v.term || '', v.lang || lang)));
 
 /** 30 Seconds / Taboe: a word or short expression that fits on a card and can be described; never a sentence. */
 export const GAME_MAX_WORDS = 4, GAME_MAX_CHARS = 28;
@@ -116,7 +152,12 @@ export function fitsGame(v: VocabLike, lang?: string | null) {
 export function coreOf(term: string, lang?: string | null): string {
   const t = String(term || '').trim().replace(/[.!?]+$/, ''), w = t.split(/\s+/), code = String(lang || '').slice(0, 2);
   const cut = (code !== 'pt' && /^(geen|niet)$/i.test(w[0]) || code !== 'nl' && /^não$/i.test(w[0])) && w.length > 1 ? w.slice(1).join(' ') : '';
-  return cut && vocabUnit(cut, {lang}) !== 'phrase' ? cut : '';
+  // v146: the noun without its adjective or "dat" (only when the article stays certain), the verb without a loose "dat"
+  const art = /^(de|het)$/i.test(w[0]), last = w[w.length - 1];
+  const group = code === 'pt' || cut ? '' : /^dat$/i.test(last) && w.length > 2 ? w.slice(0, -1).join(' ') : w.length === 3 && art && adjNl(w[1].toLowerCase()) ? w[0].toLowerCase() + ' ' + last
+    : w.length === 2 && /^(dat|dit)$/i.test(w[0]) ? 'het ' + last : (w.length === 2 && adjNl(w[0].toLowerCase()) || w.length === 3 && /^een$/i.test(w[0]) && adjNl(w[1].toLowerCase())) ? last : '';
+  const best = cut || group;
+  return best && vocabUnit(best, {lang}) !== 'phrase' ? best : '';
 }
 
 /* ---------------- v113: sources of the word list ---------------- */
@@ -130,7 +171,7 @@ export const RECORDING_MAX = 15;
 export function fromRecording<T extends {term: string; kind?: string | null; status?: string | null}>(items: T[], o: {lang?: string | null; known: Set<string>; key: (s: string) => string}): T[] {
   let fresh = 0;
   return items.filter(v => {
-    const t = String(v.term || '').trim(); if (!t) return false;
+    const t = String(v.term || '').trim(); if (!t || isFunctionWord(t, o.lang)) return false;
     if (vocabUnit(t, {lang: o.lang, pos: v.kind === 'expression' ? 'expression' : null}) === 'phrase') return false;
     // a group of three or more words: only a known fixed expression or one the analysis marked as such
     if (t.split(/\s+/).length > 2 && v.kind !== 'expression' && !isFixed(t, o.lang)) return false;

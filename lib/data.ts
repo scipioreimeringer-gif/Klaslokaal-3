@@ -2,6 +2,7 @@
 import type {SupabaseClient} from '@supabase/supabase-js';
 import {progressOf, type LegacyWord} from './classroomMapping';
 import {t, locale} from './i18n';
+import {practisable} from './vocab/unit';
 import {mergeLessons, distinctWords, lessonsGiven, type AgendaLike, type SessionLike} from './stats';
 
 export type StudentRecord = {
@@ -61,7 +62,7 @@ export async function loadStudentBundle(db: SupabaseClient, studentId: string) {
     db.from('classroom_states').select('board,canvas,updated_at').eq('student_id', studentId).maybeSingle(),
     // v43: registered lessons (joint presence) and the real word list; both optional on an older database
     db.from('lesson_sessions').select('id,student_id,lesson_date,started_at,ended_at,joint_seconds,registered_at,lesson_id,recording_id,language').eq('student_id', studentId).order('started_at', {ascending: false}),
-    db.from('vocab_items').select('student_id,term,translation,created_at').eq('student_id', studentId).order('created_at', {ascending: false}),
+    db.from('vocab_items').select('student_id,term,translation,created_at,source,pos,lang').eq('student_id', studentId).order('created_at', {ascending: false}),
     db.from('lessons').select('student_id,starts_at,ends_at,status').eq('student_id', studentId).order('starts_at', {ascending: false}),   // v144: lessons given, recorded or not
   ]);
   const sessions = sess.error ? null : (sess.data || []) as SessionLike[];
@@ -72,9 +73,11 @@ export async function loadStudentBundle(db: SupabaseClient, studentId: string) {
   const subs = ids.length ? await db.from('homework_submissions').select('assignment_id').in('assignment_id', ids) : {data: [] as {assignment_id: string}[], error: null};
   const missing = isMissingMigration(lessons.error) || isMissingMigration(recordings.error) || isMissingMigration(state.error);
   const L = (lessons.data || []) as LessonEntry[], given = lessonsGiven(agenda.error ? [] : (agenda.data || []) as AgendaLike[], mergeLessons(L, sessions));
+  // v146: words and fixed expressions only — the same rule as the practice; loose groups wait for the teacher under Woorden
+  const vocabRows = practisable((vocab.error ? [] : vocab.data || []) as {student_id: string; term: string; translation: string | null; created_at: string; source: string | null; pos: string | null; lang: string | null}[]);
   return {
     given,
-    vocab: (vocab.error ? [] : vocab.data || []) as {student_id: string; term: string; translation: string | null; created_at: string}[],
+    vocab: vocabRows,
     missing,
     error: missing ? t(MIGRATION_HINT) : (lessons.error?.message || recordings.error?.message || state.error?.message || null),
     lessons: L,
@@ -83,7 +86,7 @@ export async function loadStudentBundle(db: SupabaseClient, studentId: string) {
     sessions,
     progress: (() => {
       const p = progressOf(given, (assignments.data || []) as {published_at: string | null}[], (subs.data || []) as {assignment_id: string}[]);
-      const V = vocab.error ? [] : (vocab.data || []) as {student_id: string; term: string | null}[];
+      const V = vocabRows;
       return V.length ? {...p, words: distinctWords(V)} : {...p, words: progressOf(mergeLessons(L, sessions)).words}; // v43: words = the real word list, never counted twice
     })(),
     latestAnalysis: (latest.error ? null : ((latest.data || []) as {lesson_date: string; final: unknown}[])[0] || null),

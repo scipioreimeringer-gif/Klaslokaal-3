@@ -18,14 +18,14 @@ import {errorsOf} from '../../../../lib/analysis/core';
 import {lessonMaterial} from '../../../../lib/analysis/material';
 import {GenSchema, ReviewSchema, BANK_QV, applyReview, bankIssue, genSystem, currentBank, invalidReason, lessonTargets, nextNewTopic, payloadOf, pickBank, RIGHT_WAIT, rightAnswered, recentPrompts, reviewOrNew, reviewSystem, type BankRow, type GenQ, type Target} from '../../../../lib/dailyAi';
 import {grammarPlan, missingOwn, pickOwn, type GrammarRow} from '../../../../lib/dailyGrammar';
-import {linkTopic} from '../../../../lib/curriculum/link';
+import {canvasTopics, exampleOf, howTo, mistakeFocus, NOT_GRAMMAR, placesFor, topicOfMistake, type CanvasPage} from '../../../../lib/grammarFocus';
 import {notAnError} from '../../../../lib/exercise';
 import {practisable, vocabUnit} from '../../../../lib/vocab/unit';
 import {trLang} from '../../../../lib/gloss';
 import {LANG_GUIDE} from '../../../../lib/server/analysisRunner';
 
 export const maxDuration = 60;
-const WANT = {topic: 4, error: 2, review: 1};
+const BASE = {topic: 4, error: 2, review: 1};
 
 export async function POST(req: Request) {
   try {
@@ -69,10 +69,12 @@ export async function POST(req: Request) {
     let rows = currentBank(((bankQ.data || []) as (BankRow & {explain_lang: string | null; created_at: string})[]).filter(r => !r.explain_lang || r.explain_lang === explain));
 
     /* targets: the latest lessons first, then the learning line (same data as the teacher's) + certain, kept mistakes */
-    const [g, p, s, lg] = await Promise.all([
+    const [g, p, s, cv, mf, lg] = await Promise.all([
       db.from('curriculum_goals').select('id,level,title,code,sort').eq('subject', subject),
       db.from('student_goal_progress').select('goal_id,status,updated_at,lesson_date,hidden,title_override').eq('student_id', sid),
       db.rpc('student_lesson_summaries', {sid}),
+      db.from('classroom_states').select('canvas').eq('student_id', sid).maybeSingle(),
+      db.rpc('memory_focus', {sid}),
       db.from('lesson_goals').select('lesson_date,outcome,custom_title,sub,curriculum_goals(title)').eq('student_id', sid).lte('lesson_date', day).order('lesson_date', {ascending: false}).limit(12)
         .then(r => (r.error ? [] : r.data || []) as unknown as {lesson_date: string; outcome: string; custom_title: string | null; sub?: string[] | null; curriculum_goals: {title: string} | null}[], () => [])]);
     const prog = new Map(((p.data || []) as {goal_id: string; status: string; updated_at: string | null; lesson_date: string | null; hidden: boolean | null; title_override: string | null}[]).map(x => [x.goal_id, x]));
@@ -80,11 +82,14 @@ export async function POST(req: Request) {
       .map(x => ({...x, status: prog.get(x.id)?.status || 'not_started', updated_at: prog.get(x.id)?.updated_at, lesson_date: prog.get(x.id)?.lesson_date, hidden: !!prog.get(x.id)?.hidden, title: prog.get(x.id)?.title_override || x.title}));
     const errs = ((s.data || []) as {lesson_date: string; final: unknown}[]).flatMap(r => errorsOf(r.final as never)
       .filter(e => e.status !== 'rejected' && !e.later && e.certainty === 'certain' && e.kind === 'error' && e.original && e.corrected && !notAnError(e.original, e.corrected, subject)).map(e => ({...e, lesson_date: r.lesson_date})))
-      .sort((a, b) => (b.repeats || 1) - (a.repeats || 1) || b.lesson_date.localeCompare(a.lesson_date)).slice(0, 8);
+      .sort((a, b) => (b.repeats || 1) - (a.repeats || 1) || b.lesson_date.localeCompare(a.lesson_date)).slice(0, 60);
+    // v146: the practice is built on GRAMMAR mistakes, per rule; often and lately made first (AI memory: mastered → rarely)
+    const rules = mistakeFocus(errs, day, new Map(((mf.error ? [] : mf.data || []) as {key: string; status: string}[]).map(x => [x.key, x.status])));
+    const WANT = placesFor(rules.length, BASE);
     // v108: stored questions go through today's gate again (new checks also protect questions made before them)
     const own = errs.flatMap(e => [e.original, e.corrected]);
-    rows = rows.filter(r => !bankIssue(r.payload, {forbidden: own, lang: subject}));
-    const recs = recommendTopics(goals, {level, errorKeys: new Set(errs.map(e => e.category_key))}, 6);
+    rows = rows.filter(r => !(r.source === 'error' && NOT_GRAMMAR.has(r.topic_key || '')) && !bankIssue(r.payload, {forbidden: own, lang: subject}));
+    const recs = recommendTopics(goals, {level, errorKeys: new Set(rules.map(x => x.key))}, 6);
     // v106: learning-line topics answered wrong repeatedly in any exercise (daily challenge, games) come right after the lessons
     const weakQ = await db.from('practice_items').select('item_key,wrong_count,correct_count').eq('student_id', sid).like('item_key', 'gr:tp:%').gt('wrong_count', 1).order('wrong_count', {ascending: false}).limit(6);
     const weakT: Target[] = ((weakQ.error ? [] : weakQ.data || []) as {item_key: string; wrong_count: number; correct_count: number}[])
@@ -96,7 +101,7 @@ export async function POST(req: Request) {
     // of the learning line (only when its prior knowledge is there); 40% grammar · 30% own words · 20% own mistakes stay
     const rn = reviewOrNew(mastered, nextNewTopic(goals, level), day), review = rn.target;
     // v107: every mistake target is linked to ONE learning-line topic (title + level ground the question; practice counts there)
-    const linkOf = (key: string) => linkTopic(key, goals.filter(x => !x.hidden), {level});
+    const linkOf = (e: {category_key: string; category: string}) => topicOfMistake(e, goals.filter(x => !x.hidden), level);
 
     // v80: what the teacher treated in the latest 2 lessons (chosen lesson topics, not "not covered") + covered topics
     const lessonDays = [...new Set(lg.filter(x => x.outcome !== 'not_covered').map(x => x.lesson_date))].slice(0, 2);
@@ -104,6 +109,9 @@ export async function POST(req: Request) {
     const mat = lessonMaterial(summaries.map(r => r.final));
     const labels = [...lg.filter(x => lessonDays.includes(x.lesson_date) && x.outcome !== 'not_covered').map(x => x.custom_title || x.curriculum_goals?.title || ''), ...mat.grammar];
     const lessonT = lessonTargets(labels, goals.filter(x => !x.hidden), level, WANT.topic);
+    // v146: grammar the teacher typed on the latest canvas pages comes first of all lesson topics
+    const canvas = canvasTopics(((cv.data?.canvas as {pages?: CanvasPage[]} | null)?.pages) || [], goals, level), canvasOf = new Map(canvas.map(c => [c.goal.id, c.text]));
+    const canvasT: Target[] = canvas.map(({goal: x}) => ({id: x.id, code: x.code, title: x.title, level: x.level, lesson: true}));
     const recT: Target[] = recs.map(r => byId.get(r.id)!).filter(Boolean).map(x => ({id: x.id, code: x.code, title: x.title, level: x.level}));
     // v145: grammar chosen by the teacher comes first (mix) or is the only grammar (teacher); without a choice: as before
     const dg = await db.from('daily_grammar').select('mode,goal_ids,note,updated_at').eq('student_id', sid).maybeSingle();
@@ -113,17 +121,19 @@ export async function POST(req: Request) {
     const runs = await db.from('daily_runs').select('day,answers').eq('student_id', sid).gte('day', new Date(Date.parse(day) - (RIGHT_WAIT + 7) * 86400e3).toISOString().slice(0, 10));
     const right = rightAnswered((runs.error ? [] : runs.data || []) as {day: string; answers: unknown}[]);
     const ownNeed = missingOwn(rows, plan, day, right);
-    const allT = plan.mode === 'teacher' ? [] : [...lessonT, ...weakT, ...recT].filter(x => !isOwn(x)).filter((x, i, a) => a.findIndex(y => (y.code || y.id) === (x.code || x.id)) === i).slice(0, WANT.topic + 2);
+    const allT = plan.mode === 'teacher' ? [] : [...canvasT, ...lessonT, ...weakT, ...recT].filter(x => !isOwn(x)).filter((x, i, a) => a.findIndex(y => (y.code || y.id) === (x.code || x.id)) === i).slice(0, WANT.topic + 2);
 
     const fresh = (src: BankRow['source'], key: string) => rows.some(r => r.source === src && (r.topic_key || r.topic) === key && (!r.used_on || (Date.parse(day) - Date.parse(r.used_on)) / 86400e3 >= 3));
     const tTargets = [...ownNeed, ...allT.filter(x => !fresh('topic', (x.code || x.id)!)).slice(0, wantAi.topic)];
-    const uniqErr = errs.filter((e, i) => errs.findIndex(x => x.category_key === e.category_key) === i);
-    const eTargets = uniqErr.filter(e => !fresh('error', e.category_key)).slice(0, WANT.error);
+    // v146: one or two questions per rule; a rule without enough usable questions gets new ones (same single batch)
+    const errRows = () => rows.filter(r => r.source === 'error'), errWant = {topic: 0, error: want.error, review: 0}, errPer = Math.max(1, Math.ceil(want.error / Math.max(1, rules.length)));
+    const topRules = rules.slice(0, Math.max(1, want.error)), preferErr = new Set(topRules.map(x => x.key));
+    const eTargets = topRules.filter(x => pickBank(errRows().filter(r => r.topic_key === x.key), {...errWant, error: errPer}, day, new Set(), right, errPer).length < errPer).map(x => exampleOf(x, day));
     const rTarget = want.review && review && !fresh('review', review.code || review.id) ? review : null;
-    const prefer = new Set(lessonT.map(x => (x.code || x.id)!));
+    const prefer = new Set([...canvasT, ...lessonT].map(x => (x.code || x.id)!));
     const aiRows = () => rows.filter(r => r.source !== 'topic' || !plan.keys.has(r.topic_key || r.topic)); // the places the app fills
     const freshCount = (src: BankRow['source']) => pickBank(aiRows(), wantAi, day, prefer).filter(r => r.source === src).length;
-    const need = !!ownNeed.length || freshCount('topic') < Math.min(wantAi.topic, allT.length) || freshCount('error') < Math.min(WANT.error, uniqErr.length) || (!!want.review && !!review && freshCount('review') < 1)
+    const need = !!ownNeed.length || freshCount('topic') < Math.min(wantAi.topic, allT.length) || !!eTargets.length || (!!want.review && !!review && freshCount('review') < 1)
       || allT.slice(0, wantAi.topic).some(x => !!x.lesson && !fresh('topic', (x.code || x.id)!));
 
     let generated = 0, dropped = 0, failure: string | null = null;
@@ -131,8 +141,9 @@ export async function POST(req: Request) {
       await enforceLimit(db, user.id, 'exercises');
       const bank = ((await db.from('vocab_items').select('term,status,due_at,pos,source').eq('student_id', sid).order('updated_at', {ascending: false}).limit(60)).data || []) as {term: string; status: string; pos?: string | null; source?: string | null}[];
       const words = [...new Set([...mat.vocab.filter(t => vocabUnit(t, {lang: subject}) !== 'phrase').slice(0, 12), ...practisable(bank, subject).map(w => w.term)])].filter(Boolean).slice(0, 18); // lesson words first
-      const T = tTargets.map((x, i) => ({id: 'T' + (i + 1), level: x.level, topic: x.title, from_lesson: !!x.lesson, ...(ownNeed.includes(x) ? {chosen: true, n: Math.max(2, plan.per + 1)} : {}), focus: (topicInfo(x.code)?.sub.length ? topicInfo(x.code)!.sub : topicInfo(x.code)?.ex || []).slice(0, 4)}));
-      const E = eTargets.map((e, i) => { const lk = linkOf(e.category_key); return {id: 'E' + (i + 1), rule: e.category, student_said: e.original, correct: e.corrected, why: e.why || '', ...(lk ? {learning_line_topic: `${lk.title} (${lk.level})`} : {})}; });
+      const T = tTargets.map((x, i) => ({id: 'T' + (i + 1), level: x.level, topic: x.title, from_lesson: !!x.lesson, ...(x.id && canvasOf.has(x.id) ? {canvas: canvasOf.get(x.id)} : {}), ...(ownNeed.includes(x) ? {chosen: true, n: Math.max(2, plan.per + 1)} : {}), focus: (topicInfo(x.code)?.sub.length ? topicInfo(x.code)!.sub : topicInfo(x.code)?.ex || []).slice(0, 4)}));
+      const E = eTargets.map((e, i) => { const lk = linkOf(e), how = howTo(e.category_key, subject), points = lk ? (topicInfo(lk.code)?.sub.length ? topicInfo(lk.code)!.sub : topicInfo(lk.code)?.ex || []).slice(0, 4) : [];
+        return {id: 'E' + (i + 1), rule: e.category, student_said: e.original, correct: e.corrected, why: e.why || '', ...(errPer > 1 ? {n: errPer + 1} : {}), ...(how ? {how} : {}), ...(lk ? {learning_line_topic: `${lk.title} (${lk.level})`, ...(points.length ? {points} : {})} : {})}; });
       const R = rTarget ? [{id: 'R1', level: rTarget.level, topic: rTarget.title, ...(rn.isNew ? {new: true} : {})}] : [];
       const target = langName(subject), ex = explain === 'pt' ? 'Brazilian Portuguese' : langName(explain);
       const system = genSystem({target, level, guide: LANG_GUIDE[subject] || '', words, ex, tl: langName(trLang(explain, subject)) || 'English'});
@@ -157,7 +168,7 @@ export async function POST(req: Request) {
       for (const q of reviewed) {
         const t = T.find(x => x.id === q.target), e = E.find(x => x.id === q.target), rv = R.find(x => x.id === q.target);
         const goal = t ? tTargets[T.indexOf(t)] : rv ? rTarget : null, err = e ? eTargets[E.indexOf(e)] : null;
-        const lk = err ? linkOf(err.category_key) : null;
+        const lk = err ? linkOf(err) : null;
         ins.push({student_id: sid, lang: subject, level, explain_lang: explain, source: err ? 'error' : rv ? 'review' : 'topic',
           topic: err ? err.category : goal!.title, topic_key: err ? err.category_key : (goal!.code || goal!.id), goal_id: goal ? goal.id : lk ? lk.id : null, error_ref: err ? err.id : null,
           payload: {kind: q.kind, prompt: q.prompt.trim(), instruction: q.instruction.trim(), options: q.kind === 'mc' ? q.options.map(o => o.trim()) : [], answer: q.answer.trim(), accept: q.accept.filter(Boolean), explanation: q.explanation.trim(), example: q.example.trim(), qv: BANK_QV, ...payloadOf(q, subject), ...(lk ? {link: lk.code || lk.id} : {}), ...(rv && rn.isNew ? {fresh: true} : {})}});
@@ -170,7 +181,7 @@ export async function POST(req: Request) {
     }
     // v116/v145: questions answered right wait 21 days; the chosen grammar first, then the app's choice for the other places
     const ownPicks = pickOwn(rows, plan, day, right), rest = plan.mode === 'teacher' ? 0 : want.topic - ownPicks.length;
-    const picks = [...ownPicks, ...pickBank(aiRows(), {...want, topic: rest}, day, prefer, right)];
+    const picks = [...ownPicks, ...pickBank(errRows(), errWant, day, preferErr, right, errPer), ...pickBank(aiRows(), {...want, topic: rest, error: 0}, day, prefer, right)];
     await Promise.all(picks.map(q => db.from('practice_questions').update({used_on: day, times_used: (q.times_used || 0) + 1}).eq('id', q.id)));
     const questions = picks.map(({id, topic, topic_key, source, payload}) => ({id, topic, topic_key, source, payload}));
     await finish(!failure, questions, generated, failure);

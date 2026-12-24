@@ -12,10 +12,10 @@ const keyOf = (x: {id: string | null; code: string | null}) => (x.code || x.id)!
 export function grammarPlan(row: GrammarRow | null | undefined, goals: {id: string; code: string | null; title: string; level: string}[], day: string, base: {topic: number; error: number; review: number}): GrammarPlan {
   const chosen: Target[] = !row || row.mode === 'ai' ? [] : row.goal_ids.map(id => goals.find(g => g.id === id)).filter((g): g is NonNullable<typeof g> => !!g).map(g => ({id: g.id, code: g.code, title: g.title, level: g.level}));
   if (!row || !chosen.length) return {mode: 'ai', keys: new Set(), today: [], own: 0, per: 1, want: base, note: '', since: ''};
-  const only = row.mode === 'teacher', own = only ? base.topic + base.review : chosen.length === 1 ? 2 : 3;
+  const only = row.mode === 'teacher', own = only ? 5 : chosen.length === 1 ? 2 : 3, err = Math.min(3, base.error); // v146: own mistakes stay in every mode
   // more topics than places: they take turns, day by day
   const start = Math.floor(Date.parse(day) / 86400e3) * own % chosen.length, turn = [...chosen.slice(start), ...chosen.slice(0, start)].slice(0, own);
-  return {mode: row.mode, keys: new Set(chosen.map(keyOf)), today: turn, own, per: Math.ceil(own / turn.length), want: only ? {...base, topic: own, review: 0} : base, note: row.note || '', since: row.note ? row.updated_at : ''};
+  return {mode: row.mode, keys: new Set(chosen.map(keyOf)), today: turn, own, per: Math.ceil(own / turn.length), want: only ? {topic: own, error: 2, review: 0} : {...base, error: err, topic: base.topic + base.error - err}, note: row.note || '', since: row.note ? row.updated_at : ''};
 }
 type Row = BankRow & {created_at?: string | null};
 const usable = (rows: Row[], key: string, p: GrammarPlan) => rows.filter(r => r.source === 'topic' && (r.topic_key || r.topic) === key && (!p.since || !r.created_at || Date.parse(r.created_at) >= Date.parse(p.since)));
