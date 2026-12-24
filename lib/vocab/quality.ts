@@ -11,10 +11,11 @@ export const VOCAB_RULE = 'A vocabulary item is (1) ONE word in dictionary form 
 
 // v148: single words in dictionary form; a combination stays whole only when its meaning does not follow from the words.
 export const SPLIT_RULE = [
-  'One item per candidate with role "whole", in dictionary form: base = noun singular without article (plus article), infinitive, or uninflected adjective ("huizen" → base "huis", article "het"; "gezwommen" → "zwemmen"; "mooie" → "mooi"). The translation belongs to that form.',
+  'These rules decide about form and combinations; they go before the rules above.',
+  'One item per candidate with role "whole", in dictionary form: base = noun singular without article (plus article), infinitive, or uninflected adjective ("huizen" → base "huis", article "het"; "gezwommen" → "zwemmen"; "mooie" → "mooi"): keep=true for such a form. The translation belongs to the base form. Judge the word itself: a wrong next_line only makes example_ok false, the word stays keep=true.',
   'combination "free" (ordinary words put together, e.g. "het blauwe water", "de juiste techniek", "de regels volgen"): give NO whole item, but one item with role "part", keep=true and the same index for every word worth learning, each with its own dictionary form, translation and grammar ("blauw" and "het water"). No articles, pronouns or other function words as parts.',
   'combination "fixed": the meaning does not follow from the separate words ("de knoop doorhakken" = to make a decision, "op tijd") or it is a standing term ("openbaar vervoer"): only the whole item.',
-  'combination "doubt": it is often learned as a whole, but the meaning does follow from the words ("een afspraak maken", "boodschappen doen"): the whole item AND the separate words as parts; the teacher chooses.',
-  'A verb with its fixed preposition or with "zich" is one word, never taken apart: "wachten op" has base "wachten op", prep "op", combination "none".',
+  'combination "doubt": it is often learned as a whole, but the meaning does follow from the words (noun + everyday verb: "een afspraak maken", "boodschappen doen", "de was doen"). Give three items with the same index: the whole (role "whole", combination "doubt"), and each separate word (role "part": "afspraak" with article "de", and "maken"). The teacher chooses.',
+  'A verb with its fixed preposition or with "zich" is one word, never taken apart: "wachten op" has base "wachten op", prep "op", combination "none"; give its forms without the preposition (participle "gewacht") and a reflexive participle without "zich" ("vergist").',
   'Names of people, explanations by the teacher and deliberately wrong examples or learner mistakes are never vocabulary: keep=false.',
 ].join('\n');

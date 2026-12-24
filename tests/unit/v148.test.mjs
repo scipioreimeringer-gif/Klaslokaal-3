@@ -46,6 +46,8 @@ test('verbs: separable, strong, reflexive, with a fixed preposition', async () =
   assert.deepEqual(r.suggestions.map(s => s.term), ['opbellen', 'wachten op', 'zich vergissen']);
   const [a, b, c] = r.suggestions.map(s => s.grammar);
   assert.equal(a.separable, 'yes'); assert.equal(a.participle, 'opgebeld'); assert.equal(b.prep, 'op'); assert.equal(c.reflexive, 'yes');
+  const w = cleanGrammar(I({pos: 'verb', base: 'wachten op', prep: 'op', past_sg: 'wachtte op', participle: 'gewacht op', conj_present: ['wacht op', 'wacht op', 'wacht op', 'wachten op', 'wachten op', 'wachten op']}), 'nl');
+  assert.deepEqual([w.past_sg, w.participle, w.conj_present[3]], ['wachtte', 'gewacht', 'wachten']); assert.equal(cleanGrammar(I({pos: 'verb', base: 'zich vergissen', participle: 'zich vergist'}), 'nl').participle, 'vergist');
   assert.ok(!('prep' in cleanGrammar(I({pos: 'verb', base: 'x', participle: 'y', prep: 'op de; drop'}), 'nl')));
 });
 test('an expression stays whole; in doubt the teacher gets both', async () => {
