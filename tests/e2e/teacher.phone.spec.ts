@@ -13,12 +13,15 @@ test('v146: the add menu fits on the screen; the month shows a price per lesson 
   await page.goto('/agenda'); await page.evaluate(() => { localStorage.removeItem('teachy-money-view'); localStorage.setItem('teachy-agenda-view', 'month'); }); await page.reload();
   const price = page.locator('.agenda-item.k-preply .ai-price'), day = page.locator('.ag-money');
   await expect(price).toHaveCount(2, {timeout: 20_000}); await expect(price.first()).toBeVisible(); await expect(price.first()).toHaveText('$49'); await expect(day).toBeVisible(); await expect(day).toHaveText(/^\$\d+\+?$/);
-  for (const l of [price.first(), price.last(), day]) expect(await l.evaluate(e => e.scrollWidth <= e.clientWidth + 1), 'not cut off').toBe(true);
+  const fits = async () => { for (const l of [price.first(), price.last(), day]) expect(await l.evaluate(e => e.scrollWidth <= e.clientWidth + 1), 'not cut off').toBe(true); };
+  await fits();
   await page.getByRole('button', {name: 'Toevoegen'}).click();
   const menu = page.locator('.add-menu .add-cal-menu'), box = (await menu.boundingBox())!;
   expect(box.x).toBeGreaterThanOrEqual(0); expect(box.x + box.width).toBeLessThanOrEqual(393);
   if (process.env.ZZ_SHOT) await page.screenshot({path: process.env.ZZ_SHOT + '-phone-menu.png'});
   await page.locator('h1').click(); await expect(menu).toHaveCount(0);
-  if (process.env.ZZ_SHOT) { await day.scrollIntoViewIfNeeded(); await page.screenshot({path: process.env.ZZ_SHOT + '-phone-month.png'}); }
-  await price.first().click({force: true}); await expect(page.getByRole('dialog')).toBeVisible();
+  await day.evaluate(e => e.scrollIntoView({block: 'center'}));
+  if (process.env.ZZ_SHOT) await page.screenshot({path: process.env.ZZ_SHOT + '-phone-month.png'});
+  await day.click(); await expect(price.first()).toHaveText('≈€39'); await fits();
+  await price.first().click({force: true}); await expect(page.getByRole('dialog')).toBeVisible(); // force: the price lets the tap through to the lesson
 });
