@@ -178,7 +178,7 @@ test('automatic preparation: lease, once per relation and day, inactive skipped,
   assert.match(read('components/DailyPractice.tsx'), /'auto'\)\.catch\(\(\) => \{ \/\* prepared on start instead \*\/ \}\)/, 'an aborted request does not reopen the guard');
   assert.match(r, /failure = e instanceof HttpError && e\.status === 429 \? 'limit'/, 'the daily limit (enforceLimit) stays and is never retried the same day');
   assert.match(r, /await enforceLimit\(db, user\.id, 'exercises'\)/);
-  assert.match(r, /const picks = pickBank\(rows, WANT, day, prefer, rightAnswered\([^\n]*\)\);\n[\s\S]*await finish\(!failure, questions/, 'good bank questions are the fallback');
+  assert.match(r, /const picks = \[\.\.\.ownPicks, \.\.\.pickBank\(aiRows\(\), \{\.\.\.want, topic: rest\}, day, prefer, right\)\];\n[\s\S]*await finish\(!failure, questions/, 'good bank questions are the fallback');
   const d = read('components/DailyPractice.tsx');
   assert.match(d, /sessionStorage\.getItem\(k\)\) return; sessionStorage\.setItem\(k, '1'\)/, 'one request per tab and day');
   assert.match(d, /while \(p\.status === 'running' && Date\.now\(\) < until\)/, 'waits for another tab instead of generating again');

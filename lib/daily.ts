@@ -170,8 +170,8 @@ export function buildDaily(input: {studentId: string; day: string; level?: strin
   const need = {repeats: mistakes.reduce((n, m) => n + m.repeats, 0)};
   // v75: default day = 4 grammar (own learning line) · 3 own words · 2 applications of own mistakes · 1 review; the
   // personal AI questions come first, the built-in material fills what is missing (never invented mistakes)
-  const ai = input.ai, aiQ = ai ? [...ai.topic.slice(0, 4), ...ai.error.slice(0, 2), ...ai.review.slice(0, 1)] : [];
-  const mix = ai ? (() => { const g = Math.max(0, 4 - Math.min(4, ai.topic.length)) + (ai.review.length ? 0 : 1), c = Math.max(0, 2 - Math.min(2, ai.error.length));
+  const ai = input.ai, aiQ = ai ? [...ai.topic.slice(0, ai.review.length ? 4 : 5), ...ai.error.slice(0, 2), ...ai.review.slice(0, 1)] : [];
+  const mix = ai ? (() => { const g = Math.max(0, (ai.review.length ? 4 : 5) - ai.topic.length), /* v145: five when the teacher chose the grammar */ c = Math.max(0, 2 - Math.min(2, ai.error.length));
       const v = Math.min(3, rankW.length), gg = Math.min(g + (3 - v), rankG.length), cc = Math.min(c, rankM.length);
       return {g: gg + Math.max(0, c - cc), c: cc, p: 0, v: Math.min(rankW.length, max - aiQ.length - gg - cc - Math.max(0, c - cc))}; })()
     : mixFor(input.level, max - nH, {grammar: rankG.length, mistakes: rankM.length, words: rankW.length, produce}, need);

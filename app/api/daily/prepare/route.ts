@@ -17,6 +17,7 @@ import {visibleGoals, recommendTopics, topicInfo} from '../../../../lib/curricul
 import {errorsOf} from '../../../../lib/analysis/core';
 import {lessonMaterial} from '../../../../lib/analysis/material';
 import {GenSchema, ReviewSchema, BANK_QV, applyReview, bankIssue, genSystem, currentBank, invalidReason, lessonTargets, nextNewTopic, payloadOf, pickBank, RIGHT_WAIT, rightAnswered, recentPrompts, reviewOrNew, reviewSystem, type BankRow, type GenQ, type Target} from '../../../../lib/dailyAi';
+import {grammarPlan, missingOwn, pickOwn, type GrammarRow} from '../../../../lib/dailyGrammar';
 import {linkTopic} from '../../../../lib/curriculum/link';
 import {notAnError} from '../../../../lib/exercise';
 import {practisable, vocabUnit} from '../../../../lib/vocab/unit';
@@ -63,9 +64,9 @@ export async function POST(req: Request) {
     };
     try {
 
-    const bankQ = await db.from('practice_questions').select('id,topic,topic_key,source,payload,used_on,times_used,explain_lang').eq('student_id', sid).eq('lang', subject).order('created_at', {ascending: false}).limit(300);
+    const bankQ = await db.from('practice_questions').select('id,topic,topic_key,source,payload,used_on,times_used,explain_lang,created_at').eq('student_id', sid).eq('lang', subject).order('created_at', {ascending: false}).limit(300);
     if (bankQ.error) throw new HttpError(400, /practice_questions/.test(bankQ.error.message) ? 'Voer eerst supabase/v75.sql uit.' : bankQ.error.message);
-    let rows = currentBank(((bankQ.data || []) as (BankRow & {explain_lang: string | null})[]).filter(r => !r.explain_lang || r.explain_lang === explain));
+    let rows = currentBank(((bankQ.data || []) as (BankRow & {explain_lang: string | null; created_at: string})[]).filter(r => !r.explain_lang || r.explain_lang === explain));
 
     /* targets: the latest lessons first, then the learning line (same data as the teacher's) + certain, kept mistakes */
     const [g, p, s, lg] = await Promise.all([
@@ -104,29 +105,38 @@ export async function POST(req: Request) {
     const labels = [...lg.filter(x => lessonDays.includes(x.lesson_date) && x.outcome !== 'not_covered').map(x => x.custom_title || x.curriculum_goals?.title || ''), ...mat.grammar];
     const lessonT = lessonTargets(labels, goals.filter(x => !x.hidden), level, WANT.topic);
     const recT: Target[] = recs.map(r => byId.get(r.id)!).filter(Boolean).map(x => ({id: x.id, code: x.code, title: x.title, level: x.level}));
-    const allT = [...lessonT, ...weakT, ...recT].filter((x, i, a) => a.findIndex(y => (y.code || y.id) === (x.code || x.id)) === i).slice(0, WANT.topic + 2);
+    // v145: grammar chosen by the teacher comes first (mix) or is the only grammar (teacher); without a choice: as before
+    const dg = await db.from('daily_grammar').select('mode,goal_ids,note,updated_at').eq('student_id', sid).maybeSingle();
+    const plan = grammarPlan(dg.error ? null : dg.data as GrammarRow | null, goals, day, WANT), isOwn = (x: {id: string | null; code: string | null}) => plan.keys.has((x.code || x.id)!);
+    const want = plan.want, wantAi = {...want, topic: want.topic - plan.own};
+    // v116: a question answered right waits 21 days (built-in grammar fills a gap)
+    const runs = await db.from('daily_runs').select('day,answers').eq('student_id', sid).gte('day', new Date(Date.parse(day) - (RIGHT_WAIT + 7) * 86400e3).toISOString().slice(0, 10));
+    const right = rightAnswered((runs.error ? [] : runs.data || []) as {day: string; answers: unknown}[]);
+    const ownNeed = missingOwn(rows, plan, day, right);
+    const allT = plan.mode === 'teacher' ? [] : [...lessonT, ...weakT, ...recT].filter(x => !isOwn(x)).filter((x, i, a) => a.findIndex(y => (y.code || y.id) === (x.code || x.id)) === i).slice(0, WANT.topic + 2);
 
     const fresh = (src: BankRow['source'], key: string) => rows.some(r => r.source === src && (r.topic_key || r.topic) === key && (!r.used_on || (Date.parse(day) - Date.parse(r.used_on)) / 86400e3 >= 3));
-    const tTargets = allT.filter(x => !fresh('topic', (x.code || x.id)!)).slice(0, WANT.topic);
+    const tTargets = [...ownNeed, ...allT.filter(x => !fresh('topic', (x.code || x.id)!)).slice(0, wantAi.topic)];
     const uniqErr = errs.filter((e, i) => errs.findIndex(x => x.category_key === e.category_key) === i);
     const eTargets = uniqErr.filter(e => !fresh('error', e.category_key)).slice(0, WANT.error);
-    const rTarget = review && !fresh('review', review.code || review.id) ? review : null;
+    const rTarget = want.review && review && !fresh('review', review.code || review.id) ? review : null;
     const prefer = new Set(lessonT.map(x => (x.code || x.id)!));
-    const freshCount = (src: BankRow['source']) => pickBank(rows, WANT, day, prefer).filter(r => r.source === src).length;
-    const need = freshCount('topic') < Math.min(WANT.topic, allT.length) || freshCount('error') < Math.min(WANT.error, uniqErr.length) || (!!review && freshCount('review') < 1)
-      || lessonT.some(x => !fresh('topic', (x.code || x.id)!));
+    const aiRows = () => rows.filter(r => r.source !== 'topic' || !plan.keys.has(r.topic_key || r.topic)); // the places the app fills
+    const freshCount = (src: BankRow['source']) => pickBank(aiRows(), wantAi, day, prefer).filter(r => r.source === src).length;
+    const need = !!ownNeed.length || freshCount('topic') < Math.min(wantAi.topic, allT.length) || freshCount('error') < Math.min(WANT.error, uniqErr.length) || (!!want.review && !!review && freshCount('review') < 1)
+      || allT.slice(0, wantAi.topic).some(x => !!x.lesson && !fresh('topic', (x.code || x.id)!));
 
     let generated = 0, dropped = 0, failure: string | null = null;
     if (need && (tTargets.length || eTargets.length || rTarget)) try {
       await enforceLimit(db, user.id, 'exercises');
       const bank = ((await db.from('vocab_items').select('term,status,due_at,pos,source').eq('student_id', sid).order('updated_at', {ascending: false}).limit(60)).data || []) as {term: string; status: string; pos?: string | null; source?: string | null}[];
       const words = [...new Set([...mat.vocab.filter(t => vocabUnit(t, {lang: subject}) !== 'phrase').slice(0, 12), ...practisable(bank, subject).map(w => w.term)])].filter(Boolean).slice(0, 18); // lesson words first
-      const T = tTargets.map((x, i) => ({id: 'T' + (i + 1), level: x.level, topic: x.title, from_lesson: !!x.lesson, focus: (topicInfo(x.code)?.sub.length ? topicInfo(x.code)!.sub : topicInfo(x.code)?.ex || []).slice(0, 4)}));
+      const T = tTargets.map((x, i) => ({id: 'T' + (i + 1), level: x.level, topic: x.title, from_lesson: !!x.lesson, ...(ownNeed.includes(x) ? {chosen: true, n: Math.max(2, plan.per + 1)} : {}), focus: (topicInfo(x.code)?.sub.length ? topicInfo(x.code)!.sub : topicInfo(x.code)?.ex || []).slice(0, 4)}));
       const E = eTargets.map((e, i) => { const lk = linkOf(e.category_key); return {id: 'E' + (i + 1), rule: e.category, student_said: e.original, correct: e.corrected, why: e.why || '', ...(lk ? {learning_line_topic: `${lk.title} (${lk.level})`} : {})}; });
       const R = rTarget ? [{id: 'R1', level: rTarget.level, topic: rTarget.title, ...(rn.isNew ? {new: true} : {})}] : [];
       const target = langName(subject), ex = explain === 'pt' ? 'Brazilian Portuguese' : langName(explain);
       const system = genSystem({target, level, guide: LANG_GUIDE[subject] || '', words, ex, tl: langName(trLang(explain, subject)) || 'English'});
-      const r = await askFast(GenSchema, system, JSON.stringify({level, T, E, R, recent: recentPrompts(rows, day)}), {maxTokens: 8000, log: {db, userId: user.id, kind: 'exercises', studentId: sid}, names: [student.name]});
+      const r = await askFast(GenSchema, system, JSON.stringify({level, T, E, R, ...(plan.note && ownNeed.length ? {teacher_wish: plan.note} : {}), recent: recentPrompts(rows, day)}), {maxTokens: 8000, log: {db, userId: user.id, kind: 'exercises', studentId: sid}, names: [student.name]});
       const forbidden = own;
       const valid: (GenQ & {topicLabel: string})[] = [];
       for (const q of r.questions as GenQ[]) {
@@ -152,16 +162,15 @@ export async function POST(req: Request) {
           topic: err ? err.category : goal!.title, topic_key: err ? err.category_key : (goal!.code || goal!.id), goal_id: goal ? goal.id : lk ? lk.id : null, error_ref: err ? err.id : null,
           payload: {kind: q.kind, prompt: q.prompt.trim(), instruction: q.instruction.trim(), options: q.kind === 'mc' ? q.options.map(o => o.trim()) : [], answer: q.answer.trim(), accept: q.accept.filter(Boolean), explanation: q.explanation.trim(), example: q.example.trim(), qv: BANK_QV, ...payloadOf(q, subject), ...(lk ? {link: lk.code || lk.id} : {}), ...(rv && rn.isNew ? {fresh: true} : {})}});
       }
-      if (ins.length) { const w = await db.from('practice_questions').insert(ins).select('id,topic,topic_key,source,payload,used_on,times_used,explain_lang'); if (!w.error) { rows = [...((w.data || []) as typeof rows), ...rows]; generated = ins.length; } }
+      if (ins.length) { const w = await db.from('practice_questions').insert(ins).select('id,topic,topic_key,source,payload,used_on,times_used,explain_lang,created_at'); if (!w.error) { rows = [...((w.data || []) as typeof rows), ...rows]; generated = ins.length; } }
     } catch (e) {
       // v106: AI failed (or the daily limit is reached) → the good questions already in the bank are used; never a dead end
       if (!leased) throw e;
       failure = e instanceof HttpError && e.status === 429 ? 'limit' : (e instanceof Error ? e.message : String(e)).slice(0, 200) || 'error';
     }
-    // v116: a question answered right waits 21 days (only for the choice of today's questions — the decision above to
-    // generate new ones is unchanged, so no extra AI calls; built-in grammar fills a gap)
-    const runs = await db.from('daily_runs').select('day,answers').eq('student_id', sid).gte('day', new Date(Date.parse(day) - (RIGHT_WAIT + 7) * 86400e3).toISOString().slice(0, 10));
-    const picks = pickBank(rows, WANT, day, prefer, rightAnswered((runs.error ? [] : runs.data || []) as {day: string; answers: unknown}[]));
+    // v116/v145: questions answered right wait 21 days; the chosen grammar first, then the app's choice for the other places
+    const ownPicks = pickOwn(rows, plan, day, right), rest = plan.mode === 'teacher' ? 0 : want.topic - ownPicks.length;
+    const picks = [...ownPicks, ...pickBank(aiRows(), {...want, topic: rest}, day, prefer, right)];
     await Promise.all(picks.map(q => db.from('practice_questions').update({used_on: day, times_used: (q.times_used || 0) + 1}).eq('id', q.id)));
     const questions = picks.map(({id, topic, topic_key, source, payload}) => ({id, topic, topic_key, source, payload}));
     await finish(!failure, questions, generated, failure);

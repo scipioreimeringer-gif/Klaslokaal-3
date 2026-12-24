@@ -36,7 +36,7 @@ test('variation: the generator gets the sentences of the last two weeks (never a
   const rows = [{id: '1', payload: P('Ontem eu ___ ao mercado. (ir)', 'fui'), used_on: '2026-12-05'}, {id: '2', payload: P('Old.', 'x'), used_on: '2026-11-01'}, {id: '3', payload: P('New ___.', 'y')}];
   assert.deepEqual(recentPrompts(rows, '2026-12-07'), ['Ontem eu ___ ao mercado. (ir)']);
   const r = (read('app/api/daily/prepare/route.ts') + read('lib/dailyAi.ts'));
-  assert.match(r, /JSON\.stringify\(\{level, T, E, R, recent: recentPrompts\(rows, day\)\}\)/);
+  assert.match(r, /JSON\.stringify\(\{level, T, E, R, [^\n]*recent: recentPrompts\(rows, day\)\}\)/);
   assert.match(r, /never repeat them or their situation/);
 });
 

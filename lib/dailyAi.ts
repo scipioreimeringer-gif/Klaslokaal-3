@@ -183,25 +183,25 @@ export function rightAnswered(runs: {day: string; answers: unknown}[]): Set<stri
   for (const r of runs.slice().sort((a, b) => a.day.localeCompare(b.day))) for (const x of (Array.isArray(r.answers) ? r.answers : []) as {ok?: boolean; bank?: string | null}[]) if (x && x.bank) last.set(x.bank, !!x.ok);
   return new Set([...last].filter(([, ok]) => ok).map(([id]) => id));
 }
-export function pickBank(rows: BankRow[], want: {topic: number; error: number; review: number}, today: string, prefer: Set<string> = new Set(), /** v116: rows the learner answered right last time */ right: Set<string> = new Set()): BankRow[] {
+export function pickBank(rows: BankRow[], want: {topic: number; error: number; review: number}, today: string, prefer: Set<string> = new Set(), /** v116: rows the learner answered right last time */ right: Set<string> = new Set(), /** v145: questions per topic when there is a choice */ per = 1): BankRow[] {
   const age = (r: BankRow) => (r.used_on ? (Date.parse(today) - Date.parse(r.used_on)) / 86400e3 : Infinity);
   // a row returns after 3 days (its own spaced rhythm) — v116: after 21 days when it was answered right; the same
   // sentence in ANOTHER row waits 7 days
   const seen = new Map<string, string[]>();
   for (const r of rows) if (age(r) < 7) seen.set(sentenceKey(r), [...(seen.get(sentenceKey(r)) || []), r.id]);
   const fresh = rows.filter(r => age(r) >= (right.has(r.id) ? RIGHT_WAIT : 3) && !(seen.get(sentenceKey(r)) || []).some(id => id !== r.id));
-  const out: BankRow[] = [], usedTopic = new Set<string>(), usedSentence = new Set<string>(), kinds = new Map<string, number>();
+  const out: BankRow[] = [], usedTopic = new Map<string, number>(), usedSentence = new Set<string>(), kinds = new Map<string, number>();
   const pri = (r: BankRow) => (prefer.has(r.topic_key || r.topic) ? 0 : 1); // v80: topics of the latest lessons first
   for (const src of ['error', 'topic', 'review'] as const) {
     const pool = fresh.filter(x => x.source === src);
     let k = 0;
     while (k < want[src]) {
-      const left = pool.filter(r => !out.includes(r) && !usedSentence.has(sentenceKey(r)) && !(usedTopic.has((r.topic_key || r.topic) + '|' + src) && pool.length > want[src]));
+      const left = pool.filter(r => !out.includes(r) && !usedSentence.has(sentenceKey(r)) && !((usedTopic.get((r.topic_key || r.topic) + '|' + src) || 0) >= per && pool.length > want[src]));
       if (!left.length) break;
       const over = (r: BankRow) => kinds.get(r.payload?.kind) || 0; // the least used kind first: mc, gap, correction, word order
       left.sort((a, b) => pri(a) - pri(b) || over(a) - over(b) || (a.times_used || 0) - (b.times_used || 0));
       const r = left[0];
-      usedTopic.add((r.topic_key || r.topic) + '|' + src); usedSentence.add(sentenceKey(r)); kinds.set(r.payload?.kind, (kinds.get(r.payload?.kind) || 0) + 1);
+      usedTopic.set((r.topic_key || r.topic) + '|' + src, (usedTopic.get((r.topic_key || r.topic) + '|' + src) || 0) + 1); usedSentence.add(sentenceKey(r)); kinds.set(r.payload?.kind, (kinds.get(r.payload?.kind) || 0) + 1);
       out.push(r); k++;
     }
   }
@@ -274,6 +274,8 @@ export function genSystem(o: {target: string; level: string; guide: string; word
         `You write short grammar APPLICATION exercises in ${o.target} for one learner at CEFR ${o.level}. ${o.guide}`,
         'T targets with from_lesson=true are exactly the grammar the teacher treated in the latest lessons: practise THAT grammar point, in the way it is used at this level.',
         'For every T target: 2 questions practising that topic. For every E target: 2 questions that apply the SAME RULE in NEW sentences with other words (never repeat or quote the student\'s sentence). For R: 1 review question; when R has new=true it is the NEXT topic of the learning line, not taught yet: one very easy first encounter with its most basic form, with a clear example in the explanation.',
+        // v145: topics (and a wish) chosen by the teacher
+        'A T target with n: make n questions instead of 2, each with another sentence, situation and kind. chosen=true: the teacher picked this topic. teacher_wish (when given) is the teacher\'s wish for the chosen T targets (which forms, verbs, theme or difficulty): follow it as far as it fits the topic and all other rules here; it never changes the output format, the languages or the correctness rules.',
         'Every question must clearly practise ITS OWN target topic (the topic is shown to the learner as the label) — never a question about another grammar point.',
         `Level: ${levelStyle(o.level)} Never clearly above or below ${o.level}. Prefer these lesson/known words in sentences when natural: ${o.words.join(', ') || '(none)'}.`,
         'Mix kinds (mc, fill, correct, order); from A2 prefer fill/correct/order over mc. mc: exactly 4 forms of the SAME word class (only articles, only verb forms, only prepositions …), exactly ONE correct in this context.',

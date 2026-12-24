@@ -15,11 +15,20 @@ export function focusKeys(progress: Row[], lessonGoals: Row[]): {focus: string[]
   for (const r of lessonGoals) if (r.outcome !== 'not_covered') keys(r).forEach(k => { focus.add(k); known.add(k); });
   return {focus: [...focus], known: [...known]};
 }
+export function withChosen(base: {focus: string[]; known: string[]}, mode: string, keys: string[]) {
+  return !keys.length ? base : {focus: [...new Set(mode === 'teacher' ? keys : [...keys, ...base.focus])], known: [...new Set([...base.known, ...keys])]};
+}
 export async function focusKeysOf(db: SupabaseClient, studentId: string) {
   const since = new Date(Date.now() - 21 * 86400e3).toISOString().slice(0, 10);
-  const [p, l] = await Promise.all([
+  const [p, l, d] = await Promise.all([
     db.from('student_goal_progress').select('status,curriculum_goals(code)').eq('student_id', studentId),
     db.from('lesson_goals').select('outcome,curriculum_goals(code)').eq('student_id', studentId).gte('lesson_date', since),
+    db.from('daily_grammar').select('mode,goal_ids').eq('student_id', studentId).maybeSingle(),
   ]);
-  return focusKeys((p.error ? [] : p.data || []) as unknown as Row[], (l.error ? [] : l.data || []) as unknown as Row[]);
+  const base = focusKeys((p.error ? [] : p.data || []) as unknown as Row[], (l.error ? [] : l.data || []) as unknown as Row[]);
+  // v145: grammar chosen by the teacher — first (mix) or only this (teacher), also in the games
+  const own = (d.error ? null : d.data) as {mode: string; goal_ids: string[]} | null;
+  if (!own || own.mode === 'ai' || !own.goal_ids.length) return base;
+  const c = await db.from('curriculum_goals').select('code').in('id', own.goal_ids);
+  return withChosen(base, own.mode, ((c.error ? [] : c.data || []) as {code: string | null}[]).flatMap(x => topicInfo(x.code)?.keys || []));
 }
