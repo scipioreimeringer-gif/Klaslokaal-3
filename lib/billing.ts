@@ -39,6 +39,11 @@ export function fmtMoney(m: Money, locale = 'nl-NL', whole = false, zeros = fals
   const parts = Object.entries(n).filter(([, v]) => v || zeros).map(([cur, cents]) => { try { return new Intl.NumberFormat(locale, {style: 'currency', currency: cur, ...digits}).format(cents / 100); } catch { return `${(cents / 100).toFixed(2)} ${cur}`; } });
   return parts.length ? parts.join(' + ') : '—';
 }
+/** v146: for the narrow month cells on a phone: whole amounts without spaces ("€25+$16"). */
+export function fmtTiny(m: Money, locale = 'nl-NL') {
+  const n: Money = {}; for (const [c, v] of Object.entries(m)) add(n, c, v);
+  return Object.entries(n).filter(([, v]) => v).map(([currency, cents]) => { try { return new Intl.NumberFormat(locale, {style: 'currency', currency, currencyDisplay: 'narrowSymbol', minimumFractionDigits: 0, maximumFractionDigits: 0}).format(cents / 100).replace(/\s/g, ''); } catch { return Math.round(cents / 100) + currency; } }).join(' +') || '—';
+}
 export const fmtPrice = (cents: number | null | undefined, cur: string | null | undefined, locale = 'nl-NL') => cents == null || !cur ? '' : fmtMoney({[cur]: cents}, locale);
 export const PAY_LABEL: Record<PayStatus, string> = {open: 'Openstaand', reported: 'Betaling gemeld', paid: 'Betaald', na: 'Niet van toepassing'};
 
