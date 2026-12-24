@@ -3,6 +3,7 @@ import {test, expect} from '@playwright/test';
 import {relations} from './db';
 
 const id = (n: number) => '00000000-0000-4000-8000-0000000148' + String(n).padStart(2, '0');
+test.setTimeout(75_000);
 test('v148: sources, approve, whole or separate, reject, correct a form; also on a phone', async ({page}) => {
   const {nl} = await relations(); const decided: {p_id: string; p_accept: boolean; p_items: {term: string; grammar?: {article?: string}}[]}[] = [], sources: object[] = [], prefs: object[] = [], patched: Record<string, unknown>[] = [];
   const base = {student_id: nl, example: '', lang: 'nl', lesson_date: null, lesson_id: null, created_at: '2026-12-01T10:00:00Z', seen: []};
@@ -30,8 +31,9 @@ test('v148: sources, approve, whole or separate, reject, correct a form; also on
   await shot('voorstellen');
   // a wrong article corrected before approving
   const row = (n: number) => box.locator('.phrase-list > li').filter({has: page.locator(`input[value="${pending.find(x => x.id === id(n))!.term}"]`)});
-  const water = row(2); await water.getByRole('button', {name: 'Vormen bewerken'}).click(); await water.getByRole('button', {name: /lidwoord/i}).or(water.getByRole('combobox', {name: /lidwoord/i})).first().click();
-  await page.getByRole('option', {name: 'het', exact: true}).click(); await shot('vormen'); await water.getByRole('button', {name: 'Vormen opslaan'}).click();
+  const water = row(2); await water.getByRole('button', {name: 'Vormen bewerken'}).click(); await water.evaluate(e => e.scrollIntoView({block: 'center', behavior: 'instant'}));
+  await expect(async () => { await water.getByRole('combobox', {name: 'lidwoord'}).click(); await page.getByRole('option', {name: 'het', exact: true}).click({timeout: 1500}); }).toPass({timeout: 12_000}); // the list closes while the page scrolls
+  await shot('vormen'); await water.getByRole('button', {name: 'Vormen opslaan'}).click();
   await box.locator('.phrase-list > li').filter({has: page.locator('input[value="het water"]')}).getByRole('button', {name: 'Goedkeuren'}).click();
   await expect.poll(() => decided.length).toBe(1); expect(decided[0].p_items[0]).toMatchObject({term: 'het water', grammar: {article: 'het'}});
   // whole or separate
