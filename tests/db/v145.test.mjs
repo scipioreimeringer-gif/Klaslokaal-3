@@ -1,0 +1,34 @@
+// v145: the teacher's grammar choice for the daily practice — who may read and write it, and when questions are made again.
+import {PGlite} from '@electric-sql/pglite';
+import {pgcrypto} from '@electric-sql/pglite/contrib/pgcrypto';
+import {sql, SUPABASE_EMULATION, MIGRATIONS, as} from './emulation.mjs';
+let passes = 0, failures = 0;
+const ok = (c, m) => { if (c) passes++; else failures++; console.log(`  ${c ? '✓' : '✗'} ${m}`); };
+const fails = async (f, re) => { try { await f(); return false; } catch (e) { return re.test(e.message); } };
+const pg = new PGlite({extensions: {pgcrypto}});
+await pg.exec(SUPABASE_EMULATION); await pg.exec('create role service_role');
+for (const f of [...MIGRATIONS, 'v26.sql', 'v27.sql', 'v28.sql', 'v29.sql', 'v30.sql', 'v31.sql', 'v32.sql', 'v33.sql', 'v34.sql', 'v35.sql', 'v38.sql', 'v40.sql', 'v43.sql', 'v44.sql', 'v45.sql', 'v47.sql', 'v48.sql',
+  'v52.sql', 'v56.sql', 'v57.sql', 'v58.sql', 'v59.sql', 'v60.sql', 'v75.sql', 'v76.sql', 'v106.sql', 'v145.sql', 'v145.sql']) await pg.exec(sql(f));
+ok(true, 'v145 runs (twice → idempotent)');
+const [T, T2, U, U2] = ['a1', 'a2', 'b1', 'b2'].map(x => '00000000-0000-0000-0000-0000000145' + x);
+await pg.exec(`insert into auth.users(id,email,email_confirmed_at) values ('${T}','t@x.test',now()),('${T2}','t2@x.test',now()),('${U}','s@x.test',now()),('${U2}','s2@x.test',now());
+  insert into public.profiles(id,email,role) values ('${T}','t@x.test','teacher'),('${T2}','t2@x.test','teacher'),('${U}','s@x.test','student'),('${U2}','s2@x.test','student') on conflict (id) do update set role=excluded.role;`);
+const one = async (t, p = []) => (await pg.query(t, p)).rows[0];
+const s = (await one(`insert into public.students(teacher_id,name,email,user_id) values ($1,'S','s@x.test',$2) returning id`, [T, U])).id;
+const goal = async o => (await one(`insert into public.curriculum_goals(subject,level,skill,title,owner_teacher,sort) values ('nl','A2','grammatica','G',$1,1) returning id`, [o])).id;
+const g = await goal(null), mine = await goal(T), other = await goal(T2);
+const set = (u, mode, goals, note = '') => as(pg, u, () => pg.query('select public.set_daily_grammar($1,$2,$3,$4) r', [s, mode, goals, note])).then(r => r.rows[0].r);
+const read = u => as(pg, u, () => pg.query('select mode,goal_ids,note from public.daily_grammar')).then(r => r.rows);
+ok(await set(T, 'mix', [g, mine], ' reizen ') === 'today', 'the teacher saves a choice');
+ok(JSON.stringify(await read(T)) === JSON.stringify([{mode: 'mix', goal_ids: [g, mine], note: 'reizen'}]) && (await read(U)).length === 1, 'teacher and own student can read it');
+ok(!(await read(T2)).length && !(await read(U2)).length, 'another teacher or student sees nothing');
+for (const [u, w] of [[T2, 'another teacher'], [U, 'the student']]) ok(await fails(() => set(u, 'teacher', [g]), /Not authorized/), w + ' cannot save');
+ok(await fails(() => as(pg, U, () => pg.query(`update public.daily_grammar set mode='ai'`)), /permission denied/) && await fails(() => as(pg, T, () => pg.query(`delete from public.daily_grammar`)), /permission denied/), 'nobody writes directly');
+ok(await fails(() => set(T, 'teacher', []), /at least one/) && await fails(() => set(T, 'x', [g]), /Invalid/) && await fails(() => set(T, 'mix', [other]), /Unknown/) && await fails(() => set(T, 'mix', [g, g, g, g, g, g]), /Too much/) && await fails(() => set(T, 'mix', [g], 'x'.repeat(601)), /Too much/), 'invalid choices are refused');
+const claim = () => as(pg, U, () => pg.query(`select public.claim_daily_prep($1,current_date,'en') r`, [s])).then(r => r.rows[0].r), finish = () => as(pg, U, () => pg.query(`select public.finish_daily_prep($1,current_date,true,'[]',0,null)`, [s]));
+await claim(); await finish(); ok(await claim() === 'ready', 'today is prepared once');
+await set(T, 'mix', [g, mine], 'reizen'); ok(await claim() === 'ready', 'saving the same choice prepares nothing again');
+await set(T, 'teacher', [g]); ok(await claim() === 'claimed', 'a new choice before the start: today is prepared again'); await finish(); ok(await claim() === 'ready', '… once');
+await pg.query(`insert into public.daily_runs(student_id,day,questions) values ($1,current_date,'[]')`, [s]);
+ok(await set(T, 'ai', [g]) === 'tomorrow' && await claim() === 'started', 'already started: the day stays, the choice counts from tomorrow');
+console.log(`\nv145: ${passes} passed, ${failures} failed`); process.exit(failures ? 1 : 0);

@@ -81,7 +81,7 @@ test('AI questions: answered right → 21 days; wrong → after 3 days; the gene
   assert.deepEqual(pickBank(rows, {topic: 4, error: 0, review: 0}, DAY, new Set(), new Set(['a'])).map(r => r.id), ['c']);
   assert.equal(RIGHT_WAIT, 21);
   const r = read('app/api/daily/prepare/route.ts');
-  assert.match(r, /const freshCount = \(src: BankRow\['source'\]\) => pickBank\(rows, WANT, day, prefer\)\./, 'generate decision without the 21-day rule');
+  assert.match(r, /const freshCount = \(src: BankRow\['source'\]\) => pickBank\(aiRows\(\), wantAi, day, prefer\)\./, 'generate decision without the 21-day rule');
   assert.equal((r.match(/askFast\(|askStrong\(/g) || []).length, 2, 'still one generation + one review');
 });
 
