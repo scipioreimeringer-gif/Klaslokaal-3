@@ -2,7 +2,7 @@
 // v118 (owner): click an amount ("€ 25,00 + $ 50,00") to see it as ONE total in euro, then in dollar, then as it was.
 // Rates of the European Central Bank (/api/fx, cached); shown as "≈" because they are an estimate.
 import {useEffect, useState, useSyncExternalStore} from 'react';
-import {fmtMoney, convert, normCur, type Money} from '../lib/billing';
+import {fmtMoney, fmtTiny, convert, normCur, type Money} from '../lib/billing';
 import {t, locale} from '../lib/i18n';
 
 export type Fx = {date: string; rates: Record<string, number>};
@@ -30,10 +30,11 @@ export function inView(m: Money, to: string, fx: Fx | null): {m: Money; about: s
 }
 export const moneyText = (x: {m: Money; about: string}) => x.about + fmtMoney(x.m, locale(), false, !Object.values(x.m).some(Boolean));
 /** A click changes every amount on the screen (agenda, dashboard, Betalingen). inside = part of a lesson card (itself a button; the bars
- *  above the agenda do the same for the keyboard). */
-export function MoneyAmount({m, className = '', hint, suffix = '', inside = false}: {m: Money; className?: string; hint?: string; suffix?: string; inside?: boolean}) {
+ *  above the agenda do the same for the keyboard). tiny = whole amounts for the month view on a phone; the full amount is in the label. */
+export function MoneyAmount({m, className = '', hint, suffix = '', inside = false, tiny = false}: {m: Money; className?: string; hint?: string; suffix?: string; inside?: boolean; tiny?: boolean}) {
   const {fx, to, tip} = useMoneyView(), shown = (Object.keys(m).length ? moneyText(inView(m, to, fx)) : fmtMoney(m)) + suffix;
+  const v = inView(m, to, fx), text = tiny ? v.about.trim() + fmtTiny(v.m, locale()) + suffix.trim() : shown;
   const click = (e: React.MouseEvent) => { e.stopPropagation(); e.preventDefault(); nextView(); }, title = [hint, tip].filter(Boolean).join(' · ');
-  return inside ? <span className={className + ' money-tap'} title={title} onClick={click}>{shown}</span>
-    : <button type="button" className={className + ' money-toggle'} title={title} aria-label={shown + ' — ' + title} onClick={click}>{shown}</button>;
+  return inside ? <span className={className + ' money-tap'} title={title} onClick={click}>{text}</span>
+    : <button type="button" className={className + ' money-toggle'} title={title} aria-label={shown + ' — ' + title} onClick={click}>{text}</button>;
 }

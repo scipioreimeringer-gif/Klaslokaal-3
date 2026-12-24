@@ -1,6 +1,6 @@
 'use client';
 // Lesson agenda (v30): planned lessons per teacher–student relation, shown in each viewer's own time zone.
-import {Fragment,useCallback,useEffect,useMemo,useState} from 'react';
+import {Fragment,useCallback,useEffect,useMemo,useRef,useState,useSyncExternalStore} from 'react';
 import {Sel} from './Dropdown';
 import {Select,Initials} from './Select';
 import Link from 'next/link';
@@ -147,6 +147,9 @@ function itemText(i:AgendaItem,rel:StudentRecord|undefined,teacherName:(sid:stri
  const lang=langOf(i.lesson,rel);const other=i.kind==='teach'?(rel?.name||t('Leerling')):(teacherName(i.lesson.student_id)||t('Docent'));
  return (lang?languageName(lang)+' ':t('Les')+' ')+t('met {0}',other);
 }
+/** v146: a phone in portrait — the month cells then show short amounts */
+const PHONE='(max-width:640px)';
+const usePhone=()=>useSyncExternalStore(f=>{const q=matchMedia(PHONE);q.addEventListener('change',f);return()=>q.removeEventListener('change',f)},()=>matchMedia(PHONE).matches,()=>false);
 function useStoredTz(){const [tz,setTz]=useState(()=>{try{return localStorage.getItem('teachy-agenda-tz')||browserTimeZone()}catch{return browserTimeZone()}});
  return [tz,(z:string)=>{setTz(z);try{if(z===browserTimeZone())localStorage.removeItem('teachy-agenda-tz');else localStorage.setItem('teachy-agenda-tz',z)}catch{}}] as const}
 
@@ -155,6 +158,7 @@ export function AgendaView({openNew,openId,openBooking}:{openNew?:boolean;openId
  const [view,setView]=useState<View>(()=>{try{return (localStorage.getItem('teachy-agenda-view') as View)||'week'}catch{return 'week'}});
  const [filter,setFilterState]=useState<AgendaFilter>(()=>{try{return readFilter(localStorage.getItem('teachy-agenda-filter'),true)}catch{return 'all'}});
   function setFilter(f:AgendaFilter){setFilterState(f);try{localStorage.setItem('teachy-agenda-filter',f)}catch{}}
+ const tiny=usePhone()&&view==='month';
  const [anchor,setAnchor]=useState(()=>dayKey(Date.now(),tz));
  const days=gridDays(anchor,view);
  // v128: always the whole month (in full weeks), so the week and month totals are complete in every view
@@ -204,12 +208,15 @@ export function AgendaView({openNew,openId,openBooking}:{openNew?:boolean;openId
  // v59: simple per role — filters only for someone who both teaches and learns; teachers: "+ Toevoegen" +
  // "Beschikbaarheid instellen"; learners: "Les boeken"; everything else (time zone, cancelled, Google) under "Meer opties"
  const filters=FILTERS.filter(f=>f!=='teach'||canTeach);
- const [add,setAdd]=useState(false);const [avail,setAvail]=useState(false);const [booking,setBooking]=useState(!!openBooking);
+ const [add,setAdd]=useState(false);const addRef=useRef<HTMLDivElement>(null);
+ // v146: the "Toevoegen" menu closes with a tap next to it or Escape
+ useEffect(()=>{if(!add)return;const out=(e:PointerEvent)=>{if(!addRef.current?.contains(e.target as Node))setAdd(false)};const esc=(e:KeyboardEvent)=>{if(e.key==='Escape')setAdd(false)};document.addEventListener('pointerdown',out);document.addEventListener('keydown',esc);return()=>{document.removeEventListener('pointerdown',out);document.removeEventListener('keydown',esc)}},[add]);
+const [avail,setAvail]=useState(false);const [booking,setBooking]=useState(!!openBooking);
  const learnRels=[...relations.values()].filter(r=>learnerIds.has(r.id));
  return <>
   <div className="page-head"><div><p className="eyebrow-dark">{t('MIJN AGENDA')}</p><h1>{t('Agenda')}</h1></div>
    <div className="row">
-    {canTeach&&<div className="add-menu"><button className="button" aria-expanded={add} onClick={()=>setAdd(a=>!a)}><Plus size={16}/> {t('Toevoegen')}</button>
+    {canTeach&&<div className="add-menu" ref={addRef}><button className="button" aria-expanded={add} onClick={()=>setAdd(a=>!a)}><Plus size={16}/> {t('Toevoegen')}</button>
      {add&&<div className="add-cal-menu" role="menu" onClick={()=>setAdd(false)}>
       <button type="button" role="menuitem" onClick={()=>setForm({})}><CalendarPlus size={15}/> {t('Les plannen')}</button>
       {personalReady&&<button type="button" role="menuitem" onClick={()=>setPform({})}><UserRound size={15}/> {t('Persoonlijke afspraak')}</button>}
@@ -235,7 +242,7 @@ export function AgendaView({openNew,openId,openBooking}:{openNew?:boolean;openId
     <div className="agenda-dhead"><span className="ad-num">{view==='month'?Number(d.slice(8)):fmtDay(d,{weekday:'short',day:'numeric',month:'short'})}</span>
      {/* v88 teacher: what this day is worth — earned (lessons given) or planned */}
      {canTeach&&(()=>{const v=dayValue(list.flatMap(billOf),now);const e=Object.keys(v.earned).length,p=Object.keys(v.planned).length;
-      return e||p?<MoneyAmount className={'ag-money'+(e?' earned':'')} m={e?v.earned:v.planned} hint={e?t('Verdiend op deze dag'):t('Gepland op deze dag')} suffix={e&&p?' +':''}/>:null})()}
+      return e||p?<MoneyAmount className={'ag-money'+(e?' earned':'')} tiny={tiny} m={e?v.earned:v.planned} hint={e?t('Verdiend op deze dag'):t('Gepland op deze dag')} suffix={e&&p?' +':''}/>:null})()}
      {canTeach&&ready&&<button className="iconbtn tiny" title={t('Les inplannen')} aria-label={t('Les inplannen')} onClick={()=>setForm({day:d})}><Plus size={14}/></button>}</div>
     {list.map(i=>{const goo=i.kind==='personal'&&i.event.kind==='busy';const blk=goo||i.kind==='personal'&&i.event.kind==='block';const pre=i.kind==='personal'&&i.event.kind==='preply';const I=blk?Ban:pre?Presentation:KIND_ICON[i.kind];const lbl=goo?(googleTitle(i.event)?'Google':t('Bezet (Google)')):blk?t('Geblokkeerd'):pre?'Preply':kindLabel(i.kind);const rel=i.kind==='personal'?undefined:relations.get(i.lesson.student_id);const st=i.kind==='personal'?(Date.parse(i.ends_at)<=now?'completed':'scheduled'):lessonState(i.lesson,now);const lang=i.kind==='personal'?'':langOf(i.lesson,rel);const text=itemText(i,rel,teacherName);
      // v141: colour = trial / paid / not paid; every lesson that is over gets the check mark (Preply too)
@@ -248,9 +255,9 @@ export function AgendaView({openNew,openId,openBooking}:{openNew?:boolean;openId
      <span className="ai-name">{i.kind==='personal'?text:i.kind==='teach'?(rel?.name||t('Leerling')):(teacherName(i.lesson.student_id)||t('Docent'))}</span>
      {view!=='month'&&!short&&<span className="ai-sub">{lang?<><Flag code={lang} size={14}/> {trial?t('Proefles'):languageName(lang)}</>:trial?t('Proefles'):lbl}{i.kind!=='personal'&&i.lesson.series_id&&<Repeat size={12} aria-label={t('Wekelijks')}/>}</span>}
      {/* v115: what this lesson earns, also in the month view (green once the lesson is done) */}
-     {i.kind==='teach'&&i.lesson.price_cents!=null&&i.lesson.status!=='cancelled'&&<MoneyAmount inside className={'ai-price'+(st==='completed'?' earned':'')} m={{[i.lesson.currency||'EUR']:i.lesson.price_cents}}/>}
+     {i.kind==='teach'&&i.lesson.price_cents!=null&&i.lesson.status!=='cancelled'&&<MoneyAmount inside tiny={tiny} className={'ai-price'+(st==='completed'?' earned':'')} m={{[i.lesson.currency||'EUR']:i.lesson.price_cents}}/>}
      {/* v126: a Preply lesson — what you receive after commission */}
-     {i.kind==='personal'&&pre&&preply&&(()=>{const m=preplyMoney(i.event,preply);return !m?null:m.trial?<span className="ai-price">{t('Proefles')}</span>:<MoneyAmount inside className={'ai-price'+(st==='completed'&&m.net?' earned':'')} m={{[m.currency]:m.net}}/>})()}
+     {i.kind==='personal'&&pre&&preply&&(()=>{const m=preplyMoney(i.event,preply);return !m?null:m.trial?<span className="ai-price">{t('Proefles')}</span>:<MoneyAmount inside tiny={tiny} className={'ai-price'+(st==='completed'&&m.net?' earned':'')} m={{[m.currency]:m.net}}/>})()}
      {i.kind!=='personal'&&i.lesson.payment_status==='reported'&&<PayIcon status="reported"/>}{done&&<span className="done-check" title={t('Les afgerond')} aria-label={t('Les afgerond')}><Check size={12} strokeWidth={3.6}/></span>}</button>})}
     {!list.length&&view!=='month'&&<p className="agenda-none">{t('Geen afspraken')}</p>}
    </div>{view==='month'&&n%7===6&&<WeekLine label={weekLabel(days[n-6])} p={total(days[n-6],d)}/>}</Fragment>})}
