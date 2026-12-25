@@ -116,5 +116,5 @@ test('tasks: derived, close by themselves, no duplicates, priorities and filters
   assert.ok(filterTasks(sorted, 'week', NOW, tz).some(x => x.key === 'review:sub1'));
   assert.equal(badgeCount(sorted, NOW, tz), filterTasks(sorted, 'today', NOW, tz).length);
   const nav = read('components/Nav.tsx');
-  assert.match(nav, /href:'\/taken'/); assert.match(nav, /<TaskBadge\/>/);
+  assert.match(nav, /<Bell\/>/); assert.match(read('components/Bell.tsx'), /href="\/taken"/); // v149: tasks moved from the menu to the bell
 });

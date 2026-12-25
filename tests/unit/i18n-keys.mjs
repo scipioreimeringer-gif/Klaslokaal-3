@@ -12,6 +12,8 @@ const TFN = new Set(['t', 'tt', 'tx', 'T']);
 
 /** Texts passed to t() through a variable (tab labels, field labels, server messages). */
 export const DYNAMIC = [
+  // v149 notifications (lib/notifications.ts)
+  'Nieuwe les gepland', 'Les verplaatst', 'Les geannuleerd', 'Feedback op je huiswerk', '{0} nieuwe lessen gepland', '{0} lessen verplaatst', '{0} lessen geannuleerd',
   // v148 word forms (lib/vocab/forms.ts field labels)
   'ik', 'jij', 'hij/zij', 'wij', 'verleden tijd, enkelvoud', 'verleden tijd, meervoud', 'voltooid deelwoord', 'hebben of zijn', 'scheidbaar', 'met zich', 'vast voorzetsel', 'lidwoord', 'meervoud', 'tegenwoordige tijd', 'verleden tijd', 'zonder -e', 'met -e',
   // v64 NT2 stages (lib/curriculum/nt2.ts) and status labels

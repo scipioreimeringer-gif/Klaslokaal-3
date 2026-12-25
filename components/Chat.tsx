@@ -1,0 +1,97 @@
+'use client';
+// v149: chat per teacher–student relation: text, links, one file or one shared homework per message. Opens over the page.
+import {useCallback,useEffect,useRef,useState} from 'react';
+import {createPortal} from 'react-dom';
+import Link from 'next/link';
+import {MessageCircle,X,ArrowLeft,Paperclip,ClipboardList,Send,FileText,Trash2} from 'lucide-react';
+import {supabase} from '../lib/supabase';
+import {t,locale} from '../lib/i18n';
+import {loadStudents} from '../lib/data';
+import {forChild,linkName} from '../lib/family';
+import {browserTimeZone,dayKey} from '../lib/lessons';
+import {ACCEPT,FILE_TYPES,MAX_TEXT,extOf,fileProblem,isImage,shortName,sizeText,sortThreads,splitLinks,unreadOf,type ChatMessage,type ChatOverview,type ChatThread} from '../lib/chat';
+import {useAuth} from './Auth';
+import {Avatar} from './Avatar';
+import {usePolled} from './usePolled';
+
+const COLS='id,student_id,sender_id,from_teacher,body,file_path,file_name,file_size,assignment_id,created_at,read_at,assignments(title,due_at)';
+async function loadOverview():Promise<ChatOverview[]>{const {data,error}=await supabase()!.rpc('chat_overview');if(error)throw error;return (data||[]) as ChatOverview[]}
+
+export function ChatButton(){
+ const {user,mode,studentLinks,child}=useAuth();const uid=user?.id;const [open,setOpen]=useState(false);const btn=useRef<HTMLButtonElement>(null);
+ const {data:over,failed,reload}=usePolled<ChatOverview[]>('chat',uid,loadOverview);
+ const {data:students,reload:reloadStudents}=usePolled<ChatThread[]>('chat-students-'+mode,mode==='teacher'?uid:undefined,async()=>{const r=await loadStudents(supabase()!,{teacherId:uid});if(r.error)throw new Error(r.error);
+  return r.data.filter(s=>s.user_id&&s.user_id!==uid&&!s.archived_at).map(s=>({id:s.id,name:s.name,sub:s.subject||'',userId:s.user_id}))});
+ const threads:ChatThread[]=mode==='teacher'?students||[]:forChild(studentLinks,child).map(l=>({id:l.id,name:linkName(l)||t('Docent'),sub:l.subject||'',userId:null}));
+ const close=useCallback(()=>{setOpen(false);btn.current?.focus()},[]);
+ if(failed&&!over)return null;                                                  // before v149.sql: no button that does nothing
+ const n=unreadOf(over||[],threads);
+ return <><button ref={btn} type="button" className="topicon" aria-haspopup="dialog" aria-expanded={open} title={t('Berichten')} aria-label={t('Berichten')+(n?` (${n})`:'')} onClick={()=>{setOpen(true);reload();if(mode==='teacher')reloadStudents()}}><MessageCircle size={18}/>{n>0&&<span className="top-count" aria-hidden>{n>99?'99+':n}</span>}</button>
+  {open&&createPortal(<ChatPanel threads={sortThreads(threads,over||[])} over={over||[]} teacher={mode==='teacher'} uid={uid!} onRead={reload} onClose={close}/>,document.body)}</>
+}
+
+function ChatPanel({threads,over,teacher,uid,onRead,onClose}:{threads:ChatThread[];over:ChatOverview[];teacher:boolean;uid:string;onRead:()=>void;onClose:()=>void}){
+ const [picked,setPicked]=useState('');const only=threads.length===1?threads[0]:null;const cur=threads.find(x=>x.id===picked)||only;const box=useRef<HTMLElement>(null);
+ useEffect(()=>{box.current?.focus();const k=(e:KeyboardEvent)=>{if(e.key==='Escape')onClose()};document.addEventListener('keydown',k);return()=>document.removeEventListener('keydown',k)},[onClose]);
+ const line=(o?:ChatOverview)=>!o?t('Nog geen berichten'):(o.last_mine?t('Jij')+': ':'')+(o.last_body||(o.last_homework?t('Huiswerk'):o.last_file||''));
+ return <div className="chat-scrim" onMouseDown={e=>{if(e.target===e.currentTarget)onClose()}}><section className="chat" role="dialog" aria-modal="true" aria-label={t('Berichten')} tabIndex={-1} ref={box}>
+  <header className="chat-head">{cur&&!only&&<button type="button" className="iconbtn" aria-label={t('Terug')} onClick={()=>{setPicked('');onRead()}}><ArrowLeft size={18}/></button>}
+   {cur?<><Avatar className="avatar" userId={cur.userId} name={cur.name} size={34}/><div className="grow"><strong>{cur.name}</strong>{cur.sub&&<small>{cur.sub}</small>}</div></>:<strong className="grow">{t('Berichten')}</strong>}
+   <button type="button" className="iconbtn" aria-label={t('Sluiten')} onClick={onClose}><X size={18}/></button></header>
+  {cur?<Conversation key={cur.id} thread={cur} teacher={teacher} uid={uid} onRead={onRead}/>
+   :!threads.length?<p className="muted chat-empty">{teacher?t('Zodra een leerling een account heeft gekoppeld, kun je hier berichten sturen.'):t('Nog geen les gekoppeld aan je account.')}</p>
+   :<ul className="chat-list">{threads.map(x=>{const o=over.find(y=>y.student_id===x.id);return <li key={x.id}><button type="button" onClick={()=>setPicked(x.id)}><Avatar className="avatar" userId={x.userId} name={x.name} size={40}/><span className="grow"><strong>{x.name}{x.sub&&<em>{x.sub}</em>}</strong><small className={o?.unread?'new':''}>{line(o)}</small></span>{!!o?.unread&&<span className="top-count">{o.unread}</span>}</button></li>})}</ul>}
+ </section></div>
+}
+
+function Conversation({thread,teacher,uid,onRead}:{thread:ChatThread;teacher:boolean;uid:string;onRead:()=>void}){
+ const sid=thread.id;const [msgs,setMsgs]=useState<ChatMessage[]|null>(null);const [limit,setLimit]=useState(50);const [urls,setUrls]=useState<Record<string,string>>({});
+ const [text,setText]=useState('');const [busy,setBusy]=useState(false);const [err,setErr]=useState('');const [hw,setHw]=useState<{id:string;title:string}[]|null>(null);
+ const file=useRef<HTMLInputElement>(null);const end=useRef<HTMLDivElement>(null);const asked=useRef(new Set<string>());const alive=useRef(true);const tz=browserTimeZone();
+ const load=useCallback(async()=>{const db=supabase()!;const {data,error}=await db.from('chat_messages').select(COLS).eq('student_id',sid).order('created_at',{ascending:false}).limit(limit);
+  if(!alive.current)return;if(error){setErr(t('Berichten laden lukt nu niet. Probeer het zo opnieuw.'));return}
+  const list=((data||[]) as unknown as ChatMessage[]).reverse();setMsgs(list);
+  // links to private files are made beforehand: a phone blocks a tab that opens only after waiting for the server
+  const need=list.map(m=>m.file_path).filter((p):p is string=>!!p&&!asked.current.has(p));
+  if(need.length){need.forEach(p=>asked.current.add(p));const r=await db.storage.from('chat-files').createSignedUrls(need,6*3600);if(alive.current)setUrls(u=>({...u,...Object.fromEntries((r.data||[]).filter(x=>x.path&&x.signedUrl).map(x=>[x.path!,x.signedUrl!]))}));if(r.error)need.forEach(p=>asked.current.delete(p))}
+  if(list.some(m=>!m.read_at&&m.from_teacher!==teacher)){await db.rpc('chat_read',{sid});onRead()}
+ },[sid,limit,teacher,onRead]);
+ useEffect(()=>{alive.current=true;void load();const tick=()=>{if(document.visibilityState==='visible')void load()};const i=setInterval(tick,5000);document.addEventListener('visibilitychange',tick);return()=>{alive.current=false;clearInterval(i);document.removeEventListener('visibilitychange',tick)}},[load]);
+ const last=msgs?.[msgs.length-1]?.id;useEffect(()=>{end.current?.scrollIntoView({block:'end'})},[last]);
+ async function send(extra:{file_path?:string;file_name?:string;file_size?:number;assignment_id?:string}={},body=''){const {error}=await supabase()!.from('chat_messages').insert({student_id:sid,body,...extra});if(error)throw error;await load()}
+ async function act(f:()=>Promise<void>){if(busy)return;setBusy(true);setErr('');try{await f()}catch{setErr(t('Versturen is niet gelukt. Probeer het opnieuw.'))}finally{if(alive.current)setBusy(false)}}
+ const sendText=()=>{const b=text.trim();if(b)void act(async()=>{await send({},b);setText('')})};
+ const sendFile=(f:File)=>{const p=fileProblem(f);if(p){setErr(p==='type'?t('Dit soort bestand kan niet. Kies een pdf, foto, audio, tekst- of Office-bestand.'):t('Dit bestand is te groot (maximaal 20 MB) of leeg.'));return}
+  void act(async()=>{const e=extOf(f.name),path=`${sid}/${uid}/${crypto.randomUUID()}.${e}`,st=supabase()!.storage.from('chat-files');
+   const {error}=await st.upload(path,new Blob([f],{type:FILE_TYPES[e]}),{contentType:FILE_TYPES[e]});if(error)throw error;
+   try{await send({file_path:path,file_name:shortName(f.name),file_size:f.size})}catch(x){await st.remove([path]);throw x}})};
+ async function openHw(){if(hw){setHw(null);return}const {data}=await supabase()!.from('assignments').select('id,title').eq('student_id',sid).not('published_at','is',null).order('created_at',{ascending:false}).limit(30);setHw((data||[]) as {id:string;title:string}[])}
+ const remove=(m:ChatMessage)=>{if(!confirm(t('Dit bericht verwijderen? Het verdwijnt ook bij de ander.')))return;void act(async()=>{const db=supabase()!;const {error}=await db.from('chat_messages').delete().eq('id',m.id);if(error)throw error;if(m.file_path)await db.storage.from('chat-files').remove([m.file_path]);await load()})};
+ const hwHref=teacher?`/leerlingen?student=${sid}&tab=huiswerk`:`/mijn-profiel?student=${sid}&tab=huiswerk`;
+ let day='';
+ return <>
+  <div className="chat-body" aria-live="polite">
+   {!msgs?!err&&<div className="loader small"/>:<>
+    {msgs.length>=limit&&<button type="button" className="button small secondary chat-older" onClick={()=>setLimit(l=>l+100)}>{t('Eerdere berichten')}</button>}
+    {!msgs.length&&<p className="muted chat-empty">{t('Nog geen berichten. Stuur een bericht, link of bestand.')}</p>}
+    {msgs.map(m=>{const mine=m.from_teacher===teacher,d=dayKey(m.created_at,tz),head=d!==day;day=d;const url=m.file_path?urls[m.file_path]:'';
+     return <div key={m.id} className="chat-item">{head&&<div className="chat-day">{new Date(m.created_at).toLocaleDateString(locale(),{weekday:'long',day:'numeric',month:'long',timeZone:tz})}</div>}
+      <div className={'bubble'+(mine?' mine':'')}>
+       {m.file_path&&<a className="chat-file" href={url||undefined} target="_blank" rel="noopener noreferrer">{url&&isImage(m.file_name)?<img src={url} alt={m.file_name||''} loading="lazy"/>:<><FileText size={20}/><span className="grow"><b>{m.file_name}</b><small>{sizeText(m.file_size)}</small></span></>}</a>}
+       {m.assignment_id&&(m.assignments?<Link className="chat-file" href={hwHref}><ClipboardList size={20}/><span className="grow"><b>{m.assignments.title}</b><small>{t('Huiswerk')}{m.assignments.due_at&&' · '+new Date(m.assignments.due_at).toLocaleDateString(locale(),{day:'numeric',month:'short',timeZone:tz})}</small></span></Link>:<em>{t('Dit huiswerk is niet meer beschikbaar.')}</em>)}
+       {m.body?<p>{splitLinks(m.body).map((x,i)=>x.href?<a key={i} href={x.href} target="_blank" rel="noopener noreferrer">{x.text}</a>:<span key={i}>{x.text}</span>)}</p>:!m.file_path&&!m.assignment_id&&<em>{t('Dit huiswerk is niet meer beschikbaar.')}</em>}
+       <small className="chat-time">{new Date(m.created_at).toLocaleTimeString(locale(),{hour:'2-digit',minute:'2-digit',timeZone:tz})}{mine&&m.read_at&&' · '+t('gelezen')}{m.sender_id===uid&&<button type="button" aria-label={t('Bericht verwijderen')} title={t('Bericht verwijderen')} onClick={()=>remove(m)}><Trash2 size={13}/></button>}</small>
+      </div></div>})}</>}
+   <div ref={end}/>
+  </div>
+  {err&&<p className="notice chat-err" role="alert">{err}</p>}
+  {hw&&<div className="chat-hw"><strong>{t('Welk huiswerk wil je delen?')}</strong>{!hw.length?<p className="muted">{t('Er is nog geen gepubliceerd huiswerk voor deze leerling.')}</p>:<ul>{hw.map(h=><li key={h.id}><button type="button" disabled={busy} onClick={()=>void act(async()=>{await send({assignment_id:h.id});setHw(null)})}><ClipboardList size={16}/> {h.title}</button></li>)}</ul>}</div>}
+  <form className="chat-form" onSubmit={e=>{e.preventDefault();sendText()}}>
+   <input ref={file} type="file" hidden accept={ACCEPT} onChange={e=>{const f=e.target.files?.[0];e.target.value='';if(f)sendFile(f)}}/>
+   <button type="button" className="iconbtn" disabled={busy} title={t('Bestand versturen')} aria-label={t('Bestand versturen')} onClick={()=>file.current?.click()}><Paperclip size={19}/></button>
+   {teacher&&<button type="button" className="iconbtn" disabled={busy} aria-expanded={!!hw} title={t('Huiswerk delen')} aria-label={t('Huiswerk delen')} onClick={()=>void openHw()}><ClipboardList size={19}/></button>}
+   <textarea className="field" rows={1} maxLength={MAX_TEXT} value={text} placeholder={t('Schrijf een bericht…')} aria-label={t('Schrijf een bericht…')} onChange={e=>setText(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing&&!window.matchMedia('(pointer:coarse)').matches){e.preventDefault();sendText()}}}/>
+   <button className="chat-send" disabled={busy||!text.trim()} aria-label={t('Versturen')} title={t('Versturen')}><Send size={18}/></button>
+  </form>
+ </>
+}

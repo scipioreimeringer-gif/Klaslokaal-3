@@ -3,8 +3,9 @@ import {Logo} from './Logo';
 import Link from 'next/link';
 import {usePathname,useRouter} from 'next/navigation';
 import {useEffect,useState,useSyncExternalStore} from 'react';
-import {LayoutDashboard,UsersRound,Video,CalendarDays,Sparkles,Library,ShieldCheck,BookOpen,Menu,LogOut,Presentation,Home,Route,Gamepad2,ClipboardList,ListTodo,Wallet,TrendingUp,ChevronDown,PanelLeftClose,PanelLeftOpen,Globe} from 'lucide-react';
-import {TaskBadge} from './Tasks';
+import {LayoutDashboard,UsersRound,Video,CalendarDays,Sparkles,Library,ShieldCheck,BookOpen,Menu,LogOut,Presentation,Home,Route,Gamepad2,ClipboardList,Wallet,TrendingUp,ChevronDown,PanelLeftClose,PanelLeftOpen,Globe} from 'lucide-react';
+import {Bell} from './Bell';
+import {ChatButton} from './Chat';
 import {HomeworkBadge} from './OpenHomework';
 import {ChildChooser,ChildSwitch,FamilyFromUrl} from './Family';
 import {LanguagePicker} from './I18n';
@@ -42,10 +43,10 @@ function Frame({children}:{children:React.ReactNode}){
  useEffect(()=>{if(!open)return;const k=(e:KeyboardEvent)=>{if(e.key==='Escape')setOpen(false)};window.addEventListener('keydown',k);return()=>window.removeEventListener('keydown',k)},[open]);
  // v73: compact navigation. Teacher: daily work always visible, the rest in collapsible groups (the group of the active
  // page opens by itself; own choices are remembered). Student: six main items (tasks live on the dashboard).
- const work=[{href:'/',icon:LayoutDashboard,label:tt('Dashboard')},{href:'/leerlingen',icon:UsersRound,label:tt('Leerlingen')},{href:'/agenda',icon:CalendarDays,label:tt('Agenda')}];
+ const work=[{href:'/',icon:LayoutDashboard,label:tt('Dashboard')},{href:'/agenda',icon:CalendarDays,label:tt('Agenda')},{href:'/leerlingen',icon:UsersRound,label:tt('Leerlingen')}];
  const groups:{id:string;label:string;items:typeof work}[]=[
   {id:'material',label:tt('Lesmateriaal'),items:[{href:'/leerlijnen',icon:Route,label:tt('Leerlijnen')},{href:'/tools',icon:Sparkles,label:tt('AI & tools')},{href:'/bibliotheek',icon:Library,label:tt('Bibliotheek')}]},
-  {id:'admin',label:tt('Administratie'),items:[{href:'/taken',icon:ListTodo,label:tt('Taken')},{href:'/betalingen',icon:Wallet,label:tt('Betalingen')},{href:'/agenda/proeflessen',icon:Globe,label:tt('Proeflessen')}]},
+  {id:'admin',label:tt('Administratie'),items:[{href:'/betalingen',icon:Wallet,label:tt('Betalingen')},{href:'/agenda/proeflessen',icon:Globe,label:tt('Proeflessen')}]},
   ...(role==='admin'?[{id:'beheer',label:tt('Beheer'),items:[{href:'/beheer',icon:ShieldCheck,label:tt('Docenten beheren')}]}]:[])];
  // v114: homework has its own menu item with the number of open assignments (was hidden in Mijn lessen → Huiswerk)
  const studentNav=[{href:'/',icon:Home,label:tt('Overzicht')},{href:HW_HREF,icon:ClipboardList,label:tt('Huiswerk')},{href:'/oefenen',icon:Gamepad2,label:tt('Oefenen')},{href:'/mijn-profiel',icon:BookOpen,label:tt('Mijn lessen')},{href:'/voortgang',icon:TrendingUp,label:tt('Voortgang')},{href:'/agenda',icon:CalendarDays,label:tt('Agenda')},{href:'/klaslokaal/live',icon:Video,label:tt('Klaslokaal')}];
@@ -53,7 +54,7 @@ function Frame({children}:{children:React.ReactNode}){
  const [gOpen,setGOpen]=useState<Record<string,boolean>>(()=>groupCache||{});
  useEffect(()=>{if(groupCache)return;try{groupCache=JSON.parse(localStorage.getItem('teachy-nav-groups')||'{}')||{};setGOpen(groupCache!)}catch{/* private mode */}},[]);
  const flip=(id:string,cur:boolean)=>setGOpen(g=>{const n={...g,[id]:!cur};groupCache=n;document.documentElement.classList.toggle('ng-'+id,!!n[id]);try{localStorage.setItem('teachy-nav-groups',JSON.stringify(n))}catch{/* private mode */}return n});
- const item=({href,icon:Icon,label}:(typeof work)[number])=><Link className={active(href)?'active':''} href={href} key={href} title={collapsed?label:undefined} aria-label={label} onClick={()=>setOpen(false)}><Icon size={18}/><span className="nl">{label}</span>{href==='/taken'&&user&&<TaskBadge/>}{href===HW_HREF&&user&&<HomeworkBadge/>}</Link>;
+ const item=({href,icon:Icon,label}:(typeof work)[number])=><Link className={active(href)?'active':''} href={href} key={href} title={collapsed?label:undefined} aria-label={label} onClick={()=>setOpen(false)}><Icon size={18}/><span className="nl">{label}</span>{href===HW_HREF&&user&&<HomeworkBadge/>}</Link>;
  const both=canTeach&&studentLinks.length>0;
  const meta=(user?.user_metadata||{}) as {avatar_url?:string;picture?:string};const avatar=meta.avatar_url||meta.picture||'';
  const [roomHref,setRoomHref]=useState('/klaslokaal/live');useEffect(()=>{try{const id=localStorage.getItem('teachy-last-room');if(id&&/^[0-9a-f-]{36}$/i.test(id))setRoomHref('/klaslokaal/live?student='+id)}catch{/* private mode */}},[path]);
@@ -66,7 +67,7 @@ function Frame({children}:{children:React.ReactNode}){
    <div className="navlabel">{mode==='teacher'?tt('Docent'):tt('Mijn leeromgeving')}</div>
    <nav className="navlinks">{links.map(item)}</nav>
    {mode==='teacher'&&groups.map(g=>{const here=g.items.some(i=>active(i.href));const isOpen=collapsed||here||!!gOpen[g.id];
-    return <div className={'navgroup'+(isOpen?' open':'')} data-g={g.id} key={g.id}><button type="button" className="navgroup-head" aria-expanded={isOpen} onClick={()=>flip(g.id,isOpen)} title={collapsed?g.label:undefined}><span className="nl">{g.label}</span>{g.id==='admin'&&!isOpen&&user&&<TaskBadge/>}<ChevronDown size={14} className="chev" aria-hidden/></button>
+    return <div className={'navgroup'+(isOpen?' open':'')} data-g={g.id} key={g.id}><button type="button" className="navgroup-head" aria-expanded={isOpen} onClick={()=>flip(g.id,isOpen)} title={collapsed?g.label:undefined}><span className="nl">{g.label}</span><ChevronDown size={14} className="chev" aria-hidden/></button>
      <nav className="navlinks">{g.items.map(item)}</nav></div>})}
    {mode!=='teacher'&&<Suspense fallback={null}><SideLanguages onNavigate={()=>setOpen(false)}/></Suspense>}
    <div className="sidebottom"><Link className="sideaccount" href="/account" title={tt("Mijn profiel en profielfoto")} onClick={()=>setOpen(false)}><Avatar className="teacheravatar" userId={user?.id} name={user?.email||'?'} size={34} google={avatar}/><div className="sideuser"><strong>{mode==='teacher'?(role==='admin'?tt("Beheerder"):tt('Docent')):tt('Leerling')}</strong><small>{user?.email||''}</small></div></Link><button className="iconbtn" title={tt('Uitloggen')} aria-label={tt('Uitloggen')} onClick={()=>void supabase()?.auth.signOut()}><LogOut size={17}/></button></div>
@@ -82,6 +83,8 @@ function Frame({children}:{children:React.ReactNode}){
      {/* v115: the classroom is a place you go to, not a page: one button top right (the last student's room; choose
          another student in the classroom before joining). Not connected until you press Deelnemen. */}
      {mode==='teacher'&&canTeach&&<Link className="top-room" href={roomHref} onClick={()=>setOpen(false)}><Video size={16}/><span>{tt('Klaslokaal')}</span></Link>}
+     {/* v149: tasks and notifications together under the bell; chat per student next to it */}
+     {user&&<ChatButton/>}{user&&<Bell/>}
      <LanguagePicker/>
     </div>
    </header>
