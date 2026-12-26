@@ -85,7 +85,7 @@ test('separable verbs in the past only when both topics are chosen', () => {
 });
 test('hebben or zijn: at least 40% zijn, with gaan, komen, blijven, vertrekken and worden and a word of the list', () => {
   const only = [W.schoon, W.huur, W.ontdek, W.ontmoet, W.station, W.fietsje, W.ziek], p = planExercises(only, ['nl-aux'], 12).filter(x => x.topic === 'nl-aux'), z = p.filter(x => x.aux === 'Z'); assert.ok(z.length / p.length >= 0.4, `${z.length} of ${p.length}`); assert.ok(z.length < p.length, 'and not only zijn');
-  const g = plan(W.station, 'nl-aux', 'aux-gaan-0'), d = S(g, 'Ik {ben} vanochtend met de bus naar het station gegaan.', 'Ik'); assert.equal(typeof d, 'object', String(d)); assert.deepEqual(g.must, ['gegaan', 'station']); assert.equal(S(g, 'Ik {ben} vanochtend naar huis gegaan.', 'Ik'), 'word missing'); assert.deepEqual(g.notes[0].a, ['gaan', 'zijn']); assert.ok(plan(W.ziek, 'nl-aux', 'aux-worden-2'));
+  const g = plan(W.station, 'nl-aux', 'aux-gaan-0'), d = S(g, 'Ik {ben} vanochtend met de bus naar het station gegaan.', 'Ik'); assert.equal(typeof d, 'object', String(d)); assert.deepEqual(g.must, ['gegaan', 'station']); assert.match(g.say, /short simple sentence before it/, 'proef: "voor de fles naar de winkel gekomen" was forced'); assert.equal(typeof S(plan(W.fietsje, 'nl-aux', 'aux-gaan-0'), 'Mijn jas is kapot. Ik {ben} naar de winkel gegaan.', 'Ik'), 'object'); assert.equal(S(g, 'Ik {ben} vanochtend naar huis gegaan.', 'Ik'), 'word missing'); assert.deepEqual(g.notes[0].a, ['gaan', 'zijn']); assert.ok(plan(W.ziek, 'nl-aux', 'aux-worden-2'));
   assert.equal(planExercises([W.verhuis, W.station], ['nl-aux'], 1)[0].wordId, 'verhuizen', 'the own verbs first');
 });
 test('a choice never has the same answer all the time', () => {

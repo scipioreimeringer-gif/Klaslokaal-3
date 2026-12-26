@@ -10,6 +10,7 @@ import {loadBank, termKey} from '../lib/wordbank/index.ts';
 import {posOf} from '../lib/vocab/forms.ts';
 import {expressionGap} from '../lib/wordex/plan.ts';
 import {viewOf} from '../lib/wordex/steps.ts';
+import {answerClass} from '../lib/wordex/variety.ts';
 import {topicTitle} from '../lib/wordex/topics.ts';
 import {choose, KINDS, shuffle, SIZE} from './testronde-kies.mjs';
 
@@ -32,7 +33,7 @@ const PLAN = trial ? [['A2', [['nl-past', 'nl-aux', 'nl-separable']]]] : [
   ['A1', [[], ['nl-present', 'nl-article', 'nl-negation'], ['nl-modal', 'nl-adjective', 'nl-inversion']]],
   ['A2', [[], ['nl-participle', 'nl-aux', 'nl-adjective'], ['nl-past', 'nl-separable', 'nl-inversion']]],
   ['B1', [[], ['nl-subclause', 'nl-inversion', 'nl-negation'], ['nl-past', 'nl-separable', 'nl-modal']]]];
-const TRIES = trial ? 1 : 3, NEED = trial ? 12 : 200, PER_CALL = 11, made = [], refused = [], words = [], ids = [], short = [], tried = {}; let budget = 0;
+const TRIES = trial ? 1 : 3, NEED = trial ? 12 : 140, PER_CALL = 11, made = [], refused = [], words = [], ids = [], short = [], tried = {}; let budget = 0;
 async function student(name) {
   const s = await db.from('students').insert({teacher_id: login.data.user.id, name: 'Zzproef', email: `testronde-${name.toLowerCase()}@teachyrooms.test`, curriculum_subject: 'nl', lesson_language: 'nl', level: name}).select('id').single(); if (s.error) throw s.error; ids.push(s.data.id); return s.data.id;
 }
@@ -51,7 +52,7 @@ async function level([name, groups]) {
   const have = (await db.from('vocab_items').select('id,term,pos,grammar').eq('student_id', id)).data || [], kind = new Map(have.map(x => [x.id, posOf(x.grammar, x.pos) || ''])); words.push(...have.map(x => x.term));
   for (const topics of groups) {
     const t = await db.rpc('set_practice_topics', {p_student: id, p_topics: topics}); if (t.error) throw t.error;
-    const got = [], enough = () => topics.length ? topics.every(c => got.filter(e => e.topic === c).length >= 2) : got.length >= 10 && ['noun', 'verb', 'adjective'].every(k => got.some(e => e.kind === k)) && got.some(e => e.form === 'expression');
+    const got = [], enough = () => topics.length ? topics.every(c => got.filter(e => e.topic === c).length >= 2) && (!topics.includes('nl-aux') || got.some(e => answerClass(e) === 'zijn')) : got.length >= 10 && ['noun', 'verb', 'adjective'].every(k => got.some(e => e.kind === k)) && got.some(e => e.form === 'expression');
     for (let n = 0; n < TRIES && !enough() && budget >= PER_CALL; n++) {
       budget -= PER_CALL;
       const r = await post('/api/word-exercises', {studentId: id, count: 10}); got.push(...r.exercises.map(e => ({...e, level: name, kind: e.form === 'expression' ? 'expression' : kind.get(e.vocab_id)}))); refused.push(...r.dropped); for (const [k, v] of Object.entries(r.tried || {})) tried[k] = (tried[k] || 0) + v;
