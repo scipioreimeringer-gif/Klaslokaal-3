@@ -58,6 +58,7 @@ export function written(p: Plan, w: z.infer<typeof WriteSchema>['items'][number]
   if (!same(got, p.target)) return 'not the stored form';
   const sentence = raw.replace(/\{[^{}]*\}/g, '___'), rest = tokens(sentence.replace(/_+/g, ' ')), all = tokens(raw.replace(/[{}]/g, ' '));
   if (/[{}]|\p{L}___|___\p{L}/u.test(sentence) || !/[.!?]["”]?$/.test(sentence) || /https?:|\S@\S|\d{6,}/.test(sentence)) return 'form of the sentence';
+  if (/\b(niet|geen) (?!veel |zo |erg )\p{L}+ meer\b/iu.test(raw.replace(/[{}]/g, '')) && p.topic === 'nl-negation' && p.variant === 'niet') return 'word order';   // "niet koud meer": the small model does not see it
   if (all.length < 4 || all.length > (MAX[level] || 28)) return 'length';
   if (p.form !== 'choice' && p.target.some(t => t.length > 2 && rest.includes(normAnswer(t)))) return 'answer elsewhere in the sentence';
   if (p.form === 'word' && p.forms.some(f => f.f.length > 3 && rest.includes(normAnswer(f.f)))) return 'word elsewhere in the sentence';

@@ -51,6 +51,7 @@ test('sentence against the stored form: anything that does not fit is thrown awa
   const adj = plan(W.blauw, 'nl-adjective', 'e-de'); assert.equal(typeof S(adj, 'Ik zie een {blauwe} auto.', 'ik', {noun: 'auto', article: 'de'}), 'object'); assert.equal(S(adj, 'Ik zie een {blauwe} huis.', 'ik', {noun: 'huis', article: 'het'}), 'article of the adjective');
   assert.equal(written(adj, {id: 0, sentence: 'Ik zie een {blauwe} boek.', subject: 'ik', noun: 'boek', article: 'de'}, 'A2', new Map([['boek', 'het']])), 'noun of the adjective');
   assert.equal(S(plan(W.water, 'nl-article', 'article'), '{Het} koude water is lekker.', 'water'), 'noun is not next to the gap');
+  const not = plan(W.blauw, 'nl-negation', 'niet'); assert.equal(S(not, 'De lucht is {niet} blauw meer.', 'De lucht'), 'word order'); assert.equal(typeof S(not, 'De lucht is vandaag {niet} blauw.', 'De lucht'), 'object');
   assert.ok(!solveInput([good]).includes('belde'), 'the solver never sees the answer');
 });
 test('several right answers: a hint, stored as right too, or thrown away', () => {
