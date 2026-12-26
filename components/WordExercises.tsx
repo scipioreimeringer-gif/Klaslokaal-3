@@ -17,9 +17,9 @@ import {Gapped} from './ExerciseBits';
 type Row = Exercise & {id: string; status: 'active' | 'reported'; reported_by?: string | null; report_note?: string; created_at: string};
 
 /** A hint in brackets; a tap shows what it means in the learner's own language. */
-function Hint({name, ex}: {name: string; ex: string}) {
+function Hint({name, ex, after}: {name: string; ex: string; after: string}) {
   const [open, setOpen] = useState(false), own = tIn(ex, name);
-  return <><button type="button" className="we-hint" aria-expanded={open} onClick={() => setOpen(o => !o)}>{name}</button>{open && <span className="we-hint-text" role="status">{own !== name ? `${name} = ${own}. ` : ''}{tIn(ex, HINTS[name] || '')}</span>}</>;
+  return <><button type="button" className="we-hint" aria-expanded={open} onClick={() => setOpen(o => !o)}>{name}</button>{after}{open && <span className="we-hint-text" role="status">{own !== name ? `${name} = ${own}. ` : ''}{tIn(ex, HINTS[name] || '')}</span>}</>;
 }
 
 /** One exercise after the other. No AI: the right answers are stored with the exercise. */
@@ -37,7 +37,7 @@ export function WordPlayer({items, lang, studentId, onClose, onReport, onAnswer}
       <p className="we-sentence">{parts.map((p, n) => <span key={n}>{p}{n < gaps && (done ? <b className={mark === 'correct' ? 'ok' : 'bad'}>{given[n] || '…'}</b>
         : q.options.length ? <span className="gap"><span className="sr-only">{t('(invulplek)')}</span></span>
         : <input className="field we-gap" autoFocus={n === 0} value={given[n] || ''} autoCapitalize="none" autoCorrect="off" autoComplete="off" spellCheck={false} maxLength={40} aria-label={gaps > 1 ? t('Deel {0}', n + 1) : t('Jouw antwoord')} onChange={e => { const v = [...full]; v[n] = e.target.value; setGiven(v); setMark(null); }}/>)}</span>)}</p>
-      {(q.cue || q.hints.length > 0) && <p className="we-cue">({q.cue}{q.hints.map((h, n) => <span key={h}>{(q.cue || n) ? ', ' : ''}<Hint name={h} ex={ex}/></span>)})</p>}
+      {(q.cue || q.hints.length > 0) && <p className="we-cue">({q.cue}{q.hints.map((h, n) => <span key={h}>{(q.cue || n) ? ', ' : ''}<Hint name={h} ex={ex} after={n === q.hints.length - 1 ? ')' : ''}/></span>)}{q.hints.length ? '' : ')'}</p>}
       {q.options.length > 0 && !done && <div className="dp-options two">{q.options.map(o => <button key={o} type="button" className="dp-opt" onClick={() => check([o])}>{o}</button>)}</div>}
       {mark === 'typo' && <p className="dp-hintbox" role="status"><b>{tx('Bijna: er zit een typefout in.')}</b> {tx('Probeer het nog een keer. Dit telt niet als fout.')}</p>}
       {!done && <div className="row wrap">{!q.options.length && <button type="submit" className="button" disabled={!full.every(x => x.trim())}>{t('Controleren')}</button>}<button type="button" className="linklike" onClick={() => { setMark('wrong'); onAnswer?.(q, 'wrong'); }}>{t('Weet ik niet')}</button></div>}

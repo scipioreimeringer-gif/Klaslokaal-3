@@ -33,7 +33,7 @@ test('v155: choose grammar, make exercises, try them as a student, report; also 
   await box.getByRole('button', {name: 'Proberen als leerling'}).click(); const p = page.locator('.we-player');
   await p.getByRole('textbox', {name: 'Deel 1'}).fill('Bedle'); await p.getByRole('textbox', {name: 'Deel 2'}).fill('op'); await p.getByRole('button', {name: 'Controleren'}).click(); await expect(p.locator('.dp-hintbox')).toBeVisible(); await expect(p.locator('.dp-feedback')).toHaveCount(0);
   await p.getByRole('textbox', {name: 'Deel 1'}).fill('Belde'); await p.getByRole('button', {name: 'Controleren'}).click(); await expect(p.locator('.dp-feedback.ok')).toBeVisible(); await p.locator('.dp-feedback .button').click();
-  await p.getByRole('button', {name: 'meervoud'}).click(); await expect(p.locator('.we-hint-text')).toContainText('meervoud = plural'); await page.setViewportSize({width: 375, height: 812}); await shot('hint-telefoon');
+  await p.getByRole('button', {name: 'meervoud'}).click(); await expect(p.locator('.we-hint-text')).toContainText('meervoud = plural'); await expect(p.locator('.we-cue')).toContainText(/\(maken, meervoud\)/); await page.setViewportSize({width: 375, height: 812}); await shot('hint-telefoon');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'no sideways scrolling').toBe(true);
   await p.getByRole('textbox').fill('maakte'); await p.getByRole('button', {name: 'Controleren'}).click(); await expect(p.locator('.dp-feedback.bad')).toContainText('Zij maakten gisteren een afspraak.'); await expect(p.locator('.dp-notes li')).toHaveCount(1); await shot('fout-telefoon'); await p.locator('.dp-feedback .button').click();
   // choose de or het, then report
