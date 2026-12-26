@@ -16,7 +16,7 @@ test('teacher dashboard and grouped navigation', async ({page}) => {
   await expect(page).toHaveURL(/bibliotheek/); await expect(page.locator('.page-tabs a[aria-current]')).toHaveText(/Bibliotheek/); await expect(page.locator('.side .navlinks a.active')).toHaveText('Lesmateriaal');
   await page.locator('.side .navlinks a', {hasText: 'Instellingen'}).click(); await expect(page.getByRole('heading', {name: 'Instellingen'})).toBeVisible();
   await expect(page.locator('.set-links a', {hasText: 'Accounts beheren'})).toHaveCount(0); // not an admin
-  await page.getByRole('button', {name: 'Account verwijderen'}).click(); await expect(page.locator('.acc-ask a')).toHaveAttribute('href', /^mailto:/);
+  await page.getByRole('button', {name: 'Account verwijderen'}).click(); await expect(page.locator('.del-box')).toBeVisible(); // v166: deletes in the app; the flow itself: multi.account
   if (process.env.ZZ_SHOT) await page.screenshot({path: process.env.ZZ_SHOT + '-settings.png', fullPage: true});
 });
 
