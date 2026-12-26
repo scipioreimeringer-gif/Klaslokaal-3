@@ -2426,3 +2426,4 @@ html body .th-home .fig.fig-win b{font-size:25px;color:#fff}.th-home .fig-win>sp
 .th-home .fig .fig-split,.th-home .fig .fig-split small{color:#fff}.button.acc-del{color:#b3412c}.card:has(>.agenda-gcal:empty){display:none}
 @media(max-width:640px){.th-hero .next-lesson .is-preply .next-head{margin-bottom:8px}}
 @media(max-width:640px){.th-home .money .fig{padding:10px 12px}.th-home .money .fig-ic{width:24px;height:24px;margin-bottom:2px}.th-home .fig .fig-split{gap:1px 10px;margin-top:5px}.fs-bar{height:6px}.th-home .fig .fig-split small{font-size:11.5px;line-height:1.35}}
+.earn-figs{display:flex;flex-wrap:wrap}.earn-figs>div{flex:1 1 130px}.earn-figs>.month{flex-basis:100%}
