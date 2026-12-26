@@ -1,6 +1,6 @@
 // A test round of the word exercises (OEFENREGELS.md, section 7): 50 exercises exactly as a learner gets them, picked at
 // random, over A1/A2/B1 and every grammar topic, at least 40% vocabulary, a verb at most twice, with other words than in the round before. TEST project only.
-// Usage, in the folder with .env.test.local:  node <path>/scripts/testronde.mjs [--proef]     (--proef: one small group, nothing is saved)
+// Usage, in the folder with .env.test.local:  node <path>/scripts/testronde.mjs [--proef]     (--proef or --proef=nl-aux: one small group, nothing is saved)
 // It makes three fictional learners, uses the same API as the teacher's button, and removes exactly those three again.
 import {existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync} from 'node:fs';
 import path from 'node:path';
@@ -14,7 +14,7 @@ import {answerClass} from '../lib/wordex/variety.ts';
 import {topicTitle} from '../lib/wordex/topics.ts';
 import {choose, KINDS, shuffle, SIZE} from './testronde-kies.mjs';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), dir = path.join(root, 'testrondes'), trial = process.argv.includes('--proef');
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), dir = path.join(root, 'testrondes'), only = process.argv.find(x => x.startsWith('--proef='))?.slice(8).split(','), trial = !!only || process.argv.includes('--proef');
 const env = Object.fromEntries(readFileSync('.env.test.local', 'utf8').split(/\r?\n/).filter(l => /^[A-Z_]+=/.test(l)).map(l => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1).trim()]));
 const base = String(process.env.TEST_BASE_URL || env.TEST_PREVIEW_URL || '').replace(/\/$/, '');
 if (!env.TEST_SUPABASE_URL?.includes('svexuonumxwejyduuodb')) throw new Error('Refusing: not the test project.');
@@ -29,7 +29,7 @@ async function post(url, body) {
   }
 }
 /* enough AI calls left? A round takes about 100 to 200; half a round is of no use (round 1 stopped at 26) */
-const PLAN = trial ? [['A2', [['nl-past', 'nl-aux', 'nl-separable']]]] : [
+const PLAN = trial ? [['A2', [only || ['nl-past', 'nl-aux', 'nl-separable']]]] : [
   ['A1', [[], ['nl-present', 'nl-article', 'nl-negation'], ['nl-modal', 'nl-adjective', 'nl-inversion']]],
   ['A2', [[], ['nl-participle', 'nl-aux', 'nl-adjective'], ['nl-past', 'nl-separable', 'nl-inversion']]],
   ['B1', [[], ['nl-subclause', 'nl-inversion', 'nl-negation'], ['nl-past', 'nl-separable', 'nl-modal']]]];

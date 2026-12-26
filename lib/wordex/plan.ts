@@ -187,7 +187,7 @@ export function planExercises(words: Word[], topics: TopicCode[], count: number,
   }
   // v167: "kans" or "schrik" gives no ordinary sentence with gaan: the writer may take another noun of the list
   const nouns = (pool.get('nl-aux') || []).filter(p => p.known?.includes('gaan') && p.person === 0 && !mastered.has(p.wordId)), first = out.filter(p => p.known?.includes('gaan'));
-  first.forEach((p, i) => { p.others = nouns.filter(o => o.wordId !== p.wordId).map(o => [hash(o.wordId + seed + i), o] as const).sort((a, b) => a[0] - b[0]).slice(0, 8).map(([, o]) => ({id: o.wordId, term: o.term, word: o.must[0], meaning: o.meaning, senses: o.senses || []})); });
+  first.forEach((p, i) => { p.others = nouns.filter(o => o.wordId !== p.wordId).map(o => [hash(o.wordId + seed + i), o] as const).sort((a, b) => a[0] - b[0]).slice(0, 14).map(([, o]) => ({id: o.wordId, term: o.term, word: o.must[0], meaning: o.meaning, senses: o.senses || []})); });
   return cast(out, seed);
 }
 const PEOPLE = [['ik'], ['jij'], ['hij', 'mijn zus', 'de buurman', 'mijn collega', 'onze docent', 'mijn vader', 'de dokter', 'mijn vriendin', 'mijn broer', 'oma'], ['we', 'mijn ouders', 'de kinderen', 'de buren', 'mijn vrienden', 'mijn collega\'s']];
