@@ -82,7 +82,7 @@ export function Earnings(){
     <div className="eg-nav"><button type="button" className="iconbtn" aria-label={t('Vorige periode')} title={t('Vorige periode')} disabled={!canBack} onClick={()=>go(-1)}><ChevronLeft size={18}/></button><b aria-live="polite">{name}</b><button type="button" className="iconbtn" aria-label={t('Volgende periode')} title={t('Volgende periode')} disabled={!canNext} onClick={()=>go(1)}><ChevronRight size={18}/></button></div>
     {priced&&<button type="button" className="iconbtn eg-eye" aria-pressed={hidden} aria-label={hidden?t('Bedragen tonen'):t('Bedragen verbergen')} title={hidden?t('Bedragen tonen'):t('Bedragen verbergen')} onClick={()=>setHideMoney(!hidden)}>{hidden?<EyeOff size={18}/>:<Eye size={18}/>}</button>}
    </div>
-   {!s?<div className="ec-none"><div className="loader small"/></div>:empty?<p className="ec-none muted">{t('Geen lessen in deze periode.')}</p>:<EarnChart key={kind+from.getTime()+money} points={points} climb={kind==='month'} fmt={fmt} title={(money?t('Verdiend'):t('Lesuren'))+' · '+name}/>}
+   {!s?<div className="ec-none"><div className="loader small"/></div>:empty?<p className="ec-none muted">{t('Geen lessen in deze periode.')}</p>:<EarnChart key={kind+from.getTime()+money} points={points} climb={kind==='month'} unit={money?100:60} fmt={fmt} title={(money?t('Verdiend'):t('Lesuren'))+' · '+name}/>}
    <div className="eg-foot"><span><i className="done" aria-hidden/>{money?t('Verdiend'):t('Gegeven')}</span><span><i className="todo" aria-hidden/>{t('Nog gepland')}</span>
     {money&&!!s?.unpriced&&<span>{t('{0} gegeven les(sen) zonder prijs tellen niet mee.',s.unpriced)}</span>}<Link className="textlink" href="/betalingen">{priced?t('Betalingen'):t('Lesprijzen instellen')} →</Link></div>
   </div>

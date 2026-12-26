@@ -24,6 +24,6 @@ for (const [size, width, height] of [['desktop', 1366, 850], ['phone', 393, 852]
   await c.getByRole('button', {name: 'Jaar', exact: true}).click(); await expect(c.locator('.ec-bars > div')).toHaveCount(12); await fits(); await shot('year');
   // no amounts: lesson hours instead, also after a reload
   await c.getByRole('button', {name: 'Bedragen verbergen'}).click(); await expect(c.locator('h3')).toContainText('Lesuren'); await expect(page.locator('.th-home')).not.toContainText('€'); await expect(page.locator('.fig-row')).not.toContainText('Openstaande');
-  await page.reload(); await c.getByRole('button', {name: 'Maand', exact: true}).click({timeout: 20_000}); await expect(c.locator('.et-big')).toHaveText('9 u'); await expect(page.locator('.th-home')).not.toContainText('€'); await fits(); await shot('hours');
+  await page.reload(); await c.getByRole('button', {name: 'Maand', exact: true}).click({timeout: 20_000}); await expect(c.locator('.et-big')).toHaveText('9 u'); await expect(c.locator('.ec-axis')).toHaveText('0 u5 u10 u15 u'); await expect(page.locator('.th-home')).not.toContainText('€'); await fits(); await shot('hours');
   await c.getByRole('button', {name: 'Bedragen tonen'}).click(); await expect(c.locator('.et-big')).toHaveText(/€\s?482,00/);
 });

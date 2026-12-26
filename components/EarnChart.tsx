@@ -2,16 +2,17 @@
 // v164: the chart in the "Verdiend" card. Week and year: a bar per day or month (solid = earned, striped = planned). Month: a climbing
 // line of the total, dashed towards what is planned. Point, tap or use the arrow keys to read one day or month.
 import {useState} from 'react';
+import {Crown} from 'lucide-react';
 import {ticks} from '../lib/earnChart';
 import {t} from '../lib/i18n';
 
 export type Point = {label: string; full: string; done: number; todo: number; note: string; past: boolean};
-export function EarnChart({points, climb, fmt, title}: {points: Point[]; climb: boolean; fmt: (v: number) => string; title: string}) {
+export function EarnChart({points, climb, unit, fmt, title}: {points: Point[]; climb: boolean; /** cents in a euro, minutes in an hour: the axis has round values of these */ unit: number; fmt: (v: number) => string; title: string}) {
   const [sel, setSel] = useState<number | null>(null), n = points.length;
   const cum = points.reduce<{done: number; all: number}[]>((a, p) => { const l = a[a.length - 1] || {done: 0, all: 0}; a.push({done: l.done + p.done, all: l.all + p.done + p.todo}); return a; }, []);
-  const values = climb ? cum.map(c => c.all) : points.map(p => p.done + p.todo), tk = ticks(Math.max(0, ...values)), top = tk[tk.length - 1] || 1;
+  const values = climb ? cum.map(c => c.all) : points.map(p => p.done + p.todo), tk = ticks(Math.max(0, ...values) / unit).map(v => v * unit), top = tk[tk.length - 1] || 1;
   const x = (i: number) => (i + .5) / n * 100, y = (v: number) => 100 - v / top * 100;
-  const last = points.reduce((a, p, i) => p.past ? i : a, -1), best = points.reduce((a, p, i) => p.done > (a < 0 ? 0 : points[a].done) ? i : a, -1);
+  const last = points.reduce((a, p, i) => p.past ? i : a, -1), most = Math.max(0, ...points.map(p => p.done)), best = most && points.filter(p => p.done === most).length === 1 ? points.findIndex(p => p.done === most) : -1;
   const path = (from: number, to: number, f: (i: number) => number) => Array.from({length: Math.max(0, to - from + 1)}, (_, k) => `${k ? 'L' : 'M'}${x(from + k)} ${y(f(from + k))}`).join('');
   const pick = (e: React.PointerEvent<HTMLElement>) => { const r = e.currentTarget.getBoundingClientRect(); setSel(Math.min(n - 1, Math.max(0, Math.floor((e.clientX - r.left) / r.width * n)))); };
   const key = (e: React.KeyboardEvent) => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (e.key === 'Escape') setSel(null); if (d) { e.preventDefault(); setSel(s => Math.min(n - 1, Math.max(0, s == null ? Math.max(0, last) : s + d))); } };
@@ -29,7 +30,7 @@ export function EarnChart({points, climb, fmt, title}: {points: Point[]; climb: 
         {last >= 0 && <i className="ec-dot" style={{left: x(last) + '%', top: y(cum[last].done) + '%'}}/>}
         {p && <i className="ec-dot on" style={{left: x(sel!) + '%', top: y(p.past ? cum[sel!].done : cum[sel!].all) + '%'}}/>}
       </> : <div className="ec-bars" aria-hidden>{points.map((q, i) => <div key={i} className={sel === i ? 'on' : ''} style={{'--n': i} as React.CSSProperties}>
-        {q.done + q.todo > 0 && (n <= 7 || i === best) && <em>{fmt(q.done || q.todo)}</em>}
+        {q.done + q.todo > 0 && (n <= 7 || i === best) && <em>{i === best && <Crown size={13}/>} {fmt(q.done || q.todo)}</em>}
         {q.todo > 0 && <i className="todo" style={{height: q.todo / top * 100 + '%'}}/>}{q.done > 0 && <i className={i === best ? 'best' : ''} style={{height: q.done / top * 100 + '%'}}/>}
       </div>)}</div>}
       {p && <><i className="ec-cross" style={{left: x(sel!) + '%'}}/><div className={'ec-tip' + (sel! > n / 2 ? ' left' : '')} style={{left: x(sel!) + '%'}} role="status"><small>{p.full}</small>
