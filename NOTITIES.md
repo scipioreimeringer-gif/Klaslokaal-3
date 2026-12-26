@@ -259,9 +259,9 @@ Pas aan voor leerlingen na uitdrukkelijk akkoord.
 
 | Fase | Inhoud | Stand |
 |---|---|---|
-| 1 | Woordenlijst met goedkeuring | gebouwd op `develop` (v148), nog niet live; `supabase/v148.sql` staat in het testproject, nog niet in productie |
-| 2 | Grammaticakeuze, hints, eerste drie oefenvormen | gebouwd op `develop` (v155), alleen als proef voor de docent; `supabase/v155.sql` is gedraaid in het testproject (nog niet in productie); leerlingen zien niets |
-| 3 | Zinsvolgorde, uitdrukkingen, herhaling, dagelijkse set | gebouwd op `develop` (v160), alleen als proef voor de docent; `supabase/v160.sql` is nog nergens uitgevoerd; leerlingen zien niets |
+| 1 | Woordenlijst met goedkeuring | live sinds 25 december 2026 (v148) |
+| 2 | Grammaticakeuze, hints, eerste drie oefenvormen | code live sinds 26 december 2026 (v155), alleen als proef voor de docent; `supabase/v155.sql` staat in het testproject, nog niet in productie (tot dan is de kaart daar niet zichtbaar); leerlingen zien niets |
+| 3 | Zinsvolgorde, uitdrukkingen, herhaling, dagelijkse set | code live sinds 26 december 2026 (v160), alleen als proef voor de docent; `supabase/v160.sql` is nog nergens uitgevoerd; leerlingen zien niets |
 | 4 | Docentoverzicht | nog niet begonnen |
 
 **Fase 1, hoe het werkt**
