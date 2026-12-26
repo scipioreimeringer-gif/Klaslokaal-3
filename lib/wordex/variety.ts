@@ -3,7 +3,7 @@
 import {normAnswer} from '../answers.ts';
 
 export type Shaped = {vocab_id: string; form: string; variant?: string; topic?: string | null; sentence?: string; answers?: string[][]};
-const PEOPLE = 'zus|zusje|broer|broertje|moeder|vader|ouders|oma|opa|buurman|buurvrouw|buren|collega|collega\'s|vriend|vriendin|vrienden|kind|kinderen|dochter|zoon|tante|oom|baas|docent|dokter|man|vrouw|neef|nicht';
+const PEOPLE = 'zus|zusje|broer|broertje|moeder|vader|ouders|oma|opa|buurman|buurvrouw|buren|collega|collega.s|vriend|vriendin|vrienden|kind|kinderen|dochter|zoon|tante|oom|baas|docent|dokter|man|vrouw|neef|nicht';
 const WHO = new RegExp(`(?<![\\p{L}'])(?:(ik)|(jij|je)|(hij)|(zij|ze)|(wij|we)|(jullie)|(u)|(?:de|het|een|mijn|jouw|je|zijn|haar|onze|ons|hun)\\s(?:\\p{L}+e\\s)?(${PEOPLE}))(?![\\p{L}'])`, 'giu');
 const NAMES = ['ik', 'jij', 'hij', 'zij', 'wij', 'jullie', 'u'];
 const TIME = /(?<!\p{L})(eergisteren|gister\p{L}*|vandaag|vanavond|vanmiddag|vanmorgen|vanochtend|vannacht|overmorgen|morgen\p{L}*|straks|nu|toen|vroeger|altijd|vaak|soms|meestal|(?:maan|dins|woens|donder|vrij|zater|zon)dag\p{L}*|weekend|(?:vorige?|volgende?|afgelopen|elke|iedere?|deze|dit|na het|na de|om) \p{L}+)(?!\p{L})/giu;
