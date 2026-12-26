@@ -36,7 +36,7 @@ test('the stored forms decide: strong, separable, reflexive, fixed preposition',
 test('planning: chosen grammar plus vocabulary, no topic = vocabulary only, never invented words', () => {
   const p = planExercises(all, ['nl-past', 'nl-adjective'], 8); assert.equal(p.length, 8); assert.deepEqual([...new Set(p.map(x => x.topic))].sort(), ['nl-adjective', 'nl-past', null].sort());
   assert.ok(planExercises(all, [], 6).every(x => x.topic === null)); assert.equal(planExercises([], ['nl-past'], 10).length, 0);
-  assert.equal(planExercises([W.water], ['nl-past'], 10).length, 2, 'few words → fewer exercises'); assert.equal(fits(all, 'nl-separable'), 1);
+  assert.equal(planExercises([W.water], ['nl-past'], 10).length, 1, 'few words (v160: no "wateren") → fewer exercises'); assert.equal(fits(all, 'nl-separable'), 1);
   const used = [0, 1, 2].flatMap(() => plansFor(W.water, null).map(x => ({vocab_id: 'water', topic: null, variant: x.variant}))); assert.equal(planExercises([W.water], [], 10, used).length, 0, 'at most three sentences per combination');
   assert.deepEqual(readyTopics(['nl-past', 'nl-inversion', 'x'], 'nl'), ['nl-past', 'nl-inversion']); assert.equal(TOPICS.length, 11);
 });
