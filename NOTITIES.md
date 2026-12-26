@@ -260,8 +260,8 @@ Pas aan voor leerlingen na uitdrukkelijk akkoord.
 | Fase | Inhoud | Stand |
 |---|---|---|
 | 1 | Woordenlijst met goedkeuring | gebouwd op `develop` (v148), nog niet live; `supabase/v148.sql` staat in het testproject, nog niet in productie |
-| 2 | Grammaticakeuze, hints, eerste drie oefenvormen (volgend vrij versienummer; `v149` is de bel en chat) | nog niet begonnen |
-| 3 | Zinsvolgorde, uitdrukkingen, herhaling na 1, 3, 7 en 16 dagen (`v150`) | nog niet begonnen |
+| 2 | Grammaticakeuze, hints, eerste drie oefenvormen | gebouwd op `develop` (v155), alleen als proef voor de docent; vraagt `supabase/v155.sql`; leerlingen zien niets |
+| 3 | Zinsvolgorde, uitdrukkingen, herhaling na 1, 3, 7 en 16 dagen (volgend vrij versienummer) | nog niet begonnen |
 | 4 | Docentoverzicht | nog niet begonnen |
 
 **Fase 1, hoe het werkt**
@@ -276,3 +276,16 @@ Pas aan voor leerlingen na uitdrukkelijk akkoord.
 - Vormen aanpassen: `components/VocabApproval.tsx` (`WordForms`), regels in `lib/vocab/forms.ts`.
 - Portugees houdt de huidige oefeningen tot er Portugese onderwerpen zijn.
 - Nieuw: `npm run lint` (ESLint, alleen voor ontwikkeling); draait ook in GitHub Actions.
+
+**Fase 2, hoe het werkt** (kaart "Nieuwe oefeningen (proef)" bij de leerling, alleen voor Nederlands)
+- De docent kiest hoogstens 3 onderwerpen (`practice_topics` per taal, `student_topics` per leerling). Niets gekozen = alleen
+  woordenschat. Inversie en bijzinnen staan erbij als "komt later": die horen bij de zinsvolgorde van fase 3.
+- `lib/wordex/plan.ts`: de **code** kiest woord, onderwerp en precieze vorm uit de opgeslagen vormen. De AI schrijft alleen de zin.
+- `/api/word-exercises` (alleen docent): per groep van 18 drie aanroepen: zinnen schrijven, blind oplossen (alle goede antwoorden)
+  en een strenge taalredacteur. `lib/wordex/check.ts` beslist: hint, extra goed antwoord opslaan, of weggooien.
+- Nakijken gebeurt in code (`judge`): hoofdletters en leestekens tellen niet, een typefout geeft een nieuwe poging.
+- Melden: `report_word_exercise()`; een gemelde oefening is verborgen tot de docent hem terugzet of verwijdert.
+- Verandert een woord (vorm, term, goedkeuring), dan vervallen de oefeningen ermee (trigger `vocab_items_exercises`).
+- **Aanzetten voor leerlingen**: `word_practice.enabled`, overal uit. Er is met opzet nog geen knop of functie voor; dat komt in
+  fase 3, na akkoord van de eigenaar. De oude keuze "Wie kiest de grammatica?" (v145) geldt tot dan voor de huidige oefening.
+- De Preview heeft een eigen daglimiet voor AI-oefeningen (20 aanroepen per 24 uur, `AI_DAILY_LIMITS` in Vercel).
