@@ -9,10 +9,13 @@ export type Word = {id: string; term: string; translation: string; pos?: string 
 export type Tense = 'present' | 'past';
 /** One stored form of the word and what it means: used to see why another answer fits, and to tell a typo from another form. */
 export type Fact = {f: string; tense?: Tense; n?: 'sg' | 'pl'};
-/** conjugate = verb form · inflect = form of a noun or adjective · word = missing word from the list · choice = de/het, niet/geen */
-export type Form = 'conjugate' | 'inflect' | 'word' | 'choice';
+/** conjugate = verb form · inflect = form of a noun or adjective · word = missing word from the list · choice = de/het, niet/geen
+ *  · order = finish the sentence with the given words, first word fixed (v160) · expression = missing word of an expression (v160) */
+export type Form = 'conjugate' | 'inflect' | 'word' | 'choice' | 'order' | 'expression';
+/** v160: the parts of a word-order exercise that the code fixes: the finite verb (belt … op · opbelt) and where it stands. */
+export type Order = {kind: 'inv' | 'sub'; conj: string; verb: string; part: string; inf: string};
 export type Plan = {wordId: string; term: string; meaning: string; topic: TopicCode | null; form: Form; variant: string; target: string[]; /** other spellings that are always right (jij kunt / kan) */ also: string[][];
-  cue: string; instruction: string; options?: string[]; /** instruction for the writer */ say: string; /** words that must be in the sentence */ must: string[]; person?: 0 | 1 | 2 | 3; fact?: Fact; forms: Fact[]; notes: Note[]; aux?: 'H' | 'Z'; reflexive?: boolean};
+  cue: string; instruction: string; options?: string[]; /** instruction for the writer */ say: string; /** words that must be in the sentence */ must: string[]; person?: 0 | 1 | 2 | 3; fact?: Fact; forms: Fact[]; notes: Note[]; aux?: 'H' | 'Z'; reflexive?: boolean; order?: Order};
 
 const clean = (s: unknown) => String(s || '').replace(/\s+/g, ' ').trim();
 const REFL = ['me', 'je', 'zich', 'ons', 'je', 'zich'];
@@ -42,6 +45,17 @@ function verbFacts(v: Verb): Fact[] {
   v.present.forEach((t, i) => add(t, 'present', n(i))); add(v.pastSg, 'past', 'sg'); add(v.pastPl, 'past', 'pl');
   return [...out, {f: v.inf}, ...(v.participle ? [{f: v.participle}] : [])];
 }
+const WHO_ORDER = ['"ik"', '"jij"', '"hij" or a singular noun such as "mijn zus", never "zij"', '"wij" or a plural noun such as "mijn ouders", never "zij"'];
+const CONJ: [string, string][] = [['omdat', 'Ik blijf thuis, omdat'], ['als', 'Ik ben blij als'], ['dat', 'Ik denk dat']];
+const OPEN = new Set(["iemand", "iets", "zich", "je", "m'n", "z'n", "zijn", "jouw", "mijn"]), SMALL = new Set('de het een in op aan van met voor naar uit bij te om over onder door tot als is niet geen er en of maar dat dit wat hoe'.split(' '));
+/** The word to leave out of an expression (not the verb, not a small word), and the words that must stay. */
+export function expressionGap(term: string): {gap: string; rest: string[]; verb: boolean; open: boolean} | null {
+  const w = clean(term).replace(/[.!?]+$/, '').split(' '); if (w.length < 2 || w.length > 7 || !w.every(x => /^[\p{L}’'-]+$/u.test(x))) return null;
+  const inf = (x: string) => x.length > 3 && /(en|gaan|staan|slaan|doen|zien|zijn)$/.test(x), last = w.reduce((a, x, i) => (inf(x) ? i : a), -1);
+  const can = w.filter((x, i) => i !== last && x.length > 2 && !SMALL.has(x.toLowerCase()) && !OPEN.has(x.toLowerCase())); if (!can.length) return null;
+  const gap = can.reduce((a, x) => (x.length > a.length ? x : a)); if (w.filter(x => x === gap).length > 1) return null;
+  return {gap, rest: w.filter(x => x !== gap && !OPEN.has(x.toLowerCase())), verb: last >= 0, open: w.some(x => OPEN.has(x.toLowerCase()))};
+}
 /** The variants of one topic this word can be practised in. [] = the word does not fit (or a form is missing). */
 export function plansFor(w: Word, topic: TopicCode | null): Plan[] {
   const g = w.grammar || null, pos = posOf(g, w.pos), meaning = clean(w.translation).slice(0, 80), out: Plan[] = [];
@@ -62,6 +76,14 @@ export function plansFor(w: Word, topic: TopicCode | null): Plan[] {
     if (topic === 'nl-past') { past('sg'); past('pl'); }
     if (topic === 'nl-participle') perfect();
     if (topic === 'nl-separable' && v.part) { present(2); past('sg'); present(3); past('pl'); }
+    // v160: word order. The learner gets the subject, the other parts and the infinitive; the first word is given. The right
+    // form comes from the stored forms; the target is put together after writing (check.ts writtenOrder).
+    if (!v.reflexive && (topic === 'nl-inversion' || topic === 'nl-separable' && v.part)) for (const i of [0, 2, 3, 1] as const) { const f = v.present[i === 1 ? 0 : i]; if (!f || topic === 'nl-separable' && i === 1) continue;   // jij belt → bel jij
+      add('inv-' + i, 'order', ['?'], {cue: v.inf, instruction: 'Maak de zin af met deze woorden, in de tegenwoordige tijd.', person: i, must, forms: facts, order: {kind: 'inv', conj: '', verb: f[0], part: f[1] || '', inf: v.inf}, notes: v.part ? sepNote : [],
+        say: `WORD ORDER. Main clause in the PRESENT tense with the verb "${w.term}". It starts with a time expression (such as Morgen, Vanavond, Na het werk, Om acht uur), then "${f[0]}", then the subject (${WHO_ORDER[i]}), then ONE or TWO other parts${v.prep ? ` (one of them starts with "${v.prep}")` : ''}${f[1] ? `, and at the very end "${f[1]}"` : ''}. Nothing in braces. Fill in "start" (everything before the verb), "subject" and "parts" (the parts between the subject and the end, in order; each part is one object, time or place).`}); }
+    if (topic === 'nl-subclause' && !v.reflexive) for (const [c, eg] of CONJ) for (const i of [0, 2, 3] as const) { const f = v.present[i]; if (!f) continue; const fin = (f[1] || '') + f[0];
+      add(`sub-${c}-${i}`, 'order', ['?'], {cue: v.inf, instruction: 'Maak de zin af met deze woorden, in de tegenwoordige tijd.', person: i, must, forms: facts, order: {kind: 'sub', conj: c, verb: fin, part: '', inf: v.inf}, notes: [],
+        say: `WORD ORDER in a subordinate clause. First a short main clause, then "${c}" (example: "${eg}"), then the subject (${WHO_ORDER[i]}), then ONE or TWO other parts${v.prep ? ` (one of them starts with "${v.prep}")` : ''}, and "${fin}" as the very last word (PRESENT tense of "${w.term}"). Nothing in braces. Fill in "start" (everything up to and including "${c}"), "subject" (of the subordinate clause) and "parts" (the parts between the subject and the verb, in order; each part is one object, time or place).`}); }
     if (topic === 'nl-aux' && (v.aux === 'H' || v.aux === 'Z') && v.participle) for (const i of [0, 2, 3] as const) { const a = v.aux as 'H' | 'Z';
       add('aux-' + i, 'conjugate', [AUX[a][i]], {cue: 'hebben / zijn', instruction: 'Vul de goede vorm van hebben of zijn in, in de tegenwoordige tijd.', person: i, must: [v.participle, ...must], reflexive: v.reflexive, forms: [...AUX.H, ...AUX.Z].map(f => ({f})),
         notes: [{k: '“{0}” krijgt in de voltooide tijd {1}.', a: [v.inf, a === 'H' ? 'hebben' : 'zijn']}], say: `PERFECT tense (voltooide tijd) with the past participle "${v.participle}" of "${w.term}"${extra}. Subject: ${WHO[i]}. Write the auxiliary as {${AUX[a][i]}}; the participle is not in braces.`}); }
@@ -98,31 +120,42 @@ export function plansFor(w: Word, topic: TopicCode | null): Plan[] {
       say: `NEGATIVE sentence that says something is not "${b}": {niet} ${b}. No noun after "${b}".`});
     if (!topic && one.test(b) && meaning) add('word', 'word', [b], {cue: meaning, instruction: 'Vul het ontbrekende woord in.', forms, notes: [{k: '{0} = {1}', a: [b, meaning]}], say: `Write {${b}} (meaning: ${meaning}) after a form of zijn, worden or lijken. The situation makes clear which word is meant.`});
   }
+  // v160: an expression, practised as vocabulary: its most telling word is missing, in a situation that fits
+  if (!topic && !v && !out.length && clean(w.term).split(' ').length > (pos === 'noun' ? 2 : 1)) { const x = expressionGap(w.term);
+    if (x) add('expression', 'expression', [x.gap], {cue: '', instruction: 'Vul het ontbrekende woord van de uitdrukking in.', must: x.rest, forms: [{f: x.gap}], notes: [{k: '{0} = {1}', a: [clean(w.term), meaning || '…']}],
+      say: `FIXED EXPRESSION "${clean(w.term)}"${meaning ? ` (meaning: ${meaning})` : ''}. One or two short sentences in a situation in which people really say this. ${x.verb ? 'Use it with "Laten we", willen, moeten, kunnen or gaan, so that the infinitive stays whole. ' : ''}Keep all words of the expression unchanged${x.open ? ' (instead of "iemand", "iets", "zich": what fits)' : ''}; only {${x.gap}} in braces.`}); }
   if (pos === 'adverb' && !topic && meaning && /^[\p{L}’'-]+$/u.test(clean(w.term))) add('word', 'word', [clean(w.term)], {cue: meaning, instruction: 'Vul het ontbrekende woord in.', notes: [{k: '{0} = {1}', a: [w.term, meaning]}], say: `Use the adverb {${clean(w.term)}} (meaning: ${meaning}).`});
   return out;
 }
 export const fits = (words: Word[], topic: TopicCode | null) => words.filter(w => plansFor(w, topic).length).length;
 
-export type Used = {vocab_id: string; topic: string | null; variant: string};
-/** Same word, grammar and form: at most this many stored sentences. */
+export type Used = {vocab_id: string; topic: string | null; variant: string; /** v160: the day the learner got it; empty = still in stock */ used_on?: string | null};
+/** v160: the repetition of one combination (word + grammar; topic '' = vocabulary), kept by the database. */
+export type Combo = {vocab_id: string; topic: string; step: number; due_on: string; done_at?: string | null};
+export const comboKey = (vocab: string, topic: string | null | undefined) => vocab + '|' + (topic || '');
+/** Same word, grammar and form: at most this many sentences in stock (sentences already used do not count). */
 export const PER_COMBINATION = 3;
-const hash = (s: string) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
-/** The next exercises: chosen topics in turn, every fourth one vocabulary; without a topic only vocabulary. The least
- *  practised word and form first. Fewer combinations than asked → fewer exercises (words are never invented). */
-export function planExercises(words: Word[], topics: TopicCode[], count: number, used: Used[] = [], seed = ''): Plan[] {
-  const out: Plan[] = [], times = new Map<string, number>(), per = new Map<string, number>(), inc = (m: Map<string, number>, k: string) => m.set(k, (m.get(k) || 0) + 1);
-  const key = (w: string, t: string | null, v: string) => `${w}|${t || ''}|${v}`; for (const u of used) { inc(times, key(u.vocab_id, u.topic, u.variant)); inc(per, u.vocab_id); }
-  const pool = new Map<TopicCode | null, Plan[]>([...topics, null].map(t => [t as TopicCode | null, words.flatMap(w => plansFor(w, t as TopicCode | null))]));
-  const taken = new Set<string>();
-  const next = (t: TopicCode | null) => { let best: Plan | null = null, score = Infinity;
-    for (const p of pool.get(t) || []) { const k = key(p.wordId, t, p.variant), n = times.get(k) || 0; if (taken.has(k) || n >= PER_COMBINATION) continue;
-      const kind = p.variant.split('-')[0], s = (per.get(p.wordId) || 0) * 1000 + n * 400 + out.filter(o => o.topic === t && o.variant === p.variant).length * 300 + out.filter(o => o.topic === t && o.variant.split('-')[0] === kind).length * 60 + hash(k + seed) % 100;
+export const hash = (s: string) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
+/** The next exercises. v160: first a new sentence for every repetition that is due before `until` and has none in stock; then
+ *  the chosen topics in turn, every fourth one vocabulary (without a topic only vocabulary), the least practised word and
+ *  form first. Finished combinations are left out. Fewer combinations than asked → fewer exercises, never invented words. */
+export function planExercises(words: Word[], topics: TopicCode[], count: number, used: Used[] = [], seed = '', combos: Combo[] = [], until = ''): Plan[] {
+  const out: Plan[] = [], times = new Map<string, number>(), left = new Map<string, number>(), per = new Map<string, number>(), stock = new Map<string, number>(), inc = (m: Map<string, number>, k: string) => m.set(k, (m.get(k) || 0) + 1);
+  const key = (w: string, t: string | null, v: string) => `${w}|${t || ''}|${v}`;
+  for (const u of used) { inc(times, key(u.vocab_id, u.topic, u.variant)); inc(per, u.vocab_id); if (!u.used_on) { inc(left, key(u.vocab_id, u.topic, u.variant)); inc(stock, comboKey(u.vocab_id, u.topic)); } }
+  const done = new Set(combos.filter(c => c.done_at).map(c => comboKey(c.vocab_id, c.topic)));
+  const pool = new Map<TopicCode | null, Plan[]>([...topics, null].map(t => [t as TopicCode | null, words.filter(w => !done.has(comboKey(w.id, t))).flatMap(w => plansFor(w, t as TopicCode | null))]));
+  const taken = new Set<string>(), add = (p: Plan) => { out.push(p); taken.add(key(p.wordId, p.topic, p.variant)); inc(per, p.wordId); inc(stock, comboKey(p.wordId, p.topic)); };
+  const next = (t: TopicCode | null, word?: string) => { let best: Plan | null = null, score = Infinity;
+    for (const p of pool.get(t) || []) { const k = key(p.wordId, t, p.variant), n = times.get(k) || 0; if (word && p.wordId !== word || taken.has(k) || (left.get(k) || 0) >= PER_COMBINATION) continue;
+      const kind = p.variant.split('-')[0], s = (stock.get(comboKey(p.wordId, t)) || 0) * 1500 + (per.get(p.wordId) || 0) * 1000 + n * 400 + out.filter(o => o.topic === t && o.variant === p.variant).length * 300 + out.filter(o => o.topic === t && o.variant.split('-')[0] === kind).length * 60 + hash(k + seed) % 100;
       if (s < score) { best = p; score = s; } }
     return best; };
+  for (const c of combos.filter(c => !c.done_at && c.due_on <= until && !stock.get(comboKey(c.vocab_id, c.topic))).sort((a, b) => a.due_on.localeCompare(b.due_on))) { if (out.length >= count) break; const p = next((c.topic || null) as TopicCode | null, c.vocab_id); if (p) add(p); }
   for (let i = 0, turn = 0; out.length < count && i < count * 6; i++) {
     const vocab = !topics.length || i % 4 === 3, order = vocab ? [null] : [...topics.slice(turn % topics.length), ...topics.slice(0, turn % topics.length)]; if (!vocab) turn++;
-    const p = order.map(next).find(Boolean) || next(null) || topics.map(next).find(Boolean); if (!p) break;
-    out.push(p); taken.add(key(p.wordId, p.topic, p.variant)); inc(per, p.wordId);
+    const p = order.map(t => next(t)).find(Boolean) || next(null) || topics.map(t => next(t)).find(Boolean); if (!p) break;
+    add(p);
   }
   return out;
 }

@@ -1,5 +1,5 @@
 'use client';
-// v155: word exercises made in advance (phase 2). Teacher: choose the grammar, make exercises, look at them with every
+// v155/v160: word exercises made in advance. Teacher: choose the grammar, make exercises, look at them with every
 // right answer, try them as the learner would. Students do not see them yet (database: word_practice.enabled).
 import {useCallback, useEffect, useMemo, useState} from 'react';
 import {ArrowRight, Check, Flag, Play, RotateCcw, Sparkles, Trash2, X} from 'lucide-react';
@@ -12,9 +12,12 @@ import {fits, type Word} from '../lib/wordex/plan';
 import {filled, judge, type Exercise, type Mark} from '../lib/wordex/check';
 import {HINTS, MAX_TOPICS, readyTopics, TOPICS, topicTitle, type TopicCode} from '../lib/wordex/topics';
 import {ExplainLangSelect, NoteList, useExplainLang} from './ExplainLang';
+import {PER_DAY, PER_DAY_CHOICES, pickDaily, stockDays} from '../lib/wordex/daily';
+import type {Combo} from '../lib/wordex/plan';
+import {Sel} from './Dropdown';
 import {Gapped} from './ExerciseBits';
 
-type Row = Exercise & {id: string; status: 'active' | 'reported'; reported_by?: string | null; report_note?: string; created_at: string};
+export type Row = Exercise & {id: string; used_on?: string | null; status: 'active' | 'reported'; reported_by?: string | null; report_note?: string; created_at: string};
 
 /** A hint in brackets; a tap shows what it means in the learner's own language. */
 function Hint({name, ex, after}: {name: string; ex: string; after: string}) {
@@ -23,26 +26,27 @@ function Hint({name, ex, after}: {name: string; ex: string; after: string}) {
 }
 
 /** One exercise after the other. No AI: the right answers are stored with the exercise. */
-export function WordPlayer({items, lang, studentId, onClose, onReport, onAnswer}: {items: Row[]; lang: string; studentId: string; onClose: () => void; onReport: (e: Row) => Promise<void>; onAnswer?: (e: Row, mark: Mark) => void}) {
-  const [ex, setEx] = useExplainLang(lang, studentId), [i, setI] = useState(0), [given, setGiven] = useState<string[]>([]), [mark, setMark] = useState<Mark | null>(null), [score, setScore] = useState(0), [reported, setReported] = useState(false);
+export function WordPlayer({items, lang, studentId, from = 0, onClose, onReport, onAnswer, onEnd}: {items: Row[]; lang: string; studentId: string; /** v160: continue here after a refresh */ from?: number; onClose?: () => void; onReport: (e: Row) => Promise<void>; onAnswer?: (e: Row, mark: Mark, given: string[]) => void; /** v160: instead of the end screen */ onEnd?: () => void}) {
+  const [ex, setEx] = useExplainLang(lang, studentId), [i, setI] = useState(from), [given, setGiven] = useState<string[]>([]), [mark, setMark] = useState<Mark | null>(null), [score, setScore] = useState(0), [reported, setReported] = useState(false);
   const q = items[i], tx = (k: string, ...a: unknown[]) => tIn(ex, k, ...a);
-  if (!q) return <div className="we-player" role="status"><h4>{t('{0} van {1} goed', score, items.length)}</h4><button type="button" className="button" onClick={onClose}>{t('Sluiten')}</button></div>;
+  if (!q) return <div className="we-player" role="status"><h4>{t('{0} van {1} goed', score, items.length)}</h4>{onClose && <button type="button" className="button" onClick={onClose}>{t('Sluiten')}</button>}</div>;
   const parts = gapParts(q.sentence), gaps = parts.length - 1, done = mark === 'correct' || mark === 'wrong', full = Array.from({length: gaps}, (_, n) => given[n] || '');
-  function check(a: string[]) { const m = judge(a, q); setGiven(a); setMark(m); if (m === 'typo') return; if (m === 'correct') setScore(s => s + 1); onAnswer?.(q, m); }
-  function next() { setI(n => n + 1); setGiven([]); setMark(null); setReported(false); }
+  function check(a: string[]) { const m = judge(a, q); setGiven(a); setMark(m); if (m === 'typo') return; if (m === 'correct') setScore(s => s + 1); onAnswer?.(q, m, a); }
+  function next() { if (onEnd && i + 1 >= items.length) { onEnd(); return; } setI(n => n + 1); setGiven([]); setMark(null); setReported(false); }
   return <div className="we-player">
-    <div className="row between wrap"><small className="muted">{t('Vraag {0} van {1}', i + 1, items.length)}</small><span className="row"><ExplainLangSelect value={ex} onChange={setEx}/><button type="button" className="iconbtn" aria-label={t('Sluiten')} title={t('Sluiten')} onClick={onClose}><X size={16}/></button></span></div>
+    <div className="row between wrap"><small className="muted">{t('Vraag {0} van {1}', i + 1, items.length)}</small><span className="row"><ExplainLangSelect value={ex} onChange={setEx}/>{onClose && <button type="button" className="iconbtn" aria-label={t('Sluiten')} title={t('Sluiten')} onClick={onClose}><X size={16}/></button>}</span></div>
     <form key={q.id} onSubmit={e => { e.preventDefault(); if (!done && full.every(x => x.trim())) check(full); }}>
       <p className="dp-sub">{tx(q.instruction)}</p>
       <p className="we-sentence">{parts.map((p, n) => <span key={n}>{p}{n < gaps && (done ? <b className={mark === 'correct' ? 'ok' : 'bad'}>{given[n] || '…'}</b>
         : q.options.length ? <span className="gap"><span className="sr-only">{t('(invulplek)')}</span></span>
-        : <input className="field we-gap" autoFocus={n === 0} value={given[n] || ''} autoCapitalize="none" autoCorrect="off" autoComplete="off" spellCheck={false} maxLength={40} aria-label={gaps > 1 ? t('Deel {0}', n + 1) : t('Jouw antwoord')} onChange={e => { const v = [...full]; v[n] = e.target.value; setGiven(v); setMark(null); }}/>)}</span>)}</p>
+        : <input className={'field we-gap' + (q.form === 'order' ? ' long' : '')} autoFocus={n === 0} value={given[n] || ''} autoCapitalize="none" autoCorrect="off" autoComplete="off" spellCheck={false} maxLength={q.form === 'order' ? 200 : 40} aria-label={gaps > 1 ? t('Deel {0}', n + 1) : t('Jouw antwoord')} onChange={e => { const v = [...full]; v[n] = e.target.value; setGiven(v); setMark(null); }}/>)}</span>)}</p>
       {(q.cue || q.hints.length > 0) && <p className="we-cue">({q.cue}{q.hints.map((h, n) => <span key={h}>{(q.cue || n) ? ', ' : ''}<Hint name={h} ex={ex} after={n === q.hints.length - 1 ? ')' : ''}/></span>)}{q.hints.length ? '' : ')'}</p>}
       {q.options.length > 0 && !done && <div className="dp-options two">{q.options.map(o => <button key={o} type="button" className="dp-opt" onClick={() => check([o])}>{o}</button>)}</div>}
       {mark === 'typo' && <p className="dp-hintbox" role="status"><b>{tx('Bijna: er zit een typefout in.')}</b> {tx('Probeer het nog een keer. Dit telt niet als fout.')}</p>}
-      {!done && <div className="row wrap">{!q.options.length && <button type="submit" className="button" disabled={!full.every(x => x.trim())}>{t('Controleren')}</button>}<button type="button" className="linklike" onClick={() => { setMark('wrong'); onAnswer?.(q, 'wrong'); }}>{t('Weet ik niet')}</button></div>}
+      {!done && <div className="row wrap">{!q.options.length && <button type="submit" className="button" disabled={!full.every(x => x.trim())}>{t('Controleren')}</button>}<button type="button" className="linklike" onClick={() => { setMark('wrong'); onAnswer?.(q, 'wrong', []); }}>{t('Weet ik niet')}</button></div>}
       {done && <div className={'dp-feedback ' + (mark === 'correct' ? 'ok' : 'bad')} role="status"><b>{mark === 'correct' ? tx('Goed!') : tx('Nog niet helemaal.')}</b>
         {mark === 'wrong' && <p className="dp-right">{tx('Goed is:')} <b>{filled(q.sentence, q.answers[0])}</b></p>}
+        {q.form === 'order' && q.answers.length > 1 && <p className="small">{tx('Ook goed:')} {q.answers.filter(a => mark === 'wrong' ? a !== q.answers[0] : judge(given, {...q, answers: [a]}) !== 'correct').map(a => filled(q.sentence, a)).join(' · ')}</p>}
         {mark === 'wrong' && <NoteList className="dp-notes" notes={q.notes.slice(0, 1)} ex={ex}/>}
         <button type="button" className="button" autoFocus onClick={next}>{i + 1 < items.length ? <>{t('Doorgaan')} <ArrowRight size={15}/></> : t('Afronden')}</button></div>}
       <p className="we-report">{reported ? <span className="muted small" role="status">{tx('Gemeld. Je docent bekijkt deze oefening.')}</span> : <button type="button" className="linklike small" onClick={() => void onReport(q).then(() => setReported(true))}><Flag size={13} aria-hidden/> {tx('Deze oefening klopt niet')}</button>}</p>
@@ -51,13 +55,15 @@ export function WordPlayer({items, lang, studentId, onClose, onReport, onAnswer}
 }
 
 export function WordExercises({studentId, lang}: {studentId: string; lang: string}) {
-  const [words, setWords] = useState<Word[] | null>(null), [topics, setTopics] = useState<string[]>([]), [rows, setRows] = useState<Row[]>([]), [missing, setMissing] = useState('');
+  const [words, setWords] = useState<Word[] | null>(null), [topics, setTopics] = useState<string[]>([]), [rows, setRows] = useState<Row[]>([]), [missing, setMissing] = useState(''), [combos, setCombos] = useState<Combo[]>([]), [size, setSize] = useState<number | null>(null);
   const [busy, setBusy] = useState(false), [msg, setMsg] = useState(''), [err, setErr] = useState(''), [play, setPlay] = useState<Row[] | null>(null), [all, setAll] = useState(false);
   const load = useCallback(async () => {
     const db = supabase()!;
-    const [v, s, e] = await Promise.all([db.from('vocab_items').select('id,term,translation,pos,grammar,lang,source').eq('student_id', studentId).not('approved_at', 'is', null).limit(2000),
-      db.from('student_topics').select('topic').eq('student_id', studentId), db.from('word_exercises').select('*').eq('student_id', studentId).neq('status', 'removed').order('created_at', {ascending: false}).limit(300)]);
+    const [v, s, e, c, p] = await Promise.all([db.from('vocab_items').select('id,term,translation,pos,grammar,lang,source').eq('student_id', studentId).not('approved_at', 'is', null).limit(2000),
+      db.from('student_topics').select('topic').eq('student_id', studentId), db.from('word_exercises').select('*').eq('student_id', studentId).neq('status', 'removed').order('created_at', {ascending: false}).limit(500),
+      db.from('word_schedule').select('vocab_id,topic,step,due_on,done_at').eq('student_id', studentId).limit(3000), db.from('word_practice').select('per_day').eq('student_id', studentId).maybeSingle()]);
     if (v.error || s.error || e.error) { setMissing(v.error ? 'v148' : 'v155'); return; }
+    setCombos((c.error ? [] : c.data || []) as Combo[]); setSize(c.error || p.error ? null : Number(p.data?.per_day) || PER_DAY);   // null = before v160.sql
     setWords(practisable((v.data || []) as (Word & {lang: string | null; source: string | null})[], lang).filter(w => !w.lang || w.lang === lang)); setTopics((s.data || []).map(x => String(x.topic))); setRows((e.data || []) as Row[]);
   }, [studentId, lang]);
   useEffect(() => { if (lang === 'nl') void load(); }, [load, lang]);
@@ -65,11 +71,12 @@ export function WordExercises({studentId, lang}: {studentId: string; lang: strin
   if (lang !== 'nl') return null;
   if (missing) return <p className="muted small">{t('Nieuwe oefeningen: voer eerst supabase/{0}.sql uit.', missing)}</p>;
   if (!words) return <div className="loader small"/>;
-  const full = topics.length >= MAX_TOPICS, active = rows.filter(r => r.status === 'active'), reported = rows.filter(r => r.status === 'reported'), chosen = readyTopics(topics, lang), few = chosen.filter(c => !count.get(c));
+  const full = topics.length >= MAX_TOPICS, active = rows.filter(r => r.status === 'active' && !r.used_on), day = new Date().toLocaleDateString('en-CA'), perDay = size || PER_DAY, today = pickDaily({items: active, combos, topics, count: perDay, day, seed: studentId}), reported = rows.filter(r => r.status === 'reported'), chosen = readyTopics(topics, lang), few = chosen.filter(c => !count.get(c));
   async function toggle(code: TopicCode) {
     const prev = topics, next = prev.includes(code) ? prev.filter(x => x !== code) : [...prev, code]; setTopics(next); setErr(''); setMsg('');
     const r = await supabase()!.rpc('set_practice_topics', {p_student: studentId, p_topics: next}); if (r.error) { setTopics(prev); setErr(t('Opslaan is niet gelukt. Probeer het opnieuw.')); }
   }
+  async function resize(n: number) { const old = size; setSize(n); setErr(''); const r = await supabase()!.rpc('set_word_practice_size', {p_student: studentId, p_per_day: n}); if (r.error) { setSize(old); setErr(t('Opslaan is niet gelukt. Probeer het opnieuw.')); } }
   async function make() {
     setBusy(true); setErr(''); setMsg('');
     try { const r = await authedPost<{made: number; asked: number; few: boolean}>(supabase()!, '/api/word-exercises', {studentId, count: 10});
@@ -94,7 +101,11 @@ export function WordExercises({studentId, lang}: {studentId: string; lang: strin
     {few.map(c => <p key={c} className="notice small">{t('Voor “{0}” zijn er nog geen passende goedgekeurde woorden.', t(topicTitle(c)))}</p>)}
     <p className="small">{t('{0} goedgekeurde woorden', words.length)}</p>
     <div className="row wrap"><button type="button" className="button small" disabled={busy || !words.length} onClick={() => void make()}><Sparkles size={14}/> {busy ? t('Oefeningen maken…') : t('10 oefeningen maken')}</button>
-      {active.length > 0 && <button type="button" className="button small secondary" onClick={() => setPlay(active.slice(0, 10))}><Play size={14}/> {t('Proberen als leerling')}</button>}</div>
+      {today.length > 0 && <button type="button" className="button small secondary" onClick={() => setPlay(today)}><Play size={14}/> {t('Proberen als leerling')}</button>}</div>
+    {size === null ? <p className="muted small">{t('Herhaling en aantal per dag: voer eerst supabase/{0}.sql uit.', 'v160')}</p>
+      : <div className="row wrap small"><label className="row">{t('Oefeningen per dag')} <Sel value={size} onChange={e => void resize(Number(e.target.value))} aria-label={t('Oefeningen per dag')}>{PER_DAY_CHOICES.map(n => <option key={n} value={n}>{n}</option>)}</Sel></label>
+        {active.length > 0 && <span className="muted">{t('Klaar voor vandaag: {0} van {1} · voorraad voor ongeveer {2} dagen', today.length, size, stockDays(active, size))}</span>}</div>}
+    {active.length > 0 && today.length < perDay && <p className="notice small">{t('De dagelijkse set is nu korter dan {0}. Maak meer oefeningen of voeg woorden toe.', perDay)}</p>}
     {msg && <p className="notice small" role="status">{msg}</p>}{err && <p className="notice small" role="alert">{err}</p>}
     {reported.length > 0 && <><h4>{t('Gemeld: bekijk deze')} <span className="tag">{reported.length}</span></h4><ul className="we-list">{reported.map(item)}</ul></>}
     {active.length > 0 && <><h4>{t('Oefeningen')} <span className="tag">{active.length}</span></h4><ul className="we-list">{(all ? active : active.slice(0, 10)).map(item)}</ul>{active.length > 10 && !all && <button type="button" className="linklike small" onClick={() => setAll(true)}>{t('Alle {0} tonen', active.length)}</button>}</>}

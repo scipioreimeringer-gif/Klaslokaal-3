@@ -7,7 +7,7 @@ import {namesOf} from '../../../lib/server/vocab';
 import {practisable} from '../../../lib/vocab/unit';
 import {normAnswer} from '../../../lib/answers';
 import {posOf} from '../../../lib/vocab/forms';
-import {planExercises, type Used, type Word} from '../../../lib/wordex/plan';
+import {planExercises, type Combo, type Used, type Word} from '../../../lib/wordex/plan';
 import {readyTopics} from '../../../lib/wordex/topics';
 import {reviewInput, ReviewSchema, reviewSystem, settle, solveInput, SolveSchema, solveSystem, writeInput, writeSystem, WriteSchema, written, type Exercise} from '../../../lib/wordex/check';
 
@@ -22,14 +22,16 @@ export async function POST(req: Request) {
     if (role !== 'teacher') throw new HttpError(403, 'Alleen de docent maakt oefeningen.');
     const lang = subjectCode(student), level = String(student.level || 'A1').toUpperCase(), sid = student.id, count = Math.min(30, Math.max(1, Math.round(Number(body.count) || 10)));
     if (lang !== 'nl') throw new HttpError(400, 'Deze oefeningen zijn er nog alleen voor Nederlands.');
-    const [v, t, u, names] = await Promise.all([db.from('vocab_items').select('id,term,translation,pos,grammar,lang,source').eq('student_id', sid).not('approved_at', 'is', null).limit(2000),
-      db.from('student_topics').select('topic').eq('student_id', sid), db.from('word_exercises').select('vocab_id,topic,variant,sentence').eq('student_id', sid).neq('status', 'removed').limit(3000), namesOf(db, student)]);
+    const ex = async () => { const get = (cols: string) => db.from('word_exercises').select(cols).eq('student_id', sid).neq('status', 'removed').limit(3000); const r = await get('vocab_id,topic,variant,sentence,used_on'); return r.error ? get('vocab_id,topic,variant,sentence') : r; };   // used_on: v160.sql
+    const [v, t, u, names, sc] = await Promise.all([db.from('vocab_items').select('id,term,translation,pos,grammar,lang,source').eq('student_id', sid).not('approved_at', 'is', null).limit(2000),
+      db.from('student_topics').select('topic').eq('student_id', sid), ex(), namesOf(db, student), db.from('word_schedule').select('vocab_id,topic,step,due_on,done_at').eq('student_id', sid).limit(3000)]);
     if (v.error) throw new HttpError(400, 'Voer eerst supabase/v148.sql uit.');
     const stored = !t.error && !u.error;   // before v155.sql: a trial without storing, with the topics of the request
     const topics = readyTopics(stored ? (t.data || []).map(x => String(x.topic)) : Array.isArray(body.topics) ? body.topics.map(String).slice(0, 3) : [], lang);
     const words = practisable((v.data || []) as (Word & {lang: string | null; source: string | null})[], lang).filter(w => !w.lang || w.lang === lang);
-    const old = (stored ? u.data || [] : []) as (Used & {sentence: string})[];
-    const plans = planExercises(words, topics, Math.ceil(count * 1.6) + 1, old, sid + old.length);
+    const old = (stored ? u.data || [] : []) as unknown as (Used & {sentence: string})[];
+    const combos = (sc.error ? [] : sc.data || []) as Combo[], until = new Date(Date.now() + 4 * 864e5).toISOString().slice(0, 10);   // repetitions of the next days get a new sentence first
+    const plans = planExercises(words, topics, Math.ceil(count * 1.6) + 1, old, sid + old.length, combos, until);
     if (!plans.length) return Response.json({made: 0, asked: count, saved: stored, exercises: [], dropped: [], few: true});
     await enforceLimit(db, user.id, 'exercises');
     const log = {db, userId: user.id, kind: 'exercises' as const, studentId: sid}, nouns = new Map(words.filter(w => posOf(w.grammar, w.pos) === 'noun' && w.grammar?.article).map(w => [normAnswer(w.term).replace(/^(de|het|een) /, ''), w.grammar!.article!]));

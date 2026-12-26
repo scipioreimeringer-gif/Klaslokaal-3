@@ -31,14 +31,14 @@ test('the stored forms decide: strong, separable, reflexive, fixed preposition',
   assert.deepEqual(verbOf(W.vergissen).present, [['vergis'], ['vergist'], ['vergist'], ['vergissen']]); assert.equal(verbOf(W.wachten).prep, 'op'); assert.deepEqual(plan(W.wachten, 'nl-past', 'past-pl').must, ['op']);
   assert.equal(verbOf({...W.bellen, grammar: {...W.bellen.grammar, past_sg: 'belde'}}).pastSg, null, 'a half form is not used');
   assert.equal(plansFor(W.zwemmen, 'nl-aux').length, 0, 'hebben and zijn both possible → no such exercise'); assert.equal(plansFor(W.maken, 'nl-separable').length, 0);
-  assert.ok(plansFor(W.blauw, 'nl-article').length === 0 && plansFor(W.knoop, 'nl-past').length === 0 && plansFor(W.knoop, null).length === 0, 'expressions come in phase 3');
+  assert.ok(plansFor(W.blauw, 'nl-article').length === 0 && plansFor(W.knoop, 'nl-past').length === 0, 'an expression has no grammar topic');
 });
 test('planning: chosen grammar plus vocabulary, no topic = vocabulary only, never invented words', () => {
   const p = planExercises(all, ['nl-past', 'nl-adjective'], 8); assert.equal(p.length, 8); assert.deepEqual([...new Set(p.map(x => x.topic))].sort(), ['nl-adjective', 'nl-past', null].sort());
   assert.ok(planExercises(all, [], 6).every(x => x.topic === null)); assert.equal(planExercises([], ['nl-past'], 10).length, 0);
   assert.equal(planExercises([W.water], ['nl-past'], 10).length, 2, 'few words → fewer exercises'); assert.equal(fits(all, 'nl-separable'), 1);
   const used = [0, 1, 2].flatMap(() => plansFor(W.water, null).map(x => ({vocab_id: 'water', topic: null, variant: x.variant}))); assert.equal(planExercises([W.water], [], 10, used).length, 0, 'at most three sentences per combination');
-  assert.deepEqual(readyTopics(['nl-past', 'nl-inversion', 'x'], 'nl'), ['nl-past']); assert.equal(TOPICS.length, 11);
+  assert.deepEqual(readyTopics(['nl-past', 'nl-inversion', 'x'], 'nl'), ['nl-past', 'nl-inversion']); assert.equal(TOPICS.length, 11);
 });
 test('sentence against the stored form: anything that does not fit is thrown away', () => {
   const past = plan(W.bellen, 'nl-past', 'past-sg'), good = S(past, 'Vorige week {belde} mijn zus de tandarts {op}.', 'mijn zus');
