@@ -32,7 +32,8 @@ test('v155: choose grammar, make exercises, try them as a student, report; also 
   // make
   await box.getByRole('button', {name: '10 oefeningen maken'}).click(); await expect(box.getByText('3 nieuwe oefeningen gemaakt.', {exact: false})).toContainText('te weinig goedgekeurde woorden'); await expect(box.locator('.we-list > li')).toHaveCount(3);
   await expect(box.locator('.we-list > li').nth(1)).toContainText('(maken, meervoud)'); await expect(box.locator('.we-list > li').first()).toContainText('belde … op'); await expect(box.getByText(/Klaar voor vandaag: 3 van 10/)).toBeVisible(); await expect(box.getByText(/korter dan 10/)).toBeVisible();
-  await box.getByRole('combobox', {name: 'Oefeningen per dag'}).click(); await page.getByRole('option', {name: '5', exact: true}).click(); await expect.poll(() => sizes).toEqual([5]); await shot('lijst');
+  const day = box.getByRole('combobox', {name: 'Oefeningen per dag'}); await day.scrollIntoViewIfNeeded(); await page.waitForTimeout(800);   // the list closes when the page scrolls
+  await day.click(); await page.getByRole('option', {name: '5', exact: true}).click(); await expect.poll(() => sizes).toEqual([5]); await shot('lijst');
   await expect(box.locator('.we-new')).toContainText('Nieuwe woorden op niveau'); await box.getByRole('button', {name: 'Goedkeuren en toevoegen'}).click(); await expect(box.getByText('5 nieuwe woorden toegevoegd.')).toBeVisible(); expect(added[0]).toHaveLength(5);
   // as a student: two gaps, a typo, a hint, a wrong answer with one explanation
   await box.getByRole('button', {name: 'Proberen als leerling'}).click(); const p = page.locator('.we-player');
