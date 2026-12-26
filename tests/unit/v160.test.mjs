@@ -8,6 +8,7 @@ import {expressionGap, planExercises, plansFor} from '../../lib/wordex/plan.ts';
 import {filled, judge, settle as decide, solveInput, written} from '../../lib/wordex/check.ts';
 import {levelWords, bankLevel} from '../../lib/wordex/levelWords.ts';
 import {loadBank} from '../../lib/wordbank/index.ts';
+import {cleanGrammar} from '../../lib/vocab/detect.ts';
 import {pickDaily, stockDays} from '../../lib/wordex/daily.ts';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..'), read = f => readFileSync(path.join(root, f), 'utf8');
 const verb = (id, term, g) => ({id, term, translation: 'to ' + id, pos: 'v.', grammar: {pos: 'verb', base: term, ...g}});
@@ -92,4 +93,10 @@ test('no "alle wateren"; an expression with a common verb shows its meaning', ()
   const noun = (term, article, plural) => ({id: term, term: article + ' ' + term, translation: term, pos: 'n.', grammar: {pos: 'noun', base: term, article, plural}});
   assert.equal(plan(noun('water', 'het', 'wateren'), null, 'plural'), undefined); assert.ok(plan(noun('huis', 'het', 'huizen'), null, 'plural'));
   const ex = (term, translation) => plan({id: 'x', term, translation, pos: 'expression', grammar: {pos: 'expression', base: term}}, null, 'expression').cue; assert.equal(ex('een afspraak maken', 'to make an appointment'), 'to make an appointment'); assert.equal(ex('de knoop doorhakken', 'to decide'), '');
+});
+test('a form in another script is never stored', () => {
+  const x = o => cleanGrammar({pos: 'noun', base: 'schrik', article: 'de', plural: '', gender: '', ...o}, 'nl');
+  assert.deepEqual(x({plural: 'श्र?'}), {pos: 'noun', base: 'schrik', article: 'de'}); assert.equal(x({base: 'paraplu', plural: "paraplu's"}).plural, "paraplu's"); assert.equal(x({base: 'ov-chipkaart', plural: 'ov-chipkaarten'}).plural, 'ov-chipkaarten'); assert.equal(x({base: 'idee', plural: 'ideeën'}).plural, 'ideeën');
+  const v = f => cleanGrammar({pos: 'verb', base: 'lenen', present: 'leent', past_sg: 'leende', past_pl: 'leenden', participle: 'geleend', aux: 'H', aux_note: '', separable: 'no', reflexive: 'no', prep: '', conj_present: ['leen', 'leent', f, 'lenen', 'lenen', 'lenen'], conj_past: []}, 'nl');
+  assert.ok(v('leent').conj_present); assert.equal(v('लेन').conj_present, undefined); assert.equal(v('leent').past_sg, 'leende');
 });
