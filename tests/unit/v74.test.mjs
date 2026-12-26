@@ -64,7 +64,7 @@ test('video settings: per role keys, synced per account (never teacher ↔ stude
 
 test('teacher figures: per currency, confirmed payments only, planned lessons never counted as income', () => {
   const to = read('components/TeacherOverview.tsx');
-  assert.match(to, /received=sumMoney\(fin\?\.received\|\|\{\},pre\)/); assert.match(to, /Omzet in andere valuta telt niet mee voor dit doel\./);
+  assert.match(to, /received=sumMoney\(fin\?\.received\|\|\{\},f\?\.preply\|\|\{\}\)/); assert.match(to, /Omzet in andere valuta telt niet mee voor dit doel\./);
   assert.ok(!/planned[^\n]*price|price[^\n]*planned/.test(to));
   assert.match(read('lib/billing.ts'), /if \(l\.payment_status === 'paid' && !l\.from_package && inMonth\(l\.payment_confirmed_at, month\)\) add\(received/);
   const nav = read('components/Nav.tsx');
