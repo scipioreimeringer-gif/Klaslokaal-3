@@ -2427,3 +2427,9 @@ html body .th-home .fig.fig-win b{font-size:25px;color:#fff}.th-home .fig-win>sp
 @media(max-width:640px){.th-hero .next-lesson .is-preply .next-head{margin-bottom:8px}}
 @media(max-width:640px){.th-home .money .fig{padding:10px 12px}.th-home .money .fig-ic{width:24px;height:24px;margin-bottom:2px}.th-home .fig .fig-split{gap:1px 10px;margin-top:5px}.fs-bar{height:6px}.th-home .fig .fig-split small{font-size:11.5px;line-height:1.35}}
 .earn-figs{display:flex;flex-wrap:wrap}.earn-figs>div{flex:1 1 130px}.earn-figs>.month{flex-basis:100%}
+/* v166: delete an account */
+.del-box{margin-top:12px;border:1px solid #efc4ba;background:#fff7f5;border-radius:14px;padding:14px 16px;display:grid;gap:10px;color:#4a2018}
+.del-box ul{margin:0;padding-left:18px;display:grid;gap:4px}.del-box p{margin:0}.del-box label{display:grid;gap:5px;font-weight:600}.del-box input{max-width:380px;width:100%}
+.button.del-now{background:#b3412c;color:#fff;border-color:#b3412c}.button.del-now:disabled{opacity:.45}
+.acc-list{list-style:none;margin:12px 0 0;padding:0}.acc-list>li{border-top:1px solid #e3ecea;padding:10px 0}.acc-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.acc-row>span{flex:1 1 180px;min-width:0}.acc-row b,.acc-row small{display:block;overflow-wrap:anywhere}
