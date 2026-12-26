@@ -20,7 +20,7 @@ export type AskedTense = 'verleden tijd' | 'tegenwoordige tijd' | 'voltooide tij
 export type Plan = {wordId: string; term: string; meaning: string; topic: TopicCode | null; form: Form; variant: string; target: string[]; /** other spellings that are always right (jij kunt / kan) */ also: string[][];
   cue: string; instruction: string; options?: string[]; /** instruction for the writer */ say: string; /** words that must be in the sentence */ must: string[]; person?: 0 | 1 | 2 | 3; fact?: Fact; forms: Fact[]; notes: Note[]; aux?: 'H' | 'Z'; reflexive?: boolean; order?: Order;
   /** v165 */ tense?: AskedTense; /** extra hints that always belong to it (meervoud) */ hint?: string[]; verb?: Verb; /** the learner sees the meaning of the word, not the word */ senses?: string[]; who?: string; when?: string;
-  /** v167: the verbs the sentence can be made with, when it is not the word itself (gaan, komen …) */ known?: string[]; use?: Grammar['use']; /** "vorig jaar" is normal with this verb */ long?: boolean};
+  /** v167: the verbs the sentence can be made with, when it is not the word itself (gaan, komen …) */ known?: string[]; /** other words of the same list the writer may take instead */ others?: {id: string; term: string; word: string; meaning: string; senses: string[]}[]; use?: Grammar['use']; /** "vorig jaar" is normal with this verb */ long?: boolean};
 
 const clean = (s: unknown) => String(s || '').replace(/\s+/g, ' ').trim();
 const REFL = ['me', 'je', 'zich', 'ons', 'je', 'zich'];
@@ -171,7 +171,7 @@ export function planExercises(words: Word[], topics: TopicCode[], count: number,
   const mastered = new Set(words.filter(w => w.status === 'mastered').map(w => w.id)), met = new Set(combos.map(c => comboKey(c.vocab_id, c.topic)));
   const pool = new Map<TopicCode | null, Plan[]>([...topics, null].map(t => [t as TopicCode | null, words.filter(w => !done.has(comboKey(w.id, t))).flatMap(w => plansFor(w, t as TopicCode | null, topics))]));
   // v167: the right answer of a choice (niet or geen, de or het, hebben or zijn) is not always the same; zijn first, it is refused more often
-  const cls = (p: Plan) => (p.form === 'choice' ? p.target[0] : p.topic === 'nl-aux' ? p.aux || '' : ''), lean = (p: Plan) => { const c = cls(p); if (!c) return 0; const l = out.filter(o => o.topic === p.topic), same = l.filter(o => cls(o) === c).length, d = same * 2 - l.length + (c === 'H' ? 1 : 0); return d > 0 ? d * 1100 : 0; };
+  const cls = (p: Plan) => (p.form === 'choice' ? p.target[0] : p.topic === 'nl-aux' ? p.aux || '' : ''), lean = (p: Plan) => { const c = cls(p); if (!c) return 0; const l = out.filter(o => o.topic === p.topic), same = l.filter(o => cls(o) === c).length, d = same * 2 - l.length + (c === 'H' ? 2 : 0); return d > 0 ? d * 1100 : 0; };
   const kindOf = new Map(words.map(w => [w.id, posOf(w.grammar, w.pos) || ''])), taken = new Set<string>(), add = (p: Plan) => { out.push(p); taken.add(key(p.wordId, p.topic, p.variant)); inc(per, p.wordId); inc(stock, comboKey(p.wordId, p.topic)); };
   const next = (t: TopicCode | null, word?: string, last = false) => { let best: Plan | null = null, score = Infinity;
     for (const p of pool.get(t) || []) { const k = key(p.wordId, t, p.variant), n = times.get(k) || 0; if (word && p.wordId !== word || mastered.has(p.wordId) && (!last || !t || met.has(comboKey(p.wordId, t))) || taken.has(k) || (left.get(k) || 0) >= PER_COMBINATION) continue;
@@ -185,6 +185,9 @@ export function planExercises(words: Word[], topics: TopicCode[], count: number,
     const p = order.map(t => next(t)).find(Boolean) || next(null) || topics.map(t => next(t)).find(Boolean) || topics.map(t => next(t, undefined, true)).find(Boolean); if (!p) break;
     add(p);
   }
+  // v167: "kans" or "schrik" gives no ordinary sentence with gaan: the writer may take another noun of the list
+  const nouns = (pool.get('nl-aux') || []).filter(p => p.known?.includes('gaan') && p.person === 0 && !mastered.has(p.wordId)), first = out.filter(p => p.known?.includes('gaan'));
+  first.forEach((p, i) => { p.others = nouns.filter(o => o.wordId !== p.wordId).map(o => [hash(o.wordId + seed + i), o] as const).sort((a, b) => a[0] - b[0]).slice(0, 8).map(([, o]) => ({id: o.wordId, term: o.term, word: o.must[0], meaning: o.meaning, senses: o.senses || []})); });
   return cast(out, seed);
 }
 const PEOPLE = [['ik'], ['jij'], ['hij', 'mijn zus', 'de buurman', 'mijn collega', 'onze docent', 'mijn vader', 'de dokter', 'mijn vriendin', 'mijn broer', 'oma'], ['we', 'mijn ouders', 'de kinderen', 'de buren', 'mijn vrienden', 'mijn collega\'s']];
@@ -194,5 +197,7 @@ const PASTS = ['gisteren', 'vorige week', 'gisteravond', 'afgelopen weekend', 'a
 /** v165: who and when, handed out in turn by the code: the model on its own always takes "mijn zus" and "morgen". */
 export function cast(plans: Plan[], seed = ''): Plan[] {
   const start = hash(seed) % 7, n = [0, 0, 0, 0]; let mix = start, first = start, past = start;
-  return plans.map(p => ({...p, who: p.person === undefined ? MIX[mix++ % MIX.length] : PEOPLE[p.person][(start + n[p.person]++) % PEOPLE[p.person].length], when: p.order?.kind === 'inv' ? FIRST[first++ % FIRST.length] : p.tense === 'verleden tijd' ? p.long && past % 2 ? LONG[(past++ >> 1) % LONG.length] : PASTS[past++ % PASTS.length] : ''}));
+  // v167: belden → never "hij": the number of the form decides (one person: ik, hij or mijn zus in turn)
+  const person = (p: Plan) => p.person ?? (p.form !== 'conjugate' || !p.fact?.n ? undefined : p.fact.n === 'pl' ? 3 : 2);
+  return plans.map(p => ({...p, who: person(p) === undefined ? MIX[mix++ % MIX.length] : PEOPLE[person(p)!][(start + n[person(p)!]++) % PEOPLE[person(p)!].length], when: p.order?.kind === 'inv' ? FIRST[first++ % FIRST.length] : p.tense === 'verleden tijd' ? p.long && past % 2 ? LONG[(past++ >> 1) % LONG.length] : PASTS[past++ % PASTS.length] : ''}));
 }

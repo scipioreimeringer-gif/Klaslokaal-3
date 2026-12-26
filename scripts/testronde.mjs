@@ -33,7 +33,7 @@ const PLAN = trial ? [['A2', [['nl-past', 'nl-aux', 'nl-separable']]]] : [
   ['A1', [[], ['nl-present', 'nl-article', 'nl-negation'], ['nl-modal', 'nl-adjective', 'nl-inversion']]],
   ['A2', [[], ['nl-participle', 'nl-aux', 'nl-adjective'], ['nl-past', 'nl-separable', 'nl-inversion']]],
   ['B1', [[], ['nl-subclause', 'nl-inversion', 'nl-negation'], ['nl-past', 'nl-separable', 'nl-modal']]]];
-const TRIES = trial ? 1 : 3, NEED = trial ? 12 : 140, PER_CALL = 11, made = [], refused = [], words = [], ids = [], short = [], tried = {}; let budget = 0;
+const TRIES = trial ? 1 : 3, NEED = trial ? 12 : 110, PER_CALL = 11, made = [], refused = [], words = [], ids = [], short = [], tried = {}; let budget = 0;
 async function student(name) {
   const s = await db.from('students').insert({teacher_id: login.data.user.id, name: 'Zzproef', email: `testronde-${name.toLowerCase()}@teachyrooms.test`, curriculum_subject: 'nl', lesson_language: 'nl', level: name}).select('id').single(); if (s.error) throw s.error; ids.push(s.data.id); return s.data.id;
 }

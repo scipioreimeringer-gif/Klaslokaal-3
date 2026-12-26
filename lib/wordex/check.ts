@@ -46,7 +46,7 @@ export const writeSystem = (level: string) => ['You write Dutch practice sentenc
   `Level ${level}. ${levelStyle(level)} All other words are at or below this level.`,
   'Write "we", not the stiff "wij". Every item has a different situation. No names of people. Nothing sad, violent or offensive. The sentence ends with a full stop, question mark or exclamation mark.', DATA].join('\n');
 const CONTEXT = ' REQUIRED, besides the time: a part with a preposition that tells where, with whom, why or what for ("in de keuken", "met mijn broer", "voor het feest"), or one short sentence before it. Without it the sentence is thrown away.';
-export const writeInput = (plans: Plan[]) => JSON.stringify({items: plans.map((p, id) => ({id, word: p.term, meanings: p.senses || [], write: p.say + (p.form === 'conjugate' ? CONTEXT : ''), who: p.who || '', when: p.when || ''}))});
+export const writeInput = (plans: Plan[]) => JSON.stringify({items: plans.map((p, id) => ({id, word: p.term, meanings: p.senses || [], write: p.say + (p.others?.length ? ` When no ordinary sentence comes to mind with "${p.must[0]}", use ONE of these nouns instead of it: ${p.others.map(o => `"${o.word}"`).join(', ')}.` : '') + (p.form === 'conjugate' ? CONTEXT : ''), who: p.who || '', when: p.when || ''}))});
 export const solveSystem = (level: string) => ['You are a precise teacher of Dutch and you check gap exercises made by somebody else. You do not get the answer key. For every item answer one question: "Which correct answers fit in this place?" A good answer that you forget is marked wrong for a learner, so look for ALL of them before you go on: try every word, tense, number and word order.',
   '"fills": what is right for a learner who follows the instruction and sees "cue" and "hints". "cue" is the base form of the verb, or the meaning of the missing word; "hints" gives the tense or the number and must be followed. With "options" only those words can be filled in. Give every common word with the meaning of the cue that fits here with the article and the rest of the sentence (to lend: lenen, uitlenen; a nap: dutje, slaapje, tukje), also when it is less usual. Two gaps are the two parts of one separable verb.',
   '"hebben" and "zijn" in the perfect tense, a helping verb (gaan … opbellen) and another tense are not in "fills" when the hint or the instruction excludes them.',
@@ -114,7 +114,9 @@ function verbFault(p: Plan, raw: string, sense: string, subject: string, level: 
 }
 const CLAUSE = /(?<!\p{L})(omdat|terwijl|zodat|hoewel|doordat|totdat|voordat|nadat)(?!\p{L})/iu;
 /** The written sentence against the plan: the stored form, the word, the person. A string = why it is thrown away. */
-export function written(p: Plan, w: z.infer<typeof WriteSchema>['items'][number], level: string, nouns: Map<string, string> = new Map()): Draft | string {
+export function written(p0: Plan, w: z.infer<typeof WriteSchema>['items'][number], level: string, nouns: Map<string, string> = new Map()): Draft | string {
+  // v167: the writer took another word of the list: the exercise belongs to that word
+  const has = (x: string) => tokens(String(w.sentence || '').replace(/[{}]/g, '')).includes(normAnswer(x)), o = p0.others && !has(p0.must[0]) ? p0.others.find(x => has(x.word)) : null, p: Plan = o ? {...p0, wordId: o.id, term: o.term, meaning: o.meaning, senses: o.senses, must: [o.word]} : p0;
   const sense = senseOf(p, w.sense); if (sense === null && (p.form === 'word' || p.form === 'expression')) return 'meaning not clear';
   if (p.order) return writtenOrder(p, w, level);
   const raw = braced(String(w.sentence || '').replace(/\s+/g, ' ').trim(), p.target), got = [...raw.matchAll(/\{([^{}]*)\}/g)].map(m => m[1].trim());
