@@ -1,4 +1,4 @@
-// v160: repetition after 1, 3, 7 and 16 days, a sentence only once, and who may answer, see and choose what.
+// v160: repetition after 1, 3 and 7 days, three times right = mastered, a sentence only once, and who may answer, see and choose what.
 import {PGlite} from '@electric-sql/pglite';
 import {pgcrypto} from '@electric-sql/pglite/contrib/pgcrypto';
 import {readdirSync} from 'node:fs';
@@ -38,15 +38,17 @@ await answer(U, e0, true); let x = await state(); ok(x.step === 1 && x.days === 
 await answer(U, e0, false); x = await state(); ok(x.step === 1 && x.days === 3, 'the same sentence a second time changes nothing');
 ok((await one(`select used_on::text d, current_date::text t from public.word_exercises where id=$1`, [e0])).d !== null, 'the sentence is used');
 await answer(U, await make(), true); x = await state(); ok(x.step === 2 && x.days === 7, 'right again → after 7 days');
-await answer(U, await make(), true); x = await state(); ok(x.step === 3 && x.days === 16 && !x.done, 'right again → after 16 days');
 await answer(U, await make(), false); x = await state(); ok(x.step === 0 && x.days === 1, 'wrong → tomorrow, from the beginning');
-for (let i = 0; i < 3; i++) await answer(U, await make(), true); ok(!(await state()).done, 'three times right: not finished yet');
-ok(await answer(U, await make(), true) === null && (await state()).done, 'right after the 16 days → finished');
+const word = async () => (await one(`select status from public.vocab_items where id=$1`, [w])).status; const spare = await make('nl-aux');
+for (let i = 0; i < 2; i++) await answer(U, await make(), true); ok(!(await state()).done && await word() !== 'mastered', 'twice right: not finished yet');
+ok(await answer(U, await make(), true) === null && (await state()).done && await word() === 'mastered', 'the third time right → finished, the word is mastered');
+ok((await one(`select status from public.word_exercises where id=$1`, [spare])).status === 'active', 'mastered does not remove other exercises');
+await answer(U, spare, false); ok(await word() === 'practicing', 'a mistake brings the word back'); await answer(U, await make('nl-aux'), true); ok(await word() === 'mastered', 'mistake repaired → mastered again');
 await answer(U, await make(null), true); x = await state(''); ok(x.step === 1 && (await state()).done, 'vocabulary is a combination of its own');
 await answer(U, await make('nl-modal'), true, '2020-01-01'); x = await state('nl-modal'); ok(x.days === 3, 'a wrong date from the device does not count');
 // reading
 const count = async (u, t) => (await q(u, `select count(*)::int n from public.${t}`))[0].n;
-ok(await count(T, 'word_schedule') === 3 && await count(U, 'word_schedule') === 3 && await count(T, 'word_answers') === n && await count(U, 'word_answers') === n, 'teacher and learner see the repetition and the answers');
+ok(await count(T, 'word_schedule') === 4 && await count(U, 'word_schedule') === 4 && await count(T, 'word_answers') === n && await count(U, 'word_answers') === n, 'teacher and learner see the repetition and the answers');
 for (const [u, who] of [[T2, 'another teacher'], [U2, 'another student'], [A, 'the admin']]) ok(await count(u, 'word_schedule') === 0 && await count(u, 'word_answers') === 0, who + ' sees nothing');
 ok(await fails(() => q(U, `update public.word_schedule set step=4`), /permission denied/) && await fails(() => q(U, `delete from public.word_answers`), /permission denied/) && await fails(() => q(T, `insert into public.word_schedule(student_id,vocab_id,due_on) values ($1,$2,current_date)`, [s, w]), /permission denied/), 'nobody writes around the function');
 await q(T, `delete from public.vocab_items where id=$1`, [w]); ok(await count(T, 'word_schedule') === 0 && await count(T, 'word_answers') === 0, 'word deleted → its repetition too');

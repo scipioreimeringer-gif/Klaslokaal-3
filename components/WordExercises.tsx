@@ -2,7 +2,7 @@
 // v155/v160: word exercises made in advance. Teacher: choose the grammar, make exercises, look at them with every
 // right answer, try them as the learner would. Students do not see them yet (database: word_practice.enabled).
 import {useCallback, useEffect, useMemo, useState} from 'react';
-import {ArrowRight, Check, Flag, Play, RotateCcw, Sparkles, Trash2, X} from 'lucide-react';
+import {ArrowRight, Check, Flag, Play, Plus, RotateCcw, Sparkles, Trash2, X} from 'lucide-react';
 import {supabase} from '../lib/supabase';
 import {authedPost} from '../lib/learning';
 import {t, tIn} from '../lib/i18n';
@@ -16,6 +16,8 @@ import {PER_DAY, PER_DAY_CHOICES, pickDaily, stockDays} from '../lib/wordex/dail
 import type {Combo} from '../lib/wordex/plan';
 import {Sel} from './Dropdown';
 import {Gapped} from './ExerciseBits';
+import {bankLevel, levelWords, NEW_WORDS} from '../lib/wordex/levelWords';
+import {loadBank, type BankItem} from '../lib/wordbank';
 
 export type Row = Exercise & {id: string; used_on?: string | null; status: 'active' | 'reported'; reported_by?: string | null; report_note?: string; created_at: string};
 
@@ -58,13 +60,15 @@ export function WordPlayer({items, lang, studentId, from = 0, onClose, onReport,
 
 export function WordExercises({studentId, lang}: {studentId: string; lang: string}) {
   const [words, setWords] = useState<Word[] | null>(null), [topics, setTopics] = useState<string[]>([]), [rows, setRows] = useState<Row[]>([]), [missing, setMissing] = useState(''), [combos, setCombos] = useState<Combo[]>([]), [size, setSize] = useState<number | null>(null);
-  const [busy, setBusy] = useState(false), [msg, setMsg] = useState(''), [err, setErr] = useState(''), [play, setPlay] = useState<Row[] | null>(null), [all, setAll] = useState(false);
+  const [busy, setBusy] = useState(false), [msg, setMsg] = useState(''), [err, setErr] = useState(''), [play, setPlay] = useState<Row[] | null>(null), [all, setAll] = useState(false), [fresh, setFresh] = useState<{level: string; list: BankItem[]}>({level: 'A1', list: []}), [adding, setAdding] = useState(false);
   const load = useCallback(async () => {
     const db = supabase()!;
-    const [v, s, e, c, p] = await Promise.all([db.from('vocab_items').select('id,term,translation,pos,grammar,lang,source').eq('student_id', studentId).not('approved_at', 'is', null).limit(2000),
+    const [v, s, e, c, p, st, every, asked, bank] = await Promise.all([db.from('vocab_items').select('id,term,translation,pos,grammar,lang,source,status').eq('student_id', studentId).not('approved_at', 'is', null).limit(2000),
       db.from('student_topics').select('topic').eq('student_id', studentId), db.from('word_exercises').select('*').eq('student_id', studentId).neq('status', 'removed').order('created_at', {ascending: false}).limit(500),
-      db.from('word_schedule').select('vocab_id,topic,step,due_on,done_at').eq('student_id', studentId).limit(3000), db.from('word_practice').select('per_day').eq('student_id', studentId).maybeSingle()]);
+      db.from('word_schedule').select('vocab_id,topic,step,due_on,done_at').eq('student_id', studentId).limit(3000), db.from('word_practice').select('per_day').eq('student_id', studentId).maybeSingle(),
+      db.from('students').select('level').eq('id', studentId).maybeSingle(), db.from('vocab_items').select('term').eq('student_id', studentId).limit(3000), db.from('vocab_suggestions').select('term').eq('student_id', studentId).limit(3000), loadBank(lang)]);
     if (v.error || s.error || e.error) { setMissing(v.error ? 'v148' : 'v155'); return; }
+    setFresh({level: bankLevel(st.data?.level), list: st.error || every.error ? [] : levelWords(bank, st.data?.level, [...(every.data || []), ...(asked.data || [])].map(x => String(x.term)), NEW_WORDS, studentId)});   // also not what the teacher refused before
     setCombos((c.error ? [] : c.data || []) as Combo[]); setSize(c.error || p.error ? null : Number(p.data?.per_day) || PER_DAY);   // null = before v160.sql
     setWords(practisable((v.data || []) as (Word & {lang: string | null; source: string | null})[], lang).filter(w => !w.lang || w.lang === lang)); setTopics((s.data || []).map(x => String(x.topic))); setRows((e.data || []) as Row[]);
   }, [studentId, lang]);
@@ -73,7 +77,7 @@ export function WordExercises({studentId, lang}: {studentId: string; lang: strin
   if (lang !== 'nl') return null;
   if (missing) return <p className="muted small">{t('Nieuwe oefeningen: voer eerst supabase/{0}.sql uit.', missing)}</p>;
   if (!words) return <div className="loader small"/>;
-  const full = topics.length >= MAX_TOPICS, active = rows.filter(r => r.status === 'active' && !r.used_on), day = new Date().toLocaleDateString('en-CA'), perDay = size || PER_DAY, today = pickDaily({items: active, combos, topics, count: perDay, day, seed: studentId}), reported = rows.filter(r => r.status === 'reported'), chosen = readyTopics(topics, lang), few = chosen.filter(c => !count.get(c));
+  const full = topics.length >= MAX_TOPICS, active = rows.filter(r => r.status === 'active' && !r.used_on), day = new Date().toLocaleDateString('en-CA'), perDay = size || PER_DAY, today = pickDaily({items: active, combos, topics, count: perDay, day, seed: studentId, mastered: new Set(words.filter(w => w.status === 'mastered').map(w => w.id))}), reported = rows.filter(r => r.status === 'reported'), chosen = readyTopics(topics, lang), few = chosen.filter(c => !count.get(c));
   async function toggle(code: TopicCode) {
     const prev = topics, next = prev.includes(code) ? prev.filter(x => x !== code) : [...prev, code]; setTopics(next); setErr(''); setMsg('');
     const r = await supabase()!.rpc('set_practice_topics', {p_student: studentId, p_topics: next}); if (r.error) { setTopics(prev); setErr(t('Opslaan is niet gelukt. Probeer het opnieuw.')); }
@@ -85,6 +89,12 @@ export function WordExercises({studentId, lang}: {studentId: string; lang: strin
       setMsg([t('{0} nieuwe oefeningen gemaakt.', r.made), r.few ? t('Er zijn te weinig goedgekeurde woorden voor meer nieuwe oefeningen. Keur woorden goed of voeg ze toe bij Woorden.') : r.made < r.asked ? t('Oefeningen die niet zeker goed waren, zijn weggegooid.') : ''].filter(Boolean).join(' ')); await load(); }
     catch (e) { setErr(e instanceof Error ? t(e.message) : String(e)); }
     setBusy(false);
+  }
+  async function addWords() {
+    setAdding(true); setErr(''); setMsg('');
+    try { const r = await authedPost<{added: number}>(supabase()!, '/api/vocab/level', {studentId, terms: fresh.list.map(w => w.term)}); setMsg(t('{0} nieuwe woorden toegevoegd.', r.added)); await load(); }
+    catch (e) { setErr(e instanceof Error ? t(e.message) : String(e)); }
+    setAdding(false);
   }
   async function report(e: Row) { const r = await supabase()!.rpc('report_word_exercise', {p_id: e.id, p_note: ''}); if (r.error) throw new Error(r.error.message); setRows(x => x.map(y => y.id === e.id ? {...y, status: 'reported', reported_by: 'teacher'} : y)); }
   async function put(e: Row, status: 'active' | 'removed') { const r = await supabase()!.from('word_exercises').update({status, reported_by: null, report_note: '', reported_at: null}).eq('id', e.id); if (r.error) { setErr(r.error.message); return; } setRows(x => status === 'removed' ? x.filter(y => y.id !== e.id) : x.map(y => y.id === e.id ? {...y, status} : y)); }
@@ -101,7 +111,10 @@ export function WordExercises({studentId, lang}: {studentId: string; lang: strin
       return <button key={x.code} type="button" className={on ? 'on' : ''} aria-pressed={on} disabled={!on && (full || !x.ready)} onClick={() => void toggle(x.code)}>{on && <Check size={14} aria-hidden/>}<span>{t(x.title)}{!x.ready && <small className="muted"> · {t('komt later')}</small>}</span></button>; })}</div>
     {!topics.length && <p className="muted small">{t('Niets gekozen: je leerling oefent alleen de woorden.')}</p>}
     {few.map(c => <p key={c} className="notice small">{t('Voor “{0}” zijn er nog geen passende goedgekeurde woorden.', t(topicTitle(c)))}</p>)}
-    <p className="small">{t('{0} goedgekeurde woorden', words.length)}</p>
+    <p className="small">{t('{0} goedgekeurde woorden', words.length)} · {t('{0} beheerst', words.filter(w => w.status === 'mastered').length)}</p>
+    <p className="muted small">{t('Drie keer goed, op verschillende dagen = beheerst: dat woord komt niet meer terug in de oefeningen.')}</p>
+    {fresh.list.length > 0 && <div className="notice small we-new"><b>{t('Nieuwe woorden op niveau {0}', fresh.level)}</b><p lang={lang}>{fresh.list.map(w => w.term).join(' · ')}</p>
+      <button type="button" className="button small secondary" disabled={adding} onClick={() => void addWords()}><Plus size={14} aria-hidden/> {adding ? t('Toevoegen…') : t('Goedkeuren en toevoegen')}</button></div>}
     <div className="row wrap"><button type="button" className="button small" disabled={busy || !words.length} onClick={() => void make()}><Sparkles size={14}/> {busy ? t('Oefeningen maken…') : t('10 oefeningen maken')}</button>
       {today.length > 0 && <button type="button" className="button small secondary" onClick={() => setPlay(today)}><Play size={14}/> {t('Proberen als leerling')}</button>}</div>
     {size === null ? <p className="muted small">{t('Herhaling en aantal per dag: voer eerst supabase/{0}.sql uit.', 'v160')}</p>

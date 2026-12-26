@@ -6,6 +6,8 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {expressionGap, planExercises, plansFor} from '../../lib/wordex/plan.ts';
 import {filled, judge, settle as decide, solveInput, written} from '../../lib/wordex/check.ts';
+import {levelWords, bankLevel} from '../../lib/wordex/levelWords.ts';
+import {loadBank} from '../../lib/wordbank/index.ts';
 import {pickDaily, stockDays} from '../../lib/wordex/daily.ts';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..'), read = f => readFileSync(path.join(root, f), 'utf8');
 const verb = (id, term, g) => ({id, term, translation: 'to ' + id, pos: 'v.', grammar: {pos: 'verb', base: term, ...g}});
@@ -67,4 +69,22 @@ test('daily set: repetition first, new sentences only, other forms after each ot
 test('students: off until the owner agrees; no AI in their screen; the old questions stay for everyone else', () => {
   const sql = read('supabase/v160.sql').replace(/--.*$/gm, ''), ui = read('components/WordDaily.tsx'), route = read('components/DailyRoute.tsx');
   assert.doesNotMatch(sql, /enabled\s*=\s*true|set enabled|drop table|truncate|drop column|delete from/i); assert.doesNotMatch(ui, /api\/|authedPost/); assert.match(route, /wp\.enabled\?<WordDaily/); assert.match(route, /!wp\.enabled/); assert.doesNotMatch(read('components/WordExercises.tsx'), /enabled: true/);
+});
+test('mastered = no repetition: new words first, a mastered word only helps when a chosen topic has nothing else', () => {
+  const m = {...wait, status: 'mastered'}, c = {vocab_id: 'wait', topic: 'nl-past', step: 2, due_on: '2027-01-02', done_at: null};
+  assert.ok(planExercises([phone, m, knoop], ['nl-past'], 8, [], 's', [c], '2027-01-04').every(x => x.wordId !== 'wait' || x.topic === 'nl-past') ); assert.equal(planExercises([m], ['nl-past'], 5, [], 's', [c], '2027-01-04').length, 0); assert.equal(planExercises([m], [], 5).length, 0);
+  assert.ok(planExercises([m], ['nl-past'], 5).length > 0, 'grammar it was never practised with'); assert.notEqual(planExercises([phone, m], ['nl-past'], 1)[0].wordId, 'wait');
+  const it = (id, vocab_id, topic) => ({id, vocab_id, topic, form: 'word'}), base = {topics: ['nl-past'], combos: [], count: 10, day: '2027-01-05', mastered: new Set(['a'])};
+  assert.deepEqual(pickDaily({...base, items: [it('1', 'a', null), it('2', 'a', 'nl-past'), it('3', 'b', null)]}).map(x => x.id).sort(), ['2', '3']);
+  assert.equal(pickDaily({...base, items: [it('2', 'a', 'nl-past')], combos: [{vocab_id: 'a', topic: 'nl-past', step: 1, due_on: '2027-01-01'}]}).length, 0);
+});
+test('new words come from the built-in list of the own level, never twice', async () => {
+  const bank = await loadBank('nl'), a = levelWords(bank, 'A2', [], 5, 's'); assert.equal(a.length, 5); assert.ok(a.every(w => w.level === 'A2')); assert.deepEqual(a, levelWords(bank, 'A2', [], 5, 's'), 'the same until the list changes');
+  const b = levelWords(bank, 'A2', a.map(w => w.term), 5, 's'); assert.ok(b.every(w => !a.includes(w))); assert.equal(bankLevel('C1'), 'B2'); assert.equal(bankLevel(null), 'A1');
+  const route = read('app/api/vocab/level/route.ts'); assert.match(route, /role !== 'teacher'/); assert.match(route, /bank\.filter/);
+});
+test('word order that sounds wrong is refused by the code', () => {
+  const p = plan(phone, 'nl-subclause', 'sub-dat-3'), st = 'Ik denk dat', su = 'mijn ouders'; assert.equal(W(p, 'Ik denk dat mijn ouders morgen mij opbellen.', st, su, ['morgen', 'mij']), 'word order');
+  const d = W(p, 'Ik denk dat mijn ouders mij morgen opbellen.', st, su, ['mij', 'morgen']); assert.deepEqual(d.candidates, ['mijn ouders mij morgen opbellen']); assert.equal(settle(d, ['mijn ouders mij morgen opbellen', 'mijn ouders morgen mij opbellen']).answers.length, 1);
+  assert.equal(W(p, 'Ik denk dat mijn ouders een vriend vanavond opbellen.', st, su, ['een vriend', 'vanavond']), 'word order'); assert.equal(W(p, 'Ik denk dat mijn ouders de dokter vanavond opbellen.', st, su, ['de dokter', 'vanavond']).candidates.length, 2);
 });
