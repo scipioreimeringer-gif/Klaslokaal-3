@@ -40,5 +40,5 @@ export function MoneySplit({own, preply}: {own: Money; preply: Money}) {
   const size = (m: Money) => (fx ? convert(m, 'EUR', fx.rates) : null) ?? Object.values(m).reduce((a, b) => a + b, 0), a = size(own), b = size(preply);
   const part = (m: Money) => moneyText(inView(m, to, fx));
   return <span className="fig-split"><span className="fs-bar" aria-hidden><i style={{width: Math.round(a / (a + b || 1) * 100) + '%'}}/></span>
-    <small><i className="own" aria-hidden/>{'Lingavio'} {Object.keys(own).length ? part(own) : '0'}</small><small><i aria-hidden/>{'Preply'} {part(preply)}</small></span>;
+    {Object.keys(own).length > 0 && <small><i className="own" aria-hidden/>{'Lingavio'} {part(own)}</small>}<small><i aria-hidden/>{'Preply'} {part(preply)}</small></span>;
 }
