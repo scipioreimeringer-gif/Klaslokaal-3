@@ -1,5 +1,5 @@
-// v155: the teacher makes word exercises in advance. Per batch of 12 one call writes the sentences (fast model) and one
-// independent call solves them without the answers (strong model); everything else is checked in code (lib/wordex).
+// v155: the teacher makes word exercises in advance. Per batch of 12: one call writes the sentences, then at the same time
+// one call solves them without the answers and one strict editor reads them; the rest is checked in code (lib/wordex).
 // Only words, forms and meanings go to the AI: no names, no level history, no lesson text.
 import {askFast, askStrong, authUser, enforceLimit, HttpError, jsonError} from '../../../lib/server/ai';
 import {studentAccess, subjectCode} from '../../../lib/server/context';
@@ -9,7 +9,7 @@ import {normAnswer} from '../../../lib/answers';
 import {posOf} from '../../../lib/vocab/forms';
 import {planExercises, type Used, type Word} from '../../../lib/wordex/plan';
 import {readyTopics} from '../../../lib/wordex/topics';
-import {settle, solveInput, SolveSchema, solveSystem, writeInput, writeSystem, WriteSchema, written, type Exercise} from '../../../lib/wordex/check';
+import {reviewInput, ReviewSchema, reviewSystem, settle, solveInput, SolveSchema, solveSystem, writeInput, writeSystem, WriteSchema, written, type Exercise} from '../../../lib/wordex/check';
 
 export const maxDuration = 60;
 const BATCH = 12;
@@ -33,13 +33,13 @@ export async function POST(req: Request) {
     if (!plans.length) return Response.json({made: 0, asked: count, saved: stored, exercises: [], dropped: [], few: true});
     await enforceLimit(db, user.id, 'exercises');
     const log = {db, userId: user.id, kind: 'exercises' as const, studentId: sid}, nouns = new Map(words.filter(w => posOf(w.grammar, w.pos) === 'noun' && w.grammar?.article).map(w => [normAnswer(w.term).replace(/^(de|het|een) /, ''), w.grammar!.article!]));
-    const dropped: {term: string; variant: string; why: string; sentence?: string; fills?: string; natural?: number}[] = [], good: Exercise[] = [], batches = Array.from({length: Math.ceil(plans.length / BATCH)}, (_, i) => plans.slice(i * BATCH, i * BATCH + BATCH));
+    const dropped: {term: string; variant: string; why: string; sentence?: string; fills?: string; natural?: number; better?: string}[] = [], good: Exercise[] = [], batches = Array.from({length: Math.ceil(plans.length / BATCH)}, (_, i) => plans.slice(i * BATCH, i * BATCH + BATCH));
     const done = await Promise.allSettled(batches.map(async list => {
-      const w = await askFast(WriteSchema, writeSystem(level), writeInput(list), {maxTokens: 4000, log, names});
+      const w = await askStrong(WriteSchema, writeSystem(level), writeInput(list), {maxTokens: 9000, effort: 'medium', log, names});
       const drafts = list.flatMap((p, id) => { const x = w.items.find(i => i.id === id), d = x ? written(p, x, level, nouns) : 'not written'; if (typeof d !== 'string') return [d]; dropped.push({term: p.term, variant: `${p.topic || 'word'} ${p.variant}`, why: d, sentence: x?.sentence}); return []; });
       if (!drafts.length) return;
-      const s = await askStrong(SolveSchema, solveSystem(level), solveInput(drafts), {maxTokens: 9000, effort: 'low', log, names});
-      drafts.forEach((d, i) => { const e = settle(d, s.items.find(x => x.index === i)); if (typeof e === 'string') dropped.push({term: d.plan.term, variant: `${d.plan.topic || 'word'} ${d.plan.variant}`, why: e, sentence: d.sentence, fills: s.items.find(x => x.index === i)?.fills.map(f => f.words.join(' … ') + (f.certain ? '' : '?')).join(' | '), natural: s.items.find(x => x.index === i)?.natural}); else good.push(e); });
+      const [s, r] = await Promise.all([askStrong(SolveSchema, solveSystem(level), solveInput(drafts), {maxTokens: 9000, effort: 'low', log, names}), askFast(ReviewSchema, reviewSystem(level), reviewInput(drafts), {maxTokens: 5000, effort: 'low', log, names})]);
+      drafts.forEach((d, i) => { const e = settle(d, s.items.find(x => x.index === i), r.items.find(x => x.index === i)); if (typeof e === 'string') dropped.push({term: d.plan.term, variant: `${d.plan.topic || 'word'} ${d.plan.variant}`, why: e, sentence: d.sentence, fills: s.items.find(x => x.index === i)?.fills.map(f => f.words.join(' … ') + (f.certain ? '' : '?')).join(' | '), natural: r.items.find(x => x.index === i)?.natural, better: r.items.find(x => x.index === i)?.better}); else good.push(e); });
     }));
     const failed = done.find(r => r.status === 'rejected') as PromiseRejectedResult | undefined; if (failed && !good.length) throw failed.reason;
     const seen = new Set(old.map(x => normAnswer(x.sentence))), order = (e: Exercise) => plans.findIndex(p => p.wordId === e.vocab_id && p.topic === e.topic && p.variant === e.variant);

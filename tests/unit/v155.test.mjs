@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {fits, planExercises, plansFor, verbOf} from '../../lib/wordex/plan.ts';
-import {filled, judge, settle, solveInput, written} from '../../lib/wordex/check.ts';
+import {filled, judge, settle as decide, solveInput, written} from '../../lib/wordex/check.ts';
 import {HINTS, readyTopics, TOPICS} from '../../lib/wordex/topics.ts';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..'), read = f => readFileSync(path.join(root, f), 'utf8');
 const verb = (id, term, g) => ({id, term, translation: 'to ' + id, pos: 'v.', grammar: {pos: 'verb', base: term, ...g}});
@@ -22,7 +22,8 @@ const W = {
 };
 const all = Object.values(W), plan = (w, t, v) => plansFor(w, t).find(p => p.variant === v);
 const S = (p, sentence, subject = '', o = {}) => written(p, {id: 0, sentence, subject, noun: '', article: '', ...o}, 'A2');
-const ok = (fills, o = {}) => ({index: 0, correct: true, natural: 5, level_ok: true, fills: fills.map(f => ({words: [].concat(f), certain: true})), ...o});
+const ok = (fills, o = {}) => ({index: 0, natural: 5, level_ok: true, fills: fills.map(f => ({words: [].concat(f), certain: true})), ...o});
+const settle = (d, x) => typeof d === 'string' ? d : decide(d, x, x && {index: 0, problem: '', better: d.full, natural: x.natural, level_ok: x.level_ok});
 
 test('the stored forms decide: strong, separable, reflexive, fixed preposition', () => {
   assert.deepEqual(plan(W.zwemmen, 'nl-participle', 'participle').target, ['gezwommen']);
@@ -46,6 +47,7 @@ test('sentence against the stored form: anything that does not fit is thrown awa
   assert.equal(S(plan(W.maken, 'nl-present', 'present-1'), 'Morgen {maakt} jij een afspraak.', 'jij'), 'person'); assert.equal(S(plan(W.maken, 'nl-present', 'present-3'), 'Morgen {maken} ik een afspraak.', 'ik'), 'person');
   assert.equal(S(plan(W.zwemmen, 'nl-participle', 'participle'), 'Gisteren {gezwommen} ik in het water.', 'ik'), 'hebben or zijn missing');
   assert.equal(S(plan(W.vergissen, 'nl-past', 'past-sg'), 'Gisteren {vergiste} ik in de dag.', 'ik'), 'zich missing'); assert.equal(S(plan(W.wachten, 'nl-past', 'past-sg'), 'Gisteren {wachtte} ik lang buiten.', 'ik'), 'word missing');
+  assert.equal(S(past, 'Vorige week belde mijn zus de tandarts op.', 'mijn zus').sentence, good.sentence, 'forgotten braces are set by the code'); assert.equal(S(past, 'Vorige week belde mijn zus op maandag de tandarts op.', 'mijn zus'), 'not the stored form', 'but only when it is clear where');
   const adj = plan(W.blauw, 'nl-adjective', 'e-de'); assert.equal(typeof S(adj, 'Ik zie een {blauwe} auto.', 'ik', {noun: 'auto', article: 'de'}), 'object'); assert.equal(S(adj, 'Ik zie een {blauwe} huis.', 'ik', {noun: 'huis', article: 'het'}), 'article of the adjective');
   assert.equal(written(adj, {id: 0, sentence: 'Ik zie een {blauwe} boek.', subject: 'ik', noun: 'boek', article: 'de'}, 'A2', new Map([['boek', 'het']])), 'noun of the adjective');
   assert.equal(S(plan(W.water, 'nl-article', 'article'), '{Het} koude water is lekker.', 'water'), 'noun is not next to the gap');
@@ -58,6 +60,7 @@ test('several right answers: a hint, stored as right too, or thrown away', () =>
   const vague = S(plan(W.maken, 'nl-past', 'past-sg'), 'Mijn zus {maakte} een afspraak.', 'Mijn zus'); assert.deepEqual(settle(vague, ok(['maakt', 'maakte'])).hints, ['verleden tijd']); assert.deepEqual(settle(vague, ok(['maakte'])).hints, ['verleden tijd']);
   assert.equal(settle(vague, ok(['maakte', 'maakede'])), 'more answers, not reliable'); assert.equal(settle(vague, ok(['maakt'])), 'the check gives another answer');
   assert.deepEqual(settle(clear, ok([['belde', 'op'], ['wilde', 'opbellen'], ['belden', 'op']])).hints, [], 'another construction or a number that cannot be meant is no second answer');
+  assert.deepEqual(settle(S(plan(W.maken, 'nl-present', 'present-1'), 'Jij {maakt} een afspraak.', 'Jij'), ok(['maakt'])).hints, ['tegenwoordige tijd'], 'no time word → which tense?');
   const word = S(plan(W.tandarts, null, 'word'), 'Ik heb pijn en ga naar de {tandarts}.', 'Ik'); assert.deepEqual(settle(word, ok(['tandarts', 'kiezendokter'])).answers, [['tandarts'], ['kiezendokter']]);
   assert.equal(settle(word, {...ok(['tandarts']), fills: [{words: ['tandarts'], certain: true}, {words: ['dokter'], certain: false}]}), 'more answers, not reliable');
   const art = S(plan(W.water, 'nl-article', 'article'), 'In de zomer is {het} water warm.', 'het water'), e = settle(art, ok(['het'])); assert.deepEqual([e.hints, e.cue, e.options], [[], '', ['de', 'het']], 'nothing gives de or het away'); assert.equal(settle(art, ok(['het', 'de'])), 'both words fit');
