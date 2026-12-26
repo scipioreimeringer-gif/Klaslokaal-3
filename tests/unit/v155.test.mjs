@@ -70,6 +70,7 @@ test('marking without AI: capitals and punctuation, typo or grammar mistake', ()
   const V = {form: 'conjugate', answers: [['gezwommen']], forms: ['zwem', 'zwemmen', 'zwom', 'gezwommen']}, m = (g, e = V) => judge([].concat(g), e);
   assert.equal(m('Gezwommen.'), 'correct'); assert.equal(m('gezwomen'), 'typo'); assert.equal(m('gezowmmen'), 'typo'); for (const x of ['zwommen', 'gezwemmen', 'zwemmen', 'gezwommd', '']) assert.equal(m(x), 'wrong', x);
   assert.equal(m(['belde', 'op'], {form: 'conjugate', answers: [['belde', 'op']], forms: ['belt op', 'belde op', 'belden op']}), 'correct'); assert.equal(m(['belden', 'op'], {form: 'conjugate', answers: [['belde', 'op']], forms: ['belden op']}), 'wrong');
+  assert.equal(m(['bedle', 'op'], {form: 'conjugate', answers: [['belde', 'op']], forms: ['belt op', 'belden op']}), 'typo');
   assert.equal(m('wachte', {form: 'conjugate', answers: [['wachtte']], forms: ['wacht', 'wachten']}), 'wrong', 't or tt is grammar'); assert.equal(m('blauw', {form: 'inflect', answers: [['blauwe']], forms: ['blauw', 'blauwe']}), 'wrong');
   assert.equal(m('tandrats', {form: 'word', answers: [['tandarts']], forms: ['tandartsen']}), 'typo'); assert.equal(m('de', {form: 'choice', answers: [['het']], forms: []}), 'wrong');
 });
