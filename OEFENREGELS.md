@@ -1,0 +1,85 @@
+# Oefenregels
+
+Alle afspraken over goede oefeningen. **Lees dit bestand voordat je iets aan de oefeningen verandert.** Werk het na elke
+feedbackronde bij: nieuwe regel erbij, met de ronde erachter. De docent beslist; bij twijfel vragen, niet zelf kiezen.
+
+Code: `lib/wordex/` (generator `plan.ts`, controle `check.ts`, stappen `steps.ts`, derde uitkomst `near.ts`, afwisseling
+`variety.ts`, dagelijkse set `daily.ts`). Tests per regel: `tests/unit/v165.test.mjs`. Rondes: `testrondes/`.
+
+## 1. De zin
+
+1. Een oefening is een hele, natuurlijke zin met een goedgekeurd woord uit de woordenlijst van de leerling. Woorden worden nooit verzonnen.
+2. De woordenlijst bepaalt waar de zin over gaat, de gekozen grammatica wat er geoefend wordt.
+3. Een Nederlander moet de zin in een gewoon gesprek kunnen zeggen. "Correct maar vreemd" is niet goed genoeg: weggooien.
+4. Oorzaak en gevolg kloppen, vooral bij *omdat*, *als* en *blij zijn*. Fout: "Mijn zus blijft binnen, omdat de buurman thee maakt."
+5. De andere woorden zijn op of onder het niveau van de leerling. Geen namen van personen.
+6. Eén grammaticaonderwerp per zin. Scheidbare werkwoorden alleen in de tegenwoordige tijd, tenzij de verleden tijd ook gekozen is.
+7. Tijdwoorden staan vooraan of direct na het werkwoord, niet achteraan. *We* in plaats van het stijve *wij*.
+
+## 2. Antwoorden
+
+1. Elk goed antwoord dat op de plek past wordt goedgekeurd, of een hint sluit het uit, of de oefening gaat weg.
+2. In een bijzin staat de persoonsvorm achteraan. Een volgorde met een zinsdeel na het werkwoord wordt nooit goedgekeurd.
+3. Zinsvolgorde heeft altijd een vast begin. Twee goede volgordes worden allebei goedgekeurd.
+4. Woorden met dezelfde betekenis zijn ook goed (*lenen* en *uitlenen* bij "to lend"; *dutje*, *slaapje*, *tukje*).
+5. Hoofdletters en leestekens tellen niet. Een typefout is geen fout: de leerling mag het opnieuw proberen.
+6. **Derde uitkomst:** "Goede zin, maar gebruik hier …" als de zin correct Nederlands is, maar een andere tijd of een extra werkwoord heeft
+   (*zijn aangekomen*, *gaat opbellen*). Telt niet als fout, de leerling mag het opnieuw proberen.
+7. Antwoorden waar de controle over twijfelt worden bewaard en nooit fout gerekend.
+
+## 3. Hints en opdracht
+
+1. Bij elke oefening met een werkwoord staat de tijd: (aankomen, verleden tijd). *Vanavond*, *vanmiddag* en *vandaag* bepalen de tijd niet. Dit geldt ook bij inversie en bijzinnen.
+2. Opdracht bij werkwoorden: "Gebruik alleen het werkwoord tussen haakjes."
+3. De hint staat direct achter de eerste lege plek: "Vorige week ____ (opbellen, verleden tijd) mijn zus de tandarts ____."
+4. Een betekenis staat er zonder lidwoord: *turtle*, niet *the turtle*. Alleen de betekenis die in deze zin bedoeld is.
+5. Bij een uitdrukking staat altijd de betekenis van de hele uitdrukking.
+6. Een hint verklapt nooit wat er geoefend wordt (geen "het-woord" bij de of het).
+
+## 4. Woordenschat: de leerling bedenkt het woord zelf
+
+1. Toon nooit het antwoord of de basisvorm, ook niet bij een meervoud en niet verstopt in een ander woord (*zwembad* bij *zwemmen*).
+2. De zin leidt naar het woord: "Ik heb kiespijn. Morgen ga ik naar de t____."
+3. Drie stappen per woord:
+   - **a, nieuw:** de zin met de betekenis in de eigen taal, bijvoorbeeld (appointment, meervoud).
+   - **b, één keer goed:** de zin met alleen de eerste letter.
+   - **c, drie keer goed:** alleen de zin, als er maar één woord past. Anders blijft de eerste letter staan.
+4. Bij een fout gaat het woord een stap terug en komt het morgen terug.
+5. Knop **Hulp**: eerst de betekenis, dan de eerste letter, dan het woord. Is het woord getoond, dan telt het niet als goed en komt het morgen terug.
+6. Vervoegingen houden de infinitief met de tijd. Kent de leerling het werkwoord goed (stap c), dan staat er de betekenis en zijn gelijkwaardige werkwoorden ook goed (*bellen* en *opbellen*).
+7. Bijvoeglijke naamwoorden uit de lijst komen ook aan de beurt.
+
+## 5. De set
+
+1. Per set van 10: dezelfde persoon hoogstens 2 keer, hetzelfde tijdwoord hoogstens 2 keer, nooit twee zinnen met hetzelfde woord en dezelfde opbouw.
+2. Eerst herhaling, dan nieuw. Oefenvormen wisselen elkaar af. Te weinig materiaal: een kortere set, nooit verzonnen woorden.
+3. Grammatica: goed is terug na 3 en 7 dagen, de derde keer goed is klaar. Een woord: na 3, 7 en 16 dagen; de vierde keer goed (zonder hulp) is beheerst.
+
+## 6. Controle
+
+1. Nakijken is een aparte stap, los van het maken. De controle ziet het antwoord niet en krijgt de vraag: "Welke andere correcte antwoorden passen op deze plek?"
+2. Een tweede lezer beoordeelt de hele zin: zegt iemand dit echt, en is het logisch?
+3. Wat de code zelf kan controleren (vormen, volgorde, persoon, tijd) laat zij niet aan de AI over.
+4. De controle gebruikt een sterker model (`OPENAI_MODEL_CHECK`, standaard `gpt-5.4`) dan het schrijven.
+5. Elke fout die de docent vindt wordt een automatische test.
+
+## 7. Testrondes
+
+1. Als de docent "testronde" zegt: 50 nieuwe oefeningen in de testomgeving, willekeurig gekozen, precies zoals een leerling ze krijgt. Niets weghalen omdat het op elkaar lijkt.
+2. Verdeeld over A1, A2 en B1, alle oefenvormen en alle grammaticaonderwerpen. Elke ronde andere woorden dan in vorige rondes.
+3. Eén tabel: nummer, niveau, onderwerp, stap, de oefening zoals de leerling die ziet met hint, alle goedgekeurde antwoorden.
+4. Geen eigen oordeel per oefening. Onder de tabel alleen: hoeveel de controle weggooide en waarom, en bij welke nummers er twijfel is.
+5. Bewaren als `testrondes/ronde-01.md`, `ronde-02.md`, enzovoort.
+6. Na feedback: oorzaak zoeken, herstellen in de generator of de controle, automatische test maken, alle oude tests draaien, dit bestand bijwerken, kort melden en wachten op het volgende "testronde".
+
+## 8. Vast
+
+- Leerlingen zien de oefeningen pas als de docent uitdrukkelijk akkoord geeft. Geen AI-aanroep per klik van de leerling.
+- Alleen fictieve leerlingen en de testomgeving. Geen namen of contactgegevens naar de AI.
+- Andere talen krijgen later dezelfde opzet met passende grammatica.
+
+## Feedbackrondes
+
+| Ronde | Datum | Wat is er veranderd |
+|---|---|---|
+| Nakijken van de 30 (fase 3) | 26 december 2026 | Alle regels hierboven over tijd in de hint, bijzinnen, derde uitkomst, logische zinnen, drie stappen, Hulp en de aparte controle (v165) |

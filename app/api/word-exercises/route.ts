@@ -44,7 +44,7 @@ export async function POST(req: Request) {
       const w = await askStrong(WriteSchema, writeSystem(level), writeInput(list), {maxTokens: 12000, effort: 'medium', log, names});
       const drafts = list.flatMap((p, id) => { const x = w.items.find(i => i.id === id), d = x ? written(p, x, level, nouns) : 'not written'; if (typeof d !== 'string') return [d]; dropped.push({term: p.term, variant: `${p.topic || 'word'} ${p.variant}`, why: d, sentence: x?.sentence}); return []; });
       if (!drafts.length) return;
-      const [s, r] = await Promise.all([askCheck(SolveSchema, solveSystem(level), solveInput(drafts), {maxTokens: 9000, effort: 'low', log, names}), askCheck(ReviewSchema, reviewSystem(level), reviewInput(drafts), {maxTokens: 9000, effort: 'medium', log, names})]);
+      const [s, r] = await Promise.all([askCheck(SolveSchema, solveSystem(level), solveInput(drafts), {maxTokens: 9000, effort: 'low', log, names}), askCheck(ReviewSchema, reviewSystem(level), reviewInput(drafts), {maxTokens: 9000, effort: 'low', log, names})]);
       drafts.forEach((d, i) => { const e = settle(d, s.items.find(x => x.index === i), r.items.find(x => x.index === i)); if (typeof e === 'string') dropped.push({term: d.plan.term, variant: `${d.plan.topic || 'word'} ${d.plan.variant}`, why: e, sentence: d.sentence, fills: s.items.find(x => x.index === i)?.fills.map(f => f.words.join(' … ') + (f.certain ? '' : '?')).join(' | '), natural: r.items.find(x => x.index === i)?.natural, better: r.items.find(x => x.index === i)?.better}); else good.push(e); });
     })()])));
     const failed = done.find(r => r.status === 'rejected') as PromiseRejectedResult | undefined; if (failed && !good.length) throw failed.reason;

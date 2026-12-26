@@ -69,7 +69,7 @@ test('7: the example of the first request: Vorige week ____ (opbellen, verleden 
 });
 test('9 and 10: not logical, not everyday or "correct but strange" → thrown away', () => {
   const d = S(plan(W.zwem, 'nl-subclause', 'sub-3'), 'De kinderen lachen als mijn ouders in zee zwemmen.', 'mijn ouders', {start: 'De kinderen lachen als', parts: ['in zee']}), f = ['mijn ouders in zee zwemmen'];
-  assert.equal(settle(d, f, [], {logical: false}), 'not logical'); assert.equal(settle(d, f, [], {everyday: false}), 'not natural or not correct'); for (const n of [4, 3]) assert.equal(settle(d, f, [], {natural: n}), 'not natural or not correct'); assert.equal(settle(d, f, [], {better: 'De kinderen vinden het leuk als mijn ouders in zee zwemmen.'}), 'the editor would say it differently');
+  assert.equal(settle(d, f, [], {logical: false}), 'not logical'); assert.equal(settle(d, f, [], {everyday: false}), 'not natural or not correct'); for (const n of [3, 2]) assert.equal(settle(d, f, [], {natural: n}), 'not natural or not correct'); assert.equal(settle(d, f, [], {better: 'De kinderen vinden het leuk als mijn ouders in zee zwemmen.'}), 'the editor would say it differently');
   assert.match(reviewSystem('A2'), /"Correct but strange" is not good enough/); assert.match(writeSystem('A2'), /Cause and effect must be logical/); const say = plan(W.zwem, 'nl-subclause', 'sub-3').say; assert.doesNotMatch(say, /Ik ben blij|Ik blijf thuis/, 'the cause: a fixed first half forced strange sentences');
   assert.doesNotMatch(plan(W.dutje, null, 'expression').say, /Use it with "Laten we"/); assert.doesNotMatch(plan(W.tuin, null, 'plural').say, /"veel" or "alle"/);
 });
@@ -93,7 +93,7 @@ test('15: a separate check asks for every other right answer: stored, "not wrong
   const e = settle(d, ['tandarts'], ['dokter', maybe('apotheek')]); assert.equal(e.extra.alone, false); assert.equal(judge(['dokter'], e), 'near'); assert.deepEqual(e.extra.doubt, ['apotheek']); assert.equal(settle(d, ['tandarts']).extra.alone, true);
 });
 test('16: the check has its own model; prices of the bigger model are known', () => {
-  assert.equal(modelCheck({OPENAI_MODEL_CHECK: 'x', OPENAI_MODEL: 'y'}), 'x'); assert.equal(modelCheck({OPENAI_MODEL: 'y'}), 'y'); assert.deepEqual(pricePerMTok('gpt-5.4-2026-03-05', {}), [2.5, 15]); assert.deepEqual(pricePerMTok('gpt-5.4-mini-2026-03-17', {}), [0.75, 4.5]);
+  assert.equal(modelCheck({OPENAI_MODEL_CHECK: 'x', OPENAI_MODEL: 'y'}), 'x'); assert.equal(modelCheck({OPENAI_MODEL: 'y'}), 'gpt-5.4'); assert.deepEqual(pricePerMTok('gpt-5.4-2026-03-05', {}), [2.5, 15]); assert.deepEqual(pricePerMTok('gpt-5.4-mini-2026-03-17', {}), [0.75, 4.5]);
   const r = read('app/api/word-exercises/route.ts'); assert.match(r, /askCheck\(SolveSchema/); assert.match(r, /askCheck\(ReviewSchema/); assert.match(r, /askStrong\(WriteSchema/); assert.doesNotMatch(r, /body\.model/);
 });
 test('18 and 19: vocabulary never shows the word or its base form, also not for a plural', () => {

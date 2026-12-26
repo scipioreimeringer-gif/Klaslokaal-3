@@ -37,7 +37,7 @@ export function verbOf(w: Word): Verb | null {
 }
 const MODAL: Record<string, [string, string, string, string, string, string]> = {kunnen: ['kan', 'kunt', 'kan', 'kunnen', 'kon', 'konden'], moeten: ['moet', 'moet', 'moet', 'moeten', 'moest', 'moesten'], willen: ['wil', 'wilt', 'wil', 'willen', 'wilde', 'wilden'], mogen: ['mag', 'mag', 'mag', 'mogen', 'mocht', 'mochten']};
 const AUX: Record<'H' | 'Z', string[]> = {H: ['heb', 'hebt', 'heeft', 'hebben'], Z: ['ben', 'bent', 'is', 'zijn']};
-const WHO = ['"ik"', '"jij" (written before the verb, never after it)', 'one person or thing: "hij", "zij" or a singular noun such as "mijn zus"', 'several people or things: "wij", "zij" or a plural noun such as "mijn ouders"'];
+const WHO = ['"ik"', '"jij" (written before the verb, never after it)', 'one person or thing: "hij", "zij" or a singular noun such as "mijn zus"', 'several people or things: "we", "zij" or a plural noun such as "mijn ouders"'];
 const WHO_NL = ['ik', 'jij', 'hij / zij', 'wij / zij'];
 const n = (i: number): 'sg' | 'pl' => (i === 3 ? 'pl' : 'sg');
 const VERB = 'Vul de goede vorm in. Gebruik alleen het werkwoord tussen haakjes.', WORD = 'Vul de goede vorm van het woord in.';
@@ -52,7 +52,7 @@ function verbFacts(v: Verb): Fact[] {
   v.present.forEach((t, i) => add(t, 'present', n(i))); add(v.pastSg, 'past', 'sg'); add(v.pastPl, 'past', 'pl');
   return [...out, {f: v.inf}, ...(v.participle ? [{f: v.participle}] : [])];
 }
-const WHO_ORDER = ['"ik"', '"jij"', '"hij" or a singular noun such as "mijn zus", never "zij"', '"wij" or a plural noun such as "mijn ouders", never "zij"'];
+const WHO_ORDER = ['"ik"', '"jij"', '"hij" or a singular noun such as "mijn zus", never "zij"', '"we" or a plural noun such as "mijn ouders", never "zij"'];
 export const CONJ = ['omdat', 'als', 'dat', 'terwijl'];
 const OPEN = new Set(["iemand", "iets", "zich", "je", "m'n", "z'n", "zijn", "jouw", "mijn"]), SMALL = new Set('de het een in op aan van met voor naar uit bij te om over onder door tot als is niet geen er en of maar dat dit wat hoe'.split(' '));
 /** Words that people hardly use in the plural ("alle wateren"): no plural exercise. */
@@ -172,8 +172,8 @@ export function planExercises(words: Word[], topics: TopicCode[], count: number,
   }
   return cast(out, seed);
 }
-const PEOPLE = [['ik'], ['jij'], ['hij', 'mijn zus', 'de buurman', 'mijn collega', 'onze docent', 'mijn vader', 'de dokter', 'mijn vriendin', 'mijn broer', 'oma'], ['wij', 'mijn ouders', 'de kinderen', 'de buren', 'mijn vrienden', 'mijn collega\'s']];
-const MIX = ['wij', 'mijn moeder', 'ik', 'jij', 'de kinderen', 'hij', 'mijn collega', 'de buren', 'ik', 'mijn vriend', 'jullie', 'onze docent'];
+const PEOPLE = [['ik'], ['jij'], ['hij', 'mijn zus', 'de buurman', 'mijn collega', 'onze docent', 'mijn vader', 'de dokter', 'mijn vriendin', 'mijn broer', 'oma'], ['we', 'mijn ouders', 'de kinderen', 'de buren', 'mijn vrienden', 'mijn collega\'s']];
+const MIX = ['we', 'mijn moeder', 'ik', 'jij', 'de kinderen', 'hij', 'mijn collega', 'de buren', 'ik', 'mijn vriend', 'jullie', 'onze docent'];
 const FIRST = ['Morgen', 'Op zaterdag', 'Na het werk', 'Vanavond', 'In het weekend', 'Om acht uur', 'Volgende week', 'Straks', 'Elke ochtend', 'Overmorgen', 'Op maandag', 'Na het eten'];
 const PASTS = ['gisteren', 'vorige week', 'vorig jaar', 'gisteravond', 'afgelopen weekend', 'vorige maand', 'op maandag', 'een uur geleden'];
 /** v165: who and when, handed out in turn by the code: the model on its own always takes "mijn zus" and "morgen". */

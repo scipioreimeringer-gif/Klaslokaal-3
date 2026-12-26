@@ -7,7 +7,7 @@ export class AiError extends Error { status: number; constructor(status: number,
 /** Fast model for translations, exercises, preparation; strong model for analysis and tidying. */
 export const modelFast = (env: Record<string, string | undefined> = process.env) => env.OPENAI_MODEL || 'gpt-5.4-mini';
 export const modelStrong = (env: Record<string, string | undefined> = process.env) => env.OPENAI_MODEL_STRONG || modelFast(env);
-export const modelCheck = (env: Record<string, string | undefined> = process.env) => env.OPENAI_MODEL_CHECK || modelStrong(env);
+export const modelCheck = (env: Record<string, string | undefined> = process.env) => env.OPENAI_MODEL_CHECK || 'gpt-5.4';   // measured 26 Dec 2026: better than gpt-5.4-mini and, thinking shorter, cheaper
 
 /**
  * OpenAI strict structured outputs require every object to list all properties in

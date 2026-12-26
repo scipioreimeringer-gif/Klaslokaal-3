@@ -40,7 +40,7 @@ export const writeSystem = (level: string) => ['You write Dutch practice sentenc
   'One difficulty per sentence: apart from what "write" asks, use simple main clauses in the present tense, without a perfect tense, a second conjugated verb or a separable verb that the item does not ask for. (Vocabulary items may start with one short extra sentence.)',
   '"meanings" lists what the word can mean. Use the word in exactly one of them and copy that one into "sense".',
   `Level ${level}. ${levelStyle(level)} All other words are at or below this level.`,
-  'Every item has a different situation. No names of people. Nothing sad, violent or offensive. The sentence ends with a full stop, question mark or exclamation mark.', DATA].join('\n');
+  'Write "we", not the stiff "wij". Every item has a different situation. No names of people. Nothing sad, violent or offensive. The sentence ends with a full stop, question mark or exclamation mark.', DATA].join('\n');
 export const writeInput = (plans: Plan[]) => JSON.stringify({items: plans.map((p, id) => ({id, word: p.term, meanings: p.senses || [], write: p.say, who: p.who || '', when: p.when || ''}))});
 export const solveSystem = (level: string) => ['You are a precise teacher of Dutch and you check gap exercises made by somebody else. You do not get the answer key. For every item answer one question: "Which correct answers fit in this place?" A good answer that you forget is marked wrong for a learner, so look for ALL of them before you go on: try every word, tense, number and word order.',
   '"fills": what is right for a learner who follows the instruction and sees "cue" and "hints". "cue" is the base form of the verb, or the meaning of the missing word; "hints" gives the tense or the number and must be followed. With "options" only those words can be filled in. Give every common word with the meaning of the cue that fits here with the article and the rest of the sentence (to lend: lenen, uitlenen; a nap: dutje, slaapje, tukje), also when it is less usual. Two gaps are the two parts of one separable verb.',
@@ -137,7 +137,7 @@ export function written(p: Plan, w: z.infer<typeof WriteSchema>['items'][number]
 export function settle(d: Draft, s: z.infer<typeof SolveSchema>['items'][number] | undefined, r: Review | undefined): Exercise | string {
   const p = d.plan; if (!s || !r) return 'not checked';
   // v165: "correct but strange" is not good enough
-  if (!r.logical) return 'not logical'; if (!r.everyday || r.natural < 5) return 'not natural or not correct'; if (normAnswer(r.better) !== normAnswer(d.full)) return 'the editor would say it differently'; if (!r.level_ok) return 'above the level';
+  if (!r.logical) return 'not logical'; if (!r.everyday || r.natural < 4) return 'not natural or not correct'; if (normAnswer(r.better) !== normAnswer(d.full)) return 'the editor would say it differently'; if (!r.level_ok) return 'above the level';
   const read = (l: z.infer<typeof Fill>[]) => l.map(f => ({words: f.words.map(x => x.trim()), certain: f.certain, k: normAnswer(f.words.join(' '))})).filter((f, i, a) => f.k && a.findIndex(x => x.k === f.k) === i);
   const own = [p.target, ...p.also], isOwn = (k: string) => own.some(o => normAnswer(o.join(' ')) === k), fills = read(s.fills), target = normAnswer(p.target.join(' ')), vocab = p.form === 'word' || p.form === 'expression';
   if (!fills.some(f => f.k === target)) return 'the check gives another answer';
