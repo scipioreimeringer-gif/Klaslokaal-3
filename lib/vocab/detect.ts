@@ -54,6 +54,8 @@ const BATCH = 40, MAX_PER_PAGE = 600;
 const obvious = (c: Candidate[], lang?: string) => lang !== 'nl' /* v148: Dutch words need their forms */ && c.length > 0 && c.every(x => vocabUnit(x.term, {lang}) !== 'phrase' &&  x.reason === 'pair' && x.translation && words(x.term).length <= 3 && !/\d/.test(x.term));
 const cap = (v: unknown, n = 80) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
 
+/** All languages of the platform use the Latin script. */
+const isForm = (f: string) => /^[\p{Script=Latin}\p{M}\s'’`´.,;:/()|…-]+$/u.test(f);
 /** Server-side validation of the AI grammar: only short strings, only fields that fit the word class and language. */
 export function cleanGrammar(x: z.infer<typeof VocabCheckSchema>['items'][number], targetCode: string): Grammar | null {
   const g: Grammar = {pos: x.pos, base: cap(x.base)};
@@ -71,6 +73,9 @@ export function cleanGrammar(x: z.infer<typeof VocabCheckSchema>['items'][number
     g.conj_present = six(x.conj_present)?.map(f => bareForm(f)!); g.conj_past = six(x.conj_past)?.map(f => bareForm(f)!);
   }
   if (x.pos === 'adjective') { g.inflected = nl ? cap(x.inflected) : ''; g.comparative = cap(x.comparative); g.superlative = cap(x.superlative); }
+  // v160: a form in another script or with odd signs (the small model once gave a Hindi plural) is never stored; a table with one bad form neither
+  for (const k of ['base', 'article', 'plural', 'present', 'past_sg', 'past_pl', 'participle', 'inflected', 'comparative', 'superlative'] as const) if (g[k] && !isForm(g[k]!)) delete g[k];
+  for (const k of ['conj_present', 'conj_past'] as const) if (g[k]?.some(f => !isForm(f))) delete g[k];
   for (const k of Object.keys(g) as (keyof Grammar)[]) if (g[k] === '' || g[k] === undefined) delete g[k];
   return Object.keys(g).length > 1 ? g : null;
 }
