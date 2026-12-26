@@ -88,3 +88,8 @@ test('word order that sounds wrong is refused by the code', () => {
   const d = W(p, 'Ik denk dat mijn ouders mij morgen opbellen.', st, su, ['mij', 'morgen']); assert.deepEqual(d.candidates, ['mijn ouders mij morgen opbellen']); assert.equal(settle(d, ['mijn ouders mij morgen opbellen', 'mijn ouders morgen mij opbellen']).answers.length, 1);
   assert.equal(W(p, 'Ik denk dat mijn ouders een vriend vanavond opbellen.', st, su, ['een vriend', 'vanavond']), 'word order'); assert.equal(W(p, 'Ik denk dat mijn ouders de dokter vanavond opbellen.', st, su, ['de dokter', 'vanavond']).candidates.length, 2);
 });
+test('no "alle wateren"; an expression with a common verb shows its meaning', () => {
+  const noun = (term, article, plural) => ({id: term, term: article + ' ' + term, translation: term, pos: 'n.', grammar: {pos: 'noun', base: term, article, plural}});
+  assert.equal(plan(noun('water', 'het', 'wateren'), null, 'plural'), undefined); assert.ok(plan(noun('huis', 'het', 'huizen'), null, 'plural'));
+  const ex = (term, translation) => plan({id: 'x', term, translation, pos: 'expression', grammar: {pos: 'expression', base: term}}, null, 'expression').cue; assert.equal(ex('een afspraak maken', 'to make an appointment'), 'to make an appointment'); assert.equal(ex('de knoop doorhakken', 'to decide'), '');
+});
