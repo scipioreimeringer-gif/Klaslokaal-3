@@ -96,3 +96,10 @@ test('migration: additive, and the interface asks the database to decide', () =>
   assert.ok(!/\bdelete from\b|\bdrop table\b|\btruncate\b|\bdrop column\b/i.test(sql)); assert.match(sql, /enable row level security/);
   assert.match(read('components/VocabApproval.tsx'), /rpc\('vocab_decide'/);
 });
+
+test('v148: longer expressions in dictionary form reach the check, ordinary sentences do not', () => {
+  const c = t => candidatesFrom(canvasBlocks(`<div class="b" data-t="li">${t}</div>`), 'p').map(x => x.term);
+  for (const t of ['de kat uit de boom kijken', 'met de deur in huis vallen', 'een oogje in het zeil houden']) assert.deepEqual(c(t), [t]);
+  assert.deepEqual(c('de kat uit de boom kijken = to wait and see'), ['de kat uit de boom kijken']);
+  for (const t of ['Gisteren ik heb naar de tandarts gegaan', 'ik wil morgen naar de markt gaan', 'Morgen gaan we met de trein reizen', 'wij moeten morgen het huis schoonmaken', 'Gisteren heb ik in het water gezwommen.']) assert.deepEqual(c(t), [], t);
+});

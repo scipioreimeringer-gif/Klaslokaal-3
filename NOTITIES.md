@@ -259,8 +259,8 @@ Pas aan voor leerlingen na uitdrukkelijk akkoord.
 
 | Fase | Inhoud | Stand |
 |---|---|---|
-| 1 | Woordenlijst met goedkeuring | gebouwd op `develop` (v148), nog niet live; vraagt `supabase/v148.sql` |
-| 2 | Grammaticakeuze, hints, eerste drie oefenvormen (`v149`) | nog niet begonnen |
+| 1 | Woordenlijst met goedkeuring | gebouwd op `develop` (v148), nog niet live; `supabase/v148.sql` staat in het testproject, nog niet in productie |
+| 2 | Grammaticakeuze, hints, eerste drie oefenvormen (volgend vrij versienummer; `v149` is de bel en chat) | nog niet begonnen |
 | 3 | Zinsvolgorde, uitdrukkingen, herhaling na 1, 3, 7 en 16 dagen (`v150`) | nog niet begonnen |
 | 4 | Docentoverzicht | nog niet begonnen |
 

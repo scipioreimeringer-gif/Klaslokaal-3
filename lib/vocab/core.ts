@@ -1,7 +1,7 @@
 // Vocabulary core (no AI, no database; unit-tested): canvas text → word candidates,
 // duplicate handling, word selection for games, taboo-card validation.
 
-import {fitsGame} from './unit.ts';
+import {fitsGame, vocabUnit} from './unit.ts';
 
 export type Block = {type: 'h' | 'p' | 'li'; text: string};
 const decode = (s: string) => s.replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'");
@@ -40,6 +40,8 @@ export function isSentence(s: string) {
 /** v148: a line the teacher marked as wrong (✗, ❌, "fout:", *ik heb gegaan) and contact details never become a word or example. */
 export const markedWrong = (s: string) => /^\s*([✗✘❌❎]|\*(?=\p{L})|(fout|niet goed|wrong|incorrect|errado|falsch|faux|mal)\s*:)|[✗✘❌❎]\s*$/iu.test(s);
 export const hasContact = (s: string) => /\S@\S|\bwww\.|https?:|\+?\d[\d\s().-]{7,}\d/i.test(s);
+/** v148: a longer expression in its dictionary form ("de kat uit de boom kijken"); an ordinary sentence is not. */
+const longExpression = (s: string) => { const n = words(s).length; return n > 5 && n <= 7 && !/[.!?:,;]/.test(s) && vocabUnit(s) === 'expression'; };
 /** Extract candidate words/expressions from canvas blocks. Deterministic, conservative:
  *  "term = translation" pairs, short list items and short lines; headings and sentences are skipped
  *  (a sentence directly after a term is kept as its example). */
@@ -51,8 +53,9 @@ export function candidatesFrom(blocks: Block[], page: string): Candidate[] {
     if (!text || /^https?:\/\//.test(text)) return;
     const pm = PAIR.exec(text) || PAREN.exec(text);
     let term = '', translation = '', reason: Candidate['reason'] = 'short';
-    if (pm && words(pm[1]).length <= 5 && !isSentence(pm[1])) { term = pm[1].trim(); translation = pm[2].trim(); reason = 'pair'; }
+    if (pm && (words(pm[1]).length <= 5 && !isSentence(pm[1]) || longExpression(pm[1]))) { term = pm[1].trim(); translation = pm[2].trim(); reason = 'pair'; }
     else if (!isSentence(text) && words(text).length <= 5 && !/[.!?]$/.test(text) || (b.type === 'li' && words(text).length <= 5)) { term = text.replace(/[.,;:]$/, '').trim(); reason = b.type === 'li' ? 'list' : 'short'; }
+    else if (!pm && longExpression(text)) { term = text; reason = b.type === 'li' ? 'list' : 'short'; }
     if (!term || !words(term).length || words(term).every(w => /^\d+$/.test(w))) return;
     const next = blocks[i + 1];
     const example = next && next.type !== 'h' && !markedWrong(next.text) && !hasContact(next.text) && isSentence(next.text) && normTerm(next.text).includes(normTerm(term).replace(/^(de|het|een|the|a|an|o|a|os|as|el|la|los|las|le|la|les|der|die|das)\s+/, '')) ? next.text.slice(0, 300) : '';
