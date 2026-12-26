@@ -87,7 +87,7 @@ test('word classes: nouns with article, verbs, adjectives, adverbs, prepositions
   assert.match(ai, /Adverbs go to overig with soort "bijwoord", prepositions with soort "voorzetsel", conjunctions with soort "voegwoord"/, 'other lesson languages (pt-BR) too');
   assert.match(ai, /function normalizeSort\(result\)/);
   assert.match(html, /var SOORT_TITLE = \[\["bijwoord","Bijwoorden"\],\["voorzetsel","Voorzetsels"\],\["voegwoord","Voegwoorden"\],\["uitdrukking","Uitdrukkingen"\]/);
-  assert.match(read('components/Learning.tsx'), /POS_GROUP_ORDER\.map\(k=>\[k,rows\.filter\(s=>posKindOf\(s\.pos\)===k\)\] as const\)/, 'teacher suggestions grouped, each row stays editable');
+  assert.match(read('components/VocabApproval.tsx') /* v148: moved */, /POS_GROUP_ORDER\.map\(k => \[k, rows\.filter\(s => posKindOf\(s\.pos\) === k\)\] as const\)/, 'teacher suggestions grouped, each row stays editable');
 });
 
 test('classroom: joint presence counted on the teacher device only, heartbeat ~30 s, refresh/reconnect keep the session', () => {

@@ -21,3 +21,12 @@ test('a student cannot set an official learning-line status or change another re
   const upd = await lisa.from('students').update({level: 'C2'}).eq('id', pt).select('id');
   expect(upd.data ?? []).toEqual([]);
 });
+
+test('v148: suggestions, sources and approval belong to the own teacher', async () => {
+  const {nl, pt} = await relations(), lisa = await as('studentNl'), joao = await as('studentPt'), teacher = await as('teacher');
+  test.skip(!!(await teacher.from('vocab_sources').select('student_id').limit(1)).error, 'supabase/v148.sql has not been run in the test project yet');
+  for (const s of [lisa, joao]) for (const t of ['vocab_suggestions', 'vocab_sources', 'vocab_prefs']) expect((await s.from(t).select('*')).data ?? [], t).toEqual([]);
+  expect((await joao.from('vocab_items').select('id').eq('student_id', nl)).data).toEqual([]);
+  expect((await lisa.from('vocab_sources').insert({student_id: nl})).error).not.toBeNull();
+  expect((await joao.rpc('vocab_merge', {p_student: pt, p_items: [{term: 'x'}], p_source: 'canvas', p_lesson_date: '2026-12-24', p_lesson_id: null})).error).not.toBeNull();
+});

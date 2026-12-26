@@ -74,6 +74,11 @@ function looseGroup(raw: string, w: string[], langs: string[]): boolean {
   }
   return langs.length === 1 && langs[0] === 'pt' && art && n === 3 && !w.some(x => PREP.has(x) && x !== w[0]);     // a casa bonita
 }
+/** v148: a loose group that can be taken apart into words to learn (het blauwe water → blauw + het water); not a clause (het is koud). */
+export function isLooseGroup(term: string, lang?: string | null) {
+  const s = tidy(term), w = s.split(' '), c = String(lang || '').slice(0, 2).toLowerCase(), langs = ALL.includes(c) ? [c] : ['nl', 'pt'];
+  return w.length > 1 && w.length < 7 && looseGroup(term, w, langs) && !(w.length > 2 && langs.some(l => FINITE[l]?.has(w[1]) || SUBJECT[l]?.has(w[0])));
+}
 /** Words of the grammar itself (pronouns, demonstratives, articles): learned with the learning line, not as vocabulary —
  *  unless the teacher or student wrote them down on purpose. */
 const FUNCTION: Record<string, Set<string>> = {nl: set('ik jij je u hij zij ze wij we jullie dat die dit deze de het een er en of'), pt: set('eu tu você ele ela nós vocês eles elas o a os as um uma e ou que')};

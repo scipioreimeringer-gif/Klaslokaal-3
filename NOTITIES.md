@@ -1,6 +1,6 @@
 # Lingavio (voorheen TeachyRooms) — overdrachtsnotities
 
-Stand: 2 december 2026. Bedoeld om zonder voorkennis verder te kunnen.
+Stand: 24 december 2026. Bedoeld om zonder voorkennis verder te kunnen.
 **Er staan bewust geen geheimen in dit bestand** (geen sleutels, wachtwoorden, tokens of client secrets); alleen
 de *namen* van variabelen. Geheimen staan in Vercel (omgevingsvariabelen) en lokaal in `.env.test.local` (niet in git).
 
@@ -248,3 +248,31 @@ eigenaar "succes" — te bevestigen met `select count(*) from public.client_erro
 | **teachyrooms-test** | `svexuonumxwejyduuodb` | **Preview** (branch `develop`) en end-to-end tests. Alleen fictieve accounts; schema uit `supabase/test-project/schema-all.sql`. Nooit echte gegevens. |
 
 Controle dat de Preview nooit de productie-database gebruikt: `node scripts/check-preview-db.mjs`.
+
+---
+
+## 9. Nieuwe dagelijkse oefeningen (in aanbouw, akkoord van de eigenaar op 24 december 2026)
+
+Doel: elke oefening is een hele zin met een **goedgekeurd woord** van de leerling, over de **grammatica die de docent kiest**.
+Vervangt later alleen de 10 vragen van de dagelijkse uitdaging; de spellen erna blijven. Na elke fase stoppen voor een test.
+Pas aan voor leerlingen na uitdrukkelijk akkoord.
+
+| Fase | Inhoud | Stand |
+|---|---|---|
+| 1 | Woordenlijst met goedkeuring | gebouwd op `develop` (v148), nog niet live; `supabase/v148.sql` staat in het testproject, nog niet in productie |
+| 2 | Grammaticakeuze, hints, eerste drie oefenvormen (volgend vrij versienummer; `v149` is de bel en chat) | nog niet begonnen |
+| 3 | Zinsvolgorde, uitdrukkingen, herhaling na 1, 3, 7 en 16 dagen (`v150`) | nog niet begonnen |
+| 4 | Docentoverzicht | nog niet begonnen |
+
+**Fase 1, hoe het werkt**
+- AI-woorden (canvas en lesverslag) gaan naar `vocab_suggestions` en wachten op de docent; per docent in te stellen op
+  direct toevoegen (`vocab_prefs.auto_add`). Bronnen per leerling: `vocab_sources`.
+- `vocab_items.approved_at` = goedgekeurd. Leeg bij eigen woorden van de leerling en niveauwoorden. **Fase 2 mag alleen
+  woorden gebruiken met `approved_at` én die `practisable()` doorlaat** (losse zinnen in oude lijsten vallen zo af).
+- Basisvorm en splitsen: AI stelt voor, `lib/vocab/baseform.ts` keurt goed (elk woord moet echt in de tekst staan).
+  Twijfel tussen geheel en losse woorden: kolom `parts`, de docent kiest. `seen` = hoe het woord geschreven stond.
+- Afgewezen of door de docent verwijderd = status `rejected`, komt nooit vanzelf terug; terugzetten kan in de woordenlijst.
+- Namen van leerling en docent worden verborgen voor de AI; canvastekst geldt als gegevens, niet als opdracht.
+- Vormen aanpassen: `components/VocabApproval.tsx` (`WordForms`), regels in `lib/vocab/forms.ts`.
+- Portugees houdt de huidige oefeningen tot er Portugese onderwerpen zijn.
+- Nieuw: `npm run lint` (ESLint, alleen voor ontwikkeling); draait ook in GitHub Actions.

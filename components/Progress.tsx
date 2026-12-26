@@ -7,7 +7,7 @@ import Link from 'next/link';
 import {BookOpenCheck,Clock3,Flame,Languages,ClipboardList,Route,Target,Dumbbell,TrendingUp,AlertCircle,CheckCircle2} from 'lucide-react';
 import {supabase} from '../lib/supabase';
 import {t} from '../lib/i18n';
-import {mergeLessons,type LessonLike,type SessionLike} from '../lib/stats';
+import {mergeLessons,lessonSeconds,withPlanned,type AgendaTime,type LessonLike,type SessionLike} from '../lib/stats';
 import {lessonStats,practiceStats,streaks,vocabStats,homeworkStats,grammarStats,perWeek,correctPerWeek,perMonth,wordGrowth,type Period,type PracticeRow,type VocabRow} from '../lib/progressStats';
 import {BarChart,CHART,ChartCard,LineChart,StatTile} from './Charts';
 import {LearningPath} from './LearningPath';
@@ -27,13 +27,14 @@ const CACHE=new Map<string,{at:number;d:Raw}>();
 export function useStats(ids:string[]){
  const key=ids.join(',');const hit=CACHE.get(key);const [d,setD]=useState<Raw|null>(hit&&Date.now()-hit.at<60e3?hit.d:null);const [err,setErr]=useState('');
  useEffect(()=>{if(!ids.length){setD(null);return}const c=CACHE.get(key);if(c&&Date.now()-c.at<60e3){setD(c.d);return}let off=false;const db=supabase()!;void(async()=>{
-  const [le,se,pr,vo,as,gp,...fo]=await Promise.all([
+  const [le,se,pr,vo,as,gp,ag,...fo]=await Promise.all([
    db.from('lesson_entries').select('student_id,lesson_date').in('student_id',ids).limit(5000),
    db.from('lesson_sessions').select('id,student_id,lesson_date,started_at,ended_at,joint_seconds,registered_at,lesson_id,recording_id,language').in('student_id',ids).limit(5000),
    db.from('practice_sessions').select('created_at,score,total,kind,details').in('student_id',ids).order('created_at',{ascending:false}).limit(5000),
    db.from('vocab_items').select('status,created_at,last_practiced_at,due_at,difficult').in('student_id',ids).limit(20000),
    db.from('assignments').select('id,published_at').in('student_id',ids).limit(2000),
    db.from('student_goal_progress').select('status,updated_at,hidden').in('student_id',ids),
+   db.from('lessons').select('id,student_id,starts_at,ends_at,status').in('student_id',ids).limit(5000),// v151: lesson time = the length in the agenda
    ...ids.map(id=>db.rpc('memory_focus',{sid:id}).then(r=>r.error?[]:(r.data||[]) as {key:string;status:string}[]))]);
   const talk=(await Promise.all(ids.map(id=>db.rpc('student_lesson_summaries',{sid:id}).then(r=>((r.data||[]) as {lesson_date:string;final:{student_speaking_seconds?:number|null;teacher_speaking_seconds?:number|null}|null}[]).filter(x=>x.final?.student_speaking_seconds!=null).map(x=>({date:x.lesson_date,st:x.final!.student_speaking_seconds as number,te:x.final!.teacher_speaking_seconds??null})),()=>[])))).flat();
   const pub=((as.data||[]) as {id:string;published_at:string|null}[]).filter(a=>a.published_at).map(a=>a.id);
@@ -41,7 +42,7 @@ export function useStats(ids:string[]){
   if(off)return;
   const e=[le,se,pr,vo,as].find(x=>x.error&&!/does not exist|schema cache/.test(x.error.message));if(e?.error)setErr(e.error.message);
   const subs=(sub.data||[]) as {assignment_id:string;feedback_published_at:string|null;submitted_at?:string}[];
-  const raw:Raw={lessons:mergeLessons((le.data||[]) as LessonLike[],se.error?null:(se.data||[]) as SessionLike[]),practice:(pr.data||[]) as PracticeRow[],vocab:(vo.data||[]) as VocabRow[],
+  const raw:Raw={lessons:mergeLessons((le.data||[]) as LessonLike[],se.error?null:withPlanned((se.data||[]) as SessionLike[],ag.error?[]:(ag.data||[]) as AgendaTime[])),practice:(pr.data||[]) as PracticeRow[],vocab:(vo.data||[]) as VocabRow[],
    assignments:(as.data||[]) as Raw['assignments'],submitted:subs.map(s=>s.assignment_id),reviewed:subs.filter(s=>s.feedback_published_at).length,submittedAt:subs.map(s=>s.submitted_at||'').filter(Boolean),
    progress:((gp.data||[]) as {status:string;updated_at?:string|null;hidden?:boolean}[]).filter(p=>!p.hidden),focus:(fo as {key:string;status:string}[][]).flat(),talk};
   CACHE.set(key,{at:Date.now(),d:raw});setD(raw);
@@ -70,7 +71,7 @@ export function StatsView({ids}:{ids:string[]}){
  const {d,err}=useStats(ids);const [p,setP]=useState<Period>('month');
  const charts=useMemo(()=>d?{
   practice:perWeek(d.practice,r=>r.created_at,()=>1,8),correct:correctPerWeek(d.practice,8),words:wordGrowth(d.vocab,6),
-  minutes:perMonth(d.lessons as {lesson_date:string;session?:{joint_seconds:number}}[],l=>l.lesson_date,l=>Math.round((l.session?.joint_seconds||0)/60),6),
+  minutes:perMonth(d.lessons as {lesson_date:string;session?:{joint_seconds:number;planned_seconds?:number}}[],l=>l.lesson_date,l=>Math.round(lessonSeconds(l.session)/60),6),
   mastered:perMonth(d.progress.filter(x=>x.status==='mastered'),x=>x.updated_at,()=>1,6)}:null,[d]);
  if(err)return <p className="notice">{err}</p>;
  if(!d||!charts)return <div className="loader small"/>;
@@ -80,7 +81,7 @@ export function StatsView({ids}:{ids:string[]}){
   <h4 className="stats-h">{t('Lesactiviteit')}</h4>
   <div className="statgrid compact">
    <StatTile icon={BookOpenCheck} value={s.les.count} label={t('Gevolgde lessen')} hint={p!=='month'?t('{0} deze maand',s.les.thisMonth):undefined}/>
-   <StatTile icon={Clock3} tone="mint" value={s.les.measured?t('{0} u {1} min',Math.floor(s.les.minutes/60),s.les.minutes%60):'—'} label={t('Gemeten lestijd')} hint={s.les.measured<s.les.count?t('{0} van {1} lessen gemeten',s.les.measured,s.les.count):undefined}/>
+   <StatTile icon={Clock3} tone="mint" value={s.les.measured?t('{0} u {1} min',Math.floor(s.les.minutes/60),s.les.minutes%60):'—'} label={t('Lestijd')} hint={s.les.measured<s.les.count?t('bekend van {0} van de {1} lessen',s.les.measured,s.les.count):undefined}/>
    <StatTile icon={Clock3} tone="sky" value={s.les.avgMinutes!==null?t('{0} min',s.les.avgMinutes):'—'} label={t('Gemiddelde lesduur')}/>
   </div>
   <TalkTiles talk={d.talk}/>
@@ -108,7 +109,7 @@ export function StatsView({ids}:{ids:string[]}){
    <ChartCard className="span2" title={t('Oefenactiviteit')} subtitle={t('Oefensessies per week · gemeten')} empty={charts.practice.every(x=>none(x.value))} emptyText={t('Nog geen oefensessies opgeslagen.')} table={charts.practice}><BarChart data={charts.practice} color={CHART.coral}/></ChartCard>
    <ChartCard title={t('Correcte antwoorden')} subtitle={t('% per week · gemeten')} empty={charts.correct.every(x=>none(x.value))} emptyText={t('Nog geen beantwoorde vragen.')} table={charts.correct}><BarChart data={charts.correct} color={CHART.teal} unit="%"/></ChartCard>
    <ChartCard className="span2" title={t('Groei van je woordenbank')} subtitle={t('Aantal woorden aan het eind van de maand')} empty={!d.vocab.length} emptyText={t('Nog geen woorden in je woordenbank.')} table={charts.words}><LineChart data={charts.words} color={CHART.violet}/></ChartCard>
-   <ChartCard title={t('Lestijd per maand')} subtitle={t('Minuten · alleen gemeten lessen')} empty={charts.minutes.every(x=>none(x.value))} emptyText={t('Nog geen gemeten lestijd. Lestijd wordt gemeten sinds de klaslokaalregistratie.')} table={charts.minutes}><BarChart data={charts.minutes} color={CHART.teal} unit=" min"/></ChartCard>
+   <ChartCard title={t('Lestijd per maand')} subtitle={t('Minuten · volgens de agenda')} empty={charts.minutes.every(x=>none(x.value))} emptyText={t('Nog geen lestijd.')} table={charts.minutes}><BarChart data={charts.minutes} color={CHART.teal} unit=" min"/></ChartCard>
    <ChartCard title={t('Grammatica beheerst')} subtitle={t('Onderwerpen op “beheerst” gezet per maand · docentbeoordeling')} empty={charts.mastered.every(x=>none(x.value))} emptyText={t('Nog geen onderwerpen als beheerst gemarkeerd.')} table={charts.mastered}><BarChart data={charts.mastered} color={CHART.ochre}/></ChartCard>
   </div>
  </div>

@@ -93,7 +93,7 @@ The owner wants TeachyRooms developed with minimal technical effort on their sid
   (a unit test fails on missing keys). Explanation language, translation language and interface language are separate.
 
 ## Test and deploy
-- Commands (Node 22): `npx tsc --noEmit -p .` · `npm run test:unit` · `npm run test:db` (PGlite emulation of Supabase + RLS)
+- Commands (Node 22): `npx tsc --noEmit -p .` · `npm run lint` · `npm run test:unit` · `npm run test:db` (PGlite emulation of Supabase + RLS)
   · `npx next build`. Add a `tests/unit/vNN.test.mjs` per change; when behaviour moves on purpose, update the old assertion.
 - Browser checks: `.claude/launch.json` dev server; signed-in pages need the owner. The classroom can be checked unsigned via
   `/legacy/index.html` (or a temporary local harness page that is deleted afterwards — never commit it).

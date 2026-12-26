@@ -11,7 +11,7 @@ import {useAuth} from './Auth';
 import {loadStudents} from '../lib/data';
 import {browserTimeZone,dayKey} from '../lib/lessons';
 import {forChild} from '../lib/family';
-import {teacherTasks,studentTasks,manualTasks,combine,sortTasks,filterTasks,badgeCount,isOverdue,type Task,type TaskFilter,type TaskRole,type Priority,type ManualRow,type TeacherInput,type StudentInput} from '../lib/tasks';
+import {teacherTasks,studentTasks,manualTasks,combine,sortTasks,filterTasks,isOverdue,type Task,type TaskFilter,type TaskRole,type Priority,type ManualRow,type TeacherInput,type StudentInput} from '../lib/tasks';
 
 type Loaded={tasks:Task[];ready:boolean;roles:TaskRole[];at:number};
 let cache:{uid:string;child:string;data:Loaded}|null=null;
@@ -63,10 +63,6 @@ export function useTasks(){
   void loadTasks(user.id,canTeach,tn,new Set(studentLinks.filter(l=>!mine.has(l.id)).map(l=>l.id))).then(d=>{cache={uid:user.id,child,data:d};if(!off)setSt(d)},()=>{if(!off)setSt({tasks:[],ready:false,roles:[],at:Date.now()})});return()=>{off=true}},[user?.id,canTeach,tick,child]);// eslint-disable-line react-hooks/exhaustive-deps
  return {state:st,reload:()=>{cache=null;setTick(x=>x+1)}};
 }
-
-/** Sidebar badge: open tasks for today (overdue, due today, or urgent). */
-export function TaskBadge(){const {state}=useTasks();const n=state?badgeCount(state.tasks,Date.now(),browserTimeZone()):0;
- return n>0?<span className="nav-badge" aria-label={t('{0} taken voor vandaag',n)}>{n>99?'99+':n}</span>:null}
 
 const PRIO:Record<Priority,string>={high:'Hoog',normal:'Normaal',low:'Laag'};
 export function TasksPage(){

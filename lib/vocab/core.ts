@@ -1,7 +1,7 @@
 // Vocabulary core (no AI, no database; unit-tested): canvas text → word candidates,
 // duplicate handling, word selection for games, taboo-card validation.
 
-import {fitsGame} from './unit.ts';
+import {fitsGame, vocabUnit} from './unit.ts';
 
 export type Block = {type: 'h' | 'p' | 'li'; text: string};
 const decode = (s: string) => s.replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'");
@@ -11,7 +11,9 @@ export function canvasBlocks(html: string): Block[] {
   const out: Block[] = [];
   const re = /<(div|p|li|h[1-6])\b([^>]*)>([\s\S]*?)<\/\1>/gi;
   let m: RegExpExecArray | null; let any = false;
-  while ((m = re.exec(String(html || '')))) {
+  // v148: crossed-out text is a mistake that was corrected: never a word or example
+  html = String(html || '').replace(/<(s|strike|del)\b[^>]*>[\s\S]*?<\/\1>/gi, ' ').replace(/<(span|font)\b[^>]*line-through[^>]*>[\s\S]*?<\/\1>/gi, ' ');
+  while ((m = re.exec(html))) {
     any = true;
     // v40: Kop 2 / Kop 3 (data-t="h2" / "h3") are headings too
     const t = (/data-t="(h[23]?|li|p)"/.exec(m[2])?.[1]?.replace(/^h[23]$/, 'h') as Block['type'] | undefined) || (/^h/i.test(m[1]) ? 'h' : m[1].toLowerCase() === 'li' ? 'li' : 'p');
@@ -35,22 +37,28 @@ export function isSentence(s: string) {
   const w = words(s).length;
   return w > 6 || (w >= 4 && /[.!?]$/.test(s.trim()));
 }
+/** v148: a line the teacher marked as wrong (✗, ❌, "fout:", *ik heb gegaan) and contact details never become a word or example. */
+export const markedWrong = (s: string) => /^\s*([✗✘❌❎]|\*(?=\p{L})|(fout|niet goed|wrong|incorrect|errado|falsch|faux|mal)\s*:)|[✗✘❌❎]\s*$/iu.test(s);
+export const hasContact = (s: string) => /\S@\S|\bwww\.|https?:|\+?\d[\d\s().-]{7,}\d/i.test(s);
+/** v148: a longer expression in its dictionary form ("de kat uit de boom kijken"); an ordinary sentence is not. */
+const longExpression = (s: string) => { const n = words(s).length; return n > 5 && n <= 7 && !/[.!?:,;]/.test(s) && vocabUnit(s) === 'expression'; };
 /** Extract candidate words/expressions from canvas blocks. Deterministic, conservative:
  *  "term = translation" pairs, short list items and short lines; headings and sentences are skipped
  *  (a sentence directly after a term is kept as its example). */
 export function candidatesFrom(blocks: Block[], page: string): Candidate[] {
   const out: Candidate[] = [];
   blocks.forEach((b, i) => {
-    if (b.type === 'h') return;
+    if (b.type === 'h' || markedWrong(b.text) || hasContact(b.text)) return;
     const text = b.text.replace(/^[•·*\-–]\s+|^\d+[.)]\s+/, '').trim();
     if (!text || /^https?:\/\//.test(text)) return;
     const pm = PAIR.exec(text) || PAREN.exec(text);
     let term = '', translation = '', reason: Candidate['reason'] = 'short';
-    if (pm && words(pm[1]).length <= 5 && !isSentence(pm[1])) { term = pm[1].trim(); translation = pm[2].trim(); reason = 'pair'; }
+    if (pm && (words(pm[1]).length <= 5 && !isSentence(pm[1]) || longExpression(pm[1]))) { term = pm[1].trim(); translation = pm[2].trim(); reason = 'pair'; }
     else if (!isSentence(text) && words(text).length <= 5 && !/[.!?]$/.test(text) || (b.type === 'li' && words(text).length <= 5)) { term = text.replace(/[.,;:]$/, '').trim(); reason = b.type === 'li' ? 'list' : 'short'; }
+    else if (!pm && longExpression(text)) { term = text; reason = b.type === 'li' ? 'list' : 'short'; }
     if (!term || !words(term).length || words(term).every(w => /^\d+$/.test(w))) return;
     const next = blocks[i + 1];
-    const example = next && next.type !== 'h' && isSentence(next.text) && normTerm(next.text).includes(normTerm(term).replace(/^(de|het|een|the|a|an|o|a|os|as|el|la|los|las|le|la|les|der|die|das)\s+/, '')) ? next.text.slice(0, 300) : '';
+    const example = next && next.type !== 'h' && !markedWrong(next.text) && !hasContact(next.text) && isSentence(next.text) && normTerm(next.text).includes(normTerm(term).replace(/^(de|het|een|the|a|an|o|a|os|as|el|la|los|las|le|la|les|der|die|das)\s+/, '')) ? next.text.slice(0, 300) : '';
     const wc = words(term).length, article = ARTICLE.test(words(term)[0] || '');
     out.push({term: term.slice(0, 120), translation: translation.slice(0, 300), example, page, kind: wc > 2 || (wc === 2 && !article) ? 'expression' : 'word', reason});
   });

@@ -7,7 +7,7 @@ export const SITE = {
   country: {nl: 'Portugal', en: 'Portugal'},
   email: 'scipio.reimeringer@gmail.com',
   /** Date of the current privacy policy and terms (ISO). */
-  updated: '2026-12-22',
+  updated: '2026-12-25',
 };
 
 /** Pages that anyone can open without an account (AuthGate lets them through; robots/sitemap list them). */
