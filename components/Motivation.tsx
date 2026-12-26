@@ -11,6 +11,7 @@ import {supabase} from '../lib/supabase';
 import {useStats,summarize} from './Progress';
 import {practiceDays,weekProgress,xpOf,milestones,goalWeeks,localDay,type Milestone} from '../lib/motivation';
 import {wordGrowth} from '../lib/progressStats';
+import {lessonSeconds} from '../lib/stats';
 import {LineChart,CHART} from './Charts';
 
 const today=()=>new Date().toLocaleDateString('en-CA');
@@ -27,7 +28,7 @@ type Raw=NonNullable<ReturnType<typeof useStats>['d']>;
 export function motivationOf(d:Raw,goal:number){
  const days=practiceDays(d.practice);const s=summarize(d,'all');
  const xp=xpOf({practice:d.practice,homeworkDone:s.hw.done,lessons:s.les.count,goal});
- const ms=milestones({lessonDates:d.lessons.map(l=>l.lesson_date),lessonMinutes:d.lessons.filter(l=>l.session?.joint_seconds).map(l=>({date:l.lesson_date,minutes:Math.round((l.session!.joint_seconds||0)/60)})),
+ const ms=milestones({lessonDates:d.lessons.map(l=>l.lesson_date),lessonMinutes:d.lessons.filter(l=>lessonSeconds(l.session)).map(l=>({date:l.lesson_date,minutes:Math.round(lessonSeconds(l.session)/60)})),
   homeworkDates:d.submittedAt,practisedWords:s.voc.practised,masteredDates:d.progress.filter(p=>p.status==='mastered').map(p=>p.updated_at||'').filter(Boolean),goalWeeks:goalWeeks(days,goal)});
  return {s,xp,week:weekProgress(days,goal,today()),ms,days};
 }

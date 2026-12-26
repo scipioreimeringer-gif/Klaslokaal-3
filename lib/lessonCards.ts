@@ -1,5 +1,5 @@
 // v43: one card per registered lesson (pure, unit-tested). Links each lesson to its own AI report without AI calls.
-import {mergeLessons, type LessonLike, type SessionLike} from './stats.ts';
+import {lessonSeconds, mergeLessons, type LessonLike, type SessionLike} from './stats.ts';
 
 export type CardAnalysis = {id: string; lesson_date: string; status: string; recording_id?: string | null; final?: unknown};
 export type LessonCard = {
@@ -39,7 +39,7 @@ export function lessonCards(entries: LessonLike[], sessions: SessionLike[] | nul
     const s = m.session;
     return {
       key: s ? s.id : 'day-' + m.student_id + '-' + m.lesson_date, number: i + 1, date: m.lesson_date,
-      minutes: s ? Math.max(1, Math.round(s.joint_seconds / 60)) : null,
+      minutes: s && lessonSeconds(s) ? Math.max(1, Math.round(lessonSeconds(s) / 60)) : null,
       words: Array.isArray(m.words) ? m.words.length : 0,
       errors: a && a.status === 'approved' ? errorCount(a.final) : a && a.status === 'ready' ? errorCount(a.final) : null,
       recording: s ? !!s.recording_id : recordings.some(r => r.created_at.slice(0, 10) === m.lesson_date),

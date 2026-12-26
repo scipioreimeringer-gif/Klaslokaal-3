@@ -2400,6 +2400,6 @@ html body .th-home .fig b{font-size:19px;color:var(--ink);overflow-wrap:anywhere
 }
 @media(max-width:640px){
  .th-head{flex-wrap:nowrap;align-items:center;gap:8px;margin-bottom:10px}.th-head .eyebrow-dark{display:none}.th-head h1{font-size:21px;white-space:nowrap}.th-head .button{padding:8px 11px;font-size:13px;white-space:nowrap}
- .th-hero .next-head .lstate.scheduled{display:none}.th-hero .next-lesson .next-head{margin-bottom:2px}
+ .th-hero .after-rows li:nth-child(n+3){display:none}.th-hero .next-head .lstate.scheduled{display:none}.th-hero .next-lesson .next-head{margin-bottom:2px}
  .th-hero .next-lesson .next-info{gap:0 10px;font-size:13.5px}.th-hero .next-info .next-when{order:-1;width:100%}.th-hero .next-lesson .next-count{font-size:13.5px}
 }

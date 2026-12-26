@@ -60,7 +60,7 @@ export function LessonCards({cards,viewer,lang,level,onOpen,limit}:{cards:Lesson
     <span className="lc-num">{t('Les {0}',c.number)}</span>
     <span className="lc-title">{L&&<Flag code={L} size={16}/>}<b>{L?languageName(L):t('Les')}{level?' '+level:''}</b><span className="muted">· {niceDate(c.date)}</span></span>
     <span className="lc-facts">
-     {c.minutes!=null&&<span title={t('Samen aanwezig')}><Clock3 size={13} aria-hidden/> {t('{0} min',c.minutes)}</span>}
+     {c.minutes!=null&&<span title={t('Lestijd')}><Clock3 size={13} aria-hidden/> {t('{0} min',c.minutes)}</span>}
      {c.errors!=null&&<span><AlertCircle size={13} aria-hidden/> {t('{0} fouten',c.errors)}</span>}
      <span><Languages size={13} aria-hidden/> {t('{0} woorden',c.words)}</span>
      {c.recording&&<span title={t('Opname')}><Mic size={13} aria-hidden/></span>}
@@ -104,7 +104,7 @@ export function LessonDetail({card,studentId,viewer,entries,lang,level,onBack,on
   <div className="ld-head">
    <button type="button" className="button small secondary" onClick={onBack}><ArrowLeft size={15}/> {viewer==='teacher'?t('Alle lessen'):t('Mijn lessen')}</button>
    <div className="ld-title"><span className="lc-num">{t('Les {0}',card.number)}</span><div><h3>{L&&<Flag code={L} size={18}/>} {L?languageName(L):t('Les')}{level?' '+level:''}</h3>
-    <p className="muted small">{niceDate(card.date)}{card.minutes!=null?' · '+t('{0} min samen aanwezig',card.minutes):''}{card.recording?' · '+t('met opname'):''}</p></div></div>
+    <p className="muted small">{niceDate(card.date)}{card.minutes!=null?' · '+t('{0} min',card.minutes):''}{card.recording?' · '+t('met opname'):''}</p></div></div>
    <span className={'lc-status'+(card.status==='approved'?' ok':'')}>{card.analysis&&(viewer==='teacher'||card.status==='approved')||rec?statusText(card,viewer,rec):t('AI-verslag nog niet beschikbaar')}</span>
   </div>
   {rec&&rec.state==='no_consent'&&<ConsentAfterwards rec={rec} viewer={viewer}/>}

@@ -1,7 +1,7 @@
 // v73: personal statistics — pure functions over stored data (no AI, no estimates). Used by the student's Voortgang page,
 // the dashboard summary and the teacher's student profile, so every place shows the SAME numbers.
 // Rule: a number is only shown when it is measured; otherwise the caller shows "nog niet gemeten".
-import {lastMonths, type Point} from './stats.ts';
+import {lastMonths, lessonSeconds, type Point} from './stats.ts';
 
 export type Period = 'week' | 'month' | 'all';
 const DAY = 86400e3;
@@ -12,13 +12,13 @@ export function periodStart(p: Period, now = Date.now()): number {
 }
 const inP = (iso: string | null | undefined, from: number) => !!iso && Date.parse(iso.length === 10 ? iso + 'T12:00:00' : iso) >= from;
 
-export type LessonRow = {lesson_date: string; session?: {joint_seconds: number} | null};
-/** Lessons followed; minutes only from measured classroom time (older lessons without a measurement add no minutes). */
+export type LessonRow = {lesson_date: string; session?: {joint_seconds: number; planned_seconds?: number} | null};
+/** Lessons followed; v151: minutes = the length in the agenda (lessonSeconds); an older lesson without any time adds no minutes. */
 export function lessonStats(lessons: LessonRow[], p: Period, now = Date.now()) {
   const from = periodStart(p, now), month = periodStart('month', now);
   const list = lessons.filter(l => inP(l.lesson_date, from));
-  const measured = list.filter(l => l.session && l.session.joint_seconds > 0);
-  const minutes = Math.round(measured.reduce((n, l) => n + l.session!.joint_seconds, 0) / 60);
+  const measured = list.filter(l => lessonSeconds(l.session) > 0);
+  const minutes = Math.round(measured.reduce((n, l) => n + lessonSeconds(l.session), 0) / 60);
   return {count: list.length, thisMonth: lessons.filter(l => inP(l.lesson_date, month)).length, minutes, measured: measured.length,
     avgMinutes: measured.length ? Math.round(minutes / measured.length) : null};
 }

@@ -22,10 +22,12 @@ export const given = (l: BillLesson, now: number) => l.status === 'completed' ||
 
 export function summary(lessons: BillLesson[], packages: BillPackage[], month: string, now = Date.now()) {
   const received: Money = {}, outstanding: Money = {}, givenValue: Money = {};
+  const payers = new Set([...lessons.filter(l => l.payment_status === 'paid').map(l => l.student_id), ...packages.filter(p => p.paid_at).map(p => p.student_id)]);
   let lessonsGiven = 0;
   for (const l of lessons) {
     if (l.payment_status === 'paid' && !l.from_package && inMonth(l.payment_confirmed_at, month)) add(received, l.currency, l.price_cents);
-    if ((l.payment_status === 'open' || l.payment_status === 'reported') && given(l, now)) add(outstanding, l.currency, l.price_cents);
+    // v151 (owner): a planned lesson counts too, but only of a student who has not paid for any lesson yet
+    if ((l.payment_status === 'open' || l.payment_status === 'reported') && (given(l, now) || l.status === 'scheduled' && !payers.has(l.student_id))) add(outstanding, l.currency, l.price_cents);
     if (given(l, now) && inMonth(l.starts_at, month)) { lessonsGiven++; add(givenValue, l.currency, l.price_cents); }
   }
   for (const p of packages) if (inMonth(p.paid_at, month)) add(received, p.currency, p.price_cents);

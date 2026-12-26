@@ -1373,6 +1373,7 @@ function onMessage(m){
     case "recoff": if(!isT){ recBadge(false); $("recOv").hidden = true; } break;
     case "recstop": if(isT && REC.on){ recStop(); toast("Je leerling heeft de opname gestopt"); } break;
     case "react": if(!isT && window.__reactRemote) window.__reactRemote(m); break; /* v77: only the student shows it; only arrives over the teacher connection */
+    case "hand": if(window.__handRemote) window.__handRemote(m); break; /* v151: the student raises a hand; the teacher lowers it */
     case "av": if(window.__avRemote) window.__avRemote(m); break; /* v101: the other one's mic/camera on or off (status icons only) */
     case "stats": if(!isT && window.__statsRemote) window.__statsRemote(m); break; /* v101: the teacher's live statistics, shown to the student too */
   }
@@ -5225,27 +5226,51 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
   });
 
   /* ---------------- 2. live metrics ---------------- */
-  var MK = "klas-metrics-" + (ROOM || "x") + "-" + new Date().toLocaleDateString("en-CA");
-  var M = (function(){ var m = store(MK); return m && typeof m === "object" ? m : {me:0, other:0, rounds:0, roundIds:[]}; })();
-  var actx = null, an = {me:null, other:null}, srcFor = {me:null, other:null}, buf = null;
+  /* v151: the measurement was wrong in four ways, now fixed: (1) every sample counted as a quarter of a second, although a
+     hidden tab only samples once a second (now: the real time between two samples); (2) after choosing another microphone the
+     old track was still measured (now: hooked per track); (3) one fixed threshold (now: relative to the background noise, and
+     short pauses between words belong to the sentence; echo of the other one's voice is left out); (4) two lessons on one day
+     were added up (now: per lesson). */
+  function mkey(){ return "klas-metrics-" + (ROOM || "x") + "-" + ((isT && LSS.key) || new Date().toLocaleDateString("en-CA")); }
+  function mload(k){ var m = store(k); return m && typeof m === "object" ? m : {me:0, other:0, rounds:0, roundIds:[]}; }
+  var MK = mkey(), M = mload(MK);
+  /* pure: levels (RMS) of both microphones + seconds since the last sample → who is speaking */
+  function talkMeter(){
+    var ch = [{floor:0.004, env:0, hold:0}, {floor:0.004, env:0, hold:0}];
+    return function(me, other, dt){
+      var v = [me, other];
+      ch.forEach(function(c, i){ c.env = Math.max(v[i], c.env * Math.exp(-dt / 0.3)); c.floor += (v[i] - c.floor) * Math.min(1, dt * (v[i] < c.floor ? 3 : 0.02)); });
+      return ch.map(function(c, i){
+        var hot = v[i] > Math.max(0.006, Math.min(0.03, c.floor * 3)) && v[i] > ch[1 - i].env * 0.3; /* much softer than the other one = echo */
+        if(hot) c.hold = 0.4; else c.hold = Math.max(0, c.hold - dt);
+        return hot || c.hold > 0;
+      });
+    };
+  }
+  var meter = talkMeter(), actx = null, an = {me:null, other:null}, srcFor = {me:null, other:null}, node = {me:null, other:null}, buf = null;
   function ensureCtx(){ if(actx) return actx; try{ var AC = window.AudioContext || window.webkitAudioContext; actx = new AC(); }catch(e){ actx = null; } return actx; }
-  function hook(who, stream){
-    if(!stream || !stream.getAudioTracks || !stream.getAudioTracks().length || srcFor[who] === stream) return;
-    var c = ensureCtx(); if(!c) return;
-    try{ var s = c.createMediaStreamSource(stream), a = c.createAnalyser(); a.fftSize = 512; s.connect(a); an[who] = a; srcFor[who] = stream; }catch(e){}   /* analyser only: not connected to the speakers */
+  function liveTrack(st){ return st && st.getAudioTracks ? st.getAudioTracks().filter(function(t){ return t.readyState === "live"; })[0] || null : null; }
+  function hook(who, track){
+    if(srcFor[who] === track) return;
+    if(node[who]){ try{ node[who].disconnect(); }catch(e){} } node[who] = an[who] = null; srcFor[who] = track; if(!track) return;
+    var c = ensureCtx(); if(!c){ srcFor[who] = null; return; }
+    try{ var stream = new MediaStream([track]), s = c.createMediaStreamSource(stream), a = c.createAnalyser(); a.fftSize = 4096; s.connect(a); node[who] = s; an[who] = a; }catch(e){}   /* analyser only: not connected to the speakers */
   }
   function level(a){ if(!a) return 0; if(!buf || buf.length !== a.fftSize) buf = new Float32Array(a.fftSize); a.getFloatTimeDomainData(buf); var s = 0; for(var i = 0; i < buf.length; i++) s += buf[i] * buf[i]; return Math.sqrt(s / buf.length); }
   ["pointerdown", "keydown"].forEach(function(ev){ document.addEventListener(ev, function(){ if(actx && actx.state === "suspended") actx.resume(); }, {passive:true}); });
-  var TH = 0.018, tick = 0;
+  var lastAt = 0, savedAt = 0;
   setInterval(function(){
-    if(typeof local !== "undefined" && local) hook("me", local);
-    var rs = typeof remoteStreams !== "undefined" ? remoteStreams : {}; var k = Object.keys(rs)[0]; if(k) hook("other", rs[k]);
-    if(!online() || !actx || actx.state !== "running") return;
-    var mutedMe = typeof mic !== "undefined" && !mic;
-    if(!mutedMe && level(an.me) > TH) M.me += 0.25;
-    if(level(an.other) > TH) M.other += 0.25;
-    if(++tick % 20 === 0) store(MK, M);
-  }, 250);
+    var now = Date.now(), dt = Math.min(1.5, Math.max(0, (now - lastAt) / 1000)); lastAt = now;
+    var k = mkey(); if(k !== MK){ MK = k; M = mload(k); }
+    hook("me", liveTrack(local));
+    var rt = null; Object.keys(remoteStreams).forEach(function(id){ rt = rt || liveTrack(remoteStreams[id]); }); hook("other", rt);
+    if(!online() || !actx) return;
+    if(actx.state !== "running"){ if(actx.state === "suspended"){ var p = actx.resume(); if(p && p.catch) p.catch(function(){}); } return; }
+    var on = meter(mic ? level(an.me) : 0, level(an.other), dt);
+    if(on[0]) M.me += dt;
+    if(on[1]) M.other += dt;
+    if(now - savedAt > 5000){ savedAt = now; store(MK, M); }
+  }, 100);
   /* finished game rounds (state messages of the existing classroom games, in both directions; each round once) */
   function seeGame(m){ try{ var s = m && m.k === "state" && m.s; if(!s || s.phase !== "ended") return; var id = String(s.id || "") + ":" + String(s.round || s.roundId || ""); if(M.roundIds.indexOf(id) >= 0) return; M.roundIds.push(id); M.rounds++; store(MK, M); }catch(e){} }
   var gs = window.__klasGameSend; if(typeof gs === "function") window.__klasGameSend = function(m){ seeGame(m); return gs(m); };
@@ -5261,7 +5286,7 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
   function place(){ var r = pill.getBoundingClientRect(); pop.style.top = (r.bottom + 6) + "px"; pop.style.left = Math.max(8, Math.min(window.innerWidth - 290, r.left)) + "px"; }
   function mmss(s){ s = Math.round(s); var h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? h + " u " + m + " min" : m + " min " + (s % 60) + " s"; }
   function render(){
-    var tot = M.me + M.other, meP = tot ? Math.round(M.me / tot * 100) : 0, el = joinedAt ? (Date.now() - joinedAt) / 1000 : 0;
+    var tot = M.me + M.other, meP = tot ? Math.round(M.me / tot * 100) : 0, el = joinedAt ? (Date.now() - (lessonStart || joinedAt)) / 1000 : 0; /* v151: the same start as the lesson timer (a reconnect does not start again at 0) */
     var tName = isT ? "Jij (docent)" : "Je docent", sName = isT ? "Je leerling" : "Jij (leerling)";
     var X = !isT && window.__klasSharedStats ? window.__klasSharedStats() : null, rounds = X ? X.r : M.rounds; /* v101: the student shows the teacher's measurement (same numbers on both sides) */
     var tSec = X ? X.t : isT ? M.me : M.other, sSec = X ? X.s : isT ? M.other : M.me; if(X){ tot = tSec + sSec; el = X.el; }
@@ -6364,7 +6389,7 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
   window.__klasSharedStats = function(){ if(!shared) return null; var fresh = Date.now() - shared.at < 10000; return {t:shared.t, s:shared.s, r:shared.r, el:shared.el + (fresh ? (Date.now() - shared.at) / 1000 : 0)}; };
   if(isT) setInterval(function(){
     if(CVONLY || !online() || !window.__klasMetrics) return;
-    var x = window.__klasMetrics(); send({t:"stats", a:x.me, b:x.other, r:x.rounds, el:joinedAt ? Math.round((Date.now() - joinedAt) / 1000) : 0});
+    var x = window.__klasMetrics(); send({t:"stats", a:x.me, b:x.other, r:x.rounds, el:joinedAt ? Math.round((Date.now() - (lessonStart || joinedAt)) / 1000) : 0});
   }, 2000);
 
   function tick(){ try{ avSync(); paint(); entry(rem.children.length > 0); }catch(e){} }
@@ -6557,7 +6582,7 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
   if(!vwEl || !head || !close || !ws || !window.__camSetMode || !window.__camMode || !window.__klasOpen) return;
   var B = document.body, KEY = "klas-v121-" + (isT ? "t" : "s"), pinned = false;
   var setMode0 = window.__camSetMode;
-  function narrow(){ return mqPhone.matches || mqPortrait.matches; }
+  function narrow(){ return mqPhone.matches || mqPortrait.matches || !!(window.__sp && window.__sp()); }
   /* the one condition: Canvas plus Bord (or Slides/Scherm) open, on a wide enough screen, not pinned back by the user */
   function both(){ var o = window.__klasOpen(); return !!(o.cv && (o.wb || o.scr)) && !narrow(); }
   function wantFloat(){ return both() && !pinned; }
@@ -6598,7 +6623,7 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
     if(!both()) pinned = false;
     var m = window.__camMode(); if(m === "hidden") { sync(); return; }
     if(wantFloat() && m === "right") window.__camSetMode("right", "v121");
-    else if(m === "float" && !wantFloat()) setMode0("right", "v121");
+    else if(m === "float" && !wantFloat() && !(window.__sp && window.__sp())) setMode0("right", "v121");
     sync();
   }
 
@@ -6727,6 +6752,168 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
     $("preJoin").click();
     if(noMic && st){ var n = 0, m = setInterval(function(){ if(++n > 100){ clearInterval(m); return; } if($("leaveBtn").hidden) return; clearInterval(m); if(!$("micBtn").classList.contains("off")) $("micBtn").click(); }, 100); }
   }, 200);
+})();
+
+/* =================================================================== v151: RAISE YOUR HAND
+   The student has a ✋ button in the bottom bar: on / off. The teacher sees who raises a hand until it is lowered by the
+   student or with "Gezien". One tiny message ({t:"hand", on, id}); while the hand is up the student repeats it, so a lost
+   message or a reconnect never leaves the two sides different. No sound. */
+(function(){
+  var HAND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 11V6a2 2 0 0 0-4 0M14 10V4a2 2 0 0 0-4 0v2M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.340l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>';
+  var css = document.createElement("style"); css.setAttribute("data-v151", "");
+  if(!isT){
+    var id = "", btn = document.createElement("button"); btn.type = "button"; btn.className = "db"; btn.id = "handBtn"; btn.innerHTML = HAND;
+    var cam = $("camBtn"); if(!cam) return; cam.parentNode.insertBefore(btn, cam.nextSibling);
+    function paint(){ var t = id ? T("Hand omlaag") : T("Hand opsteken"); btn.title = t; btn.setAttribute("aria-label", T("Hand opsteken")); btn.setAttribute("aria-pressed", id ? "true" : "false"); btn.classList.toggle("up", !!id); btn.hidden = !peer; }
+    btn.addEventListener("click", function(){
+      if(!id && !online()){ toast(T("Je bent nog niet verbonden met je docent")); return; }
+      var old = id; id = old ? "" : Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      send({t:"hand", on:!!id, id:id || old}); paint(); if(id) toast(T("Je docent ziet dat je je hand opsteekt"));
+    });
+    window.__handRemote = function(m){ if(id && m.on === false && m.id === id){ id = ""; paint(); } };
+    setInterval(function(){ if(!peer) id = ""; if(id) send({t:"hand", on:true, id:id}); }, 4000);
+    setInterval(paint, 1000); paint();
+    css.textContent = "#handBtn[hidden]{display:none!important}body #handBtn.up,body.v28 .dock #handBtn.up{background:#ffd166!important;color:#4a3300!important;border-color:#e9b93f!important}";
+  } else {
+    var cur = "", seen = {}, last = 0, box = document.createElement("div"); box.className = "v151hand"; box.hidden = true; box.setAttribute("role", "status");
+    box.innerHTML = '<span aria-hidden="true">✋</span><b></b><button type="button"></button>'; document.body.appendChild(box);
+    function show(){ box.hidden = !cur; if(!cur) return; var b = bridge(); box.querySelector("b").textContent = T("{0} steekt een hand op").replace("{0}", (b && b.studentName) || T("Je leerling")); box.querySelector("button").textContent = T("Gezien"); }
+    box.querySelector("button").addEventListener("click", function(){ if(!cur) return; seen[cur] = 1; send({t:"hand", on:false, id:cur}); cur = ""; show(); });
+    window.__handRemote = function(m){
+      var h = String(m.id || "").slice(0, 24); if(!h) return;
+      if(!m.on){ if(cur === h){ cur = ""; show(); } return; }
+      if(seen[h]){ send({t:"hand", on:false, id:h}); return; }  /* "Gezien" got lost: say it again */
+      last = Date.now(); if(cur !== h){ cur = h; show(); }
+    };
+    setInterval(function(){ if(cur && Date.now() - last > 20000){ cur = ""; show(); } }, 2000); /* the student left */
+    css.textContent = ".v151hand{position:fixed;z-index:8900;top:64px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;max-width:calc(100vw - 24px);padding:8px 8px 8px 14px;border-radius:999px;background:#ffd166;color:#3d2b00;box-shadow:0 10px 28px rgba(60,40,0,.28);font:650 15px/1.2 system-ui,sans-serif}.v151hand[hidden]{display:none}.v151hand span{font-size:22px}.v151hand button{border:0;border-radius:999px;background:#fff;color:#3d2b00;font:inherit;font-size:13.5px;min-height:36px;padding:6px 14px;cursor:pointer}";
+  }
+  document.head.appendChild(css);
+})();
+
+/* =================================================================== v151: SIMPLE CLASSROOM ON THE STUDENT'S PHONE
+   Only for the student on a phone. Nothing to arrange: as long as the teacher shows nothing, the teacher fills the screen.
+   When there are slides (or a shared screen, or the board) they are on top with the Canvas below them; the teacher's camera
+   floats and can be dragged with a finger (a tap makes it larger or smaller); your own picture is not shown then. A game gets
+   the whole work area. The bottom bar keeps microphone, camera, hand, settings and leave. Layout only: the same video element,
+   panels and messages; nothing extra is sent, and the teacher's layout does not change. */
+(function(){
+  if(isT || !window.__camSetMode || !window.__klasOpen || !window.__klasTab) return;
+  var B = document.body, ws = $("ws"), vb = $("vbody"), mqLand = window.matchMedia("(max-height:500px) and (pointer:coarse)");
+  function phone(){ return mqPhone.matches || mqLand.matches; }
+  window.__sp = phone;
+  var land = function(){ return window.innerWidth > window.innerHeight; };
+
+  /* ---- 1. the teacher's camera: whole screen, or floating next to material ---- */
+  var KEY = "klas-v151-cam", C = store(KEY) || {}, set0 = window.__camSetMode;
+  function size(){ var w = C.big ? Math.min(230, Math.round(window.innerWidth * 0.45)) : 122; return {w:w, h:Math.round(w * (C.big ? 1 : 1.1))}; }
+  function put(){
+    if(!camFloat()) return; var s = size(), r = ws.getBoundingClientRect(), W = window.innerWidth;
+    var x = C.left ? 8 : W - s.w - 8, y = typeof C.y === "number" ? C.y * window.innerHeight : r.bottom; /* first time: bottom right, away from the slide and the first lines */
+    y = Math.max(r.top + 4, Math.min(Math.max(r.top + 4, r.bottom - s.h - 6), y));
+    var p = {x:x, y:Math.round(y), w:s.w, h:s.h}; store("klas-video", p); placeVideo(p);
+  }
+  window.__camSetMode = function(m, why){
+    if(phone() && (m === "right" || m === "left" || m === "center" || m === "float")){ if(window.__camMode() !== "float") set0("float", why); put(); return; }
+    set0(m, why);
+  };
+  (function(){
+    var on = false, moved = false, sx, sy, ox, oy;
+    vb.addEventListener("pointerdown", function(e){ if(!phone() || !camFloat() || e.target.closest("button")) return; var r = vw.getBoundingClientRect(); on = true; moved = false; sx = e.clientX; sy = e.clientY; ox = r.left; oy = r.top; });
+    window.addEventListener("pointermove", function(e){ /* on the window: a fast finger leaves the small picture */
+      if(!on) return; var dx = e.clientX - sx, dy = e.clientY - sy;
+      if(!moved && Math.abs(dx) + Math.abs(dy) < 8) return;
+      if(!moved){ moved = true; vw.classList.add("dragging"); }
+      vw.style.left = Math.max(0, Math.min(window.innerWidth - vw.offsetWidth, ox + dx)) + "px"; vw.style.top = Math.max(0, Math.min(window.innerHeight - vw.offsetHeight, oy + dy)) + "px";
+    });
+    function up(e){ if(!on) return; on = false; vw.classList.remove("dragging");
+      if(moved){ var r = vw.getBoundingClientRect(); C.left = r.left + r.width / 2 < window.innerWidth / 2; C.y = r.top / window.innerHeight; } /* to the nearest side */
+      else if(e.type === "pointerup") C.big = !C.big;
+      store(KEY, C); put(); }
+    window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up);
+  })();
+
+  /* ---- 2. what is on the screen: decided by what the teacher shows ---- */
+  var prev = {}, top = "scr", closed = null, lastKey = null, busy = false, share = store("klas-v151-split") || 0;
+  function shown(){ return SL.screen ? "screen" : SL.key && SL.key !== "scr" ? SL.key : ""; }
+  var grip = document.createElement("div"); grip.className = "spgrip"; grip.setAttribute("role", "separator"); grip.setAttribute("aria-label", T("Sleep om de verdeling te veranderen")); ws.appendChild(grip);
+  function geometry(){
+    var W = ws.clientWidth || 360, H = ws.clientHeight || 600, L = land();
+    var auto = L ? 0.5 : top === "scr" ? Math.min(0.45, (W * 9 / 16 + 6) / H) : 0.5, p = Math.max(0.2, Math.min(0.75, share && !L ? share : auto));
+    var v = Math.round(p * 1000) / 10 + "%"; if(ws.style.getPropertyValue("--spt") !== v) ws.style.setProperty("--spt", v);
+  }
+  function refit(){ clearTimeout(refit.t); refit.t = setTimeout(function(){ try{ WB.fit(); SL.fit(); }catch(e){} put(); }, 80); }
+  function check(){
+    if(busy) return; var on = phone(); B.classList.toggle("sp", on); if(!on){ return; }
+    busy = true;
+    try{
+      var o = window.__klasOpen(), key = shown();
+      if(prev.scr && !o.scr && key) closed = key;               /* closed with ✕: stays closed until the next slide */
+      if(!key) closed = null;
+      if(peer && key && !o.scr && key !== closed){ window.__klasTab("scr", "auto"); o = window.__klasOpen(); }
+      if((o.scr || o.wb) && !o.cv && !o.games){ window.__klasTab("cv", "auto"); o = window.__klasOpen(); }
+      if(o.wb && !prev.wb) top = "wb";
+      if(o.scr && (!prev.scr || (key && key !== lastKey))) top = "scr";
+      if(!o[top]) top = o.scr ? "scr" : "wb";
+      lastKey = key; prev = o;
+      var cls = o.games ? "sp-games" : o[top] && o.cv ? "sp-two" : o[top] ? "sp-top" : "sp-one", full = cls + (cls === "sp-two" || cls === "sp-top" ? " sp-" + top : "") + (land() ? " sp-land" : "");
+      if(B.getAttribute("data-sp") !== full){ (B.getAttribute("data-sp") || "").split(" ").forEach(function(c){ if(c) B.classList.remove(c); }); full.split(" ").forEach(function(c){ B.classList.add(c); }); B.setAttribute("data-sp", full); refit(); }
+      geometry();
+      var cb = document.querySelector('.dock [data-open="cv"]'); if(cb) cb.classList.toggle("sp-hide", !!o.cv && !B.classList.contains("cam-full"));
+    } finally { busy = false; }
+  }
+  var _layout = layout; layout = function(){ _layout(); setTimeout(check, 0); };
+  setInterval(check, 600);
+  (function(){ var on = false;
+    grip.addEventListener("pointerdown", function(e){ on = true; grip.setPointerCapture(e.pointerId); e.preventDefault(); });
+    grip.addEventListener("pointermove", function(e){ if(!on || land()) return; var r = ws.getBoundingClientRect(); share = Math.max(0.2, Math.min(0.75, (e.clientY - r.top) / r.height)); geometry(); });
+    function up(){ if(!on) return; on = false; store("klas-v151-split", share); refit(); }
+    grip.addEventListener("pointerup", up); grip.addEventListener("pointercancel", up); })();
+
+  /* ---- 3. typing: the page becomes as high as the part above the keyboard, so slides and Canvas both stay visible ---- */
+  var VV = null; try{ VV = window.parent.visualViewport; }catch(e){}
+  if(VV){
+    var kb = function(){
+      var PH = 0; try{ PH = window.parent.innerHeight; }catch(e){}
+      var on = phone() && VV.scale < 1.05 && PH - VV.height > 140 && !!document.activeElement && (document.activeElement.isContentEditable || /INPUT|TEXTAREA/.test(document.activeElement.tagName));
+      B.classList.toggle("sp-kb", on);
+      if(on){ B.style.setProperty("--kbh", Math.round(VV.height) + "px"); B.style.setProperty("--kbt", Math.round(VV.offsetTop) + "px"); }
+      geometry(); refit();
+    };
+    VV.addEventListener("resize", kb); VV.addEventListener("scroll", kb); document.addEventListener("focusout", function(){ setTimeout(kb, 60); });
+  }
+  [mqPhone, mqLand].forEach(function(mq){ if(mq.addEventListener) mq.addEventListener("change", function(){ if(!phone()) B.classList.remove("sp", "sp-kb"); window.__klasAutoLayout && window.__klasAutoLayout(); layout(); }); });
+  window.addEventListener("resize", function(){ if(phone()){ geometry(); refit(); } });
+
+  var P = "body.sp", css = document.createElement("style"); css.setAttribute("data-v151sp", "");
+  css.textContent = [
+    /* bottom bar: large, few buttons */
+    P + " .dock [data-open]:not([data-open=cv])," + P + " .dock .sp-hide," + P + " #v69Share," + P + " #vidBtn," + P + " .dock .vsep," + P + " .dock details.popmenu," + P + " #dockHide," + P + " .mswitch{display:none!important}",
+    P + " .dock{justify-content:center!important;gap:10px!important;overflow:visible!important}" + P + " .dock .grp{gap:10px!important}" + P + " .dock .grp:not(:has(>:not([hidden]):not(.sp-hide):not(.vsep):not(details):not(#v69Share):not([data-open=scr]):not([data-open=wb]):not([data-open=games]):not(#dockHide))){display:none!important}",
+    P + ".v28 .dock .db{min-width:48px!important;height:48px!important}",
+    /* panels: material on top, Canvas below; no toolbars, no bars to resize columns */
+    P + " .ws{padding:4px 4px 0!important;margin:0!important}" + P + " .v72bar," + P + " .camsplit," + P + " #split{display:none!important}",
+    P + " #pCv .phead," + P + " #pSl .slbar," + P + " #pSl .v79dots," + P + " #pWb .v79dots{display:none!important}",
+    P + " #ws>.panel{left:0!important;width:100%!important;top:0!important;height:100%!important;border-radius:12px}",
+    P + ".sp-two #pCv{top:calc(var(--spt) + 5px)!important;height:calc(100% - var(--spt) - 5px)!important}",
+    P + ".sp-two.sp-scr #pSl," + P + ".sp-two.sp-wb #pWb{height:calc(var(--spt) - 5px)!important}",
+    P + ".sp-scr #pWb," + P + ".sp-wb #pSl," + P + ".sp-games #pCv," + P + ".sp-games #pWb," + P + ".sp-games #pSl{display:none!important}",
+    P + ".sp-two.sp-land #pCv{top:0!important;height:100%!important;left:calc(var(--spt) + 4px)!important;width:calc(100% - var(--spt) - 4px)!important}",
+    P + ".sp-two.sp-land.sp-scr #pSl," + P + ".sp-two.sp-land.sp-wb #pWb{height:100%!important;width:calc(var(--spt) - 4px)!important}",
+    ".spgrip{display:none}" + P + ".sp-two:not(.sp-land) .spgrip{display:block;position:absolute;left:0;right:0;top:calc(var(--spt) - 11px);height:22px;z-index:12;touch-action:none;cursor:row-resize}" + P + ".sp-two:not(.sp-land) .spgrip:after{content:'';position:absolute;left:50%;top:9px;width:44px;height:4px;margin-left:-22px;border-radius:4px;background:#9db8b5}",
+    P + " #pSl .pbody{padding:2px!important}" + P + " .cvbody{padding:0!important}" + P + " .cvpage{padding:12px 14px 60px!important;border:0!important;box-shadow:none!important}" + P + " .cv{font-size:16px;min-height:100%}",
+    /* the teacher floats: only their picture, the whole window is the handle */
+    P + ".cam-float .vwin{min-width:0!important;min-height:0!important;z-index:30!important;border-radius:16px!important;overflow:hidden;box-shadow:0 10px 28px rgba(6,32,38,.32)!important;transition:left .18s ease,top .18s ease,width .18s ease,height .18s ease}" + P + ".cam-float .vwin.dragging{transition:none}",
+    P + ".cam-float .vhead," + P + ".cam-float .vgrip," + P + ".cam-float #selfV," + P + ".cam-float .vname{display:none!important}" + P + ".cam-float .vbody{display:block!important;position:absolute!important;inset:0!important;height:100%!important;touch-action:none;cursor:grab}",
+    P + ".cam-float .vbody .remotes{position:absolute!important;inset:0!important;width:100%!important;height:100%!important}" + P + ".cam-float .vbody .remotes video{object-fit:cover!important}",
+    P + ".cam-float .v101wait{inset:0!important;padding:6px!important}" + P + ".cam-float .v101card{grid-template-columns:1fr!important;justify-items:center;text-align:center;padding:6px!important;gap:4px!important}" + P + ".cam-float .v101prep," + P + ".cam-float .v101hint," + P + ".cam-float .v101when{display:none!important}" + P + ".cam-float .v101who{font-size:12px!important}",
+    /* the whole screen: also only the other one, once they are there; while waiting you see yourself */
+    P + ":not(.v101-alone) .vbody #selfV," + P + ":not(.v101-alone) .vname-s," + P + " .v79pill," + P + " #selfBtn{display:none!important}" + P + ":not(.v101-alone) .vbody .remotes{position:absolute!important;inset:0!important;width:100%!important;height:100%!important}",
+    /* keyboard open */
+    P + ".sp-kb{position:fixed!important;left:0;right:0;top:var(--kbt)!important;height:var(--kbh)!important}" + P + ".sp-kb .dock," + P + ".sp-kb .top{display:none!important}",
+    "@media(prefers-reduced-motion:reduce){" + P + ".cam-float .vwin{transition:none!important}}"
+  ].join("\n");
+  document.head.appendChild(css); check();
 })();
 })();
 </script>

@@ -69,7 +69,7 @@ export function activeStudents(lessons: LessonLike[], days = 30, now = new Date(
 export const isEmptySeries = (p: Point[]) => p.every(x => x.value === 0);
 
 /** v43: a registered lesson (joint presence ≥ threshold) from lesson_sessions. */
-export type SessionLike = {id: string; student_id: string; lesson_date: string; started_at: string; ended_at?: string; joint_seconds: number; registered_at: string | null; lesson_id?: string | null; recording_id?: string | null; language?: string | null};
+export type SessionLike = {id: string; student_id: string; lesson_date: string; started_at: string; ended_at?: string; joint_seconds: number; registered_at: string | null; lesson_id?: string | null; recording_id?: string | null; language?: string | null; planned_seconds?: number};
 /** Lesson-day rows (notes/words/homework) written before v43 count as history; from then on only real joint presence counts. */
 export const LEGACY_UNTIL = '2026-11-19';
 export type MergedLesson = LessonLike & {session?: SessionLike; legacy?: boolean};
@@ -109,4 +109,29 @@ export function lessonsGiven(agenda: AgendaLike[], classroom: LessonLike[], now 
   const own = agenda.filter(l => l.status === 'completed' || l.status === 'scheduled' && Date.parse(l.ends_at) <= now).map(l => ({student_id: l.student_id, lesson_date: day(l.starts_at)}));
   const days = new Set(own.map(l => l.student_id + '|' + l.lesson_date));
   return [...own, ...classroom.filter(l => !days.has(l.student_id + '|' + l.lesson_date))].sort((a, b) => a.lesson_date.localeCompare(b.lesson_date));
+}
+
+/** v151 (owner): the time of a lesson = its length in the agenda; never the measured minutes or the overtime. A session belongs
+ *  to the lesson it is linked to, else to the lesson of that student it started in (from half an hour before). A second session of
+ *  the same lesson (left and came back) adds nothing. Without a lesson in the agenda `planned_seconds` stays empty. */
+export type AgendaTime = AgendaLike & {id?: string};
+type Timed = {student_id: string; started_at: string; joint_seconds: number; registered_at?: string | null; lesson_id?: string | null; planned_seconds?: number};
+export function withPlanned<T extends Timed>(sessions: T[], agenda: AgendaTime[]): (T & {planned_seconds?: number})[] {
+  const used = new Set<AgendaTime>(), planned = new Map<T, number>();
+  const rank = (s: T) => (s.lesson_id ? 2 : 0) + (s.registered_at ? 1 : 0);
+  for (const s of [...sessions].sort((a, b) => rank(b) - rank(a) || b.joint_seconds - a.joint_seconds)) {
+    const at = Date.parse(s.started_at);
+    const l = (s.lesson_id && agenda.find(x => x.id === s.lesson_id)) || agenda.find(x => x.student_id === s.student_id && x.status !== 'cancelled' && at >= Date.parse(x.starts_at) - 30 * 60e3 && at < Date.parse(x.ends_at));
+    if (l) { planned.set(s, used.has(l) ? 0 : Math.round((Date.parse(l.ends_at) - Date.parse(l.starts_at)) / 1000)); used.add(l); }
+  }
+  return sessions.map(s => planned.has(s) ? {...s, planned_seconds: planned.get(s)} : s);
+}
+/** Lesson time: the length in the agenda; only a lesson that was never in the agenda falls back to the time together. */
+export const lessonSeconds = (s?: {joint_seconds: number; planned_seconds?: number} | null) => s ? s.planned_seconds ?? s.joint_seconds ?? 0 : 0;
+/** Given lessons since `from`: every lesson in the agenda that is over, plus classroom lessons that were never planned. */
+export function givenTime(agenda: AgendaTime[], sessions: Timed[], from: number, now = Date.now()): {minutes: number; lessons: number; students: string[]} {
+  const done = agenda.filter(l => Date.parse(l.starts_at) >= from && (l.status === 'completed' || l.status === 'scheduled' && Date.parse(l.ends_at) <= now));
+  const extra = withPlanned(sessions, agenda).filter(s => s.planned_seconds === undefined && s.joint_seconds >= 120 && Date.parse(s.started_at) >= from);
+  const sec = done.reduce((n, l) => n + (Date.parse(l.ends_at) - Date.parse(l.starts_at)) / 1000, 0) + extra.reduce((n, s) => n + s.joint_seconds, 0);
+  return {minutes: Math.round(sec / 60), lessons: done.length + extra.length, students: [...new Set([...done, ...extra].map(x => x.student_id))]};
 }

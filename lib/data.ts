@@ -3,7 +3,7 @@ import type {SupabaseClient} from '@supabase/supabase-js';
 import {progressOf, type LegacyWord} from './classroomMapping';
 import {t, locale} from './i18n';
 import {practisable} from './vocab/unit';
-import {mergeLessons, distinctWords, lessonsGiven, type AgendaLike, type SessionLike} from './stats';
+import {mergeLessons, distinctWords, lessonsGiven, withPlanned, type AgendaTime, type AgendaLike, type SessionLike} from './stats';
 
 export type StudentRecord = {
   id: string; teacher_id: string; user_id: string | null; name: string; email: string; subject: string;
@@ -63,9 +63,9 @@ export async function loadStudentBundle(db: SupabaseClient, studentId: string) {
     // v43: registered lessons (joint presence) and the real word list; both optional on an older database
     db.from('lesson_sessions').select('id,student_id,lesson_date,started_at,ended_at,joint_seconds,registered_at,lesson_id,recording_id,language').eq('student_id', studentId).order('started_at', {ascending: false}),
     db.from('vocab_items').select('student_id,term,translation,created_at,source,pos,lang').eq('student_id', studentId).order('created_at', {ascending: false}),
-    db.from('lessons').select('student_id,starts_at,ends_at,status').eq('student_id', studentId).order('starts_at', {ascending: false}),   // v144: lessons given, recorded or not
+    db.from('lessons').select('id,student_id,starts_at,ends_at,status').eq('student_id', studentId).order('starts_at', {ascending: false}),   // v144: lessons given, recorded or not
   ]);
-  const sessions = sess.error ? null : (sess.data || []) as SessionLike[];
+  const sessions = sess.error ? null : withPlanned((sess.data || []) as SessionLike[], agenda.error ? [] : (agenda.data || []) as AgendaTime[]); // v151: lesson time = agenda
   // v39: latest teacher-approved analysis (same access rule for teacher and student) → "Aandachtspunten" in the header.
   // Separate call: a missing function on an older database must not affect the queries above.
   const latest = await latestSummary(db, studentId);
