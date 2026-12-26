@@ -124,9 +124,10 @@ function slip(given: string, right: string, forms: string[], verb: boolean): boo
   let i = 0; while (i < g.length && i < a.length && g[i] === a[i]) i++;
   let j = 0; while (j < g.length - i && j < a.length - i && g[g.length - 1 - j] === a[a.length - 1 - j]) j++;
   const x = g.slice(i, g.length - j), y = a.slice(i, a.length - j), swap = x.length === 2 && y.length === 2 && x[0] === y[1] && x[1] === y[0];
-  if (x.length > 1 && !swap || y.length > 1 && !swap || j < 2) return false;
+  if (swap) return true;   // two letters changed places: never a grammar mistake
+  if (x.length > 1 || y.length > 1 || j < 2) return false;
   if (/^ge/.test(a) !== /^ge/.test(g)) return false;
-  if (verb && (VOWEL.test(x + y) && !swap || /[td]/.test(x + y) && /^en?$/.test(a.slice(a.length - j)))) return false;
+  if (verb && (VOWEL.test(x + y) || /[td]/.test(x + y) && /^en?$/.test(a.slice(a.length - j)))) return false;
   return true;
 }
 export function judge(given: string[], e: Pick<Exercise, 'answers' | 'forms' | 'form'>): Mark {
