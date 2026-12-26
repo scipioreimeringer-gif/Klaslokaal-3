@@ -262,6 +262,7 @@ Pas aan voor leerlingen na uitdrukkelijk akkoord.
 | 1 | Woordenlijst met goedkeuring | live sinds 25 december 2026 (v148) |
 | 2 | Grammaticakeuze, hints, eerste drie oefenvormen | code live sinds 26 december 2026 (v155), alleen als proef voor de docent; `supabase/v155.sql` staat in het testproject, nog niet in productie (tot dan is de kaart daar niet zichtbaar); leerlingen zien niets |
 | 3 | Zinsvolgorde, uitdrukkingen, herhaling, dagelijkse set | code live sinds 26 december 2026 (v160), alleen als proef voor de docent; `supabase/v160.sql` staat in het testproject (26 december 2026, rechten gecontroleerd), nog niet op productie; leerlingen zien niets |
+| 3b | Verbeteringen na het nakijken door de docent (v165) | op develop; `supabase/v165.sql` nog uitvoeren in het testproject; daarna testrondes |
 | 4 | Docentoverzicht | nog niet begonnen |
 
 **Fase 1, hoe het werkt**
@@ -289,7 +290,7 @@ Pas aan voor leerlingen na uitdrukkelijk akkoord.
 - **Aanzetten voor leerlingen**: `word_practice.enabled`, overal uit. Er is met opzet nog geen knop of functie voor; dat komt
   na akkoord van de eigenaar op fase 3. De oude keuze "Wie kiest de grammatica?" (v145) geldt tot dan voor de huidige oefening.
 - De Preview heeft een eigen daglimiet voor AI-oefeningen (100 aanroepen per 24 uur, `AI_DAILY_LIMITS` in Vercel).
-- Is `OPENAI_MODEL_STRONG` niet ingesteld (zoals nu op de Preview), dan gebruikt ook de controle het gewone kleine model.
+- De controle gebruikt sinds v165 `gpt-5.4` (`OPENAI_MODEL_CHECK` om te wisselen), het schrijven het gewone model.
 
 **Fase 3, hoe het werkt**
 - Zinsvolgorde (inversie, bijzinnen): het begin van de zin staat vast. De code zet de zin zelf in elkaar, maakt de andere
@@ -309,6 +310,13 @@ Pas aan voor leerlingen na uitdrukkelijk akkoord.
   Per taal nodig: onderwerpen (`practice_topics`, `topics.ts`), plannen per vorm, de juiste opgeslagen woordvormen, eigen
   controleregels en 30 nagelezen voorbeelden. Volgorde: Nederlands, dan Portugees, daarna Engels, Spaans, Frans en Duits.
   Tot dan houden die leerlingen de huidige oefeningen.
+
+**v165, na het nakijken van 30 oefeningen** (regels: `OEFENREGELS.md`, eerst lezen voor je iets aan de oefeningen verandert)
+- Voorbeeld van een goede opdracht: "Vorige week ____ (opbellen, verleden tijd) mijn zus de tandarts ____."
+- Drie stappen per woord (`steps.ts`), knop Hulp, derde uitkomst "Goede zin, maar …" (`near.ts`), afwisseling (`variety.ts`).
+- Vervangt de regel "drie keer goed is beheerst": een woord is pas beheerst na de vierde keer goed, zonder hulp (na 3, 7 en 16 dagen).
+- Voer `v160.sql` **nooit opnieuw uit na** `v165.sql`: dat zet de oude functie terug.
+- Testronde: `scripts/testronde.mjs` (alleen testproject, maakt drie fictieve leerlingen en ruimt die zelf op) → `testrondes/`.
 
 **Huiswerk = de dagelijkse oefeningen** (besluit eigenaar 26 december 2026, v163)
 - De docent keurt niets goed en publiceert niets: hij ziet alleen gedaan of niet gedaan (`components/DailyDone.tsx`, `lib/dailyDone.ts`)

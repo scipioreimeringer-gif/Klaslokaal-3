@@ -22,7 +22,7 @@ export const WriteSchema = z.object({items: z.array(z.object({
 const Fill = z.object({words: z.array(z.string()).describe('one entry per gap, in order'), certain: z.boolean().describe('false when you doubt that this fill is correct here')});
 export const SolveSchema = z.object({items: z.array(z.object({
   index: z.number(), fills: z.array(Fill).describe('EVERY fill that is right for the learner who sees the sentence with cue and hints'),
-  open: z.array(Fill).describe('OTHER words that give a correct, normal sentence for somebody who sees only the sentence, see the instructions; [] when there are none')}))});
+  open: z.array(Fill.extend({same: z.boolean().describe('true ONLY when this word means the same as the cue or "meaning" in this sentence; false when it only fits the gap (to try: "speelden" fits, but same = false)')})).describe('OTHER words that give a correct, normal sentence for somebody who sees only the sentence, see the instructions; [] when there are none')}))});
 /** v155: a strict editor reads the complete sentences (the solver only sees the gap). v165: would people say it, is it logical? */
 export const ReviewSchema = z.object({items: z.array(z.object({
   index: z.number(), problem: z.string().describe('what a native speaker would change or find strange, in a few words; empty when nothing'), better: z.string().describe('the sentence as a native speaker would say it; the same sentence when nothing has to change'),
@@ -46,7 +46,7 @@ export const solveSystem = (level: string) => ['You are a precise teacher of Dut
   '"fills": what is right for a learner who follows the instruction and sees "cue" and "hints". "cue" is the base form of the verb, or the meaning of the missing word; "hints" gives the tense or the number and must be followed. With "options" only those words can be filled in. Give every common word with the meaning of the cue that fits here with the article and the rest of the sentence (to lend: lenen, uitlenen; a nap: dutje, slaapje, tukje), also when it is less usual. Two gaps are the two parts of one separable verb.',
   '"hebben" and "zijn" in the perfect tense, a helping verb (gaan … opbellen) and another tense are not in "fills" when the hint or the instruction excludes them.',
   'With "candidates" (word order): judge every candidate and give every one that is correct Dutch, also when another order is more usual (time before or after the object); certain = false when you doubt. In a subordinate clause the verb is always last.',
-  '"open": now imagine that the learner sees only the sentence, without cue and hints. For a gap with one missing word: which OTHER words fit, with any meaning, in a normal sentence? Try hard, and also look for words that start with the letter in "letter". For a verb with an infinitive as cue: other verbs that mean the same as "meaning", in the same tense and person (opbellen: "belde" with "" for the second gap). Otherwise [].',
+  '"open": now imagine that the learner sees only the sentence, without cue and hints. For a gap with one missing word: which OTHER words fit, with any meaning, in a normal sentence? Try hard, and also look for words that start with the letter in "letter". For a verb with an infinitive as cue: ONLY other verbs that mean the same as "meaning", in the same tense and person (opbellen: "belde" with "" for the second gap); no verbs with another meaning, however well they fit. Otherwise []. "same" says for every word whether it means the same.',
   'List only what really gives a correct sentence, best first, at most 8 per list. certain = false when a native speaker could disagree.',
   `The learner has level ${level}.`, DATA].join('\n');
 type Draft = {plan: Plan; sentence: string; subject: string; full: string; /** v160: the orders the code can make; the solver says which are right */ candidates?: string[]; /** orders the code refuses, whatever the check says */ odd?: string[]; /** v165: word order: the orders of the parts */ orders?: string[][]; sense?: string};
@@ -138,7 +138,7 @@ export function settle(d: Draft, s: z.infer<typeof SolveSchema>['items'][number]
   const p = d.plan; if (!s || !r) return 'not checked';
   // v165: "correct but strange" is not good enough
   if (!r.logical) return 'not logical'; if (!r.everyday || r.natural < 4) return 'not natural or not correct'; if (normAnswer(r.better) !== normAnswer(d.full)) return 'the editor would say it differently'; if (!r.level_ok) return 'above the level';
-  const read = (l: z.infer<typeof Fill>[]) => l.map(f => ({words: f.words.map(x => x.trim()), certain: f.certain, k: normAnswer(f.words.join(' '))})).filter((f, i, a) => f.k && a.findIndex(x => x.k === f.k) === i);
+  const read = (l: (z.infer<typeof Fill> & {same?: boolean})[]) => l.map(f => ({words: f.words.map(x => x.trim()), certain: f.certain, same: f.same === true, k: normAnswer(f.words.join(' '))})).filter((f, i, a) => f.k && a.findIndex(x => x.k === f.k) === i);
   const own = [p.target, ...p.also], isOwn = (k: string) => own.some(o => normAnswer(o.join(' ')) === k), fills = read(s.fills), target = normAnswer(p.target.join(' ')), vocab = p.form === 'word' || p.form === 'expression';
   if (!fills.some(f => f.k === target)) return 'the check gives another answer';
   const near: Near[] = nearFor(p, d.sentence, d.subject, d.orders || []), isNear = (k: string) => near.some(x => normAnswer(x.a.join(' ')) === k), doubt: string[] = [], syn: string[][] = [], answers = [...own], hints = new Set<string>(hintsOf(p)); let alone = true, thin = 0;
@@ -168,7 +168,7 @@ export function settle(d: Draft, s: z.infer<typeof SolveSchema>['items'][number]
       if (p.forms.some(f => normAnswer(f.f) === o.k)) { if (!near.some(x => normAnswer(x.a.join(' ')) === o.k)) near.push({k: 'number', a: o.words}); continue; }
       alone = false; if (o.certain) thin++; if (o.certain && o.k[0] === target[0] && p.form === 'word') return 'another word with the same first letter fits';
       if (!near.some(x => normAnswer(x.a.join(' ')) === o.k)) near.push({k: 'word', a: o.words}); if (!o.certain) doubt.push(o.words.join(' … '));
-    } else if (p.form === 'conjugate' && p.verb && d.sense && o.certain && !isNear(o.k) && !p.forms.some(f => normAnswer(f.f) === o.k) && syn.length < 4) { const w = [...o.words, ...p.target.slice(o.words.length).map(() => '')]; if (w.length === p.target.length && w[0]) syn.push(w); }
+    } else if (p.form === 'conjugate' && p.verb && d.sense && o.certain && o.same && !isNear(o.k) && !p.forms.some(f => normAnswer(f.f) === o.k) && syn.length < 4) { const w = [...o.words, ...p.target.slice(o.words.length).map(() => '')]; if (w.length === p.target.length && w[0]) syn.push(w); }
   }
   if (p.form === 'word' && thin > 3) return 'the sentence does not lead to the word';
   const extra: Extra = {...(d.sense ? {meaning: d.sense} : {}), ...(near.length ? {near} : {}), ...(vocab ? {alone} : {}), ...(p.form === 'conjugate' && p.verb && d.sense ? {known: true, syn} : {}), ...(doubt.length ? {doubt: [...new Set(doubt)]} : {})};

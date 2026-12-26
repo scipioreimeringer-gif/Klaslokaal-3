@@ -114,9 +114,14 @@ test('21: Hulp: meaning, first letter, word; what is on the screen already is le
   assert.match(read('components/WordDaily.tsx'), /p_ok: mark === 'shown' \? null : ok/); assert.match(read('components/WordDaily.tsx'), /ok = mark === 'correct'/); assert.deepEqual(helpFor({...e, options: ['de', 'het']}, viewOf(e, 0)), []);
 });
 test('22: a verb: infinitive and tense; known well → the meaning, and bellen is as good as opbellen', () => {
-  const e = settle(S(plan(W.op, 'nl-past', 'past-sg'), 'Vorige week {belde} mijn zus de tandarts {op}.', 'mijn zus'), [['belde', 'op']], [['belde', '']]), a = viewOf(e, 2), c = viewOf(e, 3); assert.equal(a.cue, 'opbellen'); assert.deepEqual([c.cue, ...c.hints], ['to call', 'verleden tijd']); assert.equal(c.loose, true);
+  const e = settle(S(plan(W.op, 'nl-past', 'past-sg'), 'Vorige week {belde} mijn zus de tandarts {op}.', 'mijn zus'), [['belde', 'op']], [{words: ['belde', ''], certain: true, same: true}]), a = viewOf(e, 2), c = viewOf(e, 3); assert.equal(a.cue, 'opbellen'); assert.deepEqual([c.cue, ...c.hints], ['to call', 'verleden tijd']); assert.equal(c.loose, true);
   assert.equal(judge(['belde', ''], {...e, answers: c.answers}), 'correct'); assert.equal(judge(['belde', 'op'], {...e, answers: c.answers}), 'correct'); assert.equal(judge(['belde', ''], e), 'wrong', 'with the infinitive on the screen both parts are needed');
 });
 test('safety: additive SQL, still off for students, no AI on the learner side', () => {
   const sql = read('supabase/v165.sql').replace(/--.*$/gm, ''); assert.doesNotMatch(sql, /enabled\s*=\s*true|set enabled|drop table|truncate|drop column|delete from/i); assert.doesNotMatch(read('lib/wordex/steps.ts') + read('lib/wordex/near.ts'), /fetch\(|openai/i);
+});
+
+test('proef 26 december: a verb that only fits the gap is not a synonym (to call: "bezocht" is not approved)', () => {
+  const open = (w, same) => ({words: w, certain: true, same}), e = settle(S(plan(W.op, 'nl-past', 'past-sg'), 'Vorige week {belde} mijn zus de tandarts {op}.', 'mijn zus'), [['belde', 'op']], [open(['belde', ''], true), open(['bezocht', ''], false), {words: ['zocht', 'op'], certain: true}]);
+  assert.deepEqual(viewOf(e, 3).answers, [['belde', 'op'], ['belde', '']]); assert.equal(judge(['belde', 'op'], e), 'correct');
 });
