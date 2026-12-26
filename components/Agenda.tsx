@@ -103,16 +103,16 @@ export function NextLessonPanel({mode,compact=false}:{mode:'teacher'|'student';c
      <div className="next-count">{countdown(next.starts_at,now)} · {t('{0} min',Math.round((Date.parse(next.ends_at)-Date.parse(next.starts_at))/60000))}</div>
      <PlannedTopics studentId={next.student_id} day={dayKey(next.starts_at,tz)}/>
     </div>
-    <Link className="button next-open" href={classroomHref(next,mode)}><Video size={16}/> {t('Klaslokaal openen')}</Link>
+    <Link className="button next-open" href={classroomHref(next,mode)}><Video size={16}/> <span className="no-long">{t('Klaslokaal openen')}</span><span className="no-short" aria-hidden>{t('Openen')}</span></Link>
    </div>
   </div>}
-  {!compact&&next&&after.length>0&&<div className="next-after"><h4>{t('DAARNA')}</h4><ul className="after-rows">{after.map(l=>{const r=relations.get(l.student_id);const lg=langOf(l,r);return <li key={l.id}>
+  {!compact&&next&&after.length>0&&<div className="next-after"><div className="next-after-head"><h4>{t('DAARNA')}</h4><Link href="/agenda">{t('Naar de agenda')} →</Link></div><ul className="after-rows">{after.map(l=>{const r=relations.get(l.student_id);const lg=langOf(l,r);return <li key={l.id}>
    <div className="after-row">
     <Link className="ar-who who-link" href={profileHref(l,mode)} title={mode==='teacher'?t('Leerlingprofiel openen'):t('Mijn lessen openen')}><Who l={l} rel={r} mode={mode} teacherName={teacherName} size={26}/></Link>
     <Link className="ar-lesson" href={lessonHref(l)} title={t('Lesdetails openen')}>{lg&&<Flag code={lg} size={16}/>}<span className="ar-when">{fmtDay(dayKey(l.starts_at,tz),{weekday:'short',day:'numeric',month:'short'})} · {clock(l.starts_at,tz)}</span><span className="ar-count">{countdown(l.starts_at,now)}</span></Link>
     <Link className="iconbtn ar-open" href={classroomHref(l,mode)} title={t('Klaslokaal openen')} aria-label={t('Klaslokaal openen')}><Video size={15}/></Link>
    </div></li>})}</ul></div>}
-  {!compact&&next&&<div className="next-foot"><Link href="/agenda">{t('Naar de agenda')} →</Link></div>}
+  {!compact&&next&&!after.length&&<div className="next-foot"><Link href="/agenda">{t('Naar de agenda')} →</Link></div>}
  </section>
 }
 

@@ -38,8 +38,8 @@ export function TeacherFigures({ids}:{ids:string[]}){
  const {user}=useAuth();const meta=(user?.user_metadata||{}) as {teacher_goals?:{hours?:number;lessons?:number;revenue?:number;currency?:string}};
  const [goals,setGoals]=useState(meta.teacher_goals||{});const [edit,setEdit]=useState(false);
  const save=(g:typeof goals)=>{setGoals(g);setEdit(false);void supabase()?.auth.updateUser({data:{teacher_goals:g}}).catch(()=>{})};
- const tiles:[typeof Wallet,ReactNode,string,string][]=[];
- if(fin){tiles.push([Wallet,<MoneyAmount key="r" m={fin.received}/>,t('Ontvangen deze maand'),'tone-green']);tiles.push([Hourglass,<MoneyAmount key="o" m={fin.outstanding}/>,t('Openstaande betalingen'),'tone-gold'])}
+ const money:[typeof Wallet,ReactNode,string,string][]=[],tiles:typeof money=[];
+ if(fin){money.push([Wallet,<MoneyAmount key="r" m={fin.received}/>,t('Ontvangen deze maand'),'tone-green']);money.push([Hourglass,<MoneyAmount key="o" m={fin.outstanding}/>,t('Openstaande betalingen'),'tone-gold'])}
  // v83: empty figures (0) are not shown — no big zeros on the start screen; the row disappears when nothing is left
  if(!f||f.minutes)tiles.push([Clock3,f?hm(f.minutes):'…',t('Lesuren deze maand'),'tone-blue']);
  if(!f||f.active)tiles.push([UsersRound,f?String(f.active):'…',t('Actieve leerlingen (30 dagen)'),'tone-teal']);
@@ -50,7 +50,8 @@ export function TeacherFigures({ids}:{ids:string[]}){
  if(f&&goals.lessons)bars.push([t('Gegeven lessen'),f.lessons,goals.lessons,f.lessons+' / '+goals.lessons]);
  if(fin&&goals.revenue)bars.push([t('Omzet (bevestigd)'),rec/100,goals.revenue,fmtMoney({[cur]:rec},loc)+' / '+fmtMoney({[cur]:goals.revenue*100},loc)]);
  return <section className="t-figs">
-  {tiles.length>0&&<div className="fig-row">{tiles.map(([I,v,l,tone])=><div key={l} className={'fig '+tone}><I size={16}/><b>{v}</b><span>{l}</span></div>)}</div>}
+  {/* v150: one calm card: money first and larger, the counts in one row below it (beside it on a wide screen) */}
+  {money.length+tiles.length>0&&<div className="fig-row">{[money,tiles].map((g,i)=>g.length>0&&<div key={i} className={'fig-group'+(i?'':' money')}>{g.map(([I,v,l,tone])=><div key={l} className={'fig '+tone}><i className="fig-ic"><I size={16}/></i><b>{v}</b><span>{l}</span></div>)}</div>)}</div>}
   {!edit&&!bars.length?<button className="t-goals-slim" onClick={()=>setEdit(true)}><Target size={15}/> {t('Mijn maanddoelen')} <small className="muted">{t('(alleen voor jou)')}</small> <Pencil size={13}/></button>:
   <div className="card t-goals"><div className="row between"><h3><Target size={15}/> {t('Mijn maanddoelen')} <small className="muted">{t('(alleen voor jou)')}</small></h3><button className="iconbtn" title={t('Doelen instellen')} aria-label={t('Doelen instellen')} onClick={()=>setEdit(e=>!e)}><Pencil size={14}/></button></div>
    {edit?<GoalForm g={goals} currency={cur} onSave={save}/>:bars.length?<div className="goal-bars">{bars.map(([l,v,goal,txt])=><div key={l} className="gbar"><div className="row between"><span>{l}</span><small className="muted">{txt}</small></div><div className="bar"><span style={{width:Math.min(100,v/goal*100)+'%'}}/></div></div>)}</div>
