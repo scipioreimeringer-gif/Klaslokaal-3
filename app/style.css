@@ -2415,3 +2415,5 @@ html body .th-home .fig.fig-win b{font-size:25px;color:#fff}.th-home .fig-win>sp
 .page-tabs a{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:7px 14px;border-radius:9px;font-size:14px;font-weight:650;color:var(--ink-2);white-space:nowrap}.page-tabs a:hover{background:rgba(255,255,255,.7)}.page-tabs a[aria-current]{background:#fff;color:var(--petrol-800);box-shadow:0 1px 4px rgba(12,72,83,.12),inset 0 -2px 0 var(--teal-500)}
 .set-links{padding:6px}.set-links a{display:flex;align-items:center;gap:12px;min-height:48px;padding:8px 12px;border-radius:10px;font-weight:600;color:var(--ink)}.set-links a:hover{background:var(--teal-50)}.set-links a span{flex:1}.set-links a+a{border-top:1px solid #e6efed}.set-links svg{color:var(--teal-600)}
 .acc-del{color:#b3412c}.acc-ask{margin-top:12px}.acc-ask p{margin:0 0 10px}
+.th-home .fig .fig-split,.th-home .fig .fig-split small{color:#fff}.button.acc-del{color:#b3412c}.card:has(>.agenda-gcal:empty){display:none}
+@media(max-width:640px){.th-hero .next-lesson .is-preply .next-head{margin-bottom:8px}}
