@@ -50,5 +50,6 @@ export function AssistantPanel({studentId,onClose}:{studentId?:string|null;onClo
 
 export function AssistantLauncher(){
  const [open,setOpen]=useState(false);
+ useEffect(()=>{const f=()=>setOpen(true);window.addEventListener('teachy-assistant',f);return()=>window.removeEventListener('teachy-assistant',f)},[]);
  return <>{!open&&<button className="assistant-fab" onClick={()=>setOpen(true)} title={t("AI-assistent")} aria-label={t("AI-assistent openen")}><Sparkles size={20}/></button>}{open&&<AssistantPanel onClose={()=>setOpen(false)}/>}</>
 }

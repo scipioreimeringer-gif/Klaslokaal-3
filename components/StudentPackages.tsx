@@ -14,18 +14,21 @@ const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(
 
 export function StudentPackages({studentId}: {studentId: string}) {
   const [rows, setRows] = useState<Row[] | null>(null), [missing, setMissing] = useState(false), [open, setOpen] = useState(false), [busy, setBusy] = useState(false), [msg, setMsg] = useState('');
-  const [n, setN] = useState('10'), [min, setMin] = useState(50), [total, setTotal] = useState(''), [cur, setCur] = useState('EUR'), [from, setFrom] = useState(today);
+  const [n, setN] = useState('10'), [min, setMin] = useState(50), [total, setTotal] = useState(''), [cur, setCur] = useState('EUR'), [from, setFrom] = useState(today), [paid, setPaid] = useState(today);
   const load = useCallback(async () => {
     const r = await supabase()!.rpc('package_overview', {sid: studentId});
     if (r.error) { setMissing(/package_overview/.test(r.error.message)); if (!/package_overview/.test(r.error.message)) setMsg(r.error.message); setRows([]); } else setRows((r.data || []) as Row[]);
   }, [studentId]);
   useEffect(() => { void load(); }, [load]);
-  const lessons = /^\d+$/.test(n.trim()) ? +n : 0, cents = priceCents(total), currency = normCur(cur || 'EUR'), valid = lessons >= 1 && lessons <= 200 && cents != null && /^[A-Z]{3}$/.test(currency) && !!from;
+  const lessons = /^\d+$/.test(n.trim()) ? +n : 0, cents = priceCents(total), currency = normCur(cur || 'EUR'), valid = lessons >= 1 && lessons <= 200 && cents != null && /^[A-Z]{3}$/.test(currency) && !!from && !!paid;
   const money = (c: number) => fmtPrice(c, currency, locale());
   async function save(e: React.FormEvent) {
     e.preventDefault(); if (!valid) { setMsg(t('Vul het aantal lessen en een geldig bedrag in.')); return; }
     setBusy(true); setMsg('');
-    const {data, error} = await supabase()!.rpc('buy_package', {p_student: studentId, p_lessons: lessons, p_minutes: min, p_total_cents: cents, p_currency: currency, p_from: from === today() ? new Date().toISOString() : new Date(from + 'T00:00:00').toISOString()});
+    const args = {p_student: studentId, p_lessons: lessons, p_minutes: min, p_total_cents: cents, p_currency: currency, p_from: from === today() ? new Date().toISOString() : new Date(from + 'T00:00:00').toISOString()};
+    let r = await supabase()!.rpc('buy_package_on', {...args, p_paid_on: paid});                  // v168: with the day it was paid
+    if (r.error && /buy_package_on/.test(r.error.message)) { if (paid !== today()) { setBusy(false); setMsg(t('Voer eerst supabase/v168.sql uit.')); return; } r = await supabase()!.rpc('buy_package', args); }
+    const {data, error} = r;
     setBusy(false); if (error) { setMsg(error.message); return; }
     setOpen(false); setTotal(''); setMsg(t('Pakket opgeslagen. {0} geplande lessen staan nu op betaald. Nieuwe lessen gaan er vanzelf af.', Number(data) || 0)); void load();
   }
@@ -45,6 +48,7 @@ export function StudentPackages({studentId}: {studentId: string}) {
           <label className="stack small">{t('Lesduur')}<Sel className="field inline" value={min} onChange={e => setMin(+e.target.value)} aria-label={t('Lesduur')}>{LENGTHS.map(m => <option key={m} value={m}>{t('{0} min', m)}</option>)}</Sel></label>
           <label className="stack small">{t('Totaalprijs')}<input className="field inline" inputMode="decimal" value={total} onChange={e => setTotal(e.target.value)} placeholder="400"/></label>
           <label className="stack small">{t('Valuta')}<input className="field inline cur" maxLength={3} value={cur} onChange={e => setCur(e.target.value.toUpperCase())}/></label>
+          <label className="stack small">{t('Betaald op')}<input className="field inline" type="date" value={paid} max={today()} onChange={e => setPaid(e.target.value)}/></label>
           <label className="stack small">{t('Voor lessen vanaf')}<input className="field inline" type="date" value={from} onChange={e => setFrom(e.target.value)}/></label></div>
         {valid && <p className="small">{[...new Set([min, 25, 50])].sort((a, b) => b - a).map(m => t('{0} min = {1}', m, money(share(cents!, lessons, min, m)))).join(' · ')}</p>}
         <p className="muted small">{t('De eerstvolgende onbetaalde lessen komen op betaald. Een kortere les telt voor minder. Bij annuleren komt de les terug in het pakket.')}</p>

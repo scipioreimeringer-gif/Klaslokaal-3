@@ -1,6 +1,6 @@
 // v151: lesson time = the length in the agenda; outstanding includes planned lessons of students who never paid; talk time meter; hand; phone classroom.
 import test from 'node:test'; import assert from 'node:assert/strict'; import {readFileSync} from 'node:fs';
-import {withPlanned, lessonSeconds, givenTime} from '../../lib/stats.ts'; import {summary} from '../../lib/billing.ts'; import {lessonStats} from '../../lib/progressStats.ts';
+import {withPlanned, lessonSeconds, givenTime} from '../../lib/stats.ts'; import {figures as summary} from './finance-figures.mjs'; import {lessonStats} from '../../lib/progressStats.ts';
 const html = readFileSync(new URL('../../public/legacy/index.html', import.meta.url), 'utf8');
 const NOW = Date.parse('2026-12-25T12:00:00Z');
 const A = (id, at, min = 50, x = {}) => ({id, student_id: 's', starts_at: at, ends_at: new Date(Date.parse(at) + min * 60e3).toISOString(), status: 'scheduled', ...x});

@@ -15,7 +15,7 @@ test('v139: dashboard = agenda: standard price and Preply count; one click chang
   const c = page.locator('.earn2'), big = c.locator('.et-big'), planned = c.locator('.et-list li', {hasText: 'Nog gepland'}).locator('b');
   await expect(big).toHaveText(/US\$\s?50,00/, {timeout: 20_000}); await expect(planned).toHaveText(/US\$\s?49,20/); await expect(c).not.toContainText('zonder prijs');
   await c.getByRole('button', {name: 'Week', exact: true}).click(); await expect(big).toHaveText(/US\$\s?50,00/); await c.getByRole('button', {name: 'Maand', exact: true}).click(); await expect(big).toHaveText(/US\$\s?50,00/);
-  await expect(page.locator('.fig', {hasText: 'Geplande lessen'}).locator('b')).toHaveText('4');   // 3 own + 1 Preply still to come
+  await expect(page.locator('.ft', {hasText: 'Geplande lessen'}).locator('b')).toHaveText('1');   // the Preply lesson still to come
   // v161: the Preply lesson that is going on comes first, without a classroom button; "received" has its own split only with billing on
   await expect(page.locator('.next-main.is-preply .who-name')).toHaveText('Testpersoon'); await expect(page.locator('.next-main.is-preply a[href*="klaslokaal"]')).toHaveCount(0); await expect(page.locator('.next-main .next-open')).toHaveAttribute('href', '/agenda');
   await big.getByRole('button').click(); await expect(big).toHaveText(/≈ €\s?40,00/); await expect(planned).toHaveText(/≈ €\s?39,36/); await expect(c.locator('.ec-axis')).toContainText('€');

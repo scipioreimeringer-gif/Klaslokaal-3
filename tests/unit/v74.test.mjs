@@ -64,9 +64,9 @@ test('video settings: per role keys, synced per account (never teacher ↔ stude
 
 test('teacher figures: per currency, confirmed payments only, planned lessons never counted as income', () => {
   const to = read('components/TeacherOverview.tsx');
-  assert.match(to, /received=sumMoney\(fin\?\.received\|\|\{\},f\?\.preply\|\|\{\}\)/); assert.match(to, /Omzet in andere valuta telt niet mee voor dit doel\./);
+  assert.match(to, /received=fin\?total\(within\(fin\.ledger\.received,/); assert.match(to, /Omzet in andere valuta telt niet mee voor dit doel\./);
   assert.ok(!/planned[^\n]*price|price[^\n]*planned/.test(to));
-  assert.match(read('lib/billing.ts'), /if \(l\.payment_status === 'paid' && !l\.from_package && inMonth\(l\.payment_confirmed_at, month\)\) add\(received/);
+  assert.match(read('lib/finance.ts'), /if \(l\.payment_status !== 'paid'\) continue;/);   // v168: only confirmed payments
   const nav = read('components/Nav.tsx');
   assert.ok(!/SectionLinks|IntersectionObserver/.test(nav), 'v75: the scrollspy sub-menu under Overzicht is removed again');
   for (const x of ['XP', 'Mijlpalen', 'Streak']) assert.ok(!new RegExp(`label:tt\\('${x}'\\)`).test(nav), 'no new main menu items');

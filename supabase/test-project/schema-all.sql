@@ -7517,6 +7517,228 @@ select to_regclass('public.word_schedule') is not null and to_regclass('public.w
   and not exists (select 1 from public.word_practice where enabled) as klaar;
 
 
+-- ===================== v166.sql =====================
+-- v166: delete an account. Run ONCE in the Supabase SQL Editor (TEST project first), after v165.sql (or v160.sql when v165 is not there yet).
+-- ADDITIVE and idempotent: running this file deletes NOTHING. It adds functions that delete one account when a person asks for it.
+--   * Everyone can delete the own account; only the admin can delete somebody else's. An admin account itself is protected.
+--   * A learner leaves: everything personal goes, planned lessons are cancelled. The teacher keeps only dates, amounts and payments, without a name.
+--   * A teacher leaves: that teacher's students, lessons and material go with it. The learners keep their own accounts.
+--   * One transaction: it happens completely or not at all. Files are queued here and removed by the server (Storage API).
+
+create table if not exists public.account_files (                      -- files of deleted accounts, until the server has removed them
+  id bigserial primary key,
+  bucket text not null,
+  path text not null,                                                  -- ends with '/' = the whole folder
+  created_at timestamptz not null default now()
+);
+alter table public.account_files enable row level security;            -- no policies: only the server key
+revoke all on public.account_files from anon, authenticated;
+
+/** May the signed-in person delete this account? Raises when not. */
+create or replace function public.account_delete_check(p_target uuid) returns void
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if (select auth.uid()) is null or p_target is null then raise exception 'Not authorized'; end if;
+  if p_target <> (select auth.uid()) and not public.is_admin() then raise exception 'Not authorized'; end if;
+  if exists (select 1 from public.profiles where id = p_target and role = 'admin') then raise exception 'ACCOUNT_IS_ADMIN'; end if;
+  if not exists (select 1 from auth.users where id = p_target) then raise exception 'ACCOUNT_GONE'; end if;
+end; $$;
+
+/** What will disappear: shown before the person confirms. */
+create or replace function public.account_delete_preview(p_target uuid) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform public.account_delete_check(p_target);
+  return jsonb_build_object(
+    'email', (select lower(coalesce(u.email, '')) from auth.users u where u.id = p_target),
+    'students', (select count(*) from public.students where teacher_id = p_target),
+    'taught', (select count(*) from public.lessons where teacher_id = p_target and status <> 'cancelled'),
+    'teachers', (select count(distinct teacher_id) from public.students where user_id = p_target and teacher_id <> p_target),
+    'planned', (select count(*) from public.lessons l join public.students s on s.id = l.student_id
+                 where s.user_id = p_target and s.teacher_id <> p_target and l.status = 'scheduled' and l.starts_at > now()));
+end; $$;
+
+/** Deletes one account, completely or not at all. p_confirm = the e-mail address of that account, typed by the person. */
+create or replace function public.delete_account(p_target uuid, p_confirm text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare mail text; rel uuid[]; own uuid[]; teachers uuid[]; r record;
+begin
+  perform public.account_delete_check(p_target);
+  select lower(coalesce(u.email, '')) into mail from auth.users u where u.id = p_target for update;
+  if mail = '' or lower(btrim(coalesce(p_confirm, ''))) <> mail then raise exception 'ACCOUNT_CONFIRM'; end if;
+  select coalesce(array_agg(id), '{}') into own from public.students where teacher_id = p_target;
+  select coalesce(array_agg(id), '{}'), coalesce(array_agg(distinct teacher_id), '{}') into rel, teachers from public.students where user_id = p_target and teacher_id <> p_target;
+
+  -- 1. files
+  insert into public.account_files(bucket, path) select b, p_target::text || '/' from unnest(array['homework','avatars']) b;
+  insert into public.account_files(bucket, path) select b, s::text || '/' from unnest(own || rel) s, unnest(array['recordings','canvas-images','chat-files']) b;
+  insert into public.account_files(bucket, path) select 'homework', h.file_path from public.homework_submissions h join public.assignments a on a.id = h.assignment_id
+   where a.student_id = any(own) and h.file_path is not null;
+
+  -- 2. as a teacher: the own students with everything that hangs on them
+  delete from public.students where id = any(own);
+
+  -- 3. as a learner: everything in every table that belongs to the relation, except the teacher's lesson and payment administration
+  if cardinality(rel) > 0 then
+    for r in select c.conrelid::regclass::text as tab, a.attname as col from pg_catalog.pg_constraint c
+               join pg_catalog.pg_attribute a on a.attrelid = c.conrelid and a.attnum = c.conkey[1]
+              where c.contype = 'f' and c.confrelid = 'public.students'::regclass and c.confdeltype = 'c'
+                and c.conrelid not in ('public.lessons'::regclass, 'public.lesson_packages'::regclass, 'public.payment_records'::regclass) loop
+      execute format('delete from %s where %I = any($1)', r.tab, r.col) using rel;
+    end loop;
+    delete from public.lesson_teacher_notes n using public.lessons l where l.id = n.lesson_id and l.student_id = any(rel);
+    update public.students set user_id = null, name = 'Verwijderde leerling', email = 'verwijderd-' || id::text || '@deleted.invalid', subject = '', notes = '', goals = '',
+      homework = '', history = '', about = '', level = '', target_level = null, canvas_data = null, room_opened_at = null, archived_at = coalesce(archived_at, now()), updated_at = now(),
+      room_code = substr(replace(gen_random_uuid()::text, '-', ''), 1, 20) where id = any(rel);
+    update public.lessons set status = 'cancelled' where student_id = any(rel) and status = 'scheduled' and starts_at > now();
+    update public.lessons set title = null, description = null where student_id = any(rel) and (title is not null or description is not null);
+    update public.payment_records set note = null where student_id = any(rel) and note is not null;
+    update public.lesson_packages set note = null where student_id = any(rel) and note is not null;
+  end if;
+  delete from public.booking_messages m using public.website_bookings b where b.id = m.booking_id and (b.student_id = any(rel) or lower(b.email) = mail);
+  update public.website_bookings set first_name = 'Verwijderd', last_name = '', email = 'verwijderd@deleted.invalid', goal = '', token_enc = null, token_hash = 'deleted-' || id::text
+   where student_id = any(rel) or lower(email) = mail;
+
+  -- 4. links to the account that would block the deletion; anything unknown stops here and nothing is deleted
+  delete from public.homework_submissions where student_user_id = p_target;
+  delete from public.practice_attempts where user_id = p_target;
+  update public.lessons l set created_by = l.teacher_id where l.created_by = p_target;
+  update public.lesson_recordings x set created_by = s.teacher_id from public.students s where s.id = x.student_id and x.created_by = p_target;
+  update public.lesson_analyses x set created_by = s.teacher_id from public.students s where s.id = x.student_id and x.created_by = p_target;
+  for r in select c.conrelid::regclass::text as tab, a.attname as col from pg_catalog.pg_constraint c
+             join pg_catalog.pg_attribute a on a.attrelid = c.conrelid and a.attnum = c.conkey[1]
+            where c.contype = 'f' and c.confrelid = 'auth.users'::regclass and c.confdeltype in ('a','r') and not a.attnotnull
+              and c.connamespace = 'public'::regnamespace loop
+    execute format('update %s set %I = null where %I = $1', r.tab, r.col, r.col) using p_target;
+  end loop;
+
+  -- 5. the account itself; profile, settings, connections and notifications go with it
+  delete from auth.users where id = p_target;
+  return jsonb_build_object('teachers', to_jsonb(teachers));
+end; $$;
+
+/** The admin's list of accounts (name, e-mail, role): never lesson content. */
+create or replace function public.admin_accounts(p_search text default '') returns table(id uuid, email text, full_name text, role text, created_at timestamptz)
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not public.is_admin() then raise exception 'Not authorized'; end if;
+  return query select p.id, p.email, p.full_name, p.role, p.created_at from public.profiles p
+   where btrim(coalesce(p_search, '')) = '' or position(lower(btrim(p_search)) in lower(p.email || ' ' || coalesce(p.full_name, ''))) > 0
+   order by p.created_at desc limit 50;
+end; $$;
+
+revoke all on function public.account_delete_check(uuid) from public, anon, authenticated;
+revoke all on function public.account_delete_preview(uuid), public.delete_account(uuid, text), public.admin_accounts(text) from public, anon;
+grant execute on function public.account_delete_preview(uuid), public.delete_account(uuid, text), public.admin_accounts(text) to authenticated;
+do $$ begin
+  if exists (select 1 from pg_catalog.pg_roles where rolname = 'service_role') then
+    grant select, delete on public.account_files to service_role;
+  end if;
+end $$;
+
+
+-- ===================== v168.sql =====================
+-- =====================================================================
+-- Lingavio v168 — the day a payment was really made, and refunds.
+--
+-- Run ONCE in the Supabase SQL Editor (TEST project first), after v144.sql. ADDITIVE and idempotent: two new nullable/default
+-- columns and new functions. Running this file changes no existing payment.
+--   * set_paid_on: the teacher corrects the day of a registered payment (and of its package and lessons).
+--   * set_lesson_paid_on: the same for one lesson that was marked paid.
+--   * buy_package_on: a paid package with the day it was paid.
+--   * record_refund: money paid back; it stays in the history and counts minus on its own day.
+-- =====================================================================
+begin;
+alter table public.payment_records add column if not exists refund boolean not null default false;
+alter table public.payment_records add column if not exists refund_of uuid references public.payment_records(id) on delete set null;
+
+create or replace function public.set_paid_on(p_record uuid, p_day date) returns void
+language plpgsql security definer set search_path = '' as $$
+declare r public.payment_records;
+begin
+  select * into r from public.payment_records where id = p_record;
+  if r.id is null or not public.is_student_teacher(r.student_id) then raise exception 'Not authorized'; end if;
+  if p_day is null or p_day > current_date + 1 or p_day < date '2000-01-01' then raise exception 'Invalid date'; end if;
+  update public.payment_records set paid_on = p_day where id = r.id;
+  if r.refund then return; end if;
+  update public.lesson_packages set paid_at = (p_day + time '12:00') at time zone 'UTC' where id = r.package_id;     -- noon: the same day in (almost) every time zone
+  update public.lessons set payment_confirmed_at = (p_day + time '12:00') at time zone 'UTC' where payment_record_id = r.id and payment_status = 'paid';
+end; $$;
+
+create or replace function public.set_lesson_paid_on(p_lesson uuid, p_day date) returns void
+language plpgsql security definer set search_path = '' as $$
+declare l public.lessons;
+begin
+  select * into l from public.lessons where id = p_lesson;
+  if l.id is null or not public.is_student_teacher(l.student_id) then raise exception 'Not authorized'; end if;
+  if l.payment_status is distinct from 'paid' then raise exception 'Not paid'; end if;
+  if l.payment_record_id is not null then perform public.set_paid_on(l.payment_record_id, p_day); return; end if;
+  if p_day is null or p_day > current_date + 1 or p_day < date '2000-01-01' then raise exception 'Invalid date'; end if;
+  update public.lessons set payment_confirmed_at = (p_day + time '12:00') at time zone 'UTC' where id = l.id;
+end; $$;
+
+create or replace function public.buy_package_on(p_student uuid, p_lessons int, p_minutes int, p_total_cents int, p_currency text, p_from timestamptz, p_paid_on date) returns integer
+language plpgsql security definer set search_path = '' as $$
+declare n int; rid uuid;
+begin
+  n := public.buy_package(p_student, p_lessons, p_minutes, p_total_cents, p_currency, p_from);                       -- checks who is asking
+  select r.id into rid from public.payment_records r join public.lesson_packages p on p.id = r.package_id
+   where r.student_id = p_student and r.voided_at is null and not r.refund and p.unit_minutes is not null order by r.created_at desc limit 1;
+  perform public.set_paid_on(rid, p_paid_on);
+  return n;
+end; $$;
+
+create or replace function public.record_refund(p_student uuid, p_amount_cents int, p_currency text, p_day date, p_note text, p_of uuid) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare rid uuid; o public.payment_records;
+begin
+  if not public.is_student_teacher(p_student) then raise exception 'Not authorized'; end if;
+  if p_amount_cents is null or p_amount_cents not between 1 and 100000000 or p_currency is null or p_currency !~ '^[A-Z]{3}$' then raise exception 'Invalid amount'; end if;
+  if p_day is null or p_day > current_date + 1 or p_day < date '2000-01-01' then raise exception 'Invalid date'; end if;
+  if p_of is not null then
+    select * into o from public.payment_records where id = p_of for update;
+    if o.id is null or o.student_id <> p_student or o.voided_at is not null or o.refund then raise exception 'Invalid payment'; end if;
+    if o.amount_cents is not null and (o.currency <> p_currency
+       or p_amount_cents + coalesce((select sum(x.amount_cents) from public.payment_records x where x.refund_of = o.id and x.voided_at is null), 0) > o.amount_cents) then raise exception 'Refund too high'; end if;
+  end if;
+  insert into public.payment_records(student_id, paid_on, amount_cents, currency, note, refund, refund_of)
+  values (p_student, p_day, p_amount_cents, p_currency, nullif(left(coalesce(p_note, ''), 500), ''), true, p_of) returning id into rid;
+  return rid;
+end; $$;
+
+/** v63, plus: refunds of a payment that is corrected are corrected with it. */
+create or replace function public.void_payment(p_record uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare r public.payment_records;
+begin
+  select * into r from public.payment_records where id = p_record;
+  if r.id is null or not public.is_student_teacher(r.student_id) then raise exception 'Not authorized'; end if;
+  if r.voided_at is not null then return; end if;
+  update public.lessons set payment_status = 'open', payment_record_id = null, payment_confirmed_at = null, payment_confirmed_by = null where payment_record_id = r.id;
+  if r.package_id is not null then
+    delete from public.lesson_package_uses where package_id = r.package_id;
+    delete from public.lesson_packages where id = r.package_id;
+  end if;
+  update public.payment_records set voided_at = now(), voided_by = (select auth.uid()) where (id = r.id or refund_of = r.id) and voided_at is null;
+end; $$;
+
+/** v63, same columns: a refund shows as a negative amount. */
+create or replace function public.my_payment_history(sid uuid) returns table(id uuid, paid_on date, amount_cents int, currency text, lessons int, credit_lessons int, voided boolean)
+language sql stable security definer set search_path = '' as $$
+  select r.id, r.paid_on, case when r.refund then -r.amount_cents else r.amount_cents end, r.currency, (select count(*)::int from public.lessons l where l.payment_record_id = r.id), r.credit_lessons, r.voided_at is not null
+  from public.payment_records r where r.student_id = sid and public.can_access_student(sid) order by r.paid_on desc, r.created_at desc limit 100;
+$$;
+
+revoke all on function public.set_paid_on(uuid, date), public.set_lesson_paid_on(uuid, date), public.buy_package_on(uuid, int, int, int, text, timestamptz, date), public.record_refund(uuid, int, text, date, text, uuid),
+  public.void_payment(uuid), public.my_payment_history(uuid) from public, anon;
+grant execute on function public.set_paid_on(uuid, date), public.set_lesson_paid_on(uuid, date), public.buy_package_on(uuid, int, int, int, text, timestamptz, date), public.record_refund(uuid, int, text, date, text, uuid),
+  public.void_payment(uuid), public.my_payment_history(uuid) to authenticated;
+commit;
+
+-- Control: must say klaar = true
+select to_regprocedure('public.record_refund(uuid,integer,text,date,text,uuid)') is not null and to_regprocedure('public.buy_package_on(uuid,integer,integer,integer,text,timestamptz,date)') is not null as klaar;
+
+
 -- ===================== standard API privileges (like older Supabase projects) =====================
 do $g$ declare r text; begin
   foreach r in array array['anon','authenticated','service_role'] loop
