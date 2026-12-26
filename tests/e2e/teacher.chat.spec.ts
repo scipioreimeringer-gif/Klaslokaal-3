@@ -26,7 +26,7 @@ for (const [size, viewport] of [['phone', {width: 393, height: 852}], ['desktop'
   await page.setViewportSize(viewport); const {sent, calls, nl} = await play(page); await page.goto('/');
   const inside = async (sel: string) => { const b = (await page.locator(sel).boundingBox())!; expect(b.x, sel).toBeGreaterThanOrEqual(0); expect(b.x + b.width, sel).toBeLessThanOrEqual(viewport.width); };
   const bell = page.getByRole('button', {name: /^Meldingen en taken/}), chat = page.getByRole('button', {name: /^Berichten/});
-  await expect(chat.locator('.top-count')).toHaveText('2', {timeout: 20_000}); await inside('.langpick'); await shot(page, size + '-top');
+  await expect(chat.locator('.top-count')).toHaveText('2', {timeout: 20_000}); await inside('.langpick'); const lp=(await page.locator('.langpick').boundingBox())!; expect(viewport.width-lp.x-lp.width,'top right').toBeLessThan(40); await shot(page, size + '-top');
   await bell.click(); const panel = page.locator('.bell-panel');
   await expect(panel.getByText('Les geannuleerd')).toBeVisible(); await expect(panel.getByText('Les verplaatst')).toBeVisible(); await expect(panel.getByText('Lisa Test').first()).toBeVisible();
   await expect(panel.getByRole('link', {name: 'Alle taken'})).toHaveAttribute('href', '/taken'); await inside('.bell-panel'); await expect.poll(() => calls.includes('notifications_read')).toBe(true); await shot(page, size + '-bell');

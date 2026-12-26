@@ -2376,4 +2376,4 @@ html body .agenda-title{font-size:19px;font-weight:600}
 .chat-err{margin:8px 12px 0}.chat-hw{max-height:40%;overflow:auto;padding:12px;border-top:1px solid var(--line)}.chat-hw button{display:flex;align-items:center;gap:8px;width:100%;min-height:40px;padding:8px;border:0;border-radius:10px;background:none;text-align:left}.chat-hw button:hover{background:var(--dd-hover)}
 .chat-form{display:flex;align-items:flex-end;gap:4px;padding:10px 10px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}.chat-form .iconbtn{width:40px;height:40px}.chat-form textarea{flex:1;min-width:0;min-height:40px;max-height:140px;resize:none;field-sizing:content;font-size:16px}
 .chat-send{display:grid;place-items:center;width:40px;height:40px;flex-shrink:0;border:0;border-radius:12px;background:var(--teal-600);color:#fff}.chat-send:disabled{opacity:.45;cursor:default}
-@media(max-width:600px){.bell-panel{position:fixed;left:8px;right:8px;top:56px;width:auto}.topicon{width:36px;height:36px}}
+@media(max-width:600px){.bell-panel{position:fixed;left:8px;right:8px;top:56px;width:auto}.topicon{width:36px;height:36px}.topbar-actions{margin-left:auto}}
