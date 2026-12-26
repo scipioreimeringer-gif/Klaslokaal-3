@@ -17,18 +17,21 @@ test('v155: choose grammar, make exercises, try them as a student, report; also 
   await page.route('**/rest/v1/word_exercises*', r => { if (r.request().method() === 'PATCH') { patched.push({url: r.request().url(), body: r.request().postDataJSON()}); return r.fulfill({json: []}); } return r.fulfill({json: made ? rows : []}); });
   await page.route('**/rest/v1/vocab_items*', r => r.request().method() !== 'GET' ? r.abort() : r.fulfill({json: [{id: id(90), student_id: nl, term: 'maken', translation: 'to make', example: '', kind: 'word', status: 'new', source: 'teacher', lang: 'nl', pos: 'ww.', approved_at: '2026-12-01T10:00:00Z', created_at: '2026-12-01T10:00:00Z', due_at: '2026-12-01T10:00:00Z', correct_count: 0, wrong_count: 0, streak: 0,
     grammar: {pos: 'verb', base: 'maken', conj_present: ['maak', 'maakt', 'maakt', 'maken', 'maken', 'maken'], past_sg: 'maakte', past_pl: 'maakten', participle: 'gemaakt', aux: 'H', separable: 'no'}}]}));
+  const sizes: number[] = []; await page.route('**/rest/v1/word_schedule*', r => r.fulfill({json: []})); await page.route('**/rest/v1/word_practice*', r => r.fulfill({json: [{per_day: 10}]}));
+  await page.route('**/rest/v1/rpc/set_word_practice_size', r => { sizes.push(r.request().postDataJSON().p_per_day); return r.fulfill({status: 204, body: ''}); });
   await page.route('**/api/word-exercises', r => { made++; return r.fulfill({json: {made: 3, asked: 10, few: true, saved: true, exercises: [], dropped: []}}); });
   const shot = async (n: string) => { if (process.env.ZZ_SHOT) await page.locator('.card:has(.we), .card:has(.we-player)').first().screenshot({path: `${process.env.ZZ_SHOT}-oefeningen-${n}.png`}); };
   await page.goto(`/leerlingen?student=${nl}`);
   const box = page.locator('.we'); await expect(box).toBeVisible({timeout: 25_000});
   const topic = (name: string) => box.getByRole('button', {name, exact: true});
   // at most three topics; what comes later cannot be chosen
-  await expect(topic('Verleden tijd')).toHaveAttribute('aria-pressed', 'true'); await expect(box.getByRole('button', {name: /Inversie/})).toBeDisabled();
+  await expect(topic('Verleden tijd')).toHaveAttribute('aria-pressed', 'true'); await expect(box.getByText('komt later')).toHaveCount(0);   // v160: word order is there
   await topic('De of het').click(); await expect(box.getByText('Voor “De of het” zijn er nog geen passende goedgekeurde woorden.')).toBeVisible(); await topic('Hebben of zijn').click();
   await expect.poll(() => chosen.length).toBe(2); expect(chosen[1]).toEqual(['nl-past', 'nl-article', 'nl-aux']); await expect(topic('Tegenwoordige tijd')).toBeDisabled();
   // make
   await box.getByRole('button', {name: '10 oefeningen maken'}).click(); await expect(box.getByText('3 nieuwe oefeningen gemaakt.', {exact: false})).toContainText('te weinig goedgekeurde woorden'); await expect(box.locator('.we-list > li')).toHaveCount(3);
-  await expect(box.locator('.we-list > li').nth(1)).toContainText('(maken, meervoud)'); await expect(box.locator('.we-list > li').first()).toContainText('belde … op'); await shot('lijst');
+  await expect(box.locator('.we-list > li').nth(1)).toContainText('(maken, meervoud)'); await expect(box.locator('.we-list > li').first()).toContainText('belde … op'); await expect(box.getByText(/Klaar voor vandaag: 2 van 10/)).toBeVisible(); await expect(box.getByText(/korter dan 10/)).toBeVisible();
+  await box.getByRole('button', {name: 'Oefeningen per dag'}).click(); await page.getByRole('option', {name: '5', exact: true}).click(); await expect.poll(() => sizes).toEqual([5]); await shot('lijst');
   // as a student: two gaps, a typo, a hint, a wrong answer with one explanation
   await box.getByRole('button', {name: 'Proberen als leerling'}).click(); const p = page.locator('.we-player');
   await p.getByRole('textbox', {name: 'Deel 1'}).fill('Bedle'); await p.getByRole('textbox', {name: 'Deel 2'}).fill('op'); await p.getByRole('button', {name: 'Controleren'}).click(); await expect(p.locator('.dp-hintbox')).toBeVisible(); await expect(p.locator('.dp-feedback')).toHaveCount(0);
