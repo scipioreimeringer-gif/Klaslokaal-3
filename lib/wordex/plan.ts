@@ -50,7 +50,7 @@ export function plansFor(w: Word, topic: TopicCode | null): Plan[] {
   const v = pos === 'verb' ? verbOf(w) : null;
   if (v) {
     const facts = verbFacts(v), extra = (v.reflexive ? ' with its reflexive pronoun (not in braces)' : '') + (v.prep ? ` with its preposition "${v.prep}"` : ''), must = v.prep ? [v.prep] : [], base = {cue: w.term, instruction: VERB, forms: facts, must, reflexive: v.reflexive};
-    const two = v.part ? ` The verb is separable: write ${'both parts'} in braces, each in its natural place.` : '';
+    const two = v.part ? ` The verb is separable: both parts in braces, the second one at the end of the clause.` : '';
     const sepNote: Note[] = v.part ? [{k: 'Het werkwoord {0} is scheidbaar: “{1}” staat achteraan.', a: [v.inf, v.part]}] : [];
     const present = (i: 0 | 1 | 2 | 3) => add('present-' + i, 'conjugate', v.present[i], {...base, person: i, fact: {f: '', tense: 'present', n: n(i)}, notes: topic === 'nl-separable' ? sepNote : [{k: 'Tegenwoordige tijd van {0} bij “{1}”: {2}.', a: [v.inf, WHO_NL[i], (v.present[i] || []).join(' … ')]}],
       say: `Main clause in the PRESENT tense with the verb "${w.term}"${extra}. Subject: ${WHO[i]}. Write the form as ${br(v.present[i] || [])}.${two}`});
@@ -70,7 +70,7 @@ export function plansFor(w: Word, topic: TopicCode | null): Plan[] {
       notes: [{k: 'Tegenwoordige tijd van {0} bij “{1}”: {2}.', a: [m, WHO_NL[i], f[i]]}, {k: 'Het andere werkwoord staat achteraan, als heel werkwoord: {0}.', a: [v.inf]}],
       say: `Main clause in the PRESENT tense with the modal verb "${m}" and the infinitive "${v.inf}"${extra} at the end, in one piece. Subject: ${WHO[i]}. Write the modal verb as {${f[i]}}; the infinitive is not in braces.`})));
     if (topic === 'nl-negation') add('niet', 'choice', ['niet'], {cue: '', instruction: 'Kies niet of geen.', options: ['niet', 'geen'], notes: [{k: '“Niet” gebruik je bij een werkwoord, een bijvoeglijk naamwoord of een woord met de, het of mijn.'}],
-      say: `NEGATIVE sentence that says something does not happen, with the verb "${w.term}" (any correct form). Write the negation as {niet}. There is no noun without article after it.`});
+      say: `NEGATIVE sentence that says something does not happen, with the verb "${w.term}" (any correct form). Only the negation in braces: {niet}. There is no noun without article after it.`});
     if (!topic && meaning) add('word', 'word', [v.inf], {cue: meaning, instruction: 'Vul het ontbrekende woord in.', must, reflexive: v.reflexive, forms: facts, notes: [{k: '{0} = {1}', a: [w.term, meaning]}],
       say: `Sentence with a form of willen, moeten, kunnen, gaan or mogen, and the whole infinitive at the end${extra}: {${v.inf}} (meaning: ${meaning}). The situation makes clear which verb is meant.`});
   }
@@ -78,9 +78,9 @@ export function plansFor(w: Word, topic: TopicCode | null): Plan[] {
     const noun = clean(w.term).replace(/^(de|het|een)\s+/i, ''), a = clean(g?.article).toLowerCase() || (/^(de|het)\s/i.exec(w.term)?.[1].toLowerCase() ?? ''), pl = clean(g?.plural).replace(/^de\s+/i, '');
     const ok = /^[\p{L}’'-]+$/u.test(noun) && (a === 'de' || a === 'het') && noun.toLowerCase() !== pl.toLowerCase();
     if (topic === 'nl-article' && ok) add('article', 'choice', [a], {cue: '', instruction: 'Kies de of het.', options: ['de', 'het'], must: [noun], notes: [{k: 'Het is: {0}.', a: [`${a} ${noun}`]}],
-      say: `Use the SINGULAR noun "${noun}" with its definite article, written as {${a}} directly before the noun: {${a}} ${noun}. No adjective in between; no form such as "dit" or "deze" for this noun.`});
+      say: `Use the SINGULAR noun "${noun}" with its definite article, written as {${a}} directly before the noun: {${a}} ${noun}. It is a thing both speakers know, so that "een" would be strange. No adjective in between; no form such as "dit" or "deze" for this noun.`});
     if (topic === 'nl-negation' && ok) add('geen', 'choice', ['geen'], {cue: '', instruction: 'Kies niet of geen.', options: ['niet', 'geen'], must: [noun], notes: [{k: '“Geen” staat voor een woord zonder lidwoord, of waar je anders “een” zegt.'}],
-      say: `NEGATIVE sentence with the noun "${noun}" without de/het. Write the negation as {geen} directly before the noun: {geen} ${noun}.`});
+      say: `NEGATIVE sentence with the noun "${noun}" without de/het. Write the negation as {geen} directly before the noun: {geen} ${noun}. It must be normal to be without it.`});
     if (!topic && ok && meaning) add('word', 'word', [noun], {cue: meaning, instruction: 'Vul het ontbrekende woord in.', forms: [{f: noun, n: 'sg'}, ...(pl ? [{f: pl, n: 'pl' as const}] : [])], notes: [{k: '{0} = {1}', a: [`${a} ${noun}`, meaning]}],
       say: `Use the SINGULAR noun "${noun}" (meaning: ${meaning}) with a word such as "${a}", "een" or "mijn" before it; only the noun in braces: {${noun}}. The situation makes clear which word is meant.`});
     if (!topic && ok && /^[\p{L}’'-]+$/u.test(pl)) add('plural', 'inflect', [pl], {cue: noun, instruction: WORD, fact: {f: '', n: 'pl'}, forms: [{f: noun, n: 'sg'}, {f: pl, n: 'pl'}], notes: [{k: 'Het meervoud van {0} is {1}.', a: [noun, pl]}],

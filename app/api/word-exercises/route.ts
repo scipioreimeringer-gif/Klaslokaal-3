@@ -29,17 +29,17 @@ export async function POST(req: Request) {
     const topics = readyTopics(stored ? (t.data || []).map(x => String(x.topic)) : Array.isArray(body.topics) ? body.topics.map(String).slice(0, 3) : [], lang);
     const words = practisable((v.data || []) as (Word & {lang: string | null; source: string | null})[], lang).filter(w => !w.lang || w.lang === lang);
     const old = (stored ? u.data || [] : []) as (Used & {sentence: string})[];
-    const plans = planExercises(words, topics, Math.ceil(count * 1.35) + 1, old, sid + old.length);
+    const plans = planExercises(words, topics, Math.ceil(count * 1.6) + 1, old, sid + old.length);
     if (!plans.length) return Response.json({made: 0, asked: count, saved: stored, exercises: [], dropped: [], few: true});
     await enforceLimit(db, user.id, 'exercises');
     const log = {db, userId: user.id, kind: 'exercises' as const, studentId: sid}, nouns = new Map(words.filter(w => posOf(w.grammar, w.pos) === 'noun' && w.grammar?.article).map(w => [normAnswer(w.term).replace(/^(de|het|een) /, ''), w.grammar!.article!]));
-    const dropped: {term: string; variant: string; why: string; sentence?: string}[] = [], good: Exercise[] = [], batches = Array.from({length: Math.ceil(plans.length / BATCH)}, (_, i) => plans.slice(i * BATCH, i * BATCH + BATCH));
+    const dropped: {term: string; variant: string; why: string; sentence?: string; fills?: string; natural?: number}[] = [], good: Exercise[] = [], batches = Array.from({length: Math.ceil(plans.length / BATCH)}, (_, i) => plans.slice(i * BATCH, i * BATCH + BATCH));
     const done = await Promise.allSettled(batches.map(async list => {
       const w = await askFast(WriteSchema, writeSystem(level), writeInput(list), {maxTokens: 4000, log, names});
       const drafts = list.flatMap((p, id) => { const x = w.items.find(i => i.id === id), d = x ? written(p, x, level, nouns) : 'not written'; if (typeof d !== 'string') return [d]; dropped.push({term: p.term, variant: `${p.topic || 'word'} ${p.variant}`, why: d, sentence: x?.sentence}); return []; });
       if (!drafts.length) return;
       const s = await askStrong(SolveSchema, solveSystem(level), solveInput(drafts), {maxTokens: 9000, effort: 'low', log, names});
-      drafts.forEach((d, i) => { const e = settle(d, s.items.find(x => x.index === i)); if (typeof e === 'string') dropped.push({term: d.plan.term, variant: `${d.plan.topic || 'word'} ${d.plan.variant}`, why: e, sentence: d.sentence}); else good.push(e); });
+      drafts.forEach((d, i) => { const e = settle(d, s.items.find(x => x.index === i)); if (typeof e === 'string') dropped.push({term: d.plan.term, variant: `${d.plan.topic || 'word'} ${d.plan.variant}`, why: e, sentence: d.sentence, fills: s.items.find(x => x.index === i)?.fills.map(f => f.words.join(' … ') + (f.certain ? '' : '?')).join(' | '), natural: s.items.find(x => x.index === i)?.natural}); else good.push(e); });
     }));
     const failed = done.find(r => r.status === 'rejected') as PromiseRejectedResult | undefined; if (failed && !good.length) throw failed.reason;
     const seen = new Set(old.map(x => normAnswer(x.sentence))), order = (e: Exercise) => plans.findIndex(p => p.wordId === e.vocab_id && p.topic === e.topic && p.variant === e.variant);
