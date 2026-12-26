@@ -8,6 +8,7 @@ import Nav from '../../components/Nav';
 import {useAuth} from '../../components/Auth';
 import {StudentWorkspace} from '../../components/StudentData';
 import {supabase} from '../../lib/supabase';
+import {ActiveStudents} from '../../components/FilterList';
 import {useQueryParam} from '../../lib/useQuery';
 import {loadStudents,MIGRATION_HINT,type StudentRecord} from '../../lib/data';
 import {Avatar} from '../../components/Avatar';
@@ -55,6 +56,10 @@ function LanguageBar({s,siblings,onChanged,onOpen}:{s:StudentRecord;siblings:Stu
 }
 
 function Page(){
+ const {canTeach}=useAuth(),show=useQueryParam('toon'),student=useQueryParam('student');
+ return canTeach&&show==='actief'&&!student?<ActiveStudents/>:<StudentsPage/>;   // v168: from the dashboard
+}
+function StudentsPage(){
  const {user,mode,canTeach}=useAuth();const router=useRouter();const selected=useQueryParam('student')||'';const wantNew=useQueryParam('nieuw')==='1';const tab=useQueryParam('tab');
  const [items,setItems]=useState<StudentRecord[]>([]);const [name,setName]=useState('');const [email,setEmail]=useState('');const [subject,setSubject]=useState('');const [lang,setLangRaw]=useState('nl');const setLang=(v:string)=>setLangRaw(v);const [message,setMessage]=useState('');const [busy,setBusy]=useState(false);const [inviteLink,setInviteLink]=useState('');const [direct,setDirect]=useState(true);const [saveState,setSaveState]=useState('');
  const timers=useRef<Record<string,ReturnType<typeof setTimeout>>>({});const nameRef=useRef<HTMLInputElement>(null);const [showArchived,setShowArchived]=useState(false);

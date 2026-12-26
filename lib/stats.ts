@@ -128,10 +128,15 @@ export function withPlanned<T extends Timed>(sessions: T[], agenda: AgendaTime[]
 }
 /** Lesson time: the length in the agenda; only a lesson that was never in the agenda falls back to the time together. */
 export const lessonSeconds = (s?: {joint_seconds: number; planned_seconds?: number} | null) => s ? s.planned_seconds ?? s.joint_seconds ?? 0 : 0;
-/** Given lessons since `from`: every lesson in the agenda that is over, plus classroom lessons that were never planned. */
-export function givenTime(agenda: AgendaTime[], sessions: Timed[], from: number, now = Date.now()): {minutes: number; lessons: number; students: string[]} {
+/** The given lessons since `from`, one by one: every lesson in the agenda that is over, plus classroom lessons that were never planned. */
+export type GivenItem = {key: string; student_id: string; starts_at: string; seconds: number; lesson?: string};
+export function givenItems(agenda: AgendaTime[], sessions: Timed[], from: number, now = Date.now()): GivenItem[] {
   const done = agenda.filter(l => Date.parse(l.starts_at) >= from && (l.status === 'completed' || l.status === 'scheduled' && Date.parse(l.ends_at) <= now));
   const extra = withPlanned(sessions, agenda).filter(s => s.planned_seconds === undefined && s.joint_seconds >= 120 && Date.parse(s.started_at) >= from);
-  const sec = done.reduce((n, l) => n + (Date.parse(l.ends_at) - Date.parse(l.starts_at)) / 1000, 0) + extra.reduce((n, s) => n + s.joint_seconds, 0);
-  return {minutes: Math.round(sec / 60), lessons: done.length + extra.length, students: [...new Set([...done, ...extra].map(x => x.student_id))]};
+  return [...done.map((l, i) => ({key: 'l' + (l.id || i), student_id: l.student_id, starts_at: l.starts_at, seconds: (Date.parse(l.ends_at) - Date.parse(l.starts_at)) / 1000, lesson: l.id})),
+    ...extra.map((s, i) => ({key: 's' + i, student_id: s.student_id, starts_at: s.started_at, seconds: s.joint_seconds}))];
+}
+export function givenTime(agenda: AgendaTime[], sessions: Timed[], from: number, now = Date.now()): {minutes: number; lessons: number; students: string[]} {
+  const l = givenItems(agenda, sessions, from, now);
+  return {minutes: Math.round(l.reduce((n, x) => n + x.seconds, 0) / 60), lessons: l.length, students: [...new Set(l.map(x => x.student_id))]};
 }
