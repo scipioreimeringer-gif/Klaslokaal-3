@@ -260,8 +260,8 @@ Pas aan voor leerlingen na uitdrukkelijk akkoord.
 | Fase | Inhoud | Stand |
 |---|---|---|
 | 1 | Woordenlijst met goedkeuring | gebouwd op `develop` (v148), nog niet live; `supabase/v148.sql` staat in het testproject, nog niet in productie |
-| 2 | Grammaticakeuze, hints, eerste drie oefenvormen (volgend vrij versienummer; `v149` is de bel en chat) | nog niet begonnen |
-| 3 | Zinsvolgorde, uitdrukkingen, herhaling na 1, 3, 7 en 16 dagen (`v150`) | nog niet begonnen |
+| 2 | Grammaticakeuze, hints, eerste drie oefenvormen | gebouwd op `develop` (v155), alleen als proef voor de docent; `supabase/v155.sql` is gedraaid in het testproject (nog niet in productie); leerlingen zien niets |
+| 3 | Zinsvolgorde, uitdrukkingen, herhaling, dagelijkse set | gebouwd op `develop` (v160), alleen als proef voor de docent; `supabase/v160.sql` is nog nergens uitgevoerd; leerlingen zien niets |
 | 4 | Docentoverzicht | nog niet begonnen |
 
 **Fase 1, hoe het werkt**
@@ -276,3 +276,36 @@ Pas aan voor leerlingen na uitdrukkelijk akkoord.
 - Vormen aanpassen: `components/VocabApproval.tsx` (`WordForms`), regels in `lib/vocab/forms.ts`.
 - Portugees houdt de huidige oefeningen tot er Portugese onderwerpen zijn.
 - Nieuw: `npm run lint` (ESLint, alleen voor ontwikkeling); draait ook in GitHub Actions.
+
+**Fase 2, hoe het werkt** (kaart "Nieuwe oefeningen (proef)" bij de leerling, alleen voor Nederlands)
+- De docent kiest hoogstens 3 onderwerpen (`practice_topics` per taal, `student_topics` per leerling). Niets gekozen = alleen
+  woordenschat.
+- `lib/wordex/plan.ts`: de **code** kiest woord, onderwerp en precieze vorm uit de opgeslagen vormen. De AI schrijft alleen de zin.
+- `/api/word-exercises` (alleen docent): per groep van 9 drie aanroepen: zinnen schrijven, blind oplossen (alle goede antwoorden)
+  en een strenge taalredacteur. `lib/wordex/check.ts` beslist: hint, extra goed antwoord opslaan, of weggooien.
+- Nakijken gebeurt in code (`judge`): hoofdletters en leestekens tellen niet, een typefout geeft een nieuwe poging.
+- Melden: `report_word_exercise()`; een gemelde oefening is verborgen tot de docent hem terugzet of verwijdert.
+- Verandert een woord (vorm, term, goedkeuring), dan vervallen de oefeningen ermee (trigger `vocab_items_exercises`).
+- **Aanzetten voor leerlingen**: `word_practice.enabled`, overal uit. Er is met opzet nog geen knop of functie voor; dat komt
+  na akkoord van de eigenaar op fase 3. De oude keuze "Wie kiest de grammatica?" (v145) geldt tot dan voor de huidige oefening.
+- De Preview heeft een eigen daglimiet voor AI-oefeningen (100 aanroepen per 24 uur, `AI_DAILY_LIMITS` in Vercel).
+- Is `OPENAI_MODEL_STRONG` niet ingesteld (zoals nu op de Preview), dan gebruikt ook de controle het gewone kleine model.
+
+**Fase 3, hoe het werkt**
+- Zinsvolgorde (inversie, bijzinnen): het begin van de zin staat vast. De code zet de zin zelf in elkaar, maakt de andere
+  mogelijke volgordes en weigert wat fout klinkt (`oddOrder`: "morgen mij"); de controle zegt welke volgordes goed zijn.
+- Uitdrukkingen: het meest zeggende woord ontbreekt (`expressionGap`), in een passende situatie.
+- Herhaling per combinatie van woord en grammatica (`word_schedule`, `answer_word_exercise`): fout = morgen, goed = na 3 dagen,
+  daarna na 7 dagen, derde keer goed = klaar. Altijd een nieuwe zin (`used_on`).
+- **Beheerst** (besluit eigenaar 26 december 2026, vervangt de herhaling op dag 16): is een combinatie klaar en staat er geen fout
+  open, dan krijgt het woord status `mastered` en komt het niet meer in de oefeningen. Een fout haalt het terug. Alleen als er
+  voor een gekozen onderwerp niets anders is, helpt een beheerst woord bij grammatica die er nog niet mee geoefend is.
+  De spellen houden hun eigen ritme (v117: beheerste woorden kort terug na 14, 30, 60 en 120 dagen).
+- Nieuwe woorden: `lib/wordex/levelWords.ts` stelt er 5 voor uit de ingebouwde lijst op het niveau van de leerling (nooit
+  verzonnen); de docent voegt ze met één klik toe (`/api/vocab/level`, één AI-aanroep voor de vormen).
+- Dagelijkse set: `lib/wordex/daily.ts`, aantal per dag 5 tot 20 (`word_practice.per_day`), bevroren in `daily_runs` (kind `wx`).
+  Vervangt alleen de tien vragen, en alleen bij `word_practice.enabled`. De voorraad vult de docent met "10 oefeningen maken".
+- **Andere talen** (wens eigenaar 26 december 2026): alle talen van het platform krijgen dezelfde opzet met hun eigen grammatica.
+  Per taal nodig: onderwerpen (`practice_topics`, `topics.ts`), plannen per vorm, de juiste opgeslagen woordvormen, eigen
+  controleregels en 30 nagelezen voorbeelden. Volgorde: Nederlands, dan Portugees, daarna Engels, Spaans, Frans en Duits.
+  Tot dan houden die leerlingen de huidige oefeningen.

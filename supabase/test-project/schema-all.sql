@@ -7287,6 +7287,236 @@ create policy "chat files delete own" on storage.objects for delete to authentic
     and public.can_access_student(public.try_uuid((storage.foldername(name))[1])));
 
 
+-- ===================== v155.sql =====================
+-- =====================================================================
+-- Lingavio v155 — grammar per student and stored word exercises (phase 2 of the new daily practice).
+--
+-- Run ONCE in the Supabase SQL Editor (TEST project first), after v148.sql. ADDITIVE and idempotent: nothing existing changes.
+--   * practice_topics:  the grammar a teacher can choose, per lesson language (Dutch first).
+--   * student_topics:   the teacher's choice per student, at most 3 at the same time (set_practice_topics).
+--   * word_exercises:   exercises made in advance with an approved word; all right answers are stored.
+--   * word_practice:    per student: may the student see them? OFF for everybody, and nothing in this phase can switch it on.
+--   * report_word_exercise(): a reported exercise is hidden until the teacher has looked at it.
+-- A teacher sees only the own students, a student only the own exercises.
+-- =====================================================================
+create table if not exists public.practice_topics (
+  code text primary key check (code ~ '^[a-z]{2}-[a-z]+$'),
+  lang text not null,
+  title text not null,
+  sort int not null default 0
+);
+insert into public.practice_topics (code, lang, title, sort) values
+  ('nl-present', 'nl', 'Tegenwoordige tijd', 1), ('nl-past', 'nl', 'Verleden tijd', 2), ('nl-participle', 'nl', 'Voltooid deelwoord', 3), ('nl-aux', 'nl', 'Hebben of zijn', 4),
+  ('nl-separable', 'nl', 'Scheidbare werkwoorden', 5), ('nl-modal', 'nl', 'Modale werkwoorden', 6), ('nl-article', 'nl', 'De of het', 7), ('nl-adjective', 'nl', 'Bijvoeglijk naamwoord met of zonder -e', 8),
+  ('nl-negation', 'nl', 'Niet of geen', 9), ('nl-inversion', 'nl', 'Inversie', 10), ('nl-subclause', 'nl', 'Bijzinnen', 11)
+on conflict (code) do nothing;
+alter table public.practice_topics enable row level security;
+drop policy if exists "practice topics read" on public.practice_topics;
+create policy "practice topics read" on public.practice_topics for select to authenticated using (true);
+revoke all on public.practice_topics from anon, authenticated;
+grant select on public.practice_topics to authenticated;
+
+create table if not exists public.student_topics (
+  student_id uuid not null references public.students(id) on delete cascade,
+  topic text not null references public.practice_topics(code),
+  created_at timestamptz not null default now(),
+  primary key (student_id, topic)
+);
+alter table public.student_topics enable row level security;
+drop policy if exists "student topics read" on public.student_topics;
+create policy "student topics read" on public.student_topics for select to authenticated using (public.can_access_student(student_id));
+revoke all on public.student_topics from anon, authenticated;
+grant select on public.student_topics to authenticated;
+
+create or replace function public.set_practice_topics(p_student uuid, p_topics text[]) returns integer
+language plpgsql security definer set search_path = '' as $$
+declare t text[];
+begin
+  if not public.is_student_teacher(p_student) then raise exception 'Not authorized'; end if;
+  select coalesce(array_agg(distinct x), '{}') into t from unnest(coalesce(p_topics, '{}')) x;
+  if cardinality(t) > 3 then raise exception 'At most 3 topics'; end if;
+  if (select count(*) from public.practice_topics p where p.code = any(t)) <> cardinality(t) or (select count(distinct p.lang) from public.practice_topics p where p.code = any(t)) > 1 then raise exception 'Unknown topic'; end if;
+  perform 1 from public.students s where s.id = p_student for update;   -- two tabs at the same time: never more than 3
+  delete from public.student_topics s where s.student_id = p_student and not (s.topic = any(t));
+  insert into public.student_topics(student_id, topic) select p_student, x from unnest(t) x on conflict do nothing;
+  return cardinality(t);
+end; $$;
+revoke all on function public.set_practice_topics(uuid, text[]) from public, anon;
+grant execute on function public.set_practice_topics(uuid, text[]) to authenticated;
+
+create table if not exists public.word_practice (
+  student_id uuid primary key references public.students(id) on delete cascade,
+  enabled boolean not null default false,
+  updated_at timestamptz not null default now()
+);
+alter table public.word_practice enable row level security;
+drop policy if exists "word practice read" on public.word_practice;
+create policy "word practice read" on public.word_practice for select to authenticated using (public.can_access_student(student_id));
+revoke all on public.word_practice from anon, authenticated;
+grant select on public.word_practice to authenticated;
+
+create table if not exists public.word_exercises (
+  id uuid primary key default gen_random_uuid(),
+  student_id uuid not null references public.students(id) on delete cascade,
+  vocab_id uuid not null references public.vocab_items(id) on delete cascade,
+  lang text not null,
+  level text,
+  term text not null check (char_length(term) <= 200),
+  topic text references public.practice_topics(code),            -- null = vocabulary only
+  form text not null check (form in ('conjugate', 'inflect', 'word', 'choice', 'order', 'expression')),
+  variant text not null check (char_length(variant) <= 40),
+  sentence text not null check (char_length(sentence) between 5 and 400),
+  instruction text not null check (char_length(instruction) <= 200),
+  cue text not null default '' check (char_length(cue) <= 200),
+  hints text[] not null default '{}',
+  options text[] not null default '{}',
+  answers jsonb not null check (jsonb_typeof(answers) = 'array' and jsonb_array_length(answers) between 1 and 8),
+  forms text[] not null default '{}',
+  notes jsonb not null default '[]'::jsonb,
+  status text not null default 'active' check (status in ('active', 'reported', 'removed')),
+  reported_by text check (reported_by in ('student', 'teacher')),
+  report_note text not null default '' check (char_length(report_note) <= 300),
+  reported_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create index if not exists word_exercises_student_idx on public.word_exercises(student_id, status, created_at desc);
+create index if not exists word_exercises_vocab_idx on public.word_exercises(vocab_id);
+alter table public.word_exercises enable row level security;
+drop policy if exists "word exercises teacher" on public.word_exercises;
+create policy "word exercises teacher" on public.word_exercises for all to authenticated
+  using (public.is_student_teacher(student_id))
+  with check (public.is_student_teacher(student_id) and exists (select 1 from public.vocab_items v where v.id = vocab_id and v.student_id = word_exercises.student_id and v.approved_at is not null));
+drop policy if exists "word exercises student" on public.word_exercises;
+create policy "word exercises student" on public.word_exercises for select to authenticated
+  using (status = 'active' and public.is_linked_student(student_id) and exists (select 1 from public.word_practice w where w.student_id = word_exercises.student_id and w.enabled));
+revoke all on public.word_exercises from anon, authenticated;
+grant select, insert, update, delete on public.word_exercises to authenticated;
+
+-- a word that changes (other term, other forms, no longer approved): its exercises are no longer right
+create or replace function public.vocab_items_exercises() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if lower(new.term) <> lower(old.term) or new.approved_at is null or (new.grammar - 'checked') is distinct from (old.grammar - 'checked') then
+    update public.word_exercises set status = 'removed' where vocab_id = new.id and status <> 'removed';
+  elsif new.translation <> old.translation then
+    update public.word_exercises set status = 'removed' where vocab_id = new.id and form = 'word' and status <> 'removed';
+  end if;
+  return null;
+end; $$;
+revoke all on function public.vocab_items_exercises() from public, anon, authenticated;
+drop trigger if exists vocab_items_exercises on public.vocab_items;
+create trigger vocab_items_exercises after update of term, translation, grammar, approved_at on public.vocab_items for each row execute function public.vocab_items_exercises();
+
+create or replace function public.report_word_exercise(p_id uuid, p_note text default '') returns void
+language plpgsql security definer set search_path = '' as $$
+declare s uuid; teacher boolean;
+begin
+  select student_id into s from public.word_exercises where id = p_id and status = 'active' for update;
+  teacher := s is not null and public.is_student_teacher(s);
+  if s is null or not (teacher or (public.is_linked_student(s) and exists (select 1 from public.word_practice w where w.student_id = s and w.enabled))) then raise exception 'Not found'; end if;
+  update public.word_exercises set status = 'reported', reported_by = case when teacher then 'teacher' else 'student' end, report_note = left(btrim(coalesce(p_note, '')), 300), reported_at = now() where id = p_id;
+end; $$;
+revoke all on function public.report_word_exercise(uuid, text) from public, anon;
+grant execute on function public.report_word_exercise(uuid, text) to authenticated;
+
+select to_regclass('public.word_exercises') is not null and to_regprocedure('public.set_practice_topics(uuid,text[])') is not null
+  and to_regprocedure('public.report_word_exercise(uuid,text)') is not null and (select count(*) from public.practice_topics where lang = 'nl') = 11 as klaar;
+
+
+-- ===================== v160.sql =====================
+-- v160: repetition of the word exercises and the daily set (phase 3). Additive and safe to run again; run v155.sql first.
+-- Students still see nothing: word_practice.enabled stays false and there is no function to switch it on.
+do $$ begin if to_regclass('public.word_exercises') is null then raise exception 'Voer eerst supabase/v155.sql uit.'; end if; end $$;
+
+alter table public.word_practice add column if not exists per_day smallint not null default 10;
+do $$ begin if not exists (select 1 from pg_constraint where conname = 'word_practice_per_day_check') then
+  alter table public.word_practice add constraint word_practice_per_day_check check (per_day between 5 and 20); end if; end $$;
+-- the day the learner got this sentence: a sentence is asked once
+alter table public.word_exercises add column if not exists used_on date;
+create index if not exists word_exercises_stock_idx on public.word_exercises(student_id) where used_on is null and status = 'active';
+
+-- one row per combination of word and grammar (topic '' = vocabulary). step = right answers in a row
+create table if not exists public.word_schedule (
+  student_id uuid not null references public.students(id) on delete cascade,
+  vocab_id uuid not null references public.vocab_items(id) on delete cascade,
+  topic text not null default '',
+  step smallint not null default 0 check (step between 0 and 3),
+  due_on date not null,
+  done_at timestamptz,
+  updated_at timestamptz not null default now(),
+  primary key (student_id, vocab_id, topic)
+);
+create index if not exists word_schedule_vocab_idx on public.word_schedule(vocab_id);
+alter table public.word_schedule enable row level security;
+drop policy if exists "word schedule read" on public.word_schedule;
+create policy "word schedule read" on public.word_schedule for select to authenticated using (public.can_access_student(student_id));
+revoke all on public.word_schedule from anon, authenticated;
+grant select on public.word_schedule to authenticated;
+
+-- every answer once (for the teacher's overview, phase 4)
+create table if not exists public.word_answers (
+  exercise_id uuid primary key references public.word_exercises(id) on delete cascade,
+  student_id uuid not null references public.students(id) on delete cascade,
+  vocab_id uuid not null references public.vocab_items(id) on delete cascade,
+  topic text not null default '',
+  form text not null,
+  day date not null,
+  ok boolean not null,
+  answer text not null default '' check (char_length(answer) <= 300),
+  created_at timestamptz not null default now()
+);
+create index if not exists word_answers_student_idx on public.word_answers(student_id, day desc);
+create index if not exists word_answers_vocab_idx on public.word_answers(vocab_id);
+alter table public.word_answers enable row level security;
+drop policy if exists "word answers read" on public.word_answers;
+create policy "word answers read" on public.word_answers for select to authenticated using (public.can_access_student(student_id));
+revoke all on public.word_answers from anon, authenticated;
+grant select on public.word_answers to authenticated;
+
+-- wrong → tomorrow; right → after 3 and then after 7 days; the third time right → finished. A word with a finished combination
+-- and no open mistake is mastered (vocab_items.status) and leaves the exercises; a mistake brings it back. Only the learner, only once.
+create or replace function public.answer_word_exercise(p_id uuid, p_ok boolean, p_answer text, p_day date) returns date
+language plpgsql security definer set search_path = '' as $$
+declare e record; c record; d date; n int; nxt date;
+begin
+  select * into e from public.word_exercises where id = p_id for update;
+  if e.id is null or not public.is_linked_student(e.student_id) or not exists (select 1 from public.word_practice w where w.student_id = e.student_id and w.enabled) then raise exception 'Not found'; end if;
+  if e.used_on is not null or p_ok is null then return null; end if;
+  d := case when p_day between current_date - 1 and current_date + 1 then p_day else current_date end;   -- the learner's own day
+  insert into public.word_answers(exercise_id, student_id, vocab_id, topic, form, day, ok, answer)
+    values (e.id, e.student_id, e.vocab_id, coalesce(e.topic, ''), e.form, d, p_ok, left(coalesce(p_answer, ''), 300)) on conflict (exercise_id) do nothing;
+  update public.word_exercises set used_on = d where id = e.id;
+  select * into c from public.word_schedule s where s.student_id = e.student_id and s.vocab_id = e.vocab_id and s.topic = coalesce(e.topic, '') for update;
+  n := case when p_ok then least(coalesce(c.step, 0) + 1, 3) else 0 end;
+  nxt := d + case n when 0 then 1 when 1 then 3 else 7 end;
+  insert into public.word_schedule(student_id, vocab_id, topic, step, due_on, done_at) values (e.student_id, e.vocab_id, coalesce(e.topic, ''), n, nxt, case when n = 3 then now() end)
+    on conflict (student_id, vocab_id, topic) do update set step = excluded.step, due_on = excluded.due_on, done_at = excluded.done_at, updated_at = now();
+  if not p_ok then update public.vocab_items set status = 'practicing', updated_at = now() where id = e.vocab_id and status = 'mastered';
+  elsif exists (select 1 from public.word_schedule s where s.student_id = e.student_id and s.vocab_id = e.vocab_id and s.done_at is not null)
+    and not exists (select 1 from public.word_schedule s where s.student_id = e.student_id and s.vocab_id = e.vocab_id and s.step = 0) then
+    update public.vocab_items set status = 'mastered', srs_passive = greatest(srs_passive, 3), due_passive = greatest(due_passive, now() + interval '14 days'), due_at = greatest(due_at, now() + interval '14 days'), updated_at = now() where id = e.vocab_id;
+  end if;
+  return case when n = 3 then null else nxt end;
+end; $$;
+revoke all on function public.answer_word_exercise(uuid, boolean, text, date) from public, anon;
+grant execute on function public.answer_word_exercise(uuid, boolean, text, date) to authenticated;
+
+create or replace function public.set_word_practice_size(p_student uuid, p_per_day integer) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.is_student_teacher(p_student) then raise exception 'Not authorized'; end if;
+  if p_per_day is null or p_per_day not between 5 and 20 then raise exception 'Between 5 and 20'; end if;
+  insert into public.word_practice(student_id, per_day) values (p_student, p_per_day)
+    on conflict (student_id) do update set per_day = excluded.per_day, updated_at = now();
+end; $$;
+revoke all on function public.set_word_practice_size(uuid, integer) from public, anon;
+grant execute on function public.set_word_practice_size(uuid, integer) to authenticated;
+
+select to_regclass('public.word_schedule') is not null and to_regclass('public.word_answers') is not null
+  and to_regprocedure('public.answer_word_exercise(uuid,boolean,text,date)') is not null and to_regprocedure('public.set_word_practice_size(uuid,integer)') is not null
+  and not exists (select 1 from public.word_practice where enabled) as klaar;
+
+
 -- ===================== standard API privileges (like older Supabase projects) =====================
 do $g$ declare r text; begin
   foreach r in array array['anon','authenticated','service_role'] loop
