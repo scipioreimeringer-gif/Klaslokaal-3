@@ -38,9 +38,9 @@ test('v161: dashboard on a phone: Preply is the next lesson, received includes P
   await page.addInitScript(() => { const get = Storage.prototype.getItem; Storage.prototype.getItem = function (k) { const d = new Date(); return k.startsWith('teachy-earn-seen-') ? JSON.stringify({month: d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'), money: {USD: 1000}}) : k === 'teachy-money-view' ? '0' : get.call(this, k); }; });
   await page.goto('/');
   await expect(page.locator('.next-main.is-preply .who-name')).toHaveText('Testpersoon', {timeout: 20_000}); await expect(page.locator('.next-main a[href*="klaslokaal"]')).toHaveCount(0); await expect(page.locator('.after-row.is-preply .who-name')).toHaveText('Ander');
-  await expect(page.locator('.fig-win b')).toHaveText(/US\$\s?49,20/); await expect(page.locator('.fig-split')).toContainText(/Preply US\$\s?49,20/);
-  expect(await page.locator('.fig-split small').first().evaluate(e => getComputedStyle(e).color), 'readable on green').toBe('rgb(255, 255, 255)');
-  await expect(page.locator('.gain')).toContainText(/US\$\s?39,20/); await expect(page.locator('.earn-figs .month b')).toHaveText(/US\$\s?49,20/);
+  await expect(page.locator('.et-big')).toHaveText(/US\$\s?49,20/); await expect(page.locator('.et-list')).toContainText(/Preply\s*US\$\s?49,20/);
+  expect(await page.locator('.et-list li').first().evaluate(e => getComputedStyle(e).color), 'readable on green').toBe('rgb(255, 255, 255)');
+  await expect(page.locator('.gain')).toContainText(/US\$\s?39,20/);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
-  if (process.env.ZZ_SHOT) { await page.waitForTimeout(1200); await page.screenshot({path: process.env.ZZ_SHOT + '-phone-dash1.png'}); await page.locator('.earn').evaluate(e => e.scrollIntoView({block: 'center'})); await page.waitForTimeout(500); await page.screenshot({path: process.env.ZZ_SHOT + '-phone-dash2.png'}); await page.waitForTimeout(1500); await page.screenshot({path: process.env.ZZ_SHOT + '-phone-dash3.png'}); }
+  if (process.env.ZZ_SHOT) { await page.waitForTimeout(1200); await page.screenshot({path: process.env.ZZ_SHOT + '-phone-dash1.png'}); await page.locator('.earn2').evaluate(e => e.scrollIntoView({block: 'center'})); await page.waitForTimeout(500); await page.screenshot({path: process.env.ZZ_SHOT + '-phone-dash2.png'}); await page.waitForTimeout(1500); await page.screenshot({path: process.env.ZZ_SHOT + '-phone-dash3.png'}); }
 });

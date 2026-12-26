@@ -1,9 +1,9 @@
 'use client';
 // v161 (owner: "flashier"): short motion around real money on the teacher's dashboard. Never a made-up amount, no sound,
 // and nothing moves with prefers-reduced-motion.
-import {useEffect, useRef, useState} from 'react';
-import {MoneyAmount, inView, moneyText, useMoneyView} from './MoneyAmount';
-import {convert, gainSince, type Money} from '../lib/billing';
+import {useEffect, useRef, useState, useSyncExternalStore} from 'react';
+import {MoneyAmount} from './MoneyAmount';
+import {gainSince, type Money} from '../lib/billing';
 import {t} from '../lib/i18n';
 
 const calm = () => { try { return matchMedia('(prefers-reduced-motion:reduce)').matches; } catch { return true; } };
@@ -34,11 +34,8 @@ export function Gain({m, fly}: {m: Money; fly: boolean}) {
   return <p className={'gain' + (fly ? ' fly' : '')} role="status"><b>+ <MoneyAmount m={m}/></b> {t('erbij sinds je vorige bezoek')}
     <span className="coins" aria-hidden>{Array.from({length: 14}, (_, i) => <i key={i} style={{'--x': Math.round(Math.cos(i * 2.4) * (50 + i * 7)) + 'px', '--y': -Math.round(40 + (i * 37) % 90) + 'px', '--d': i * 35 + 'ms'} as React.CSSProperties}/>)}</span></p>;
 }
-/** Under "Received": how much came from own lessons and how much from Preply. */
-export function MoneySplit({own, preply}: {own: Money; preply: Money}) {
-  const {fx, to} = useMoneyView(new Set([...Object.keys(own), ...Object.keys(preply)]).size > 1);
-  const size = (m: Money) => (fx ? convert(m, 'EUR', fx.rates) : null) ?? Object.values(m).reduce((a, b) => a + b, 0), a = size(own), b = size(preply);
-  const part = (m: Money) => moneyText(inView(m, to, fx));
-  return <span className="fig-split"><span className="fs-bar" aria-hidden><i style={{width: Math.round(a / (a + b || 1) * 100) + '%'}}/></span>
-    {Object.keys(own).length > 0 && <small><i className="own" aria-hidden/>{'Lingavio'} {part(own)}</small>}<small><i aria-hidden/>{'Preply'} {part(preply)}</small></span>;
-}
+/** v164: no amounts on the start page (sharing the screen, or simply not wanted): one choice, remembered on this device. */
+const HIDE = 'teachy-money-hide', subs = new Set<() => void>();
+const readHide = () => { try { return localStorage.getItem(HIDE) === '1'; } catch { return false; } };
+export const setHideMoney = (v: boolean) => { try { localStorage.setItem(HIDE, v ? '1' : '0'); } catch { /* private mode */ } subs.forEach(f => f()); };
+export const useHideMoney = () => useSyncExternalStore(f => { subs.add(f); return () => { subs.delete(f); }; }, readHide, () => false);

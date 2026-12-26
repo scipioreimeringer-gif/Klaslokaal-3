@@ -11,7 +11,7 @@ import {useFinanceSummary} from './Payments';
 import {earnings,fmtMoney,sumMoney,type Money} from '../lib/billing';
 import {givenTime,type AgendaTime} from '../lib/stats';
 import {preplyBill,preplyStudent,type PreplyPrice} from '../lib/preply';
-import {CountMoney,MoneySplit} from './MoneyFx';
+import {useHideMoney} from './MoneyFx';
 import {MoneyAmount} from './MoneyAmount';
 
 type Fig={minutes:number;lessons:number;active:number;planned:number;preply?:Money};
@@ -45,26 +45,26 @@ export function TeacherFigures({ids}:{ids:string[]}){
  const {user}=useAuth();const meta=(user?.user_metadata||{}) as {teacher_goals?:{hours?:number;lessons?:number;revenue?:number;currency?:string}};
  const [goals,setGoals]=useState(meta.teacher_goals||{});const [edit,setEdit]=useState(false);
  const save=(g:typeof goals)=>{setGoals(g);setEdit(false);void supabase()?.auth.updateUser({data:{teacher_goals:g}}).catch(()=>{})};
- const pre=f?.preply||{},hasPre=Object.keys(pre).length>0,received=sumMoney(fin?.received||{},pre);
- const money:[typeof Wallet,ReactNode,string,string,ReactNode?][]=[],tiles:typeof money=[];
- if(fin){money.push([Wallet,f?<CountMoney key="r" m={received}/>:'…',t('Ontvangen deze maand'),'tone-green fig-win',hasPre?<MoneySplit own={fin.received} preply={pre}/>:null]);money.push([Hourglass,<MoneyAmount key="o" m={fin.outstanding}/>,t('Openstaande betalingen'),'tone-gold'])}
+ const received=sumMoney(fin?.received||{},f?.preply||{}),hide=useHideMoney();
+ // v164: what you earned has its own card (components/Earnings); here only what is still to be paid, next to the counts
+ const tiles:[typeof Wallet,ReactNode,string,string][]=[];
+ if(fin&&!hide)tiles.push([Hourglass,<MoneyAmount key="o" m={fin.outstanding}/>,t('Openstaande betalingen'),'tone-gold']);
  // v83: empty figures (0) are not shown — no big zeros on the start screen; the row disappears when nothing is left
- if(!f||f.minutes)tiles.push([Clock3,f?hm(f.minutes):'…',t('Lesuren deze maand'),'tone-blue']);
+ if(!hide&&(!f||f.minutes))tiles.push([Clock3,f?hm(f.minutes):'…',t('Lesuren deze maand'),'tone-blue']);
  if(!f||f.active)tiles.push([UsersRound,f?String(f.active):'…',t('Actieve leerlingen (30 dagen)'),'tone-teal']);
  if(!f||f.planned)tiles.push([CalendarClock,f?String(f.planned):'…',t('Geplande lessen (14 dagen)'),'tone-violet']);
  const cur=goals.currency||Object.keys(received)[0]||'EUR';const rec=received[cur]||0;
  const bars:[string,number,number,string][]=[];
  if(f&&goals.hours)bars.push([t('Lesuren'),f.minutes/60,goals.hours,hm(f.minutes)+' / '+goals.hours+' u']);
  if(f&&goals.lessons)bars.push([t('Gegeven lessen'),f.lessons,goals.lessons,f.lessons+' / '+goals.lessons]);
- if(fin&&goals.revenue)bars.push([t('Omzet (bevestigd)'),rec/100,goals.revenue,fmtMoney({[cur]:rec},loc)+' / '+fmtMoney({[cur]:goals.revenue*100},loc)]);
+ if(fin&&goals.revenue&&!hide)bars.push([t('Omzet (bevestigd)'),rec/100,goals.revenue,fmtMoney({[cur]:rec},loc)+' / '+fmtMoney({[cur]:goals.revenue*100},loc)]);
  return <section className="t-figs">
-  {/* v150: one calm card: money first and larger, the counts in one row below it (beside it on a wide screen) */}
-  {money.length+tiles.length>0&&<div className="fig-row">{[money,tiles].map((g,i)=>g.length>0&&<div key={i} className={'fig-group'+(i?'':' money')}>{g.map(([I,v,l,tone,more])=><div key={l} className={'fig '+tone}><i className="fig-ic"><I size={16}/></i><b>{v}</b><span>{l}</span>{more}</div>)}</div>)}</div>}
+  {tiles.length>0&&<div className="fig-row">{tiles.map(([I,v,l,tone])=><div key={l} className={'fig '+tone}><i className="fig-ic"><I size={16}/></i><b>{v}</b><span>{l}</span></div>)}</div>}
   {!edit&&!bars.length?<button className="t-goals-slim" onClick={()=>setEdit(true)}><Target size={15}/> {t('Mijn maanddoelen')} <small className="muted">{t('(alleen voor jou)')}</small> <Pencil size={13}/></button>:
   <div className="card t-goals"><div className="row between"><h3><Target size={15}/> {t('Mijn maanddoelen')} <small className="muted">{t('(alleen voor jou)')}</small></h3><button className="iconbtn" title={t('Doelen instellen')} aria-label={t('Doelen instellen')} onClick={()=>setEdit(e=>!e)}><Pencil size={14}/></button></div>
    {edit?<GoalForm g={goals} currency={cur} onSave={save}/>:bars.length?<div className="goal-bars">{bars.map(([l,v,goal,txt])=><div key={l} className="gbar"><div className="row between"><span>{l}</span><small className="muted">{txt}</small></div><div className="bar"><span style={{width:Math.min(100,v/goal*100)+'%'}}/></div></div>)}</div>
    :<p className="muted small">{t('Stel optioneel een doel in voor lesuren, lessen of omzet deze maand.')}</p>}
-   {fin&&goals.revenue&&Object.keys(received).length>1?<p className="muted small">{t('Omzet in andere valuta telt niet mee voor dit doel.')}</p>:null}</div>}
+   {fin&&!hide&&goals.revenue&&Object.keys(received).length>1?<p className="muted small">{t('Omzet in andere valuta telt niet mee voor dit doel.')}</p>:null}</div>}
  </section>
 }
 function GoalForm({g,currency,onSave}:{g:{hours?:number;lessons?:number;revenue?:number;currency?:string};currency:string;onSave:(g:{hours?:number;lessons?:number;revenue?:number;currency?:string})=>void}){
