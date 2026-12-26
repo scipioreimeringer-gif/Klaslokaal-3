@@ -41,7 +41,7 @@ const en: LegalDoc = {
       'To the extent permitted by law, we are not liable for indirect damage or for loss caused by interruptions, data loss or mistakes in AI output. Nothing in these terms limits liability that cannot be limited by law, or your mandatory rights as a consumer.',
     ]},
     {h: '9. Ending your use', p: [
-      `You can stop using Lingavio at any time and ask us to delete your account by e-mailing ${SITE.email}. We may end or change the service with reasonable notice; we will give you the opportunity to receive your data where possible.`,
+      `You can stop using Lingavio at any time and delete your account yourself under Settings, or ask us to do it by e-mailing ${SITE.email}. We may end or change the service with reasonable notice; we will give you the opportunity to receive your data where possible.`,
     ]},
     {h: '10. Changes and applicable law', p: [
       `We may change these terms; we will announce important changes in advance in the app or by e-mail. Portuguese law applies, without prejudice to the mandatory consumer protection rules of the country where you live. Questions: ${SITE.email}. Last updated: ${SITE.updated}.`,
@@ -87,7 +87,7 @@ const nl: LegalDoc = {
       'Voor zover de wet dat toestaat, zijn we niet aansprakelijk voor indirecte schade of voor verlies door storingen, gegevensverlies of fouten in AI-uitvoer. Niets in deze voorwaarden beperkt aansprakelijkheid die wettelijk niet beperkt mag worden, of je dwingende rechten als consument.',
     ]},
     {h: '9. Stoppen', p: [
-      `Je kunt altijd stoppen met Lingavio en ons vragen je account te verwijderen door te mailen naar ${SITE.email}. We kunnen de dienst beëindigen of wijzigen met een redelijke termijn; waar mogelijk geven we je de gelegenheid je gegevens te ontvangen.`,
+      `Je kunt altijd stoppen met Lingavio en je account zelf verwijderen bij Instellingen, of ons dat vragen door te mailen naar ${SITE.email}. We kunnen de dienst beëindigen of wijzigen met een redelijke termijn; waar mogelijk geven we je de gelegenheid je gegevens te ontvangen.`,
     ]},
     {h: '10. Wijzigingen en toepasselijk recht', p: [
       `We kunnen deze voorwaarden wijzigen; belangrijke wijzigingen kondigen we vooraf aan in de app of per e-mail. Op deze voorwaarden is Portugees recht van toepassing, onverminderd de dwingende consumentenregels van het land waar je woont. Vragen: ${SITE.email}. Laatst bijgewerkt: ${SITE.updated}.`,

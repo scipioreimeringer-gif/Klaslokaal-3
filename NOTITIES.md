@@ -317,3 +317,8 @@ Pas aan voor leerlingen na uitdrukkelijk akkoord.
   (`origin = 'ai_analysis'`, zonder `published_at`) blijven in de database en worden niet meer getoond.
 - Zelf extra huiswerk geven kan nog, ingeklapt en in één stap (meteen zichtbaar voor de leerling).
 - Idee, nog niet gebouwd: de leerling maakt zelf een oefenblad van 1 of 2 pagina's (tekst, vragen, aanbevolen grammatica).
+
+## v166 — accounts verwijderen
+- Iedereen: Instellingen → Account verwijderen. Beheerder: Accounts beheren (`/beheer`) → zoeken → Verwijderen. Het beheerdersaccount is beschermd.
+- Database: `supabase/v166.sql` (`delete_account`, alles of niets). Leerling weg: de docent houdt alleen lesdatums en betalingen zonder naam. Docent weg: diens leerlingen/lessen gaan mee, de accounts van de leerlingen blijven.
+- Bestanden: wachtrij `account_files`, opgeruimd door `/api/account` en opnieuw geprobeerd door de dagelijkse opruimtaak. Vereist `SUPABASE_SECRET_KEY`; zonder sleutel wordt er niets verwijderd.
