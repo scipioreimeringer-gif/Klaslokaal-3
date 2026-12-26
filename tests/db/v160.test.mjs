@@ -10,7 +10,7 @@ const pg = new PGlite({extensions: {pgcrypto}});
 await pg.exec(SUPABASE_EMULATION); await pg.exec('create role service_role');
 const versions = readdirSync(root + '/supabase').filter(f => /^v\d+\.sql$/.test(f)).sort((a, b) => parseInt(a.slice(1)) - parseInt(b.slice(1)));
 for (const f of [...MIGRATIONS, ...versions]) await pg.exec(sql(f));
-const last = (await pg.exec(sql('v160.sql'))).at(-1); ok(last.rows[0].klaar === true, 'twice = safe, ends with klaar = true'); await pg.exec(sql('v164.sql'));   // the newest rules again
+const last = (await pg.exec(sql('v160.sql'))).at(-1); ok(last.rows[0].klaar === true, 'twice = safe, ends with klaar = true'); await pg.exec(sql('v165.sql'));   // the newest rules again
 const [T, T2, U, U2, A] = ['a1', 'a2', 'b1', 'b2', 'c1'].map(x => '00000000-0000-0000-0000-0000000160' + x);
 for (const [id, n, role] of [[T, 't', 'teacher'], [T2, 't2', 'teacher'], [U, 's', 'student'], [U2, 's2', 'student'], [A, 'adm', 'admin']]) {
   await pg.query(`insert into auth.users(id,email,email_confirmed_at) values ($1,$2,now())`, [id, n + '@x.test']);
@@ -41,8 +41,8 @@ await answer(U, await make(), true); x = await state(); ok(x.step === 2 && x.day
 await answer(U, await make(), false); x = await state(); ok(x.step === 0 && x.days === 1, 'grammar wrong → tomorrow, from the beginning');
 const word = async () => (await one(`select status from public.vocab_items where id=$1`, [w])).status; const spare = await make('nl-aux');
 for (let i = 0; i < 2; i++) await answer(U, await make(), true); ok(!(await state()).done && await word() !== 'mastered', 'twice right: not finished yet');
-ok(await answer(U, await make(), true) === null && (await state()).done && await word() !== 'mastered', 'the third time right → this grammar is finished; v164: the word itself not yet');
-for (let i = 0; i < 4; i++) await answer(U, await make(null), true); ok(await word() === 'mastered', 'v164: the word itself four times right → mastered');
+ok(await answer(U, await make(), true) === null && (await state()).done && await word() !== 'mastered', 'the third time right → this grammar is finished; v165: the word itself not yet');
+for (let i = 0; i < 4; i++) await answer(U, await make(null), true); ok(await word() === 'mastered', 'v165: the word itself four times right → mastered');
 ok((await one(`select status from public.word_exercises where id=$1`, [spare])).status === 'active', 'mastered does not remove other exercises');
 await answer(U, spare, false); ok(await word() === 'practicing', 'a mistake brings the word back'); await answer(U, await make('nl-aux'), true); ok(await word() === 'mastered', 'mistake repaired → mastered again');
 x = await state(''); ok(x.step === 4 && x.done && (await state()).done, 'vocabulary is a combination of its own');

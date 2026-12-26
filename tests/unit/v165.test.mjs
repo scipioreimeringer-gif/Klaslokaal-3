@@ -1,4 +1,4 @@
-// v164: every point of the owner's review of the 30 exercises (26 December 2026), so that the mistakes cannot come back.
+// v165: every point of the owner's review of the 30 exercises (26 December 2026), so that the mistakes cannot come back.
 // The numbers are the numbers of that review. No network, no database.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
@@ -118,5 +118,5 @@ test('22: a verb: infinitive and tense; known well → the meaning, and bellen i
   assert.equal(judge(['belde', ''], {...e, answers: c.answers}), 'correct'); assert.equal(judge(['belde', 'op'], {...e, answers: c.answers}), 'correct'); assert.equal(judge(['belde', ''], e), 'wrong', 'with the infinitive on the screen both parts are needed');
 });
 test('safety: additive SQL, still off for students, no AI on the learner side', () => {
-  const sql = read('supabase/v164.sql').replace(/--.*$/gm, ''); assert.doesNotMatch(sql, /enabled\s*=\s*true|set enabled|drop table|truncate|drop column|delete from/i); assert.doesNotMatch(read('lib/wordex/steps.ts') + read('lib/wordex/near.ts'), /fetch\(|openai/i);
+  const sql = read('supabase/v165.sql').replace(/--.*$/gm, ''); assert.doesNotMatch(sql, /enabled\s*=\s*true|set enabled|drop table|truncate|drop column|delete from/i); assert.doesNotMatch(read('lib/wordex/steps.ts') + read('lib/wordex/near.ts'), /fetch\(|openai/i);
 });

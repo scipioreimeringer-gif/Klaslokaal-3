@@ -1,4 +1,4 @@
-// v164: "Goede zin, maar gebruik hier …": answers that are good Dutch but not what is asked — another tense, or an extra verb
+// v165: "Goede zin, maar gebruik hier …": answers that are good Dutch but not what is asked — another tense, or an extra verb
 // (gaan … opbellen). Built by the code from the stored forms, so it does not depend on the AI. Pure, unit-tested.
 import type {Plan, Verb} from './plan.ts';
 

@@ -34,7 +34,7 @@ export function WordDaily({studentId, lang, userId, perDay, autoStart, old, onRo
       db.from('word_schedule').select('vocab_id,topic,step,due_on,done_at').eq('student_id', studentId).limit(3000), db.from('practice_sessions').select('created_at,details').eq('student_id', studentId).eq('kind', 'daily').order('created_at', {ascending: false}).limit(3), db.from('vocab_items').select('id').eq('student_id', studentId).eq('status', 'mastered').limit(3000)]);
     const bad = r.error || e.error || s.error || c.error; if (bad) { setErr(bad.message); setRun(null); return; }
     setErr(''); setDoneToday(((p.data || []) as {created_at: string; details: {day?: string} | null}[]).some(x => (x.details?.day || x.created_at.slice(0, 10)) === day));
-    const right = rightOf((c.data || []) as Combo[]);   // v164: frozen with the set, so a refresh shows the same help
+    const right = rightOf((c.data || []) as Combo[]);   // v165: frozen with the set, so a refresh shows the same help
     setReady(pickDaily({items: (e.data || []) as Row[], combos: (c.data || []) as Combo[], topics: (s.data || []).map(x => String(x.topic)), count: perDay, day, seed: studentId, mastered: new Set((m.data || []).map(x => String(x.id)))}).map(x => ({...x, right: right.get(x.vocab_id) || 0})));
     const q = r.data?.questions as Frozen[] | undefined; setRun(!r.data || !q ? null : q[0]?.kind === 'wx' ? {items: q, answers: ((r.data.answers || []) as {ok: boolean}[]).map(a => !!a.ok)} : 'old');
   }, [studentId, day, perDay]);

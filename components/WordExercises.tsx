@@ -21,7 +21,7 @@ import {Gapped} from './ExerciseBits';
 import {bankLevel, levelWords, NEW_WORDS} from '../lib/wordex/levelWords';
 import {loadBank, type BankItem} from '../lib/wordbank';
 
-export type Row = Exercise & {id: string; used_on?: string | null; /** v164: how often the word itself was right in a row (steps.ts) */ right?: number; status: 'active' | 'reported'; reported_by?: string | null; report_note?: string; created_at: string};
+export type Row = Exercise & {id: string; used_on?: string | null; /** v165: how often the word itself was right in a row (steps.ts) */ right?: number; status: 'active' | 'reported'; reported_by?: string | null; report_note?: string; created_at: string};
 
 /** A hint in brackets; a tap shows what it means in the learner's own language. */
 function Hint({name, ex, after}: {name: string; ex: string; after: string}) {
@@ -98,7 +98,7 @@ function Exercises({studentId, lang, onMissing}: {studentId: string; lang: strin
   async function make() {
     setBusy(true); setErr(''); setMsg('');
     try { const r = await authedPost<{made: number; asked: number; few: boolean; saved: boolean}>(supabase()!, '/api/word-exercises', {studentId, count: 10});
-      if (!r.saved) { setErr(t('Voer eerst supabase/v164.sql uit.')); setBusy(false); return; }
+      if (!r.saved) { setErr(t('Voer eerst supabase/v165.sql uit.')); setBusy(false); return; }
       setMsg([t('{0} nieuwe oefeningen gemaakt.', r.made), r.few ? t('Er zijn te weinig goedgekeurde woorden voor meer nieuwe oefeningen. Keur woorden goed of voeg ze toe bij Woorden.') : r.made < r.asked ? t('Oefeningen die niet zeker goed waren, zijn weggegooid.') : ''].filter(Boolean).join(' ')); await load(); }
     catch (e) { setErr(e instanceof Error ? t(e.message) : String(e)); }
     setBusy(false);

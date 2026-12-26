@@ -7517,8 +7517,8 @@ select to_regclass('public.word_schedule') is not null and to_regclass('public.w
   and not exists (select 1 from public.word_practice where enabled) as klaar;
 
 
--- ===================== v164.sql =====================
--- v164: three steps per word (meaning → first letter → only the sentence) and "good sentence, but …". Additive and safe to
+-- ===================== v165.sql =====================
+-- v165: three steps per word (meaning → first letter → only the sentence) and "good sentence, but …". Additive and safe to
 -- run again; run v160.sql first. Students still see nothing: word_practice.enabled stays false.
 do $$ begin if to_regclass('public.word_schedule') is null then raise exception 'Voer eerst supabase/v160.sql uit.'; end if; end $$;
 

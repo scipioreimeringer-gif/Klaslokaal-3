@@ -24,7 +24,7 @@ test('inversion: "ik / de tandarts / opbellen. Begin met: Morgen."', () => {
   const d = W(plan(phone, 'nl-inversion', 'inv-0'), 'Morgen bel ik de tandarts op.', 'Morgen', 'ik', ['de tandarts']); assert.equal(d.sentence, 'Morgen ___.'); assert.equal(d.plan.cue, 'ik / de tandarts / opbellen'); assert.ok(!solveInput([d]).includes('belde'));
   const e = settle(d, ['bel ik de tandarts op']); assert.deepEqual(e.answers, [['bel ik de tandarts op']]); assert.equal(filled(e.sentence, e.answers[0]), 'Morgen bel ik de tandarts op.'); assert.deepEqual(e.notes[0].a, ['Morgen', 'ik', 'Morgen bel ik']);
   assert.equal(plan(phone, 'nl-inversion', 'inv-1').order.verb, 'bel', 'belt jij → bel jij'); assert.equal(plansFor(wrong, 'nl-inversion').length, 0, 'zich: not in this form');
-  assert.ok(!plan(phone, 'nl-separable', 'inv-2'), 'v164: inversion only when inversion is chosen');
+  assert.ok(!plan(phone, 'nl-separable', 'inv-2'), 'v165: inversion only when inversion is chosen');
 });
 test('two right orders are both stored: om tien uur before or after the dentist', () => {
   const d = W(plan(phone, 'nl-inversion', 'inv-0'), 'Morgen bel ik om tien uur de tandarts op.', 'Morgen', 'ik', ['om tien uur', 'de tandarts']);
@@ -34,12 +34,12 @@ test('two right orders are both stored: om tien uur before or after the dentist'
   for (const x of ['ik bel de tandarts om tien uur op', 'opbel ik de tandarts om tien uur', 'belt ik de tandarts om tien uur op', '']) assert.equal(judge([x], e), 'wrong', x);
   assert.equal(judge(['bel ik de tandrats om tien uur op'], e), 'typo');
   assert.equal(settle(d, ['bel ik om tien uur de tandarts op', ['bel ik de tandarts om tien uur op']]), 'more answers, not reliable', 'doubt → thrown away');
-  assert.equal(settle(d, ['bel ik om tien uur de tandarts op', 'belde ik om tien uur de tandarts op']).answers.length, 1, 'v164: only the given words, so another form is no second answer'); assert.equal(settle(d, ['bel ik de tandarts om tien uur op']), 'the check gives another answer');
+  assert.equal(settle(d, ['bel ik om tien uur de tandarts op', 'belde ik om tien uur de tandarts op']).answers.length, 1, 'v165: only the given words, so another form is no second answer'); assert.equal(settle(d, ['bel ik de tandarts om tien uur op']), 'the check gives another answer');
 });
 test('subordinate clause: the verb last and in one piece', () => {
   const p = plan(phone, 'nl-subclause', 'sub-0'), d = W(p, 'Ik ben even weg, omdat ik mijn zus opbel.', 'Ik ben even weg, omdat', 'ik', ['mijn zus']); assert.equal(d.plan.target[0], 'ik mijn zus opbel'); assert.equal(d.sentence, 'Ik ben even weg, omdat ___.');
   assert.equal(W(p, 'Ik ben even weg, omdat ik bel mijn zus op.', 'Ik ben even weg, omdat', 'ik', ['mijn zus']), 'not the stored form'); assert.equal(W(p, 'Ik ben even weg, want ik mijn zus opbel.', 'Ik ben even weg, want', 'ik', ['mijn zus']), 'conjunction');
-  const w = W(plan(wait, 'nl-subclause', 'sub-2'), 'Ik denk dat hij op de bus wacht.', 'Ik denk dat', 'hij', ['op de bus']); assert.deepEqual(w.candidates, ['hij op de bus wacht'], 'v164: never something after the verb'); assert.equal(settle(w, ['hij op de bus wacht']).answers.length, 1);
+  const w = W(plan(wait, 'nl-subclause', 'sub-2'), 'Ik denk dat hij op de bus wacht.', 'Ik denk dat', 'hij', ['op de bus']); assert.deepEqual(w.candidates, ['hij op de bus wacht'], 'v165: never something after the verb'); assert.equal(settle(w, ['hij op de bus wacht']).answers.length, 1);
 });
 test('what does not fit is thrown away', () => {
   const p = plan(phone, 'nl-inversion', 'inv-2'), f = (s, st, su, pa) => W(p, s, st, su, pa); assert.equal(f('Morgen belt zij de dokter op.', 'Morgen', 'zij', ['de dokter']), 'person', 'zij can be two things'); assert.equal(f('Morgen belt hij op.', 'Morgen', 'hij', []), 'form of the sentence');
@@ -49,7 +49,7 @@ test('expressions: the telling word is missing, in a situation', () => {
   assert.deepEqual(expressionGap('de knoop doorhakken'), {gap: 'knoop', rest: ['de', 'doorhakken'], verb: true, open: false}); assert.equal(expressionGap('een dutje doen').gap, 'dutje'); assert.equal(expressionGap('rekening houden met').gap, 'rekening'); assert.equal(expressionGap('iemand in de maling nemen').gap, 'maling'); assert.equal(expressionGap('dat is het'), null);
   const p = plan(knoop, null, 'expression'); assert.equal(p.form, 'expression'); assert.ok(!plansFor({id: 'a', term: 'de tandarts', translation: '', pos: 'n.', grammar: {pos: 'noun', article: 'de'}}, null).some(x => x.form === 'expression'));
   const d = written(p, {id: 0, sentence: 'We moeten nu kiezen. Laten we de {knoop} doorhakken.', subject: 'we', noun: '', article: '', start: '', parts: []}, 'A2'); assert.equal(d.sentence, 'We moeten nu kiezen. Laten we de ___ doorhakken.');
-  const e = settle(d, ['knoop']); assert.deepEqual([e.answers, e.cue, e.hints], [[['knoop']], 'to decide', []]); assert.deepEqual(settle(d, ['knoop', 'draad']).answers, [['knoop'], ['draad']], 'v164: a word that means the same is right too'); assert.equal(judge(['Knoop'], e), 'correct'); assert.equal(judge(['kniop'], e), 'typo'); assert.equal(judge(['knop'], e), 'wrong', 'another word');
+  const e = settle(d, ['knoop']); assert.deepEqual([e.answers, e.cue, e.hints], [[['knoop']], 'to decide', []]); assert.deepEqual(settle(d, ['knoop', 'draad']).answers, [['knoop'], ['draad']], 'v165: a word that means the same is right too'); assert.equal(judge(['Knoop'], e), 'correct'); assert.equal(judge(['kniop'], e), 'typo'); assert.equal(judge(['knop'], e), 'wrong', 'another word');
 });
 test('planning: a repetition without a sentence in stock first, finished ones never, used sentences do not block', () => {
   const words = [phone, wait, knoop], c = (vocab_id, topic, due_on, done_at = null) => ({vocab_id, topic, step: 1, due_on, done_at});
@@ -92,7 +92,7 @@ test('word order that sounds wrong is refused by the code', () => {
 test('no "alle wateren"; an expression with a common verb shows its meaning', () => {
   const noun = (term, article, plural) => ({id: term, term: article + ' ' + term, translation: term, pos: 'n.', grammar: {pos: 'noun', base: term, article, plural}});
   assert.equal(plan(noun('water', 'het', 'wateren'), null, 'plural'), undefined); assert.ok(plan(noun('huis', 'het', 'huizen'), null, 'plural'));
-  const ex = (term, translation) => plan({id: 'x', term, translation, pos: 'expression', grammar: {pos: 'expression', base: term}}, null, 'expression').cue; assert.equal(ex('een afspraak maken', 'to make an appointment'), 'to make an appointment'); assert.equal(ex('de knoop doorhakken', 'to decide'), 'to decide', 'v164: always the meaning of the whole expression');
+  const ex = (term, translation) => plan({id: 'x', term, translation, pos: 'expression', grammar: {pos: 'expression', base: term}}, null, 'expression').cue; assert.equal(ex('een afspraak maken', 'to make an appointment'), 'to make an appointment'); assert.equal(ex('de knoop doorhakken', 'to decide'), 'to decide', 'v165: always the meaning of the whole expression');
 });
 test('a form in another script is never stored', () => {
   const x = o => cleanGrammar({pos: 'noun', base: 'schrik', article: 'de', plural: '', gender: '', ...o}, 'nl');

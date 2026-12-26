@@ -14,11 +14,11 @@ export type Fact = {f: string; tense?: Tense; n?: 'sg' | 'pl'};
 export type Form = 'conjugate' | 'inflect' | 'word' | 'choice' | 'order' | 'expression';
 /** v160: the parts of a word-order exercise that the code fixes: the finite verb (belt … op · opbelt) and where it stands. */
 export type Order = {kind: 'inv' | 'sub'; verb: string; part: string; inf: string};
-/** v164: the tense that is asked; it always stands in the hint, a time word such as vanavond does not decide it. */
+/** v165: the tense that is asked; it always stands in the hint, a time word such as vanavond does not decide it. */
 export type AskedTense = 'verleden tijd' | 'tegenwoordige tijd' | 'voltooide tijd';
 export type Plan = {wordId: string; term: string; meaning: string; topic: TopicCode | null; form: Form; variant: string; target: string[]; /** other spellings that are always right (jij kunt / kan) */ also: string[][];
   cue: string; instruction: string; options?: string[]; /** instruction for the writer */ say: string; /** words that must be in the sentence */ must: string[]; person?: 0 | 1 | 2 | 3; fact?: Fact; forms: Fact[]; notes: Note[]; aux?: 'H' | 'Z'; reflexive?: boolean; order?: Order;
-  /** v164 */ tense?: AskedTense; /** extra hints that always belong to it (meervoud) */ hint?: string[]; verb?: Verb; /** the learner sees the meaning of the word, not the word */ senses?: string[]; who?: string; when?: string};
+  /** v165 */ tense?: AskedTense; /** extra hints that always belong to it (meervoud) */ hint?: string[]; verb?: Verb; /** the learner sees the meaning of the word, not the word */ senses?: string[]; who?: string; when?: string};
 
 const clean = (s: unknown) => String(s || '').replace(/\s+/g, ' ').trim();
 const REFL = ['me', 'je', 'zich', 'ons', 'je', 'zich'];
@@ -45,7 +45,7 @@ const ORDER = 'Maak de zin af. Gebruik alleen deze woorden.';
 const LEAD = 'The rest of the sentence, or one short sentence before it, leads to this word, so that somebody who does not see it can guess it (example: "Ik heb kiespijn. Morgen ga ik naar de {tandarts}."). No other form of the word and no word made from it.';
 const br = (t: string[]) => t.map(x => `{${x}}`).join(' … ');
 
-/** v164: the separate meanings of a translation, without an article: "the turtle; the tortoise" → turtle, tortoise. */
+/** v165: the separate meanings of a translation, without an article: "the turtle; the tortoise" → turtle, tortoise. */
 export const senses = (translation: string) => [...new Set(clean(translation).replace(/\([^)]*\)/g, ' ').split(/\s*[;,/]\s*|\s+or\s+/).map(x => clean(x).replace(/^(the|an?|o|os|as|um|uma|el|la|los|las|un|una|le|les|une|der|die|das|den|ein|eine)\s+(?=\S)/i, '').replace(/^l['’]/i, '')).filter(Boolean))].slice(0, 6);
 function verbFacts(v: Verb): Fact[] {
   const out: Fact[] = [], add = (t: string[] | null, tense: Tense, k: 'sg' | 'pl') => { if (t) out.push({f: t.join(' '), tense, n: k}); };
@@ -84,7 +84,7 @@ export function plansFor(w: Word, topic: TopicCode | null, active: TopicCode[] =
     if (topic === 'nl-present') ([0, 1, 2, 3] as const).forEach(present);
     if (topic === 'nl-past') { past('sg'); past('pl'); }
     if (topic === 'nl-participle') perfect();
-    // v164: one grammar topic at a time: the past tense of a separable verb only when the past tense is chosen too
+    // v165: one grammar topic at a time: the past tense of a separable verb only when the past tense is chosen too
     if (topic === 'nl-separable' && v.part) { ([2, 3, 0, 1] as const).forEach(present); if (active.includes('nl-past')) { past('sg'); past('pl'); } }
     // v160: word order. The learner gets the subject, the other parts and the infinitive; the first word is given. The right
     // form comes from the stored forms; the target is put together after writing (check.ts writtenOrder).
@@ -161,7 +161,7 @@ export function planExercises(words: Word[], topics: TopicCode[], count: number,
   const next = (t: TopicCode | null, word?: string, last = false) => { let best: Plan | null = null, score = Infinity;
     for (const p of pool.get(t) || []) { const k = key(p.wordId, t, p.variant), n = times.get(k) || 0; if (word && p.wordId !== word || mastered.has(p.wordId) && (!last || !t || met.has(comboKey(p.wordId, t))) || taken.has(k) || (left.get(k) || 0) >= PER_COMBINATION) continue;
       const kind = p.variant.split('-')[0], s = (stock.get(comboKey(p.wordId, t)) || 0) * 1500 + (per.get(p.wordId) || 0) * 1000 + n * 400 + out.filter(o => o.topic === t && o.variant === p.variant).length * 300 + out.filter(o => o.topic === t && o.variant.split('-')[0] === kind).length * 60 + hash(k + seed) % 100
-        + (p.person === undefined ? 0 : out.filter(o => o.person === p.person).length * 120) + (t ? 0 : out.filter(o => !o.topic && kindOf.get(o.wordId) === kindOf.get(p.wordId)).length * 700);   // v164: persons in turn; nouns, verbs, adjectives and expressions in turn
+        + (p.person === undefined ? 0 : out.filter(o => o.person === p.person).length * 120) + (t ? 0 : out.filter(o => !o.topic && kindOf.get(o.wordId) === kindOf.get(p.wordId)).length * 700);   // v165: persons in turn; nouns, verbs, adjectives and expressions in turn
       if (s < score) { best = p; score = s; } }
     return best; };
   for (const c of combos.filter(c => !c.done_at && !mastered.has(c.vocab_id) && c.due_on <= until && !stock.get(comboKey(c.vocab_id, c.topic))).sort((a, b) => a.due_on.localeCompare(b.due_on))) { if (out.length >= count) break; const p = next((c.topic || null) as TopicCode | null, c.vocab_id); if (p) add(p); }
@@ -176,7 +176,7 @@ const PEOPLE = [['ik'], ['jij'], ['hij', 'mijn zus', 'de buurman', 'mijn collega
 const MIX = ['wij', 'mijn moeder', 'ik', 'jij', 'de kinderen', 'hij', 'mijn collega', 'de buren', 'ik', 'mijn vriend', 'jullie', 'onze docent'];
 const FIRST = ['Morgen', 'Op zaterdag', 'Na het werk', 'Vanavond', 'In het weekend', 'Om acht uur', 'Volgende week', 'Straks', 'Elke ochtend', 'Overmorgen', 'Op maandag', 'Na het eten'];
 const PASTS = ['gisteren', 'vorige week', 'vorig jaar', 'gisteravond', 'afgelopen weekend', 'vorige maand', 'op maandag', 'een uur geleden'];
-/** v164: who and when, handed out in turn by the code: the model on its own always takes "mijn zus" and "morgen". */
+/** v165: who and when, handed out in turn by the code: the model on its own always takes "mijn zus" and "morgen". */
 export function cast(plans: Plan[], seed = ''): Plan[] {
   const start = hash(seed) % 7, n = [0, 0, 0, 0]; let mix = start, first = start, past = start;
   return plans.map(p => ({...p, who: p.person === undefined ? MIX[mix++ % MIX.length] : PEOPLE[p.person][(start + n[p.person]++) % PEOPLE[p.person].length], when: p.order?.kind === 'inv' ? FIRST[first++ % FIRST.length] : p.tense === 'verleden tijd' ? PASTS[past++ % PASTS.length] : ''}));

@@ -9,7 +9,7 @@ import {CONJ, type Fact, type Form, type Plan} from './plan.ts';
 import {nearFor, type Near} from './near.ts';
 
 export type Exercise = {vocab_id: string; term: string; topic: string | null; form: Form; variant: string; sentence: string; instruction: string; cue: string; hints: string[]; options: string[]; answers: string[][]; forms: string[]; notes: Note[]; extra?: Extra};
-/** v164, kept with the exercise. meaning = the one meaning that is meant here · near = good Dutch, but not what is asked · alone = only
+/** v165, kept with the exercise. meaning = the one meaning that is meant here · near = good Dutch, but not what is asked · alone = only
  *  this word fits without any help · known = the check looked for verbs with the same meaning, syn = what it found · doubt = answers the check was not sure about */
 export type Extra = {meaning?: string; near?: Near[]; alone?: boolean; known?: boolean; syn?: string[][]; doubt?: string[]};
 
@@ -23,7 +23,7 @@ const Fill = z.object({words: z.array(z.string()).describe('one entry per gap, i
 export const SolveSchema = z.object({items: z.array(z.object({
   index: z.number(), fills: z.array(Fill).describe('EVERY fill that is right for the learner who sees the sentence with cue and hints'),
   open: z.array(Fill).describe('OTHER words that give a correct, normal sentence for somebody who sees only the sentence, see the instructions; [] when there are none')}))});
-/** v155: a strict editor reads the complete sentences (the solver only sees the gap). v164: would people say it, is it logical? */
+/** v155: a strict editor reads the complete sentences (the solver only sees the gap). v165: would people say it, is it logical? */
 export const ReviewSchema = z.object({items: z.array(z.object({
   index: z.number(), problem: z.string().describe('what a native speaker would change or find strange, in a few words; empty when nothing'), better: z.string().describe('the sentence as a native speaker would say it; the same sentence when nothing has to change'),
   natural: z.number().describe('5 = exactly what people say; 4 = fine; 3 = correct but odd, forced or pointless; 1-2 = wrong Dutch or nonsense'),
@@ -49,7 +49,7 @@ export const solveSystem = (level: string) => ['You are a precise teacher of Dut
   '"open": now imagine that the learner sees only the sentence, without cue and hints. For a gap with one missing word: which OTHER words fit, with any meaning, in a normal sentence? Try hard, and also look for words that start with the letter in "letter". For a verb with an infinitive as cue: other verbs that mean the same as "meaning", in the same tense and person (opbellen: "belde" with "" for the second gap). Otherwise [].',
   'List only what really gives a correct sentence, best first, at most 8 per list. certain = false when a native speaker could disagree.',
   `The learner has level ${level}.`, DATA].join('\n');
-type Draft = {plan: Plan; sentence: string; subject: string; full: string; /** v160: the orders the code can make; the solver says which are right */ candidates?: string[]; /** orders the code refuses, whatever the check says */ odd?: string[]; /** v164: word order: the orders of the parts */ orders?: string[][]; sense?: string};
+type Draft = {plan: Plan; sentence: string; subject: string; full: string; /** v160: the orders the code can make; the solver says which are right */ candidates?: string[]; /** orders the code refuses, whatever the check says */ odd?: string[]; /** v165: word order: the orders of the parts */ orders?: string[][]; sense?: string};
 export const reviewSystem = (level: string) => ['You are a strict native Dutch editor. The sentences are for a language course and learners copy them, so odd Dutch does harm. Judge every sentence on its own.',
   'Natural word order: time words stand early in the sentence, not at the end ("Ik kocht een blauwe fiets gisteren" = 3, "Gisteren kocht ik een blauwe fiets" = 5; "Het weer is koud vandaag in de stad" = 2). Check every preposition ("zwemmen bij het zwembad" = 2, it is "in het zwembad") and the place of niet, geen, meer, al and ook ("is niet koud meer" = 2, it is "is niet meer koud"). A vague or empty sentence ("iets maken", "op de bus naast school") = 3. Natural combinations: "een koud glas", "het koude raam", "Ik neem vaak het water", "Ik heb geen tandarts" = 2. "De" or "het" only for something both speakers know; otherwise "een" or no article. A sentence nobody would have a reason to say = 3. Be critical: give 5 only when you would say it yourself.',
   '"Correct but strange" is not good enough. Ask yourself for every sentence: who says this, to whom, in which ordinary conversation? No answer → everyday = false. Read the parts together: does the reason really explain it, is it normal to be glad, to laugh or to stay home because of this? If not → logical = false. Examples that fail: "De buurvrouw is blij als ik morgen mijn zus opbel" (why would she care?), "Mijn zus blijft binnen, omdat de buurman thee maakt" (no reason), "De kinderen lachen als mijn ouders in zee zwemmen", "Ik ben moe. Laten we een dutje doen" (you do that alone: "Ik ga even een dutje doen"), "Veel tuinen liggen achter de huizen". Examples that pass: "Morgen komen mijn ouders met de trein aan", "Ik heb kiespijn. Morgen ga ik naar de tandarts", "In onze straat staan drie huizen te koop".',
@@ -91,7 +91,7 @@ function writtenOrder(p: Plan, w: z.infer<typeof WriteSchema>['items'][number], 
   if (p.must.some(m => !parts.some(x => normAnswer(x).split(' ')[0] === m))) return 'word missing';
   if (parts.length > 1 && oddOrder(parts[0], parts[1])) return 'word order';
   const turned = parts.length > 1 ? [parts[1], parts[0]] : null, odd = turned && oddOrder(turned[0], turned[1]) ? [join(turned)] : [], all = [parts, ...(turned && !odd.length ? [turned] : [])].map(x => join(x));
-  // after the verb nothing more in a subordinate clause (v164); in a main clause "komen … aan met de trein" is fine
+  // after the verb nothing more in a subordinate clause (v165); in a main clause "komen … aan met de trein" is fine
   if (o.kind === 'inv' && o.part) parts.forEach((x, k) => { if (PREPS.test(x)) all.push(join(parts.filter((_, m) => m !== k), [x])); });   // … op om tien uur
   const notes: Note[] = o.kind === 'inv' ? [{k: 'Na “{0}” komt eerst het werkwoord en dan pas “{1}”: {2}.', a: [start, subject, `${start} ${o.verb} ${subject}`]}, ...p.notes] : [{k: 'Na “{0}” staat het werkwoord achteraan: {1}.', a: [conj, o.verb]}];
   return {plan: {...p, target: [target], cue: [subject, ...parts, o.inf].join(' / '), notes}, sentence: start + ' ___.', subject, full: raw.charAt(0).toUpperCase() + raw.slice(1), candidates: [...new Set(all)], odd, orders: [parts, ...(turned && !odd.length ? [turned] : [])], sense: senseOf(p, w.sense) || ''};
@@ -111,7 +111,7 @@ export function written(p: Plan, w: z.infer<typeof WriteSchema>['items'][number]
   if (all.length < 4 || all.length > (MAX[level] || 28) + (p.form === 'expression' ? 8 : 0)) return 'length';
   if (p.form !== 'choice' && p.target.some(t => t.length > 2 && rest.includes(normAnswer(t)))) return 'answer elsewhere in the sentence';
   if (p.form === 'word' && p.forms.some(f => f.f.length > 3 && rest.includes(normAnswer(f.f)))) return 'word elsewhere in the sentence';
-  // v164: nothing in the sentence gives the word away (zwembad for zwemmen, tuinman for tuin)
+  // v165: nothing in the sentence gives the word away (zwembad for zwemmen, tuinman for tuin)
   if (p.form === 'word' && [p.verb?.present[0]?.[0] || '', ...p.forms.map(f => normAnswer(f.f))].some(f => f.length > 3 && rest.some(x => x.includes(f)))) return 'word elsewhere in the sentence';
   if (p.topic && CLAUSE.test(sentence)) return 'a second grammar topic';
   if (p.must.some(m => !rest.includes(normAnswer(m)))) return 'word missing';
@@ -136,7 +136,7 @@ export function written(p: Plan, w: z.infer<typeof WriteSchema>['items'][number]
 /** Decide with the independent answers: every other right answer gets a hint, is stored, or the exercise is thrown away. A string = why. */
 export function settle(d: Draft, s: z.infer<typeof SolveSchema>['items'][number] | undefined, r: Review | undefined): Exercise | string {
   const p = d.plan; if (!s || !r) return 'not checked';
-  // v164: "correct but strange" is not good enough
+  // v165: "correct but strange" is not good enough
   if (!r.logical) return 'not logical'; if (!r.everyday || r.natural < 5) return 'not natural or not correct'; if (normAnswer(r.better) !== normAnswer(d.full)) return 'the editor would say it differently'; if (!r.level_ok) return 'above the level';
   const read = (l: z.infer<typeof Fill>[]) => l.map(f => ({words: f.words.map(x => x.trim()), certain: f.certain, k: normAnswer(f.words.join(' '))})).filter((f, i, a) => f.k && a.findIndex(x => x.k === f.k) === i);
   const own = [p.target, ...p.also], isOwn = (k: string) => own.some(o => normAnswer(o.join(' ')) === k), fills = read(s.fills), target = normAnswer(p.target.join(' ')), vocab = p.form === 'word' || p.form === 'expression';

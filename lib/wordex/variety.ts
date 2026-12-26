@@ -1,4 +1,4 @@
-// v164: a set of ten is varied (pure, unit-tested): the same person and the same time word at most twice, never two
+// v165: a set of ten is varied (pure, unit-tested): the same person and the same time word at most twice, never two
 // sentences with the same word and the same build. Read from the sentence itself, so it also holds for older exercises.
 import {normAnswer} from '../answers.ts';
 

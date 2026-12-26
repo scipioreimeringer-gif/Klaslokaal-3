@@ -44,7 +44,7 @@ async function ask<S extends z.ZodType>(model: string, schema: S, system: string
 export const askFast = <S extends z.ZodType>(schema: S, system: string, user: string, opts: AskOpts = {}) => ask(modelFast(), schema, system, user, {effort: 'low', ...opts});
 /** Quality-critical tasks: lesson analysis, canvas restructuring (OPENAI_MODEL_STRONG, falls back to OPENAI_MODEL). */
 export const askStrong = <S extends z.ZodType>(schema: S, system: string, user: string, opts: AskOpts = {}) => ask(modelStrong(), schema, system, user, {effort: 'medium', maxTokens: 16000, ...opts});
-/** v164: only the independent check of the word exercises (OPENAI_MODEL_CHECK, else the strong model). */
+/** v165: only the independent check of the word exercises (OPENAI_MODEL_CHECK, else the strong model). */
 export const askCheck = <S extends z.ZodType>(schema: S, system: string, user: string, opts: AskOpts & {model?: string} = {}) => ask(opts.model || modelCheck(), schema, system, user, {effort: 'medium', maxTokens: 16000, ...opts});
 /** Speech-to-text via OpenAI, with timestamped segments (used to merge per-speaker tracks). */
 export async function transcribe(audio: Blob, filename: string, languageHint?: string, log?: UsageCtx): Promise<{text: string | null; segments: {start: number; end: number; text: string}[]; duration: number; reason?: string}> {

@@ -2785,5 +2785,5 @@ export const M: Record<string, [string, string, string, string, string]> = {
  "Eén keer goed: alleen de eerste letter": ["Right once: only the first letter","Um acerto: só a primeira letra","Un acierto: solo la primera letra","Une bonne réponse : la première lettre seulement","Einmal richtig: nur der erste Buchstabe"],
  "Drie keer goed: alleen de zin": ["Right three times: only the sentence","Três acertos: só a frase","Tres aciertos: solo la frase","Trois bonnes réponses : la phrase seule","Dreimal richtig: nur der Satz"],
  "Twijfel (telt niet als fout):": ["Doubtful (not counted as wrong):","Dúvida (não conta como erro):","Dudoso (no cuenta como error):","Doute (ne compte pas comme une faute) :","Zweifelhaft (zählt nicht als Fehler):"],
- "Voer eerst supabase/v164.sql uit.": ["Run supabase/v164.sql first.","Execute primeiro supabase/v164.sql.","Ejecuta primero supabase/v164.sql.","Exécutez d’abord supabase/v164.sql.","Führe zuerst supabase/v164.sql aus."],
+ "Voer eerst supabase/v165.sql uit.": ["Run supabase/v165.sql first.","Execute primeiro supabase/v165.sql.","Ejecuta primero supabase/v165.sql.","Exécutez d’abord supabase/v165.sql.","Führe zuerst supabase/v165.sql aus."],
 };

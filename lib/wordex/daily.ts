@@ -16,7 +16,7 @@ export function pickDaily<T extends Item>(o: {items: T[]; combos: Combo[]; topic
   for (const e of o.items) if (!e.used_on && (e.status || 'active') === 'active' && on(e.topic)) { const k = comboKey(e.vocab_id, e.topic); stock.set(k, [...(stock.get(k) || []), e]); }
   const known = new Map(o.combos.map(c => [comboKey(c.vocab_id, c.topic), c])), out: T[] = [], words = new Map<string, number>();
   const mix = varied(o.count), formCount = (f: string) => out.filter(x => x.form === f).length;
-  const can = (k: string) => (stock.get(k) || []).filter(e => mix.fits(e));   // v164: the same person or time word at most twice a day
+  const can = (k: string) => (stock.get(k) || []).filter(e => mix.fits(e));   // v165: the same person or time word at most twice a day
   const take = (k: string) => { const e = can(k).sort((a, b) => formCount(a.form) - formCount(b.form) || hash(a.id + seed) - hash(b.id + seed))[0]; stock.delete(k); out.push(e); mix.add(e); words.set(e.vocab_id, (words.get(e.vocab_id) || 0) + 1); };
   const old = (k: string) => !!o.mastered?.has(k.split('|')[0]), free = (k: string) => (words.get(k.split('|')[0]) || 0) < 2 && can(k).length > 0;
   for (const c of o.combos.filter(c => !c.done_at && c.due_on <= o.day).sort((a, b) => a.due_on.localeCompare(b.due_on) || a.step - b.step)) { const k = comboKey(c.vocab_id, c.topic); if (out.length < o.count && stock.has(k) && !old(k) && free(k)) take(k); }

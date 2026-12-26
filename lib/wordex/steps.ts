@@ -1,4 +1,4 @@
-// v164: how much help the learner gets with a word (pure, unit-tested, no AI). New: the meaning in the own language ·
+// v165: how much help the learner gets with a word (pure, unit-tested, no AI). New: the meaning in the own language ·
 // once right: only the first letter · three times right: only the sentence, when just one word fits.
 import type {Exercise} from './check.ts';
 

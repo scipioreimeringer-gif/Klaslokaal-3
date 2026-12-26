@@ -34,7 +34,7 @@ test('v160: word order and expression in the daily challenge; a refresh continue
   }
   await expect.poll(() => saved.sessions.length).toBe(1); expect(saved.sessions[0]).toMatchObject({score: 1, total: 2}); expect(saved.answers.map(a => a.p_ok).sort()).toEqual([false, true]); expect(saved.reported).toBe(1); expect(saved.ai, 'no AI for the learner').toBe(0);
 });
-test('v164: three steps per word, Hulp and "Goede zin, maar …"; also on a phone', async ({page}) => {
+test('v165: three steps per word, Hulp and "Goede zin, maar …"; also on a phone', async ({page}) => {
   await page.setViewportSize({width: 375, height: 812});
   const near = [{k: 'tense', a: ['heeft', 'opgebeld']}, {k: 'verb', a: ['ging', 'opbellen']}], word = (n: number, o: object) => ({term: 'de tandarts', sentence: 'Ik heb kiespijn. Morgen ga ik naar de ___.', cue: 'dentist', answers: [['tandarts']], notes: [{k: '{0} = {1}', a: ['de tandarts', 'dentist']}], extra: {meaning: 'dentist', alone: true}, ...o});
   const saved = await play(page, true, ex => [ex(1, {term: 'opbellen', topic: 'nl-past', form: 'conjugate', instruction: 'Vul de goede vorm in. Gebruik alleen het werkwoord tussen haakjes.', sentence: 'Vorige week ___ mijn zus de tandarts ___.', cue: 'opbellen', hints: ['verleden tijd'], answers: [['belde', 'op']], forms: ['belt op', 'belde op'], notes: [{k: 'Verleden tijd van {0}: {1} (enkelvoud), {2} (meervoud).', a: ['opbellen', 'belde … op', 'belden … op']}], extra: {meaning: 'to call', near}}),

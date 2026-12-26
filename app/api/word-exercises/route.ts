@@ -1,4 +1,4 @@
-// v164: the check is a step of its own (askCheck, OPENAI_MODEL_CHECK) and never sees the answer; what it refuses is counted per reason.
+// v165: the check is a step of its own (askCheck, OPENAI_MODEL_CHECK) and never sees the answer; what it refuses is counted per reason.
 // v155: the teacher makes word exercises in advance. Per batch of 9: one call writes the sentences, then at the same time
 // one call solves them without the answers and one strict editor reads them; the rest is checked in code (lib/wordex).
 // Only words, forms and meanings go to the AI: no names, no level history, no lesson text.
@@ -29,7 +29,7 @@ export async function POST(req: Request) {
     const [v, t, u, names, sc, x4] = await Promise.all([db.from('vocab_items').select('id,term,translation,pos,grammar,lang,source,status').eq('student_id', sid).not('approved_at', 'is', null).limit(2000),
       db.from('student_topics').select('topic').eq('student_id', sid), ex(), namesOf(db, student), db.from('word_schedule').select('vocab_id,topic,step,due_on,done_at').eq('student_id', sid).limit(3000), db.from('word_exercises').select('extra').limit(1)]);
     if (v.error) throw new HttpError(400, 'Voer eerst supabase/v148.sql uit.');
-    const stored = !t.error && !u.error && !x4.error;   // before v164.sql: a trial without storing
+    const stored = !t.error && !u.error && !x4.error;   // before v165.sql: a trial without storing
     const topics = readyTopics(!t.error ? (t.data || []).map(x => String(x.topic)) : Array.isArray(body.topics) ? body.topics.map(String).slice(0, 3) : [], lang);
     const words = practisable((v.data || []) as (Word & {lang: string | null; source: string | null})[], lang).filter(w => !w.lang || w.lang === lang);
     const old = (u.error ? [] : u.data || []) as unknown as (Used & {sentence: string})[];
