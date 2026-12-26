@@ -20,8 +20,8 @@ const W = {
   vergissen: verb('mistake', 'zich vergissen', {reflexive: 'yes', conj_present: ['vergis me', 'vergist je', 'vergist zich', 'vergissen ons', 'vergissen jullie', 'vergissen zich'], past_sg: 'vergiste zich', past_pl: 'vergisten zich', participle: 'vergist', aux: 'H', separable: 'no'}),
   knoop: {id: 'knoop', term: 'de knoop doorhakken', translation: 'to decide', pos: 'expression', grammar: {pos: 'expression', base: 'de knoop doorhakken'}},
 };
-const all = Object.values(W), plan = (w, t, v) => plansFor(w, t).find(p => p.variant === v);
-const S = (p, sentence, subject = '', o = {}) => written(p, {id: 0, sentence, subject, noun: '', article: '', ...o}, 'A2');
+const all = Object.values(W), plan = (w, t, v) => plansFor(w, t, ['nl-past', 'nl-separable']).find(p => p.variant === v);
+const S = (p, sentence, subject = '', o = {}) => written(p, {id: 0, sentence, subject, noun: '', article: '', ...o}, 'A1');
 const ok = (fills, o = {}) => ({index: 0, natural: 5, level_ok: true, open: [], fills: fills.map(f => ({words: [].concat(f), certain: true})), ...o});
 const settle = (d, x) => typeof d === 'string' ? d : decide(d, x, x && {index: 0, problem: '', better: d.full, natural: x.natural, everyday: true, logical: true, level_ok: x.level_ok});
 
@@ -44,7 +44,7 @@ test('sentence against the stored form: anything that does not fit is thrown awa
   const past = plan(W.bellen, 'nl-past', 'past-sg'), good = S(past, 'Vorige week {belde} mijn zus de tandarts {op}.', 'mijn zus');
   assert.equal(good.sentence, 'Vorige week ___ mijn zus de tandarts ___.'); assert.equal(filled(good.sentence, ['belde', 'op']), 'Vorige week belde mijn zus de tandarts op.');
   assert.equal(S(past, 'Vorige week {belden} mijn zus de tandarts {op}.', 'mijn zus'), 'not the stored form'); assert.equal(typeof S(past, 'Vorige week {belde} mijn zus.', 'mijn zus'), 'string');
-  assert.equal(S(plan(W.maken, 'nl-present', 'present-1'), 'Morgen {maakt} jij een afspraak.', 'jij'), 'person'); assert.equal(S(plan(W.maken, 'nl-present', 'present-3'), 'Morgen {maken} ik een afspraak.', 'ik'), 'person');
+  assert.equal(S(plan(W.maken, 'nl-present', 'present-1'), 'Morgen {maakt} jij een afspraak.', 'jij'), 'person'); assert.equal(S(plan(W.bellen, 'nl-separable', 'present-3'), 'Morgen {bellen} ik de tandarts {op}.', 'ik'), 'person');
   assert.equal(S(plan(W.zwemmen, 'nl-participle', 'participle'), 'Gisteren {gezwommen} ik in het water.', 'ik'), 'hebben or zijn missing');
   assert.equal(S(plan(W.vergissen, 'nl-past', 'past-sg'), 'Gisteren {vergiste} ik in de dag.', 'ik'), 'zich missing'); assert.equal(S(plan(W.wachten, 'nl-past', 'past-sg'), 'Gisteren {wachtte} ik lang buiten.', 'ik'), 'word missing');
   assert.equal(S(past, 'Vorige week belde mijn zus de tandarts op.', 'mijn zus').sentence, good.sentence, 'forgotten braces are set by the code'); assert.equal(S(past, 'Vorige week belde mijn zus op maandag de tandarts op.', 'mijn zus'), 'not the stored form', 'but only when it is clear where');

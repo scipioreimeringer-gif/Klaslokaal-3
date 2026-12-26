@@ -4,6 +4,7 @@ import type {Grammar} from '../vocab/detect.ts';
 import {posOf} from '../vocab/forms.ts';
 import type {Note} from '../grammar.ts';
 import type {TopicCode} from './topics.ts';
+import {isLong, isRole, needText, verbTip} from './verbs.ts';
 
 export type Word = {id: string; term: string; translation: string; pos?: string | null; grammar?: Grammar | null; /** v160: 'mastered' = three times right: no more exercises */ status?: string | null};
 export type Tense = 'present' | 'past';
@@ -18,7 +19,8 @@ export type Order = {kind: 'inv' | 'sub'; verb: string; part: string; inf: strin
 export type AskedTense = 'verleden tijd' | 'tegenwoordige tijd' | 'voltooide tijd';
 export type Plan = {wordId: string; term: string; meaning: string; topic: TopicCode | null; form: Form; variant: string; target: string[]; /** other spellings that are always right (jij kunt / kan) */ also: string[][];
   cue: string; instruction: string; options?: string[]; /** instruction for the writer */ say: string; /** words that must be in the sentence */ must: string[]; person?: 0 | 1 | 2 | 3; fact?: Fact; forms: Fact[]; notes: Note[]; aux?: 'H' | 'Z'; reflexive?: boolean; order?: Order;
-  /** v165 */ tense?: AskedTense; /** extra hints that always belong to it (meervoud) */ hint?: string[]; verb?: Verb; /** the learner sees the meaning of the word, not the word */ senses?: string[]; who?: string; when?: string};
+  /** v165 */ tense?: AskedTense; /** extra hints that always belong to it (meervoud) */ hint?: string[]; verb?: Verb; /** the learner sees the meaning of the word, not the word */ senses?: string[]; who?: string; when?: string;
+  /** v167: the verb the sentence is made with, when it is not the word itself (gaan, komen …) */ known?: string; use?: Grammar['use']; /** "vorig jaar" is normal with this verb */ long?: boolean};
 
 const clean = (s: unknown) => String(s || '').replace(/\s+/g, ' ').trim();
 const REFL = ['me', 'je', 'zich', 'ons', 'je', 'zich'];
@@ -69,8 +71,8 @@ export function expressionGap(term: string): {gap: string; rest: string[]; verb:
 export function plansFor(w: Word, topic: TopicCode | null, active: TopicCode[] = []): Plan[] {
   const g = w.grammar || null, pos = posOf(g, w.pos), meaning = clean(w.translation).slice(0, 80), out: Plan[] = [];
   const add = (variant: string, form: Form, target: string[] | null, x: Omit<Partial<Plan>, 'variant' | 'form' | 'target'> & {say: string; cue: string; instruction: string; notes: Note[]}) => {
-    if (target?.length && target.every(Boolean)) out.push({wordId: w.id, term: w.term, meaning, topic, also: [], must: [], forms: [], senses: senses(w.translation), ...x, variant, form, target}); };
-  const v = pos === 'verb' ? verbOf(w) : null;
+    if (target?.length && target.every(Boolean)) out.push({wordId: w.id, term: w.term, meaning, topic, also: [], must: [], forms: [], senses: senses(w.translation), ...(v ? {use: g?.use, long: isLong(v.inf, g?.use)} : {}), ...x, say: x.say + need, variant, form, target}); };
+  const v = pos === 'verb' ? verbOf(w) : null, need = v ? [needText(v.inf, senses(w.translation), g?.use), verbTip(v.inf)].filter(Boolean).map(x => ' ' + x).join('') : '';
   if (v) {
     const facts = verbFacts(v), extra = (v.reflexive ? ' with its reflexive pronoun (not in braces)' : '') + (v.prep ? ` with its preposition "${v.prep}"` : ''), must = v.prep ? [v.prep] : [], base = {cue: w.term, instruction: VERB, forms: facts, must, reflexive: v.reflexive, verb: v};
     const two = v.part ? ` The verb is separable: both parts in braces, the second one at the end of the clause.` : '';
@@ -78,11 +80,13 @@ export function plansFor(w: Word, topic: TopicCode | null, active: TopicCode[] =
     const present = (i: 0 | 1 | 2 | 3) => add('present-' + i, 'conjugate', v.present[i], {...base, tense: 'tegenwoordige tijd', person: i, fact: {f: '', tense: 'present', n: n(i)}, notes: topic === 'nl-separable' ? sepNote : [{k: 'Tegenwoordige tijd van {0} bij “{1}”: {2}.', a: [v.inf, WHO_NL[i], (v.present[i] || []).join(' … ')]}],
       say: `Main clause in the PRESENT tense with the verb "${w.term}"${extra}. Subject: ${WHO[i]}. Write the form as ${br(v.present[i] || [])}.${two}`});
     const past = (k: 'sg' | 'pl') => { const t = k === 'sg' ? v.pastSg : v.pastPl; add('past-' + k, 'conjugate', t, {...base, tense: 'verleden tijd', fact: {f: '', tense: 'past', n: k}, notes: topic === 'nl-separable' ? sepNote : [{k: 'Verleden tijd van {0}: {1} (enkelvoud), {2} (meervoud).', a: [v.inf, (v.pastSg || []).join(' … '), (v.pastPl || []).join(' … ')]}],
-      say: `Main clause in the SIMPLE PAST (imperfectum) with the verb "${w.term}"${extra}. Subject: ${k === 'sg' ? '"ik", "hij", "zij" (she) or a singular noun' : WHO[3]}. Include a time expression for the past. Write the form as ${br(t || [])}.${two}`}); };
+      say: `Main clause in the SIMPLE PAST (imperfectum) with the verb "${w.term}"${extra}. Subject: ${k === 'sg' ? '"ik", "hij", "zij" (she) or a singular noun' : WHO[3]}. Include a time expression for the past that fits the action ("vorig jaar" only for something big or long; one time on a day of the week = "afgelopen maandag", never "op maandag"). Write the form as ${br(t || [])}.${two}`}); };
     const perfect = () => { if (v.aux) add('participle', 'conjugate', [v.participle], {...base, tense: 'voltooide tijd', notes: [{k: 'Het voltooid deelwoord van {0} is {1}.', a: [v.inf, v.participle]}], ...(v.aux === 'H' || v.aux === 'Z' ? {aux: v.aux} : {}),
       say: `PERFECT tense (voltooide tijd) with the verb "${w.term}"${extra}; the form of ${v.aux === 'Z' ? 'zijn' : v.aux === 'H' ? 'hebben' : 'hebben or zijn (the one that is right here)'} is also in the sentence, not in braces. Write the past participle as {${v.participle}}.`}); };
-    if (topic === 'nl-present') ([0, 1, 2, 3] as const).forEach(present);
-    if (topic === 'nl-past') { past('sg'); past('pl'); }
+    // v167: "de buren fietsen (fietsen)": the hint is the answer, so not for we, jullie and zij
+    if (topic === 'nl-present') ([0, 1, 2, 3] as const).filter(i => (v.present[i]?.[1] || '') + v.present[i]?.[0] !== v.inf).forEach(present);
+    // v167: the past tense of a separable verb is two topics at once: only when both are chosen
+    if (topic === 'nl-past' && (!v.part || active.includes('nl-separable'))) { past('sg'); past('pl'); }
     if (topic === 'nl-participle') perfect();
     // v165: one grammar topic at a time: the past tense of a separable verb only when the past tense is chosen too
     if (topic === 'nl-separable' && v.part) { ([2, 3, 0, 1] as const).forEach(present); if (active.includes('nl-past')) { past('sg'); past('pl'); } }
@@ -97,7 +101,7 @@ export function plansFor(w: Word, topic: TopicCode | null, active: TopicCode[] =
     if (topic === 'nl-aux' && (v.aux === 'H' || v.aux === 'Z') && v.participle) for (const i of [0, 2, 3] as const) { const a = v.aux as 'H' | 'Z';
       add('aux-' + i, 'conjugate', [AUX[a][i]], {cue: 'hebben / zijn', instruction: 'Vul de goede vorm van hebben of zijn in.', tense: 'voltooide tijd', aux: a, person: i, must: [v.participle, ...must], reflexive: v.reflexive, forms: [...AUX.H, ...AUX.Z].map(f => ({f})),
         notes: [{k: '“{0}” krijgt in de voltooide tijd {1}.', a: [v.inf, a === 'H' ? 'hebben' : 'zijn']}], say: `PERFECT tense (voltooide tijd) with the past participle "${v.participle}" of "${w.term}"${extra}. Subject: ${WHO[i]}. Write the auxiliary as {${AUX[a][i]}}; the participle is not in braces.`}); }
-    if (topic === 'nl-modal') Object.entries(MODAL).forEach(([m, f]) => ([0, 2, 3] as const).forEach(i => add(`${m}-${i}`, 'conjugate', [f[i]], {cue: m, instruction: VERB, tense: 'tegenwoordige tijd', person: i, must: [v.inf, ...must], reflexive: v.reflexive, fact: {f: '', tense: 'present', n: n(i)},
+    if (topic === 'nl-modal') Object.entries(MODAL).forEach(([m, f]) => ([0, 2, 3] as const).filter(i => f[i] !== m).forEach(i => add(`${m}-${i}`, 'conjugate', [f[i]], {cue: m, instruction: VERB, tense: 'tegenwoordige tijd', person: i, must: [v.inf, ...must], reflexive: v.reflexive, fact: {f: '', tense: 'present', n: n(i)},
       forms: [...[0, 1, 2, 3].map(k => ({f: f[k], tense: 'present' as const, n: n(k)})), {f: f[4], tense: 'past', n: 'sg'}, {f: f[5], tense: 'past', n: 'pl'}, {f: m}, ...(m === 'willen' ? [{f: 'wou', tense: 'past' as const, n: 'sg' as const}] : [])],
       notes: [{k: 'Tegenwoordige tijd van {0} bij “{1}”: {2}.', a: [m, WHO_NL[i], f[i]]}, {k: 'Het andere werkwoord staat achteraan, als heel werkwoord: {0}.', a: [v.inf]}],
       say: `Main clause in the PRESENT tense with the modal verb "${m}" and the infinitive "${v.inf}"${extra} at the end, in one piece. Subject: ${WHO[i]}. Write the modal verb as {${f[i]}}; the infinitive is not in braces.`})));
@@ -111,7 +115,8 @@ export function plansFor(w: Word, topic: TopicCode | null, active: TopicCode[] =
     const ok = /^[\p{L}’'-]+$/u.test(noun) && (a === 'de' || a === 'het') && noun.toLowerCase() !== pl.toLowerCase();
     if (topic === 'nl-article' && ok) add('article', 'choice', [a], {cue: '', instruction: 'Kies de of het.', options: ['de', 'het'], must: [noun], notes: [{k: 'Het is: {0}.', a: [`${a} ${noun}`]}],
       say: `Use the SINGULAR noun "${noun}" with its definite article, written as {${a}} directly before the noun: {${a}} ${noun}. It is a thing both speakers know, so that "een" would be strange. No adjective in between; no form such as "dit" or "deze" for this noun.`});
-    if (topic === 'nl-negation' && ok) add('geen', 'choice', ['geen'], {cue: '', instruction: 'Kies niet of geen.', options: ['niet', 'geen'], must: [noun], notes: [{k: '“Geen” staat voor een woord zonder lidwoord, of waar je anders “een” zegt.'}],
+    // v167: not with a profession or role: "ze is geen moeder" and "ze is niet moeder" are both possible
+    if (topic === 'nl-negation' && ok && !isRole(noun)) add('geen', 'choice', ['geen'], {cue: '', instruction: 'Kies niet of geen.', options: ['niet', 'geen'], must: [noun], notes: [{k: '“Geen” staat voor een woord zonder lidwoord, of waar je anders “een” zegt.'}],
       say: `NEGATIVE sentence with the noun "${noun}" without de/het. Write the negation as {geen} directly before the noun: {geen} ${noun}. It must be normal to be without it.`});
     if (!topic && ok && meaning) add('word', 'word', [noun], {cue: meaning, instruction: 'Vul het ontbrekende woord in.', forms: [{f: noun, n: 'sg'}, ...(pl ? [{f: pl, n: 'pl' as const}] : [])], notes: [{k: '{0} = {1}', a: [`${a} ${noun}`, meaning]}],
       say: `Use the SINGULAR noun "${noun}" (meaning: ${meaning}) with a word such as "${a}", "een" or "mijn" before it; only the noun in braces: {${noun}}. ${LEAD}`});
@@ -130,6 +135,11 @@ export function plansFor(w: Word, topic: TopicCode | null, active: TopicCode[] =
       say: `NEGATIVE sentence that says something is not "${b}": {niet} ${b}. No noun after "${b}".`});
     if (!topic && one.test(b) && meaning) add('word', 'word', [b], {cue: meaning, instruction: 'Vul het ontbrekende woord in.', forms, notes: [{k: '{0} = {1}', a: [b, meaning]}], say: `Write {${b}} (meaning: ${meaning}) after a form of zijn, worden or lijken, about something for which it is typical. ${LEAD}`});
   }
+  // v167: too few verbs with zijn in the list → a verb everybody knows, with this word in the sentence
+  if (topic === 'nl-aux' && (pos === 'noun' || pos === 'adjective')) { const word = clean(pos === 'noun' ? w.term.replace(/^(de|het|een)\s+/i, '') : g?.base || w.term);
+    if (/^[\p{L}’'-]+$/u.test(word)) for (const [inf, pp] of Object.entries(pos === 'noun' ? {gaan: 'gegaan', komen: 'gekomen', blijven: 'gebleven', vertrekken: 'vertrokken'} : {worden: 'geworden', blijven: 'gebleven'})) for (const i of [0, 2, 3] as const)
+      add(`aux-${inf}-${i}`, 'conjugate', [AUX.Z[i]], {cue: 'hebben / zijn', instruction: 'Vul de goede vorm van hebben of zijn in.', tense: 'voltooide tijd', aux: 'Z', person: i, known: inf, long: true, must: [pp, word], forms: [...AUX.H, ...AUX.Z].map(f => ({f})), notes: [{k: '“{0}” krijgt in de voltooide tijd {1}.', a: [inf, 'zijn']}],
+        say: `PERFECT tense (voltooide tijd) with the past participle "${pp}" of "${inf}". Also use ${pos === 'noun' ? `the noun "${word}" (singular, not as the subject), as the place, the reason or the thing somebody goes for` : `the adjective "${word}" (unchanged, not before a noun)`}. Subject: ${WHO[i]}. Write the auxiliary as {${AUX.Z[i]}}; the participle is not in braces.`}); }
   // v160: an expression, practised as vocabulary: its most telling word is missing, in a situation that fits
   if (!topic && !v && !out.length && clean(w.term).split(' ').length > (pos === 'noun' ? 2 : 1)) { const x = expressionGap(w.term);
     if (x && meaning) add('expression', 'expression', [x.gap], {cue: meaning, instruction: 'Vul het ontbrekende woord van de uitdrukking in.', must: x.rest, forms: [{f: x.gap}], notes: [{k: '{0} = {1}', a: [clean(w.term), meaning]}],
@@ -157,11 +167,13 @@ export function planExercises(words: Word[], topics: TopicCode[], count: number,
   const done = new Set(combos.filter(c => c.done_at).map(c => comboKey(c.vocab_id, c.topic)));
   const mastered = new Set(words.filter(w => w.status === 'mastered').map(w => w.id)), met = new Set(combos.map(c => comboKey(c.vocab_id, c.topic)));
   const pool = new Map<TopicCode | null, Plan[]>([...topics, null].map(t => [t as TopicCode | null, words.filter(w => !done.has(comboKey(w.id, t))).flatMap(w => plansFor(w, t as TopicCode | null, topics))]));
+  // v167: the right answer of a choice (niet or geen, de or het, hebben or zijn) is not always the same; zijn first, it is refused more often
+  const cls = (p: Plan) => (p.form === 'choice' ? p.target[0] : p.topic === 'nl-aux' ? p.aux || '' : ''), lean = (p: Plan) => { const c = cls(p); if (!c) return 0; const l = out.filter(o => o.topic === p.topic), same = l.filter(o => cls(o) === c).length, d = same * 2 - l.length + (c === 'H' ? 1 : 0); return d > 0 ? d * 1100 : 0; };
   const kindOf = new Map(words.map(w => [w.id, posOf(w.grammar, w.pos) || ''])), taken = new Set<string>(), add = (p: Plan) => { out.push(p); taken.add(key(p.wordId, p.topic, p.variant)); inc(per, p.wordId); inc(stock, comboKey(p.wordId, p.topic)); };
   const next = (t: TopicCode | null, word?: string, last = false) => { let best: Plan | null = null, score = Infinity;
     for (const p of pool.get(t) || []) { const k = key(p.wordId, t, p.variant), n = times.get(k) || 0; if (word && p.wordId !== word || mastered.has(p.wordId) && (!last || !t || met.has(comboKey(p.wordId, t))) || taken.has(k) || (left.get(k) || 0) >= PER_COMBINATION) continue;
       const kind = p.variant.split('-')[0], s = (stock.get(comboKey(p.wordId, t)) || 0) * 1500 + (per.get(p.wordId) || 0) * 1000 + n * 400 + out.filter(o => o.topic === t && o.variant === p.variant).length * 300 + out.filter(o => o.topic === t && o.variant.split('-')[0] === kind).length * 60 + hash(k + seed) % 100
-        + (p.person === undefined ? 0 : out.filter(o => o.person === p.person).length * 120) + (t ? 0 : out.filter(o => !o.topic && kindOf.get(o.wordId) === kindOf.get(p.wordId)).length * 700);   // v165: persons in turn; nouns, verbs, adjectives and expressions in turn
+        + lean(p) + (p.known ? 500 : 0) + (p.person === undefined ? 0 : out.filter(o => o.person === p.person).length * 120) + (t ? 0 : out.filter(o => !o.topic && kindOf.get(o.wordId) === kindOf.get(p.wordId)).length * 700);   // v165: persons in turn; nouns, verbs, adjectives and expressions in turn
       if (s < score) { best = p; score = s; } }
     return best; };
   for (const c of combos.filter(c => !c.done_at && !mastered.has(c.vocab_id) && c.due_on <= until && !stock.get(comboKey(c.vocab_id, c.topic))).sort((a, b) => a.due_on.localeCompare(b.due_on))) { if (out.length >= count) break; const p = next((c.topic || null) as TopicCode | null, c.vocab_id); if (p) add(p); }
@@ -175,9 +187,9 @@ export function planExercises(words: Word[], topics: TopicCode[], count: number,
 const PEOPLE = [['ik'], ['jij'], ['hij', 'mijn zus', 'de buurman', 'mijn collega', 'onze docent', 'mijn vader', 'de dokter', 'mijn vriendin', 'mijn broer', 'oma'], ['we', 'mijn ouders', 'de kinderen', 'de buren', 'mijn vrienden', 'mijn collega\'s']];
 const MIX = ['we', 'mijn moeder', 'ik', 'jij', 'de kinderen', 'hij', 'mijn collega', 'de buren', 'ik', 'mijn vriend', 'jullie', 'onze docent'];
 const FIRST = ['Morgen', 'Op zaterdag', 'Na het werk', 'Vanavond', 'In het weekend', 'Om acht uur', 'Volgende week', 'Straks', 'Elke ochtend', 'Overmorgen', 'Op maandag', 'Na het eten'];
-const PASTS = ['gisteren', 'vorige week', 'vorig jaar', 'gisteravond', 'afgelopen weekend', 'vorige maand', 'op maandag', 'een uur geleden'];
+const PASTS = ['gisteren', 'vorige week', 'gisteravond', 'afgelopen weekend', 'afgelopen maandag', 'gistermiddag', 'afgelopen vrijdag', 'vanochtend'], LONG = ['vorig jaar', 'vorige maand', 'twee jaar geleden', 'afgelopen zomer'];   // v167: "vorig jaar" only for something big (verhuizen), not for cleaning the kitchen
 /** v165: who and when, handed out in turn by the code: the model on its own always takes "mijn zus" and "morgen". */
 export function cast(plans: Plan[], seed = ''): Plan[] {
   const start = hash(seed) % 7, n = [0, 0, 0, 0]; let mix = start, first = start, past = start;
-  return plans.map(p => ({...p, who: p.person === undefined ? MIX[mix++ % MIX.length] : PEOPLE[p.person][(start + n[p.person]++) % PEOPLE[p.person].length], when: p.order?.kind === 'inv' ? FIRST[first++ % FIRST.length] : p.tense === 'verleden tijd' ? PASTS[past++ % PASTS.length] : ''}));
+  return plans.map(p => ({...p, who: p.person === undefined ? MIX[mix++ % MIX.length] : PEOPLE[p.person][(start + n[p.person]++) % PEOPLE[p.person].length], when: p.order?.kind === 'inv' ? FIRST[first++ % FIRST.length] : p.tense === 'verleden tijd' ? p.long && past % 2 ? LONG[(past++ >> 1) % LONG.length] : PASTS[past++ % PASTS.length] : ''}));
 }

@@ -289,7 +289,8 @@ Pas aan voor leerlingen na uitdrukkelijk akkoord.
 - Verandert een woord (vorm, term, goedkeuring), dan vervallen de oefeningen ermee (trigger `vocab_items_exercises`).
 - **Aanzetten voor leerlingen**: `word_practice.enabled`, overal uit. Er is met opzet nog geen knop of functie voor; dat komt
   na akkoord van de eigenaar op fase 3. De oude keuze "Wie kiest de grammatica?" (v145) geldt tot dan voor de huidige oefening.
-- De Preview heeft een eigen daglimiet voor AI-oefeningen (100 aanroepen per 24 uur, `AI_DAILY_LIMITS` in Vercel).
+- De Preview heeft een eigen daglimiet voor AI-oefeningen: 400 aanroepen per 24 uur (`lib/server/ai.ts`; productie 200). `AI_DAILY_LIMITS` in Vercel gaat voor.
+- v167 (feedback testronde 1): `lib/wordex/verbs.ts` weet per werkwoord en betekenis wat verplicht is; onbekende werkwoorden worden één keer gevraagd en bewaard in `vocab_items.grammar.use` (geen SQL nodig). De ronde wordt samengesteld door `scripts/testronde-kies.mjs`.
 - De controle gebruikt sinds v165 `gpt-5.4` (`OPENAI_MODEL_CHECK` om te wisselen), het schrijven het gewone model.
 
 **Fase 3, hoe het werkt**

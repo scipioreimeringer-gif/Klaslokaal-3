@@ -1,6 +1,7 @@
 // v165: how much help the learner gets with a word (pure, unit-tested, no AI). New: the meaning in the own language ·
 // once right: only the first letter · three times right: only the sentence, when just one word fits.
 import type {Exercise} from './check.ts';
+import {fitsGaps} from './verbs.ts';
 
 export type Step = 'a' | 'b' | 'c';
 /** right = right answers in a row for the word itself (word_schedule, topic ''). */
@@ -14,7 +15,7 @@ export function viewOf(e: Exercise, right: number | null | undefined): View {
   // an expression always shows what the whole expression means
   if (e.form === 'expression') return {...base, letter: step === 'c' && x.alone ? '' : letter};
   // a verb the learner knows well: the meaning instead of the infinitive, and verbs that mean the same are right too
-  if (e.form === 'conjugate' && step === 'c' && x.meaning && x.known) return {...base, cue: x.meaning, instruction: 'Vul het goede werkwoord in, in de goede vorm.', answers: [...e.answers, ...(x.syn || [])], loose: (x.syn || []).some(a => a.some(y => !y))};
+  if (e.form === 'conjugate' && step === 'c' && x.meaning && x.known) return {...base, cue: x.meaning, instruction: 'Vul het goede werkwoord in, in de goede vorm.', answers: [...e.answers, ...(x.syn || []).filter(a => fitsGaps(a, e.answers[0]))], loose: [...(x.near || []).map(n => n.a), ...(x.syn || [])].some(a => a.some(y => !y))};   // v167: one word for every gap; bellen for opbellen is "Goede zin, maar …"
   return base;
 }
 export type Help = {k: 'meaning' | 'letter' | 'word'; text: string};

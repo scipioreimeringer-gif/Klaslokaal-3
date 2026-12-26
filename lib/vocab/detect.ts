@@ -43,7 +43,7 @@ export const VocabCheckSchema = z.object({
 });
 export type Ask = <S extends z.ZodType>(schema: S, system: string, user: string) => Promise<z.infer<S>>;
 export type Grammar = {base?: string; article?: string; plural?: string; gender?: string; present?: string; past_sg?: string; past_pl?: string; participle?: string;
-  aux?: string; aux_note?: string; separable?: string; conj_present?: string[]; conj_past?: string[]; inflected?: string; comparative?: string; superlative?: string; pos?: string; /* v148 */ reflexive?: string; prep?: string};
+  aux?: string; aux_note?: string; separable?: string; conj_present?: string[]; conj_past?: string[]; inflected?: string; comparative?: string; superlative?: string; pos?: string; /* v148 */ reflexive?: string; prep?: string; /* v167: what the verb needs per meaning (lib/wordex/verbs.ts) */ use?: {m: string; needs: 'object' | 'prep' | 'none'; prep?: string; long?: boolean}[]};
 export type Part = {term: string; translation: string; pos: string; kind: 'word' | 'expression'; grammar?: Grammar | null};
 /** seen = how it was written; parts = the separate words, when the teacher has to choose between whole and separate. */
 export type Suggestion = Candidate & {pos: string; grammar?: Grammar | null; seen?: string[]; parts?: Part[]; difficult?: boolean};

@@ -4,7 +4,7 @@ Alle afspraken over goede oefeningen. **Lees dit bestand voordat je iets aan de 
 feedbackronde bij: nieuwe regel erbij, met de ronde erachter. De docent beslist; bij twijfel vragen, niet zelf kiezen.
 
 Code: `lib/wordex/` (generator `plan.ts`, controle `check.ts`, stappen `steps.ts`, derde uitkomst `near.ts`, afwisseling
-`variety.ts`, dagelijkse set `daily.ts`). Tests per regel: `tests/unit/v165.test.mjs`. Rondes: `testrondes/`.
+`variety.ts`, dagelijkse set `daily.ts`, kennis over werkwoorden `verbs.ts`). Tests per regel: `tests/unit/v165.test.mjs`, `v167.test.mjs` (ronde 1). Rondes: `testrondes/`.
 
 ## 1. De zin
 
@@ -13,8 +13,13 @@ Code: `lib/wordex/` (generator `plan.ts`, controle `check.ts`, stappen `steps.ts
 3. Een Nederlander moet de zin in een gewoon gesprek kunnen zeggen. "Correct maar vreemd" is niet goed genoeg: weggooien.
 4. Oorzaak en gevolg kloppen, vooral bij *omdat*, *als* en *blij zijn*. Fout: "Mijn zus blijft binnen, omdat de buurman thee maakt."
 5. De andere woorden zijn op of onder het niveau van de leerling. Geen namen van personen.
-6. Eén grammaticaonderwerp per zin. Scheidbare werkwoorden alleen in de tegenwoordige tijd, tenzij de verleden tijd ook gekozen is.
+6. Eén grammaticaonderwerp per zin. Scheidbare werkwoorden in de verleden tijd alleen als *Verleden tijd* en *Scheidbare werkwoorden* allebei gekozen zijn, bij welk van de twee ook. (ronde 1)
 7. Tijdwoorden staan vooraan of direct na het werkwoord, niet achteraan. *We* in plaats van het stijve *wij*.
+8. **Object en voorzetsel (ronde 1):** per werkwoord en betekenis is bewaard of een object of vast voorzetsel verplicht is. *Toegeven* (to admit) heeft een object: "gaf het meteen toe"; *toegeven* (to give in) niet. Staat het werkwoord niet in `verbs.ts`, dan vraagt de generator het één keer en bewaart het bij het woord.
+9. **De tijd past bij de handeling (ronde 1):** *vorig jaar* alleen bij iets groots of langs (verhuizen, werken), nooit bij iets kleins (de keuken schoonmaken).
+10. **Eén keer in het verleden (ronde 1):** "afgelopen maandag", nooit "op maandag".
+11. **Genoeg context (ronde 1):** vanaf A2 vertelt een zin bij een werkwoord ook waar, met wie, waarom of waarvoor, of er staat een korte zin voor. Een tijd alleen is geen context. Fout: "Gisteren gaven we meteen toe."
+12. **Geen vertaald Engels (ronde 1):** *ontmoeten* is vooral voor iemand die je voor het eerst ziet.
 
 ## 2. Antwoorden
 
@@ -26,6 +31,8 @@ Code: `lib/wordex/` (generator `plan.ts`, controle `check.ts`, stappen `steps.ts
 6. **Derde uitkomst:** "Goede zin, maar gebruik hier …" als de zin correct Nederlands is, maar een andere tijd of een extra werkwoord heeft
    (*zijn aangekomen*, *gaat opbellen*). Telt niet als fout, de leerling mag het opnieuw proberen.
 7. Antwoorden waar de controle over twijfelt worden bewaard en nooit fout gerekend.
+8. **Elk goedgekeurd antwoord past precies bij het aantal lege plekken en bij het onderwerp (ronde 1).** Twee plekken = de twee delen van één scheidbaar werkwoord. *Zwichtten* of *belde* past daar niet: dat krijgt "Goede zin, maar gebruik hier een ander woord", niet fout en niet goed.
+9. *Getroffen* is geen antwoord bij *ontmoeten*. (ronde 1)
 
 ## 3. Hints en opdracht
 
@@ -35,6 +42,8 @@ Code: `lib/wordex/` (generator `plan.ts`, controle `check.ts`, stappen `steps.ts
 4. Een betekenis staat er zonder lidwoord: *turtle*, niet *the turtle*. Alleen de betekenis die in deze zin bedoeld is.
 5. Bij een uitdrukking staat altijd de betekenis van de hele uitdrukking.
 6. Een hint verklapt nooit wat er geoefend wordt (geen "het-woord" bij de of het).
+7. Tegenwoordige tijd en modale werkwoorden: geen *we*, *jullie* of *zij* als het antwoord gelijk is aan de infinitief in de hint ("De buren ____ (fietsen)"). (ronde 1)
+8. Niet of geen: nooit met een beroep of rol ("Ze is geen moeder" en "Ze is niet moeder" kunnen allebei). (ronde 1)
 
 ## 4. Woordenschat: de leerling bedenkt het woord zelf
 
@@ -46,7 +55,7 @@ Code: `lib/wordex/` (generator `plan.ts`, controle `check.ts`, stappen `steps.ts
    - **c, drie keer goed:** alleen de zin, als er maar één woord past. Anders blijft de eerste letter staan.
 4. Bij een fout gaat het woord een stap terug en komt het morgen terug.
 5. Knop **Hulp**: eerst de betekenis, dan de eerste letter, dan het woord. Is het woord getoond, dan telt het niet als goed en komt het morgen terug.
-6. Vervoegingen houden de infinitief met de tijd. Kent de leerling het werkwoord goed (stap c), dan staat er de betekenis en zijn gelijkwaardige werkwoorden ook goed (*bellen* en *opbellen*).
+6. Vervoegingen houden de infinitief met de tijd. Kent de leerling het werkwoord goed (stap c), dan staat er de betekenis en zijn gelijkwaardige werkwoorden ook goed, als ze op de lege plekken passen (zie 2.8).
 7. Bijvoeglijke naamwoorden uit de lijst komen ook aan de beurt.
 
 ## 5. De set
@@ -54,6 +63,7 @@ Code: `lib/wordex/` (generator `plan.ts`, controle `check.ts`, stappen `steps.ts
 1. Per set van 10: dezelfde persoon hoogstens 2 keer, hetzelfde tijdwoord hoogstens 2 keer, nooit twee zinnen met hetzelfde woord en dezelfde opbouw.
 2. Eerst herhaling, dan nieuw. Oefenvormen wisselen elkaar af. Te weinig materiaal: een kortere set, nooit verzonnen woorden.
 3. Grammatica: goed is terug na 3 en 7 dagen, de derde keer goed is klaar. Een woord: na 3, 7 en 16 dagen; de vierde keer goed (zonder hulp) is beheerst.
+4. **Verdeling van antwoorden (ronde 1):** hebben of zijn: minstens 40% *zijn*. Te weinig zulke werkwoorden in de lijst: gaan, komen, blijven, vertrekken of worden, met een ander woord uit de lijst in de zin. Bij elke andere keuze (niet/geen, de/het) is hetzelfde antwoord hoogstens twee van de drie keer goed. Komt er in een set maar één zo'n oefening voor, dan mag het antwoord allebei zijn.
 
 ## 6. Controle
 
@@ -66,9 +76,13 @@ Code: `lib/wordex/` (generator `plan.ts`, controle `check.ts`, stappen `steps.ts
 ## 7. Testrondes
 
 1. Als de docent "testronde" zegt: 50 nieuwe oefeningen in de testomgeving, willekeurig gekozen, precies zoals een leerling ze krijgt. Niets weghalen omdat het op elkaar lijkt.
-2. Verdeeld over A1, A2 en B1, alle oefenvormen en alle grammaticaonderwerpen. Elke ronde andere woorden dan in vorige rondes.
+2. Verdeeld over A1, A2 en B1, alle oefenvormen en alle grammaticaonderwerpen. Elke ronde andere woorden dan in de vorige ronde; eerst woorden die nog nooit gebruikt zijn. (ronde 1)
+   - 16 × A1, 17 × A2, 17 × B1. Minstens 40% woordenschat, verdeeld over stap a, b en c en over zelfstandige naamwoorden, werkwoorden en bijvoeglijke naamwoorden.
+   - B1 heeft ook inversie, bijzinnen (samen de zinsvolgorde) en uitdrukkingen.
+   - Hetzelfde werkwoord hoogstens 2 keer per ronde.
 3. Eén tabel: nummer, niveau, onderwerp, stap, de oefening zoals de leerling die ziet met hint, alle goedgekeurde antwoorden.
-4. Geen eigen oordeel per oefening. Onder de tabel alleen: hoeveel de controle weggooide en waarom, en bij welke nummers er twijfel is.
+4. Geen eigen oordeel per oefening. Onder de tabel alleen: hoeveel er gemaakt en weggegooid is en waarom, **per oefenvorm**, en bij welke nummers er twijfel is. De controle wordt nooit soepeler gemaakt om aan 50 te komen. (ronde 1)
+   - Het script kijkt eerst of er genoeg AI-aanroepen over zijn en begint anders niet.
 5. Bewaren als `testrondes/ronde-01.md`, `ronde-02.md`, enzovoort.
 6. Na feedback: oorzaak zoeken, herstellen in de generator of de controle, automatische test maken, alle oude tests draaien, dit bestand bijwerken, kort melden en wachten op het volgende "testronde".
 
@@ -83,3 +97,4 @@ Code: `lib/wordex/` (generator `plan.ts`, controle `check.ts`, stappen `steps.ts
 | Ronde | Datum | Wat is er veranderd |
 |---|---|---|
 | Nakijken van de 30 (fase 3) | 26 december 2026 | Alle regels hierboven over tijd in de hint, bijzinnen, derde uitkomst, logische zinnen, drie stappen, Hulp en de aparte controle (v165) |
+| Testronde 1 (26 oefeningen) | 26 december 2026 | Object en voorzetsel per betekenis, antwoorden passen bij de plekken, tijd en context, ontmoeten, verdeling van antwoorden, geen hint die het antwoord is, samenstelling van de ronde (v167) |

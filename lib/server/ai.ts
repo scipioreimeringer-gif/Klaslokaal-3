@@ -84,13 +84,18 @@ async function logUsage(ctx: UsageCtx, model: string, input: number, output: num
 }
 /** Daily limits per user (non-cached calls). Configurable via env AI_DAILY_LIMITS='{"translate":400}'. */
 const DEFAULT_LIMITS: Record<UsageKind, number> = {translate: 400, tidy: 30, analysis: 15, transcription: 40, exercises: 200 /* v66: counts AI calls; one homework = 4–6 small calls (blocks + review), so ≈ 40 homework sets */, prepare: 30, assistant: 60, vocab: 250, games: 60};
-export async function enforceLimit(db: SupabaseClient, userId: string, kind: UsageKind) {
-  let limits = DEFAULT_LIMITS;
-  try { limits = {...DEFAULT_LIMITS, ...JSON.parse(process.env.AI_DAILY_LIMITS || '{}')}; } catch { /* keep defaults */ }
+/** v167: the limit and what is used of it, so that a big job can see beforehand whether it fits. */
+export async function usageToday(db: SupabaseClient, userId: string, kind: UsageKind): Promise<{used: number | null; limit: number}> {
+  // the test environment has more room for test rounds of exercises (owner, 26 December 2026); production keeps 200
+  const base = process.env.VERCEL_ENV === 'preview' ? {...DEFAULT_LIMITS, exercises: 400} : DEFAULT_LIMITS; let limits = base;
+  try { limits = {...base, ...JSON.parse(process.env.AI_DAILY_LIMITS || '{}')}; } catch { /* keep defaults */ }
   const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
   const {count, error} = await db.from('ai_usage').select('id', {count: 'exact', head: true}).eq('user_id', userId).eq('kind', kind).eq('cached', false).gte('created_at', since);
-  if (error) return; // v28 not installed yet: no limit bookkeeping possible
-  if ((count || 0) >= limits[kind]) throw new HttpError(429, `Daglimiet bereikt voor deze AI-functie (${limits[kind]} per 24 uur). Probeer het later opnieuw.`);
+  return {used: error ? null : count || 0, limit: limits[kind]}; // null: v28 not installed yet, no limit bookkeeping possible
+}
+export async function enforceLimit(db: SupabaseClient, userId: string, kind: UsageKind) {
+  const {used, limit} = await usageToday(db, userId, kind);
+  if (used !== null && used >= limit) throw new HttpError(429, `Daglimiet bereikt voor deze AI-functie (${limit} per 24 uur). Probeer het later opnieuw.`);
 }
 export const LANG_NAMES: Record<string, string> = {nl: 'Dutch', pt: 'Brazilian Portuguese', en: 'English', es: 'Spanish', fr: 'French', de: 'German'};
 export const langName = (code: string | null | undefined) => LANG_NAMES[code || ''] || 'Dutch';

@@ -17,11 +17,21 @@ const full = (e: Shaped) => { let i = 0; return String(e.sentence || '').replace
 /** Same word + same build: present-2 and present-3 of one verb are the same build, inversion and past tense are not. */
 export const build = (e: Shaped) => [e.vocab_id, e.topic || '', e.form, String(e.variant || '').split('-')[0]].join('|');
 export const MAX_SAME = 2;
+/** v167: the right answer of a choice exercise; empty for the other forms. */
+export const answerClass = (e: Shaped) => { const a = normAnswer(e.answers?.[0]?.[0] || ''); return e.form === 'choice' ? a : e.topic === 'nl-aux' && a ? (/^(ben|bent|is|zijn)$/.test(a) ? 'zijn' : 'hebben') : ''; };
+/** v167: never the same right answer all the time: at most two of three, and hebben at most three of five (so zijn at least 40%). */
+export function balanced() {
+  const n = new Map<string, number>(), key = (e: Shaped) => `${e.topic || ''}|${answerClass(e)}`, all = (e: Shaped) => `${e.topic || ''}|`;
+  return {
+    fits: (e: Shaped) => { const c = answerClass(e), total = n.get(all(e)) || 0; return !c || !total || ((n.get(key(e)) || 0) + 1) / (total + 1) <= (c === 'hebben' ? 0.6 : 2 / 3) + 1e-9; },
+    add: (e: Shaped) => { if (answerClass(e)) for (const k of [key(e), all(e)]) n.set(k, (n.get(k) || 0) + 1); },
+  };
+}
 /** Keeps count of one set; ask fits() first, then add(). */
 export function varied(size = 10) {
-  const n = new Map<string, number>(), max = MAX_SAME * Math.max(1, Math.ceil(size / 10)), keys = (e: Shaped) => { const s = full(e); return [...people(s).map(x => 'p:' + x), ...times(s).map(x => 't:' + x)]; };
+  const mix = balanced(), n = new Map<string, number>(), max = MAX_SAME * Math.max(1, Math.ceil(size / 10)), keys = (e: Shaped) => { const s = full(e); return [...people(s).map(x => 'p:' + x), ...times(s).map(x => 't:' + x)]; };
   return {
-    fits: (e: Shaped) => keys(e).every(k => (n.get(k) || 0) < max) && !(e.sentence && n.get('b:' + build(e)) && size <= 10),
-    add: (e: Shaped) => { for (const k of [...keys(e), 'b:' + build(e)]) n.set(k, (n.get(k) || 0) + 1); },
+    fits: (e: Shaped) => mix.fits(e) && keys(e).every(k => (n.get(k) || 0) < max) && !(e.sentence && n.get('b:' + build(e)) && size <= 10),
+    add: (e: Shaped) => { mix.add(e); for (const k of [...keys(e), 'b:' + build(e)]) n.set(k, (n.get(k) || 0) + 1); },
   };
 }

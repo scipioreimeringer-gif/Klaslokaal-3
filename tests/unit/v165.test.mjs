@@ -23,8 +23,8 @@ const W = {
   moe: {id: 'moe', term: 'moe', translation: 'tired', pos: 'adj.', grammar: {pos: 'adjective', base: 'moe', inflected: 'moeë'}}, duur: {id: 'duur', term: 'duur', translation: 'expensive', pos: 'adj.', grammar: {pos: 'adjective', base: 'duur', inflected: 'dure'}},
   dutje: {id: 'dutje', term: 'een dutje doen', translation: 'to take a nap', pos: 'expression', grammar: {pos: 'expression', base: 'een dutje doen'}},
 };
-const plan = (w, t, v, active) => plansFor(w, t, active).find(p => p.variant === v);
-const S = (p, sentence, subject = '', o = {}) => written(p, {id: 0, sentence, subject, noun: '', article: '', start: '', parts: [], sense: p.senses?.[0] || '', ...o}, 'A2');
+const plan = (w, t, v, active = ['nl-past', 'nl-separable']) => plansFor(w, t, active).find(p => p.variant === v);
+const S = (p, sentence, subject = '', o = {}) => written(p, {id: 0, sentence, subject, noun: '', article: '', start: '', parts: [], sense: p.senses?.[0] || '', ...o}, 'A1');
 const F = l => l.map(f => (f && f.words ? f : {words: [].concat(f), certain: true})), maybe = (...w) => ({words: w, certain: false});
 const settle = (d, fills, open = [], o = {}) => { assert.equal(typeof d, 'object', String(d)); return decide(d, {index: 0, fills: F(fills), open: F(open)}, {index: 0, problem: '', better: d.full, natural: 5, everyday: true, logical: true, level_ok: true, ...o}); };
 const say = (given, e) => { const n = nearText([].concat(given), e); return n.k.replace('{0}', n.a?.[0]); };
@@ -49,7 +49,7 @@ test('3 and 8: another tense or an extra verb = "Goede zin, maar …", not a mis
   assert.equal(judge(['gaat', 'opbellen'], now), 'near'); assert.equal(say(['gaat', 'opbellen'], now), 'Goede zin, maar gebruik hier alleen het werkwoord “opbellen”.'); for (const x of [['belde', 'op'], ['ga', 'opbellen'], ['heeft', 'opgebeld'], ['bel', 'op']]) assert.equal(judge(x, now), 'wrong', x.join(' ') + ' (morgen)');
   const eve = settle(S(plan(W.zwem, 'nl-inversion', 'inv-0'), 'Vanavond zwem ik in het zwembad.', 'ik', {start: 'Vanavond', parts: ['in het zwembad']}), ['zwem ik in het zwembad']);
   assert.equal(judge(['zwom ik in het zwembad'], eve), 'near'); assert.equal(judge(['ga ik in het zwembad zwemmen'], eve), 'near'); assert.equal(say('ga ik in het zwembad zwemmen', eve), 'Goede zin, maar gebruik hier alleen het werkwoord “zwemmen”.'); assert.equal(judge(['ik zwem in het zwembad'], eve), 'wrong');
-  assert.equal(judge(['bel', 'op'], settle(S(plan(W.op, 'nl-present', 'present-3'), 'Straks {bellen} wij oma {op}.', 'wij'), [['bellen', 'op']])), 'wrong');
+  assert.equal(judge(['bel', 'op'], settle(S(plan(W.op, 'nl-separable', 'present-3'), 'Straks {bellen} wij oma {op}.', 'wij'), [['bellen', 'op']])), 'wrong');
   const ui = read('components/WordExercises.tsx'); assert.match(ui, /m === 'typo' \|\| m === 'near'\) return;/, 'may try again, nothing is stored');
 });
 test('5 and 11: only the meaning that is meant, without an article', () => {
@@ -84,7 +84,7 @@ test('13: in a set of ten the same person and time word at most twice, never the
   const items = Array.from({length: 9}, (_, i) => it('w' + i, 'Morgen koopt mijn zus een ___.')).concat(it('z1', 'De buren hebben een ___.'), it('z2', 'Wij zoeken een ___.')); const s = pickDaily({items, combos: [], topics: [], count: 10, day: '2027-01-05'});
   assert.equal(s.filter(x => /zus/.test(x.sentence)).length, 2); assert.equal(s.length, 4, 'shorter rather than the same again');
   const v = varied(10), a = it('w', 'Straks belt oma ___.', {form: 'conjugate', variant: 'present-2'}); v.add(a); assert.equal(v.fits({...a, variant: 'present-3', sentence: 'Wij bellen ___.'}), false); assert.equal(v.fits({...a, variant: 'past-sg', sentence: 'Hij belde ___.'}), true);
-  const p = planExercises(Object.values(W), ['nl-present'], 10); for (const w of ['ik', 'jij', 'mijn zus']) assert.ok(p.filter(x => x.who === w).length <= 3, w); assert.ok(JSON.parse(writeInput(p)).items.every(x => 'who' in x && 'when' in x));
+  const p = planExercises(Object.values(W), ['nl-present'], 10); for (const w of ['ik', 'jij', 'mijn zus']) assert.ok(p.filter(x => x.who === w).length <= 4, w); assert.ok(JSON.parse(writeInput(p)).items.every(x => 'who' in x && 'when' in x));
 });
 test('14: adjectives of the list are used too', () => { const p = planExercises(Object.values(W), [], 8); assert.ok(p.some(x => ['moe', 'duur'].includes(x.wordId))); assert.ok(new Set(p.slice(0, 4).map(x => x.wordId)).size === 4); });
 test('15: a separate check asks for every other right answer: stored, "not wrong", or thrown away', () => {
@@ -113,15 +113,15 @@ test('21: Hulp: meaning, first letter, word; what is on the screen already is le
   const e = settle(S(plan(W.tandarts, null, 'word'), 'Ik heb kiespijn. Morgen ga ik naar de {tandarts}.', 'ik'), ['tandarts']), k = r => helpFor(e, viewOf(e, r)).map(h => h.k); assert.deepEqual([k(0), k(1), k(3)], [['letter', 'word'], ['meaning', 'word'], ['meaning', 'letter', 'word']]);
   assert.match(read('components/WordDaily.tsx'), /p_ok: mark === 'shown' \? null : ok/); assert.match(read('components/WordDaily.tsx'), /ok = mark === 'correct'/); assert.deepEqual(helpFor({...e, options: ['de', 'het']}, viewOf(e, 0)), []);
 });
-test('22: a verb: infinitive and tense; known well → the meaning, and bellen is as good as opbellen', () => {
+test('22: a verb: infinitive and tense; known well → the meaning; bellen for opbellen is no mistake (v167: but not approved, two gaps ask for two parts)', () => {
   const e = settle(S(plan(W.op, 'nl-past', 'past-sg'), 'Vorige week {belde} mijn zus de tandarts {op}.', 'mijn zus'), [['belde', 'op']], [{words: ['belde', ''], certain: true, same: true}]), a = viewOf(e, 2), c = viewOf(e, 3); assert.equal(a.cue, 'opbellen'); assert.deepEqual([c.cue, ...c.hints], ['to call', 'verleden tijd']); assert.equal(c.loose, true);
-  assert.equal(judge(['belde', ''], {...e, answers: c.answers}), 'correct'); assert.equal(judge(['belde', 'op'], {...e, answers: c.answers}), 'correct'); assert.equal(judge(['belde', ''], e), 'wrong', 'with the infinitive on the screen both parts are needed');
+  assert.equal(judge(['belde', ''], {...e, answers: c.answers}), 'near'); assert.equal(judge(['belde', 'op'], {...e, answers: c.answers}), 'correct'); assert.equal(judge(['belde', ''], e), 'near', 'with the infinitive on the screen both parts are needed');
 });
 test('safety: additive SQL, still off for students, no AI on the learner side', () => {
   const sql = read('supabase/v165.sql').replace(/--.*$/gm, ''); assert.doesNotMatch(sql, /enabled\s*=\s*true|set enabled|drop table|truncate|drop column|delete from/i); assert.doesNotMatch(read('lib/wordex/steps.ts') + read('lib/wordex/near.ts'), /fetch\(|openai/i);
 });
 
 test('proef 26 december: a verb that only fits the gap is not a synonym (to call: "bezocht" is not approved)', () => {
-  const open = (w, same) => ({words: w, certain: true, same}), e = settle(S(plan(W.op, 'nl-past', 'past-sg'), 'Vorige week {belde} mijn zus de tandarts {op}.', 'mijn zus'), [['belde', 'op']], [open(['belde', ''], true), open(['bezocht', ''], false), {words: ['zocht', 'op'], certain: true}]);
-  assert.deepEqual(viewOf(e, 3).answers, [['belde', 'op'], ['belde', '']]); assert.equal(judge(['belde', 'op'], e), 'correct');
+  const open = (w, same) => ({words: w, certain: true, same}), e = settle(S(plan(W.op, 'nl-past', 'past-sg'), 'Vorige week {belde} mijn zus de tandarts {op}.', 'mijn zus'), [['belde', 'op']], [open(['riep', 'op'], true), open(['belde', ''], true), open(['bezocht', ''], false), {words: ['zocht', 'op'], certain: true}]);
+  assert.deepEqual(viewOf(e, 3).answers, [['belde', 'op'], ['riep', 'op']]); assert.equal(judge(['belde', 'op'], e), 'correct');
 });
