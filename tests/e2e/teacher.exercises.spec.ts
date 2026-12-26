@@ -45,3 +45,7 @@ test('v155: choose grammar, make exercises, try them as a student, report; also 
   await expect(p).toContainText('2 van 3 goed'); await p.getByRole('button', {name: 'Sluiten'}).click();
   await expect(box.getByText('Gemeld: bekijk deze')).toBeVisible(); await shot('gemeld-telefoon'); await box.getByRole('button', {name: 'Weer gebruiken'}).click(); await expect.poll(() => patched.length).toBe(1); expect(patched[0].body).toMatchObject({status: 'active'});
 });
+test('v160: before the SQL has been run there is no trial card and the page works', async ({page}) => {
+  const {nl} = await relations(); let asked = 0; await page.route('**/rest/v1/student_topics*', r => { asked++; return r.fulfill({status: 404, json: {code: 'PGRST205', message: 'Could not find the table'}}); });
+  await page.goto(`/leerlingen?student=${nl}`); await expect.poll(() => asked, {timeout: 25_000}).toBeGreaterThan(0); await expect(page.getByText('Nieuwe oefeningen (proef)')).toHaveCount(0); await expect(page.locator('.card').first()).toBeVisible();
+});

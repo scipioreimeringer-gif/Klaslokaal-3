@@ -48,6 +48,10 @@ function verbFacts(v: Verb): Fact[] {
 const WHO_ORDER = ['"ik"', '"jij"', '"hij" or a singular noun such as "mijn zus", never "zij"', '"wij" or a plural noun such as "mijn ouders", never "zij"'];
 const CONJ: [string, string][] = [['omdat', 'Ik blijf thuis, omdat'], ['als', 'Ik ben blij als'], ['dat', 'Ik denk dat']];
 const OPEN = new Set(["iemand", "iets", "zich", "je", "m'n", "z'n", "zijn", "jouw", "mijn"]), SMALL = new Set('de het een in op aan van met voor naar uit bij te om over onder door tot als is niet geen er en of maar dat dit wat hoe'.split(' '));
+/** Words that people hardly use in the plural ("alle wateren"): no plural exercise. */
+const MASS = new Set('water melk koffie thee bier wijn suiker zout peper boter kaas vlees geld goud zilver regen sneeuw ijs weer lucht zand hout papier plastic rijst pindakaas muziek hulp honger dorst geluk verkeer nieuws informatie onderwijs personeel politie fruit speelgoed afval'.split(' '));
+/** With these verbs many nouns fit (een … maken): the meaning is shown. */
+const LIGHT = /(^| )(maken|doen|nemen|hebben|geven|krijgen|houden|gaan|zijn|komen|brengen|zetten|leggen)( |$)/;
 /** The word to leave out of an expression (not the verb, not a small word), and the words that must stay. */
 export function expressionGap(term: string): {gap: string; rest: string[]; verb: boolean; open: boolean} | null {
   const w = clean(term).replace(/[.!?]+$/, '').split(' '); if (w.length < 2 || w.length > 7 || !w.every(x => /^[\p{L}’'-]+$/u.test(x))) return null;
@@ -105,7 +109,7 @@ export function plansFor(w: Word, topic: TopicCode | null): Plan[] {
       say: `NEGATIVE sentence with the noun "${noun}" without de/het. Write the negation as {geen} directly before the noun: {geen} ${noun}. It must be normal to be without it.`});
     if (!topic && ok && meaning) add('word', 'word', [noun], {cue: meaning, instruction: 'Vul het ontbrekende woord in.', forms: [{f: noun, n: 'sg'}, ...(pl ? [{f: pl, n: 'pl' as const}] : [])], notes: [{k: '{0} = {1}', a: [`${a} ${noun}`, meaning]}],
       say: `Use the SINGULAR noun "${noun}" (meaning: ${meaning}) with a word such as "${a}", "een" or "mijn" before it; only the noun in braces: {${noun}}. The situation makes clear which word is meant.`});
-    if (!topic && ok && /^[\p{L}’'-]+$/u.test(pl)) add('plural', 'inflect', [pl], {cue: noun, instruction: WORD, fact: {f: '', n: 'pl'}, forms: [{f: noun, n: 'sg'}, {f: pl, n: 'pl'}], notes: [{k: 'Het meervoud van {0} is {1}.', a: [noun, pl]}],
+    if (!topic && ok && !MASS.has(noun.toLowerCase()) && /^[\p{L}’'-]+$/u.test(pl)) add('plural', 'inflect', [pl], {cue: noun, instruction: WORD, fact: {f: '', n: 'pl'}, forms: [{f: noun, n: 'sg'}, {f: pl, n: 'pl'}], notes: [{k: 'Het meervoud van {0} is {1}.', a: [noun, pl]}],
       say: `Use the PLURAL noun {${pl}} after a number or a word such as "veel" or "alle".`});
   }
   if (pos === 'adjective') {
@@ -122,7 +126,7 @@ export function plansFor(w: Word, topic: TopicCode | null): Plan[] {
   }
   // v160: an expression, practised as vocabulary: its most telling word is missing, in a situation that fits
   if (!topic && !v && !out.length && clean(w.term).split(' ').length > (pos === 'noun' ? 2 : 1)) { const x = expressionGap(w.term);
-    if (x) add('expression', 'expression', [x.gap], {cue: '', instruction: 'Vul het ontbrekende woord van de uitdrukking in.', must: x.rest, forms: [{f: x.gap}], notes: [{k: '{0} = {1}', a: [clean(w.term), meaning || '…']}],
+    if (x) add('expression', 'expression', [x.gap], {cue: LIGHT.test(clean(w.term)) ? meaning : '', instruction: 'Vul het ontbrekende woord van de uitdrukking in.', must: x.rest, forms: [{f: x.gap}], notes: [{k: '{0} = {1}', a: [clean(w.term), meaning || '…']}],
       say: `FIXED EXPRESSION "${clean(w.term)}"${meaning ? ` (meaning: ${meaning})` : ''}. One or two short sentences in a situation in which people really say this. ${x.verb ? 'Use it with "Laten we", willen, moeten, kunnen or gaan, so that the infinitive stays whole. ' : ''}Keep all words of the expression unchanged${x.open ? ' (instead of "iemand", "iets", "zich": what fits)' : ''}; only {${x.gap}} in braces.`}); }
   if (pos === 'adverb' && !topic && meaning && /^[\p{L}’'-]+$/u.test(clean(w.term))) add('word', 'word', [clean(w.term)], {cue: meaning, instruction: 'Vul het ontbrekende woord in.', notes: [{k: '{0} = {1}', a: [w.term, meaning]}], say: `Use the adverb {${clean(w.term)}} (meaning: ${meaning}).`});
   return out;

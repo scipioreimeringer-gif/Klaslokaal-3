@@ -58,8 +58,13 @@ export function WordPlayer({items, lang, studentId, from = 0, onClose, onReport,
   </div>;
 }
 
+/** The card on the student's page. Before supabase/v155.sql has been run there is no card at all. */
 export function WordExercises({studentId, lang}: {studentId: string; lang: string}) {
-  const [words, setWords] = useState<Word[] | null>(null), [topics, setTopics] = useState<string[]>([]), [rows, setRows] = useState<Row[]>([]), [missing, setMissing] = useState(''), [combos, setCombos] = useState<Combo[]>([]), [size, setSize] = useState<number | null>(null);
+  const [off, setOff] = useState(false); if (lang !== 'nl' || off) return null;
+  return <section className="card"><h3><Sparkles size={16}/> {t('Nieuwe oefeningen (proef)')}</h3><Exercises studentId={studentId} lang={lang} onMissing={() => setOff(true)}/></section>;
+}
+function Exercises({studentId, lang, onMissing}: {studentId: string; lang: string; onMissing: () => void}) {
+  const [words, setWords] = useState<Word[] | null>(null), [topics, setTopics] = useState<string[]>([]), [rows, setRows] = useState<Row[]>([]), [combos, setCombos] = useState<Combo[]>([]), [size, setSize] = useState<number | null>(null);
   const [busy, setBusy] = useState(false), [msg, setMsg] = useState(''), [err, setErr] = useState(''), [play, setPlay] = useState<Row[] | null>(null), [all, setAll] = useState(false), [fresh, setFresh] = useState<{level: string; list: BankItem[]}>({level: 'A1', list: []}), [adding, setAdding] = useState(false);
   const load = useCallback(async () => {
     const db = supabase()!;
@@ -67,15 +72,15 @@ export function WordExercises({studentId, lang}: {studentId: string; lang: strin
       db.from('student_topics').select('topic').eq('student_id', studentId), db.from('word_exercises').select('*').eq('student_id', studentId).neq('status', 'removed').order('created_at', {ascending: false}).limit(500),
       db.from('word_schedule').select('vocab_id,topic,step,due_on,done_at').eq('student_id', studentId).limit(3000), db.from('word_practice').select('per_day').eq('student_id', studentId).maybeSingle(),
       db.from('students').select('level').eq('id', studentId).maybeSingle(), db.from('vocab_items').select('term').eq('student_id', studentId).limit(3000), db.from('vocab_suggestions').select('term').eq('student_id', studentId).limit(3000), loadBank(lang)]);
-    if (v.error || s.error || e.error) { setMissing(v.error ? 'v148' : 'v155'); return; }
+    if (v.error || s.error || e.error) { onMissing(); return; }
     setFresh({level: bankLevel(st.data?.level), list: st.error || every.error ? [] : levelWords(bank, st.data?.level, [...(every.data || []), ...(asked.data || [])].map(x => String(x.term)), NEW_WORDS, studentId)});   // also not what the teacher refused before
     setCombos((c.error ? [] : c.data || []) as Combo[]); setSize(c.error || p.error ? null : Number(p.data?.per_day) || PER_DAY);   // null = before v160.sql
     setWords(practisable((v.data || []) as (Word & {lang: string | null; source: string | null})[], lang).filter(w => !w.lang || w.lang === lang)); setTopics((s.data || []).map(x => String(x.topic))); setRows((e.data || []) as Row[]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [studentId, lang]);
   useEffect(() => { if (lang === 'nl') void load(); }, [load, lang]);
   const count = useMemo(() => new Map(words ? [...TOPICS.map(x => [x.code as string, x.ready ? fits(words, x.code) : 0] as const), ['', fits(words, null)] as const] : []), [words]);
   if (lang !== 'nl') return null;
-  if (missing) return <p className="muted small">{t('Nieuwe oefeningen: voer eerst supabase/{0}.sql uit.', missing)}</p>;
   if (!words) return <div className="loader small"/>;
   const full = topics.length >= MAX_TOPICS, active = rows.filter(r => r.status === 'active' && !r.used_on), day = new Date().toLocaleDateString('en-CA'), perDay = size || PER_DAY, today = pickDaily({items: active, combos, topics, count: perDay, day, seed: studentId, mastered: new Set(words.filter(w => w.status === 'mastered').map(w => w.id))}), reported = rows.filter(r => r.status === 'reported'), chosen = readyTopics(topics, lang), few = chosen.filter(c => !count.get(c));
   async function toggle(code: TopicCode) {
