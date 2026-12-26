@@ -68,7 +68,7 @@ export function Earnings(){
    <b className="et-big">{!s?'…':money?(running?<CountMoney key={kind} m={orZero(s.earned)}/>:<MoneyAmount m={orZero(s.earned)}/>):hours(s.minutes)}</b>
    {money&&Object.keys(gain).length>0&&running&&<Gain m={gain} fly={seen}/>}
    {s&&!empty&&<>
-    <span className="et-bar" aria-hidden><i className="own" style={pct(a)}/><i className="pre" style={pct(b)}/><i className="todo" style={pct(c)}/></span>
+    {[a,b,c].filter(Boolean).length>1&&<span className="et-bar" aria-hidden>{([['own',a],['pre',b],['todo',c]] as const).map(([k,v])=>v>0&&<i key={k} className={k} style={pct(v)}/>)}</span>}
     <ul className="et-list">
      {b>0&&a>0&&<li><i className="own" aria-hidden/>{'Lingavio'}<b>{say(s.own)}</b></li>}{b>0&&<li><i className="pre" aria-hidden/>{'Preply'}<b>{say(s.preply)}</b></li>}
      {c>0&&<li><i className="todo" aria-hidden/>{t('Nog gepland')}<b>{money?say(s.planned):hours(s.plannedMinutes)}</b></li>}

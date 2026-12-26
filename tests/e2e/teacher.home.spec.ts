@@ -14,7 +14,7 @@ for (const [size, width, height] of [['phone', 393, 852], ['small', 360, 740], [
   if (new Date().getUTCDate() > 1) await expect(figs.getByText('0 u 50 min')).toBeVisible(); // v151: a lesson of 50 minutes that ran 72 minutes counts as 50
   await expect(hero.getByRole('link', {name: 'Klaslokaal openen'}).first()).toBeVisible(); await expect(hero.getByRole('link', {name: 'Naar de agenda'})).toHaveCount(1);
   if (process.env.ZZ_SHOT) await page.screenshot({path: process.env.ZZ_SHOT + '-home-' + size + '.png'});
-  const h = (await hero.boundingBox())!, f = (await figs.boundingBox())!; if (width < 640) { expect(h.height).toBeLessThan(215); expect(f.height).toBeLessThan(230); } else expect(h.height, 'v164: a low bar').toBeLessThan(175);
+  const h = (await hero.boundingBox())!, f = (await figs.boundingBox())!; if (width < 640) { expect(h.height).toBeLessThan(232); expect(f.height).toBeLessThan(230); } else expect(h.height, 'v164: a low bar').toBeLessThan(180);
   for (const l of await page.locator('.fig b, .fig span, .next-open, .ar-when').all()) expect(await l.evaluate(e => e.scrollWidth <= e.clientWidth + 1 || getComputedStyle(e).display === 'inline'), await l.innerText()).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 });

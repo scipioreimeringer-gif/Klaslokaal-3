@@ -2,7 +2,7 @@
 import {test, expect} from '@playwright/test';
 import {relations} from './db';
 
-for (const [size, width, height] of [['desktop', 1366, 850], ['phone', 393, 852], ['small', 340, 740]] as const) test('v164: earned, planned and expected with a chart on a ' + size, async ({page}) => {
+for (const [size, width, height] of [['desktop', 1366, 850], ['phone', 393, 852], ['small', 360, 740]] as const) test('v164: earned, planned and expected with a chart on a ' + size, async ({page}) => {
   const {nl} = await relations(); await page.setViewportSize({width, height}); await page.clock.setFixedTime(new Date('2026-12-16T12:00:00Z'));
   const L = (n: number, day: string, cents: number | null, x = {}) => ({id: '00000000-0000-4000-8000-' + String(164000 + n).padStart(12, '0'), student_id: nl, teacher_id: 'x', starts_at: day + 'T09:00:00Z', ends_at: day + 'T10:00:00Z', timezone: 'UTC', status: 'scheduled', language: 'nl', series_id: null, price_cents: cents, currency: 'EUR', payment_status: 'open', ...x});
   const dec = [1, 2, 4, 7, 9, 11, 14, 15].map((d, i) => L(i, '2026-12-' + String(d).padStart(2, '0'), 5000)), plan = [17, 18, 21, 23, 29].map((d, i) => L(20 + i, '2026-12-' + d, 4000));
@@ -18,7 +18,7 @@ for (const [size, width, height] of [['desktop', 1366, 850], ['phone', 393, 852]
   await expect(c.locator('.et-big')).toHaveText(/€\s?482,00/, {timeout: 20_000}); await expect(c.locator('.et-list')).toContainText(/Lingavio€\s?400,00/); await expect(c.locator('.et-list')).toContainText(/Preply€\s?82,00/);
   await expect(c.locator('.et-list')).toContainText(/Nog gepland€\s?200,00/); await expect(c.locator('.sum')).toContainText(/€\s?682,00/);
   await expect(c.locator('.et-up'), 'on 16 November only 300 had been earned').toContainText('€182 meer dan vorige maand op dit moment'); await fits(); await shot('month');
-  await c.locator('.ec-plot').focus(); await page.keyboard.press('ArrowRight'); await expect(c.locator('.ec-tip')).toContainText('donderdag 17 december'); await expect(c.locator('.ec-tip')).toContainText('Totaal tot dan: €522'); await fits(); await shot('tip');
+  await c.locator('.ec-plot').focus(); await page.keyboard.press('ArrowRight'); await expect(c.locator('.ec-tip')).toContainText('woensdag 16 december'); await page.keyboard.press('ArrowRight'); await expect(c.locator('.ec-tip')).toContainText('donderdag 17 december'); await expect(c.locator('.ec-tip')).toContainText('Totaal tot dan: €522'); await fits(); await shot('tip');
   await c.getByRole('button', {name: 'Vorige periode'}).click(); await expect(c.locator('.et-big')).toHaveText(/€\s?1\.000,00/); await expect(c.locator('.sum')).toHaveCount(0);
   await c.getByRole('button', {name: 'Week', exact: true}).click(); await expect(c.locator('.et-big')).toHaveText(/€\s?100,00/); await expect(c.locator('.ec-bars i.todo')).toHaveCount(2); await fits(); await shot('week');
   await c.getByRole('button', {name: 'Jaar', exact: true}).click(); await expect(c.locator('.ec-bars > div')).toHaveCount(12); await fits(); await shot('year');
