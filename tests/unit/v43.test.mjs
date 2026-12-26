@@ -114,7 +114,7 @@ test('classroom: X on Canvas/Bord/Scherm uses the same OPEN state as the dock; b
 });
 test('next lessons: "DAARNA" with the next three, clickable to the classroom', () => {
   const a = read('components/Agenda.tsx');
-  assert.match(a, /\.sort\(\(a,b\)=>a\.starts_at\.localeCompare\(b\.starts_at\)\)\.slice\(0,3\)/);
+  assert.match(a, /const after=ups\.slice\(1,4\);/);
   assert.match(a, /<h4>\{t\('DAARNA'\)\}<\/h4>/);
   assert.match(a, /<Link className="iconbtn ar-open" href=\{classroomHref\(l,mode\)\}/, 'v45: classroom via its own button (v57: with the role); name → profile, row → details');
 });

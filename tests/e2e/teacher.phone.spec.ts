@@ -25,3 +25,21 @@ test('v146: the add menu fits on the screen; the month shows a price per lesson 
   await day.click(); await expect(price.first()).toHaveText('≈€39'); await fits();
   await price.first().click({force: true}); await expect(page.getByRole('dialog')).toBeVisible(); // force: the price lets the tap through to the lesson
 });
+
+test('v161: dashboard on a phone: Preply is the next lesson, received includes Preply, new money since the last visit', async ({page}) => {
+  const now = Date.now(), H = 3600e3, ev = (n: number, start: number, who: string) => ({id: '00000000-0000-4000-8000-00000000016' + n, owner_id: 'x', kind: 'preply', external_id: 'p' + n, title: who + ' - Preply lesson', notes: '', starts_at: new Date(start).toISOString(), ends_at: new Date(start + 50 * 60e3).toISOString(), timezone: 'UTC', blocks_lessons: true});
+  const day = new Date(); const past = Math.max(new Date(day.getFullYear(), day.getMonth(), 1).getTime(), now - 26 * H), all = [ev(1, past, 'Testpersoon'), ev(2, now + 3 * H, 'Testpersoon'), ev(3, now + 30 * H, 'Ander')];
+  await page.route('**/api/fx', r => r.fulfill({json: {date: '2026-12-22', rates: {USD: 1.25, EUR: 1}}}));
+  await page.route('**/rest/v1/personal_events*', r => r.fulfill({json: /ends_at=gte/.test(r.request().url()) ? all.slice(1) : all}));
+  await page.route('**/rest/v1/preply_prices*', r => r.fulfill({json: [{student: 'testpersoon', external_id: '', valid_from: '1970-01-01T00:00:00+00:00', price_cents: 6000, minutes: 50, currency: 'USD', fee_pct: 18, trial: null}]}));
+  await page.route('**/rest/v1/lessons*', r => r.request().method() === 'GET' ? r.fulfill({json: []}) : r.request().method() === 'HEAD' ? r.fulfill({status: 200, headers: {'content-range': '*/0', 'access-control-allow-origin': '*', 'access-control-expose-headers': 'content-range'}}) : r.abort());
+  await page.route('**/rest/v1/payment_records*', r => r.fulfill({json: []})); await page.route('**/rest/v1/rpc/package_balance*', r => r.fulfill({json: []}));
+  await page.route(/\/rest\/v1\/profiles\?select=billing_enabled/, r => r.fulfill({json: {billing_enabled: true}}));
+  await page.addInitScript(() => { const get = Storage.prototype.getItem; Storage.prototype.getItem = function (k) { const d = new Date(); return k.startsWith('teachy-earn-seen-') ? JSON.stringify({month: d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'), money: {USD: 1000}}) : k === 'teachy-money-view' ? '0' : get.call(this, k); }; });
+  await page.goto('/');
+  await expect(page.locator('.next-main.is-preply .who-name')).toHaveText('Testpersoon', {timeout: 20_000}); await expect(page.locator('.next-main a[href*="klaslokaal"]')).toHaveCount(0); await expect(page.locator('.after-row.is-preply .who-name')).toHaveText('Ander');
+  await expect(page.locator('.fig-win b')).toHaveText(/US\$\s?49,20/); await expect(page.locator('.fig-split')).toContainText(/Preply US\$\s?49,20/);
+  await expect(page.locator('.gain')).toContainText(/US\$\s?39,20/); await expect(page.locator('.earn-figs .month b')).toHaveText(/US\$\s?49,20/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  if (process.env.ZZ_SHOT) { await page.waitForTimeout(1200); await page.screenshot({path: process.env.ZZ_SHOT + '-phone-dash1.png'}); await page.locator('.earn').evaluate(e => e.scrollIntoView({block: 'center'})); await page.waitForTimeout(500); await page.screenshot({path: process.env.ZZ_SHOT + '-phone-dash2.png'}); await page.waitForTimeout(1500); await page.screenshot({path: process.env.ZZ_SHOT + '-phone-dash3.png'}); }
+});
