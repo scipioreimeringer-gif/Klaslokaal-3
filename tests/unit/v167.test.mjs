@@ -6,7 +6,7 @@ import {readFileSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {cast, planExercises, plansFor} from '../../lib/wordex/plan.ts';
-import {judge, reviewInput, reviewSystem, settle as decide, solveSystem, writeSystem, written} from '../../lib/wordex/check.ts';
+import {judge, reviewInput, reviewSystem, settle as decide, solveSystem, writeInput, writeSystem, written} from '../../lib/wordex/check.ts';
 import {viewOf} from '../../lib/wordex/steps.ts';
 import {answerClass, balanced, varied} from '../../lib/wordex/variety.ts';
 import {pickDaily} from '../../lib/wordex/daily.ts';
@@ -52,6 +52,7 @@ test('nr 21 and 22: too bare → thrown away; with a place, a reason or a first 
   const p = plan(W.toe, 'nl-separable', 'past-pl'), o = plan(W.ontdek, 'nl-past', 'past-sg'); assert.equal(S(p, 'Gisteren {gaven} we meteen {toe}.', 'we', {sense: 'to give in'}), 'too little context');
   assert.equal(typeof S(o, 'Vorig jaar {ontdekte} mijn moeder een oude munt.', 'mijn moeder'), 'string'); assert.equal(S(o, 'Vorige week {ontdekte} mijn moeder een oude munt.', 'mijn moeder'), 'too little context'); assert.equal(typeof S(o, 'Vorige week {ontdekte} mijn moeder een oude munt in de tuin.', 'mijn moeder'), 'object');
   for (const s of ['Op maandag belt hij.', 'In het weekend werk ik.', 'Om acht uur eten we.', 'Na het werk belt ze.']) assert.equal(hasContext(s), false, s + ' (a time is no context)'); for (const s of ['Ik werk thuis.', 'Ik wacht op de bus.', 'Het regent. Ik blijf.']) assert.equal(hasContext(s), true, s);
+  assert.match(writeInput([p]), /REQUIRED, besides the time/, 'proef: the writer forgot it in 6 of 26'); assert.doesNotMatch(writeInput([plan(W.station, null, 'word')]), /REQUIRED/); assert.match(read('app/api/word-exercises/route.ts'), /'not checked: '/, 'a failed group is counted');
   assert.match(writeSystem('B1'), /where, with whom, why or what for/); assert.match(reviewSystem('B1'), /too little context/);
 });
 test('nr 14: "vorig jaar" does not go with cleaning the kitchen', () => {
