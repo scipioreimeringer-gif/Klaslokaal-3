@@ -262,7 +262,7 @@ Pas aan voor leerlingen na uitdrukkelijk akkoord.
 | 1 | Woordenlijst met goedkeuring | live sinds 25 december 2026 (v148) |
 | 2 | Grammaticakeuze, hints, eerste drie oefenvormen | code live sinds 26 december 2026 (v155), alleen als proef voor de docent; `supabase/v155.sql` staat in het testproject, nog niet in productie (tot dan is de kaart daar niet zichtbaar); leerlingen zien niets |
 | 3 | Zinsvolgorde, uitdrukkingen, herhaling, dagelijkse set | code live sinds 26 december 2026 (v160), alleen als proef voor de docent; `supabase/v160.sql` staat in het testproject (26 december 2026, rechten gecontroleerd), nog niet op productie; leerlingen zien niets |
-| 3b | Verbeteringen na het nakijken door de docent (v165) | op develop; `supabase/v165.sql` nog uitvoeren in het testproject; daarna testrondes |
+| 3b | Verbeteringen na het nakijken door de docent (v165) | op develop; `supabase/v165.sql` staat in het testproject (26 december 2026), nog niet op productie; nu testrondes |
 | 4 | Docentoverzicht | nog niet begonnen |
 
 **Fase 1, hoe het werkt**
