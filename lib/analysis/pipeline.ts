@@ -91,7 +91,7 @@ export type Store = {
 export type Context = {
   utterances: Utterance[]; lessonDate: string; targetLang: string; targetName: string; uiName: string; level: string;
   notes: string; board: string; lessonGoals: {topic_id: string | null; title: string}[]; topics: Topic[]; history: HistoryItem[];
-  isTest: boolean; guide: string; thinNote?: string; knownWords?: string[]; chunkWords?: number; concurrency?: number; maxAttempts?: number; deadline?: number;
+  isTest: boolean; /** v163: no homework after a lesson (the daily exercises are the homework) */ noHomework?: boolean; guide: string; thinNote?: string; knownWords?: string[]; chunkWords?: number; concurrency?: number; maxAttempts?: number; deadline?: number;
   /** v72: errors of the previous analysis of this lesson (re-analysis keeps the teacher's decisions) */ previous?: ErrorItem[];
 };
 
@@ -243,8 +243,8 @@ export async function runPipeline(ctx: Context, ask: Ask, store: Store): Promise
   if (!draft.steps.homework) {
     await store.stage('homework', {});
     const cats = homeworkCategories(draft.categories);
-    if (ctx.isTest || !cats.length || draft.source_quality === 'poor') {
-      draft.homework = {assignment_id: null, items: 0, skipped_reason: ctx.isTest ? 'test' : !cats.length ? 'no_relevant_mistakes' : 'too_little_content'};
+    if (ctx.isTest || ctx.noHomework || !cats.length || draft.source_quality === 'poor') {
+      draft.homework = {assignment_id: null, items: 0, skipped_reason: ctx.isTest ? 'test' : ctx.noHomework ? 'off' : !cats.length ? 'no_relevant_mistakes' : 'too_little_content'};
     } else {
       try {
         const known = ctx.topics.filter(t => t.status !== 'not_started').map(t => t.title);

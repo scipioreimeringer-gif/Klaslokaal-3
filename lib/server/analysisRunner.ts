@@ -176,7 +176,7 @@ export async function runAnalysisJob(db: SupabaseClient, analysisId: string, opt
       // v68: planned ≠ covered — the teacher's mark and observation travel along (short), a "not covered" topic is not a lesson goal
       notes, board, lessonGoals: goals.filter(g => g.outcome !== 'not_covered').map(g => { const t = g.custom_title || g.curriculum_goals?.title || '';
         return {topic_id: g.goal_id, title: !t ? '' : (t + (g.sub?.length ? ` (${g.sub.slice(0, 3).join(', ')})` : '') + (g.outcome === 'covered' ? ' [covered per teacher]' : ' [planned]') + (g.note ? ` — teacher: ${g.note.slice(0, 160)}` : '')).slice(0, 300)}; }).filter(g => g.title),
-      topics, history: hist, isTest: test, guide: LANG_GUIDE[subject] || '', knownWords,
+      topics, history: hist, isTest: test, noHomework: true, guide: LANG_GUIDE[subject] || '', knownWords,
       thinNote: studentWords < 60 && !notes && !board ? `Te weinig lesinhoud voor zinvol huiswerk (${studentWords} woorden van de leerling, geen notities of bord).` : undefined,
       deadline: opts.started + 240_000, previous: rerun ? errorsOf(a.final || a.draft) : undefined,
     }, ask, store);

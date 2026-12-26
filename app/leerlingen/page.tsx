@@ -22,6 +22,7 @@ import {TrialForm,TrialNext,TrialUrl,keyProblem,trialUrl} from '../../components
 import {StudentPrice} from '../../components/LessonPrice';
 import {StudentPackages} from '../../components/StudentPackages';
 import {isTrial} from '../../lib/invite';
+import {DoneTag,useDoneToday} from '../../components/DailyDone';
 
 /** v101: the student's own Canvas outside a lesson (same storage as in the classroom; no call, no camera). */
 const canvasHref=(id:string)=>'/klaslokaal/live?student='+encodeURIComponent(id)+'&modus=canvas';
@@ -58,7 +59,7 @@ function Page(){
  const [items,setItems]=useState<StudentRecord[]>([]);const [name,setName]=useState('');const [email,setEmail]=useState('');const [subject,setSubject]=useState('');const [lang,setLangRaw]=useState('nl');const setLang=(v:string)=>setLangRaw(v);const [message,setMessage]=useState('');const [busy,setBusy]=useState(false);const [inviteLink,setInviteLink]=useState('');const [direct,setDirect]=useState(true);const [saveState,setSaveState]=useState('');
  const timers=useRef<Record<string,ReturnType<typeof setTimeout>>>({});const nameRef=useRef<HTMLInputElement>(null);const [showArchived,setShowArchived]=useState(false);
  // v89: next planned lesson per student (one query); add form folded away until needed
- const [nextLessons,setNextLessons]=useState<Map<string,string>>(new Map());const [adding,setAdding]=useState(false);const [trialForm,setTrialForm]=useState(false);const trial=(s?:StudentRecord)=>isTrial(s?.email);
+ const doneToday=useDoneToday(items.filter(s=>!s.archived_at&&!!s.user_id&&!isTrial(s.email)).map(s=>s.id));const [nextLessons,setNextLessons]=useState<Map<string,string>>(new Map());const [adding,setAdding]=useState(false);const [trialForm,setTrialForm]=useState(false);const trial=(s?:StudentRecord)=>isTrial(s?.email);
  useEffect(()=>{if(!user)return;let off=false;void supabase()!.from('lessons').select('student_id,starts_at').eq('teacher_id',user.id).eq('status','scheduled').gte('starts_at',new Date().toISOString()).order('starts_at').limit(300)
   .then(r=>{if(off||r.error)return;const m=new Map<string,string>();for(const x of (r.data||[]) as {student_id:string;starts_at:string}[])if(!m.has(x.student_id))m.set(x.student_id,x.starts_at);setNextLessons(m)});return()=>{off=true}},[user?.id]);// eslint-disable-line react-hooks/exhaustive-deps
  async function setArchived(s:StudentRecord,archive:boolean){const {error}=await supabase()!.from('students').update({archived_at:archive?new Date().toISOString():null}).eq('id',s.id);if(error){setMessage(/archived_at/.test(error.message)?t("Database-update v28 ontbreekt: voer supabase/v28.sql uit."):error.message);return}setMessage(archive?t("{0} is gearchiveerd. Alle gegevens blijven bewaard.", s.name):t("{0} is weer actief.", s.name));await load();if(archive)select('')}
@@ -121,6 +122,7 @@ function Page(){
   {/* v143 (owner): a click on the card goes straight to the profile, nothing folds open */}
   <div className="profile-grid">{listed.map(s=>{const nl=nextLessons.get(s.id);return <div key={s.id} className={'profile-student sc tone-'+toneOf(s.id)+(s.archived_at?' archived':'')}>
    <Link className="sc-head" href={'/leerlingen?student='+encodeURIComponent(s.id)}><Avatar className="avatar" userId={s.user_id} name={s.name} size={40}/><span className="grow"><strong>{s.name}</strong><small><Flag code={subjectOf(s)} size={16}/> {languageName(subjectOf(s))}{s.level?' · '+s.level:''}{!s.curriculum_subject&&<em className="lang-unset"> · {t('taal niet vastgezet')}</em>} · {trial(s)?<b className="trial-tag">{t('Proefles')}</b>:s.user_id?t("gekoppeld"):t("niet gekoppeld")}</small></span><ChevronRight size={18} className="sc-chev" aria-hidden/></Link>
+   {doneToday&&!s.archived_at&&!!s.user_id&&!trial(s)&&<DoneTag done={doneToday.has(s.id)}/>}
    {/* v115: the two things you do most, always visible on the card */}
    {!s.archived_at&&<div className="sc-quick"><Link className="sc-q room" href={'/klaslokaal/live?student='+encodeURIComponent(s.id)}><Video size={15}/> {t('Klaslokaal')}</Link><Link className="sc-q" href={canvasHref(s.id)}><FileText size={15}/> {t('Canvas')}</Link>{nl&&<span className="sc-q-next"><CalendarDays size={13} aria-hidden/> {new Date(nl).toLocaleString(locale(),{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</span>}</div>}
   </div>})}</div>

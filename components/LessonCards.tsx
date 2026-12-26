@@ -89,7 +89,7 @@ export function LessonDetail({card,studentId,viewer,entries,lang,level,onBack,on
   if(a.error&&/due_at|column/.test(a.error.message))a=await db.from('assignments').select('id,title,published_at,lesson_id,analysis_id').eq('student_id',studentId) as typeof a;
   if(off)return;
   setWords(central.length?central:legacy);
-  setHw(((a.error?[]:a.data||[]) as Hw[]).filter(x=>(card.lessonId&&x.lesson_id===card.lessonId)||(card.analysis&&x.analysis_id===card.analysis.id)));
+  setHw(((a.error?[]:a.data||[]) as Hw[]).filter(x=>x.published_at||!x.analysis_id).filter(x=>(card.lessonId&&x.lesson_id===card.lessonId)||(card.analysis&&x.analysis_id===card.analysis.id)));
  })();return()=>{off=true}},[studentId,card.key,card.date,card.lessonId,card.analysis,entry]);
  const doc=card.analysis&&isV2(card.analysis.final)&&(viewer==='teacher'||card.status==='approved')?card.analysis.final as AnalysisV2:null;
  const rec=(card as CardX).rec||null;

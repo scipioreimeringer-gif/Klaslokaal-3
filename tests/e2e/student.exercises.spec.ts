@@ -35,3 +35,8 @@ test('v160: word order and expression in the daily challenge; a refresh continue
 test('v160: switched off (as it is now) → the ten questions of before', async ({page}) => {
   await play(page, false); await expect(page.locator('.dp-intro, .dp-player, .lc-empty').first()).toBeVisible({timeout: 25_000}); await expect(page.locator('.we-player')).toHaveCount(0); await expect(page.getByText('Zinnen met je eigen woorden en de grammatica die je docent koos.')).toHaveCount(0);
 });
+test('v163: the homework tab starts the daily exercises', async ({page}) => {
+  const {nl} = await relations(); await page.route('**/rest/v1/practice_sessions*', r => r.request().method() === 'GET' && r.request().url().includes('kind=eq.daily') ? r.fulfill({json: []}) : r.fallback());
+  await page.goto(`/mijn-profiel?student=${nl}&tab=huiswerk`); const box = page.locator('.hw-section'); await expect(box.getByText('Nog nooit gedaan')).toBeVisible({timeout: 25_000}); await expect(box.getByText('Zelf extra huiswerk geven')).toHaveCount(0);
+  await box.getByRole('link', {name: 'Nu beginnen'}).click(); await expect(page).toHaveURL(/oefenen\/dagelijks/);
+});

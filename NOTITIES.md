@@ -309,3 +309,11 @@ Pas aan voor leerlingen na uitdrukkelijk akkoord.
   Per taal nodig: onderwerpen (`practice_topics`, `topics.ts`), plannen per vorm, de juiste opgeslagen woordvormen, eigen
   controleregels en 30 nagelezen voorbeelden. Volgorde: Nederlands, dan Portugees, daarna Engels, Spaans, Frans en Duits.
   Tot dan houden die leerlingen de huidige oefeningen.
+
+**Huiswerk = de dagelijkse oefeningen** (besluit eigenaar 26 december 2026, v163)
+- De docent keurt niets goed en publiceert niets: hij ziet alleen gedaan of niet gedaan (`components/DailyDone.tsx`, `lib/dailyDone.ts`)
+  in de tab Huiswerk, op Home bij de leerling en in de leerlingenlijst. Bron: `practice_sessions` met kind `daily`.
+- Na een les wordt geen huiswerkconcept meer gemaakt (`noHomework` in `lib/server/analysisRunner.ts`). Oude concepten
+  (`origin = 'ai_analysis'`, zonder `published_at`) blijven in de database en worden niet meer getoond.
+- Zelf extra huiswerk geven kan nog, ingeklapt en in één stap (meteen zichtbaar voor de leerling).
+- Idee, nog niet gebouwd: de leerling maakt zelf een oefenblad van 1 of 2 pagina's (tekst, vragen, aanbevolen grammatica).
