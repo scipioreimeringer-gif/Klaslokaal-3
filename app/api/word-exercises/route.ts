@@ -1,4 +1,4 @@
-// v155: the teacher makes word exercises in advance. Per batch of 12: one call writes the sentences, then at the same time
+// v155: the teacher makes word exercises in advance. Per batch of 18: one call writes the sentences, then at the same time
 // one call solves them without the answers and one strict editor reads them; the rest is checked in code (lib/wordex).
 // Only words, forms and meanings go to the AI: no names, no level history, no lesson text.
 import {askFast, askStrong, authUser, enforceLimit, HttpError, jsonError} from '../../../lib/server/ai';
@@ -12,7 +12,7 @@ import {readyTopics} from '../../../lib/wordex/topics';
 import {reviewInput, ReviewSchema, reviewSystem, settle, solveInput, SolveSchema, solveSystem, writeInput, writeSystem, WriteSchema, written, type Exercise} from '../../../lib/wordex/check';
 
 export const maxDuration = 60;
-const BATCH = 12;
+const BATCH = 18; // 10 exercises = one batch = three calls
 
 export async function POST(req: Request) {
   try {
@@ -35,7 +35,7 @@ export async function POST(req: Request) {
     const log = {db, userId: user.id, kind: 'exercises' as const, studentId: sid}, nouns = new Map(words.filter(w => posOf(w.grammar, w.pos) === 'noun' && w.grammar?.article).map(w => [normAnswer(w.term).replace(/^(de|het|een) /, ''), w.grammar!.article!]));
     const dropped: {term: string; variant: string; why: string; sentence?: string; fills?: string; natural?: number; better?: string}[] = [], good: Exercise[] = [], batches = Array.from({length: Math.ceil(plans.length / BATCH)}, (_, i) => plans.slice(i * BATCH, i * BATCH + BATCH));
     const done = await Promise.allSettled(batches.map(async list => {
-      const w = await askStrong(WriteSchema, writeSystem(level), writeInput(list), {maxTokens: 9000, effort: 'medium', log, names});
+      const w = await askStrong(WriteSchema, writeSystem(level), writeInput(list), {maxTokens: 12000, effort: 'medium', log, names});
       const drafts = list.flatMap((p, id) => { const x = w.items.find(i => i.id === id), d = x ? written(p, x, level, nouns) : 'not written'; if (typeof d !== 'string') return [d]; dropped.push({term: p.term, variant: `${p.topic || 'word'} ${p.variant}`, why: d, sentence: x?.sentence}); return []; });
       if (!drafts.length) return;
       const [s, r] = await Promise.all([askStrong(SolveSchema, solveSystem(level), solveInput(drafts), {maxTokens: 9000, effort: 'low', log, names}), askFast(ReviewSchema, reviewSystem(level), reviewInput(drafts), {maxTokens: 5000, effort: 'low', log, names})]);
