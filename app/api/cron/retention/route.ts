@@ -6,6 +6,7 @@
 // Without them the route does nothing (503) — nothing breaks.
 import {createClient} from '@supabase/supabase-js';
 import {purgeExpired} from '../../../../lib/learning';
+import {removeAccountFiles} from '../../../../lib/accountFiles';
 
 export const maxDuration = 60;
 export const dynamic = 'force-dynamic';
@@ -17,5 +18,6 @@ export async function GET(req: Request) {
   const db = createClient(url, key, {auth: {persistSession: false, autoRefreshToken: false}});
   let removed = 0;
   for (let i = 0; i < 20; i++) { const n = await purgeExpired(db); removed += n; if (n < 50) break; } // 50 per batch
-  return Response.json({ok: true, recordingsRemoved: removed});
+  const accountFiles = await removeAccountFiles(db).catch(() => -1);                                     // v166: files of deleted accounts that were left
+  return Response.json({ok: true, recordingsRemoved: removed, accountFiles});
 }
