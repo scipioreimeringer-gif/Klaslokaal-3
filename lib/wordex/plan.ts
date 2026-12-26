@@ -20,7 +20,7 @@ export type AskedTense = 'verleden tijd' | 'tegenwoordige tijd' | 'voltooide tij
 export type Plan = {wordId: string; term: string; meaning: string; topic: TopicCode | null; form: Form; variant: string; target: string[]; /** other spellings that are always right (jij kunt / kan) */ also: string[][];
   cue: string; instruction: string; options?: string[]; /** instruction for the writer */ say: string; /** words that must be in the sentence */ must: string[]; person?: 0 | 1 | 2 | 3; fact?: Fact; forms: Fact[]; notes: Note[]; aux?: 'H' | 'Z'; reflexive?: boolean; order?: Order;
   /** v165 */ tense?: AskedTense; /** extra hints that always belong to it (meervoud) */ hint?: string[]; verb?: Verb; /** the learner sees the meaning of the word, not the word */ senses?: string[]; who?: string; when?: string;
-  /** v167: the verb the sentence is made with, when it is not the word itself (gaan, komen …) */ known?: string; use?: Grammar['use']; /** "vorig jaar" is normal with this verb */ long?: boolean};
+  /** v167: the verbs the sentence can be made with, when it is not the word itself (gaan, komen …) */ known?: string[]; use?: Grammar['use']; /** "vorig jaar" is normal with this verb */ long?: boolean};
 
 const clean = (s: unknown) => String(s || '').replace(/\s+/g, ' ').trim();
 const REFL = ['me', 'je', 'zich', 'ons', 'je', 'zich'];
@@ -38,6 +38,7 @@ export function verbOf(w: Word): Verb | null {
   return {inf, part, reflexive, prep, aux: g.aux || '', present: [0, 1, 2, 3].map(i => form(g.conj_present?.[i] || (i === 2 ? g.present : ''))), pastSg: form(g.past_sg), pastPl: form(g.past_pl), participle: /^[\p{L}’'-]+$/u.test(pp) ? pp : ''};
 }
 const MODAL: Record<string, [string, string, string, string, string, string]> = {kunnen: ['kan', 'kunt', 'kan', 'kunnen', 'kon', 'konden'], moeten: ['moet', 'moet', 'moet', 'moeten', 'moest', 'moesten'], willen: ['wil', 'wilt', 'wil', 'willen', 'wilde', 'wilden'], mogen: ['mag', 'mag', 'mag', 'mogen', 'mocht', 'mochten']};
+export const ZIJN: Record<string, string> = {gaan: 'gegaan', komen: 'gekomen', blijven: 'gebleven', vertrekken: 'vertrokken', worden: 'geworden'};
 const AUX: Record<'H' | 'Z', string[]> = {H: ['heb', 'hebt', 'heeft', 'hebben'], Z: ['ben', 'bent', 'is', 'zijn']};
 const WHO = ['"ik"', '"jij" (written before the verb, never after it)', 'one person or thing: "hij", "zij" or a singular noun such as "mijn zus"', 'several people or things: "we", "zij" or a plural noun such as "mijn ouders"'];
 const WHO_NL = ['ik', 'jij', 'hij / zij', 'wij / zij'];
@@ -137,9 +138,11 @@ export function plansFor(w: Word, topic: TopicCode | null, active: TopicCode[] =
   }
   // v167: too few verbs with zijn in the list → a verb everybody knows, with this word in the sentence
   if (topic === 'nl-aux' && (pos === 'noun' || pos === 'adjective')) { const word = clean(pos === 'noun' ? w.term.replace(/^(de|het|een)\s+/i, '') : g?.base || w.term);
-    if (/^[\p{L}’'-]+$/u.test(word)) for (const [inf, pp] of Object.entries(pos === 'noun' ? {gaan: 'gegaan', komen: 'gekomen', blijven: 'gebleven', vertrekken: 'vertrokken'} : {worden: 'geworden', blijven: 'gebleven'})) for (const i of [0, 2, 3] as const)
-      add(`aux-${inf}-${i}`, 'conjugate', [AUX.Z[i]], {cue: 'hebben / zijn', instruction: 'Vul de goede vorm van hebben of zijn in.', tense: 'voltooide tijd', aux: 'Z', person: i, known: inf, long: true, must: [pp, word], forms: [...AUX.H, ...AUX.Z].map(f => ({f})), notes: [{k: '“{0}” krijgt in de voltooide tijd {1}.', a: [inf, 'zijn']}],
-        say: `PERFECT tense (voltooide tijd) with the past participle "${pp}" of "${inf}". Also use ${pos === 'noun' ? `the noun "${word}" (singular). First think of an ordinary event with this noun, then decide where it goes: in this sentence only when people really say it like that, otherwise in one short simple sentence before it ("De melk is op. Mijn broer {is} naar de winkel gegaan.")` : `the adjective "${word}" (unchanged, not before a noun)`}. Subject: ${WHO[i]}. Write the auxiliary as {${AUX.Z[i]}}; the participle is not in braces.`}); }
+    // the writer chooses the verb that goes with the word (proef: with a verb fixed by the code people "came to the mountain")
+    const list = pos === 'noun' ? ['gaan', 'komen', 'blijven', 'vertrekken'] : ['worden', 'blijven'];
+    if (/^[\p{L}’'-]+$/u.test(word)) for (const i of [0, 2, 3] as const)
+      add(`aux-zijn-${i}`, 'conjugate', [AUX.Z[i]], {cue: 'hebben / zijn', instruction: 'Vul de goede vorm van hebben of zijn in.', tense: 'voltooide tijd', aux: 'Z', person: i, known: list, long: true, must: [word], forms: [...AUX.H, ...AUX.Z].map(f => ({f})), notes: [{k: '“{0}” krijgt in de voltooide tijd {1}.', a: [list[0], 'zijn']}],
+        say: `PERFECT tense (voltooide tijd) with ONE of these past participles, the one that is most natural here: ${list.map(x => `"${ZIJN[x]}"`).join(', ')}. Also use ${pos === 'noun' ? `the noun "${word}" (singular). First think of an ordinary event with this noun, then decide where it goes: in this sentence only when people really say it like that, otherwise in one short simple sentence before it ("De melk is op. Mijn broer {is} naar de winkel gegaan.")` : `the adjective "${word}" (unchanged, not before a noun)`}. Subject: ${WHO[i]}. Write the auxiliary as {${AUX.Z[i]}}; the participle is not in braces.`}); }
   // v160: an expression, practised as vocabulary: its most telling word is missing, in a situation that fits
   if (!topic && !v && !out.length && clean(w.term).split(' ').length > (pos === 'noun' ? 2 : 1)) { const x = expressionGap(w.term);
     if (x && meaning) add('expression', 'expression', [x.gap], {cue: meaning, instruction: 'Vul het ontbrekende woord van de uitdrukking in.', must: x.rest, forms: [{f: x.gap}], notes: [{k: '{0} = {1}', a: [clean(w.term), meaning]}],

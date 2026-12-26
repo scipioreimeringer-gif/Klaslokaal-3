@@ -5,7 +5,7 @@ import {z} from 'zod';
 import {normAnswer, plainAnswer} from '../answers.ts';
 import type {Note} from '../grammar.ts';
 import {levelStyle} from '../homework/templates.ts';
-import {CONJ, type Fact, type Form, type Plan} from './plan.ts';
+import {CONJ, ZIJN, type Fact, type Form, type Plan} from './plan.ts';
 import {nearFor, type Near} from './near.ts';
 import {COPULA, fitsGaps, hasContext, isRole, looseDay, neverFor, tooLongAgo, verbProblem, verbTip} from './verbs.ts';
 
@@ -107,7 +107,7 @@ function writtenOrder(p: Plan, w: z.infer<typeof WriteSchema>['items'][number], 
 const senseOf = (p: Plan, said: string): string | null => { const list = p.senses || []; if (list.length < 2) return list[0] || ''; const k = normAnswer(said).replace(/^(the|an?) /, ''); return list.find(x => normAnswer(x) === k) ?? null; };
 /** v167: what the verb needs in this meaning, a time that fits, enough context. The code decides, whatever the check says. */
 function verbFault(p: Plan, raw: string, sense: string, subject: string, level: string): string {
-  const inf = p.verb?.inf || p.known || '', past = p.tense === 'verleden tijd' || p.tense === 'voltooide tijd'; if (!inf) return '';
+  const inf = p.verb?.inf || p.known?.[0] || '', past = p.tense === 'verleden tijd' || p.tense === 'voltooide tijd'; if (!inf) return '';
   if (past && looseDay(raw)) return 'one day in the past: afgelopen'; if (past && tooLongAgo(raw, inf, p.use)) return 'the time does not fit the action';
   if (p.verb) { const x = verbProblem({inf, sense, sentence: raw, subject, forms: p.forms.map(f => f.f), kept: p.use}); if (x) return x; }
   return p.form === 'conjugate' && !/^A[01]$/.test(level) && !hasContext(raw) ? 'too little context' : '';
@@ -129,6 +129,7 @@ export function written(p: Plan, w: z.infer<typeof WriteSchema>['items'][number]
   if (p.form === 'word' && [p.verb?.present[0]?.[0] || '', ...p.forms.map(f => normAnswer(f.f))].some(f => f.length > 3 && rest.some(x => x.includes(f)))) return 'word elsewhere in the sentence';
   if (p.topic && CLAUSE.test(sentence)) return 'a second grammar topic';
   if (p.must.some(m => !rest.includes(normAnswer(m)))) return 'word missing';
+  const verb = p.known?.filter(v => rest.includes(ZIJN[v])) || []; if (p.known && verb.length !== 1) return 'word missing';
   if (p.reflexive && !rest.some(x => ['me', 'mij', 'je', 'zich', 'ons'].includes(x))) return 'zich missing';
   const after = normAnswer(raw.slice(raw.indexOf('}') + 1)).split(' ')[0] || '', subject = normAnswer(w.subject);
   if (p.person !== undefined) {
@@ -146,7 +147,7 @@ export function written(p: Plan, w: z.infer<typeof WriteSchema>['items'][number]
   }
   if (p.topic === 'nl-negation' && isRole(after === 'niet' || after === 'geen' ? '' : after) && COPULA.test(sentence)) return 'niet and geen both fit a role';
   const wrong = verbFault(p, raw, sense || '', w.subject, level); if (wrong) return wrong;
-  return {plan: p, sentence, subject: w.subject.trim(), full: filled(sentence, p.target), sense: sense || ''};
+  return {plan: verb.length ? {...p, notes: [{...p.notes[0], a: [verb[0], 'zijn']}]} : p, sentence, subject: w.subject.trim(), full: filled(sentence, p.target), sense: sense || ''};
 }
 
 /** Decide with the independent answers: every other right answer gets a hint, is stored, or the exercise is thrown away. A string = why. */

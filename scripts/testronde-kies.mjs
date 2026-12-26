@@ -3,7 +3,7 @@ import {answerClass, balanced} from '../lib/wordex/variety.ts';
 
 export const SIZE = {A1: 16, A2: 17, B1: 17}, VOCAB = 7, MAX_VERB = 2, KINDS = ['noun', 'verb', 'adjective', 'expression'];
 /** The verbs of an exercise: the word itself, the modal verb, or gaan, komen … with "is". */
-export const checkWords = e => [...(e.kind === 'verb' ? [e.term] : []), ...(e.topic === 'nl-modal' ? [e.variant.split('-')[0]] : []), ...(/^aux-[a-z]+-\d$/.test(e.variant) ? [e.variant.split('-')[1]] : [])];
+export const checkWords = e => [...(e.kind === 'verb' ? [e.term] : []), ...(e.topic === 'nl-modal' ? [e.variant.split('-')[0]] : []), ...(/^aux-zijn-/.test(e.variant) ? [e.notes?.[0]?.a?.[0] || 'zijn'] : [])];
 export const shuffle = l => l.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
 /** The kinds or topics in turn; within one the next at random. The scarcest first, so that a rule does not leave it out. */
 export function choose(pool, size = SIZE, vocab = VOCAB) {

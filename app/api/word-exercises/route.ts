@@ -14,9 +14,9 @@ import {planExercises, senses, verbOf, type Combo, type Used, type Word} from '.
 import {readyTopics} from '../../../lib/wordex/topics';
 import {reviewInput, ReviewSchema, reviewSystem, settle, solveInput, SolveSchema, solveSystem, writeInput, writeSystem, WriteSchema, written, type Exercise} from '../../../lib/wordex/check';
 
-export const maxDuration = 60;
+export const maxDuration = 120;
 const BATCH = 9; // 10 exercises = two batches side by side = six short calls
-const STOP = 54_000; // what is not ready by then is left out, so that the finished ones are always stored
+const STOP = 105_000; // what is not ready by then is left out, so that the finished ones are always stored
 
 export async function POST(req: Request) {
   try {
