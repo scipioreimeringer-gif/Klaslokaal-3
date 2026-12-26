@@ -31,3 +31,26 @@ test('v155: a student sees no exercises yet and cannot change anything; report h
   }
   expect(await topics(t)).toEqual(before); expect((await t.from('word_exercises').select('id').eq('term', term)).data).toEqual([]);
 });
+test('v160: schedule and answers can be read, never written; only the teacher sets the size; nobody answers while it is off', async () => {
+  const t = await as('teacher'), lisa = await as('studentNl'), joao = await as('studentPt'), {nl} = await relations();
+  const size = async () => { const r = await t.from('word_practice').select('per_day,enabled').eq('student_id', nl).maybeSingle(); expect(r.error).toBeNull(); return r.data; };
+  const before = await size(), term = 'proefwoord ' + Date.now(); let word = ''; expect(before?.enabled || false, 'off for students').toBe(false);
+  const set = (db: typeof t, n: number) => db.rpc('set_word_practice_size', {p_student: nl, p_per_day: n});
+  try {
+    expect((await set(t, 5)).error).toBeNull(); expect(await size()).toEqual({per_day: 5, enabled: false}); expect((await set(t, 21)).error).not.toBeNull(); expect((await set(t, 4)).error).not.toBeNull();
+    for (const s of [lisa, joao]) expect((await set(s, 10)).error).not.toBeNull(); expect((await size())!.per_day).toBe(5);
+    expect((await joao.from('word_practice').select('student_id').eq('student_id', nl)).data, 'another student').toEqual([]);
+    const w = await t.from('vocab_items').insert({student_id: nl, term, translation: 'test word', lang: 'nl', kind: 'word', source: 'teacher'}).select('id,status').single(); expect(w.error).toBeNull(); word = w.data!.id;
+    const e = await t.from('word_exercises').insert({student_id: nl, vocab_id: word, lang: 'nl', term, form: 'word', variant: 'word', sentence: 'Dit is een ___ voor de test.', instruction: 'Vul het ontbrekende woord in.', answers: [[term]]}).select('id').single(); expect(e.error).toBeNull(); const id = e.data!.id as string;
+    const plan = {student_id: nl, vocab_id: word, topic: '', due_on: '2026-12-26'}, answer = {exercise_id: id, student_id: nl, vocab_id: word, form: 'word', day: '2026-12-26', ok: true};
+    for (const s of [t, lisa, joao]) {
+      for (const table of ['word_schedule', 'word_answers']) { const r = await s.from(table).select('*').eq('vocab_id', word); expect(r.error).toBeNull(); expect(r.data).toEqual([]); }
+      expect((await s.from('word_schedule').insert(plan)).error).not.toBeNull(); expect((await s.from('word_answers').insert(answer)).error).not.toBeNull();
+      expect((await s.rpc('answer_word_exercise', {p_id: id, p_ok: true, p_answer: term, p_day: '2026-12-26'})).error, 'off').not.toBeNull();
+    }
+    expect((await t.from('word_exercises').select('used_on').eq('id', id).single()).data!.used_on).toBeNull(); expect((await t.from('vocab_items').select('status').eq('id', word).single()).data!.status).toBe(w.data!.status);
+  } finally {
+    if (word) await t.from('vocab_items').delete().eq('id', word);
+    await set(t, before?.per_day || 10);
+  }
+});

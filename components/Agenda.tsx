@@ -115,7 +115,7 @@ export function NextLessonPanel({mode,compact=false}:{mode:'teacher'|'student';c
    <div className="next-body">
     <Link className="next-who who-link" href={profileHref(next,mode)} title={mode==='teacher'?t('Leerlingprofiel openen'):t('Mijn lessen openen')}><Who l={next} rel={rel} mode={mode} teacherName={teacherName} size={52}/></Link>
     <div className="next-info">
-     <div className="next-lang">{lang&&<Flag code={lang} size={20}/>} {lang?languageName(lang):''}{rel?.level?' · '+rel.level:''}</div>
+     <div className="next-lang">{lang&&<Flag code={lang} size={20}/>} <span className="nl-txt">{lang?languageName(lang):''}{rel?.level?' · '+rel.level:''}</span></div>
      <Link className="next-when when-link" href={lessonHref(next)} title={t('Lesdetails openen')}><Clock size={15}/> {fmtWhen(next,tz)}</Link>
      <div className="next-count">{countdown(next.starts_at,now)} · {t('{0} min',Math.round((Date.parse(next.ends_at)-Date.parse(next.starts_at))/60000))}</div>
      <PlannedTopics studentId={next.student_id} day={dayKey(next.starts_at,tz)}/>

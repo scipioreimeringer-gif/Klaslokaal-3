@@ -19,7 +19,7 @@ test('start screen: next lesson as hero first, one header action, students + tas
 
 test('figures: no empty zero tiles; month goals become a slim button until set', () => {
   const o = read('components/TeacherOverview.tsx');
-  assert.match(o, /if\(!f\|\|f\.minutes\)/);
+  assert.match(o, /if\(!hide&&\(!f\|\|f\.minutes\)\)/);
   assert.match(o, /if\(!f\|\|f\.planned\)/);
   assert.match(o, /t-goals-slim/);
 });

@@ -20,6 +20,6 @@ test('a lesson at the standard price counts on the dashboard, exactly as in the 
   const now = new Date(2026, 11, 22, 18).getTime(), at = h => new Date(2026, 11, 21, h).toISOString();
   const l = [{id: 'a', student_id: 's', starts_at: at(16), ends_at: at(17), status: 'completed', price_cents: null, currency: null}];
   assert.deepEqual(earnings(l, now).week, {}); assert.deepEqual(earnings(withTariff(l, {s: {price_cents: 5000, currency: 'USD'}}), now).week, {USD: 5000});
-  assert.match(read('components/Earnings.tsx'), /withTariff\(r\.error/); assert.match(read('components/Payments.tsx'), /lessons:withTariff\(x\.lessons,tr\)/);
+  assert.match(read('components/Earnings.tsx'), /withTariff\(ls,tr\)/); assert.match(read('components/Payments.tsx'), /lessons:withTariff\(x\.lessons,tr\)/);
   assert.match(read('components/TeacherOverview.tsx'), /eq\('kind','preply'\)/);
 });
