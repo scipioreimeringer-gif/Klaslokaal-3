@@ -23,7 +23,7 @@ const openToken = (e: string | null) => { try { return e ? decrypt(e) : ''; } ca
 export const visitorKey = (req: Request) => createHmac('sha256', process.env.SUPABASE_SECRET_KEY || '').update(req.headers.get('x-real-ip') || (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() || 'unknown').digest('hex').slice(0, 24);
 
 /** The teacher's own calendar functions without the teacher being online (whitelisted in booking_srv_gcal). */
-const teacherDb = (db: SupabaseClient, teacher: string) => ({rpc: (fn: string, args: Record<string, unknown> = {}) => db.rpc('booking_srv_gcal', {p_teacher: teacher, p_fn: fn, a: args})}) as unknown as SupabaseClient;
+export const teacherDb = (db: SupabaseClient, teacher: string) => ({rpc: (fn: string, args: Record<string, unknown> = {}) => db.rpc('booking_srv_gcal', {p_teacher: teacher, p_fn: fn, a: args})}) as unknown as SupabaseClient;
 const webhook = (origin: string) => { const u = process.env.GCAL_WEBHOOK_URL || origin + '/api/calendar/webhook'; return /^https:\/\//.test(u) ? u : null; };
 
 /** Is the calendar with Preply lessons known well enough to offer times? Read again when older than maxAgeMs. A linked

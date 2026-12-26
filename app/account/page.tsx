@@ -4,7 +4,7 @@ import Link from 'next/link';
 import {ChevronRight,FileText,Languages,LogOut,Mail,ShieldCheck,Trash2,UserRound} from 'lucide-react';
 import {GoogleCalendarPanel} from '../../components/GoogleCalendar';
 import {PreplyShield} from '../../components/PreplyShield';
-import {SITE} from '../../lib/legal/site';
+import {DeleteAccount} from '../../components/DeleteAccount';
 import Nav from '../../components/Nav';
 import {useAuth} from '../../components/Auth';
 import {AvatarEditor,usePeople,refreshPeople} from '../../components/Avatar';
@@ -43,15 +43,14 @@ function MyLevels(){
   {msg&&<p className="muted" role="status">{msg}</p>}</section>
 }
 
-/** v162: sign out and delete the account. Deleting is a request (as in the privacy policy): lessons and payments of other people hang on it. */
+/** v162: sign out; v166: delete the own account. */
 function MyAccount(){
- const {user}=useAuth();const [ask,setAsk]=useState(false);
- const mail=`mailto:${SITE.email}?subject=${encodeURIComponent(t('Mijn Lingavio-account verwijderen'))}&body=${encodeURIComponent(t('Ik wil mijn account en mijn gegevens laten verwijderen. Mijn account: {0}',user?.email||''))}`;
+ const {user,role}=useAuth();const [ask,setAsk]=useState(false);
  return <section className="card"><h3><UserRound size={17}/> {t('Mijn account')}</h3><p className="muted">{user?.email}</p>
   <div className="row"><button type="button" className="button secondary" onClick={()=>void supabase()?.auth.signOut()}><LogOut size={16}/> {t('Uitloggen')}</button>
-   <button type="button" className="button secondary acc-del" aria-expanded={ask} onClick={()=>setAsk(a=>!a)}><Trash2 size={16}/> {t('Account verwijderen')}</button></div>
-  {ask&&<div className="notice acc-ask"><p>{t('Je account en je gegevens worden dan definitief verwijderd. Dat kan niet ongedaan worden gemaakt. Stuur je verzoek met het e-mailadres van dit account, dan weten we dat jij het bent.')}</p>
-   <div className="row"><a className="button small" href={mail}><Mail size={15}/> {t('Verzoek mailen')}</a><button type="button" className="button small secondary" onClick={()=>setAsk(false)}>{t('Annuleren')}</button></div></div>}
+   {role!=='admin'&&<button type="button" className="button secondary acc-del" aria-expanded={ask} onClick={()=>setAsk(a=>!a)}><Trash2 size={16}/> {t('Account verwijderen')}</button>}</div>
+  {role==='admin'&&<p className="muted">{t('Dit is het beheerdersaccount. Dat kan niet worden verwijderd.')}</p>}
+  {ask&&user&&<DeleteAccount id={user.id} own onClose={()=>setAsk(false)}/>}
  </section>
 }
 
@@ -65,7 +64,7 @@ function Page(){
   {mode==='student'&&<section className="card"><h3>{t("Mijn talen")}</h3><p className="muted">{t("Wissel van leertaal onderaan het menu, bij Mijn talen. Je voortgang per taal staat bij Voortgang.")}</p><Link className="button small" href="/voortgang">{t("Naar Voortgang")}</Link></section>}
   {teacher&&user&&<section className="card"><h3>{t('Koppelingen')}</h3><div className="agenda-gcal"><GoogleCalendarPanel onSynced={()=>{}}/><PreplyShield onSynced={()=>{}}/></div></section>}
   <section className="card set-links">
-   {role==='admin'&&<Link href="/beheer"><ShieldCheck size={17}/> <span>{t('Docenten beheren')}</span><ChevronRight size={16}/></Link>}
+   {role==='admin'&&<Link href="/beheer"><ShieldCheck size={17}/> <span>{t('Accounts beheren')}</span><ChevronRight size={16}/></Link>}
    <Link href="/privacy"><FileText size={17}/> <span>{t('Privacybeleid')}</span><ChevronRight size={16}/></Link>
    <Link href="/terms"><FileText size={17}/> <span>{t('Gebruiksvoorwaarden')}</span><ChevronRight size={16}/></Link>
    <Link href="/contact"><Mail size={17}/> <span>{t('Contact')}</span><ChevronRight size={16}/></Link>

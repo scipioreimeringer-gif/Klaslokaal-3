@@ -72,7 +72,7 @@ function TeacherHome(){
   <div className="page-head th-head"><div><p className="eyebrow-dark">{t("DOCENTDASHBOARD")}</p><h1>{t("Welkom terug")}</h1></div>
    <div className="row"><Link className="button secondary" href="/leerlingen?nieuw=1"><Plus size={16}/> {t("Leerling toevoegen")}</Link></div></div>
   <PendingLinks/>
-  {role==='admin'&&<div className="hint">{t("Je bent beheerder. Docentaanvragen beoordeel je via")} <Link href="/beheer">{t("Docenten beheren")}</Link>.</div>}
+  {role==='admin'&&<div className="hint">{t("Je bent beheerder. Docentaanvragen beoordeel je via")} <Link href="/beheer">{t("Accounts beheren")}</Link>.</div>}
   <div className="th-hero"><NextLessonPanel mode="teacher"/></div>
   {students&&active.length>0&&<Earnings/>}
   {students&&<TeacherFigures ids={active.map(s=>s.id)}/>}
