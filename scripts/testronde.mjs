@@ -45,7 +45,9 @@ const SEPARABLE = /^(op|af|uit|aan|mee|schoon|terug|toe|weg|na)[a-z]{4,}n$/;
 function pick(level) {
   const all = shuffle(bank.filter(w => w.level === level && !last.has(termKey(w.term)))), free = [...all.filter(w => !used.has(termKey(w.term))), ...all.filter(w => used.has(termKey(w.term)))];
   const one = w => !/\s/.test(w.term), verbs = free.filter(w => w.cat === 'verb' && one(w)), sep = verbs.filter(w => SEPARABLE.test(w.term)).slice(0, 2);
-  return [...sep, ...verbs.filter(w => !sep.includes(w)).slice(0, 9 - sep.length), ...free.filter(w => /^(de|het) \S+$/i.test(w.term)).slice(0, 10), ...free.filter(w => w.cat === 'adjective' && one(w)).slice(0, 6), ...free.filter(w => w.cat === 'expression' && !/\?/.test(w.term) && expressionGap(w.term)).slice(0, 5)].map(w => w.term);
+  // hebben or zijn (A2) needs nouns somebody goes to: at least four about travel, family or free time; the rest is any noun
+  const things = free.filter(w => /^(de|het) \S+$/i.test(w.term)), away = level === 'A2' ? things.filter(w => ['travel', 'family', 'hobby'].includes(w.cat)).slice(0, 4) : [], nouns = [...away, ...things.filter(w => !away.includes(w))].slice(0, 10);
+  return [...sep, ...verbs.filter(w => !sep.includes(w)).slice(0, 9 - sep.length), ...nouns, ...free.filter(w => w.cat === 'adjective' && one(w)).slice(0, 6), ...free.filter(w => w.cat === 'expression' && !/\?/.test(w.term) && expressionGap(w.term)).slice(0, 5)].map(w => w.term);
 }
 async function level([name, groups]) {
   const id = await student(name), terms = pick(name); for (let i = 0; i < terms.length; i += 20) await Promise.all([terms.slice(i, i + 10), terms.slice(i + 10, i + 20)].filter(l => l.length).map(l => post('/api/vocab/level', {studentId: id, terms: l})));
