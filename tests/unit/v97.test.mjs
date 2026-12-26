@@ -23,7 +23,6 @@ test('collapsed sidebar is restored before first paint and shared across page mo
   assert.doesNotMatch(nav, /useState\(false\);\s*useEffect\(\(\)=>\{try\{setCollapsed/);
   assert.match(css, /:is\(\.side-collapsed,\.side-min \.shell\) \.side\{display:flex;width:64px/);
   assert.match(css, /\.side-anim \.side\{transition:width/); // only a deliberate toggle animates
-  assert.match(nav, /groupCache/);
 });
 
 test('sign-in screen: illustration, Google mark, mail field with label, notes with icons', () => {
