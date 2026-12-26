@@ -289,3 +289,4 @@ Pas aan voor leerlingen na uitdrukkelijk akkoord.
 - **Aanzetten voor leerlingen**: `word_practice.enabled`, overal uit. Er is met opzet nog geen knop of functie voor; dat komt in
   fase 3, na akkoord van de eigenaar. De oude keuze "Wie kiest de grammatica?" (v145) geldt tot dan voor de huidige oefening.
 - De Preview heeft een eigen daglimiet voor AI-oefeningen (20 aanroepen per 24 uur, `AI_DAILY_LIMITS` in Vercel).
+- Is `OPENAI_MODEL_STRONG` niet ingesteld (zoals nu op de Preview), dan gebruikt ook de controle het gewone kleine model.
