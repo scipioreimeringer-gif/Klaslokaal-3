@@ -1325,6 +1325,10 @@ details.danger-zone>summary h3{font-size:14px;color:var(--ink-2)}
 .dp-score .ok{background:#e7f5ec;color:#2f8550}.dp-score .bad{background:#fdecea;color:#b33a2a}
 .dp-list{width:100%;text-align:left}.dp-list h4{margin:4px 0;font-size:13px}
 .dp-teacher{display:grid;gap:8px}
+/* v163: daily exercises done or not */
+.dd{display:grid;gap:12px;justify-items:start;margin-bottom:14px}.dd-now{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;margin:0;color:#5b6b76}.dd-now b{color:#123f4a}.dd-now.ok svg{color:#2e9e5b}
+.dd-week{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0;padding:0}.dd-week li{display:grid;justify-items:center;gap:3px;color:#5b6b76}.dd-week li>span:not(.sr-only){display:grid;place-items:center;width:34px;height:30px;border-radius:10px;background:#eef1f4}.dd-week li.on>span:not(.sr-only){background:#dff3e6;color:#1f7a43}
+.dd-tag{display:inline-flex;align-items:center;gap:5px;font-size:.82rem;color:#5b6b76;padding:0 14px 8px}.dd-tag.ok{color:#1f7a43;font-weight:600}.hw-extra{margin:4px 0 14px}.hw-extra>summary{cursor:pointer;font-weight:600;padding:8px 0}
 .dp-days{display:flex;gap:4px}.dp-days span{width:16px;height:16px;border-radius:5px;background:#eef1f4}.dp-days span.on{background:#13A89E}
 @media(max-width:640px){.dp-options.two{grid-template-columns:1fr}.dp-opt{min-height:56px}}
 /* v54: practice — language + level bar, feedback with explanation, conjugation header, progress per game */

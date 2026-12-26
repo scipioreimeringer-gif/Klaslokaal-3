@@ -2,7 +2,7 @@
 // AI lesson analysis 2.0 — teacher view (progress, retry, edit, checklist suggestions) and the student view.
 import {useEffect,useState} from 'react';
 import {Sel} from './Dropdown';
-import {Bot,CheckCircle2,Loader2,RotateCcw,Trash2,FileText,Repeat2,ClipboardList,Check,X,Plus} from 'lucide-react';
+import {Bot,CheckCircle2,Loader2,RotateCcw,Trash2,FileText,Repeat2,Check,X,Plus} from 'lucide-react';
 import {supabase} from '../lib/supabase';
 import {addVocab,authedPost,GOAL_STATUS_LABEL,type GoalStatus} from '../lib/learning';
 import {niceDate} from '../lib/data';
@@ -120,7 +120,7 @@ export function TeacherAnalysisV2({a,onChange,lessonLang}:{a:V2Row;onChange:()=>
   await save(next,decision==='rejected'?tt("Voorstel afgewezen; het leertraject is niet gewijzigd."):tt("Leertraject bijgewerkt: {0} → {1}.",topics[s.topic_id]?.title||'',GOAL_STATUS_LABEL[to]))}
  async function addWords(){const words=doc.vocabulary.filter((_,i)=>keep[i]);const r=await addVocab(supabase()!,a.student_id,words,'ai',a.lesson_date);setMsg(tt("{0} woorden toegevoegd aan de woordenlijst{1}.",r.added,r.skipped?tt(" ({0} stonden er al)",r.skipped):''))}
  const rep=doc.report;const main=doc.categories.filter(c=>c.relevance!=='later'&&(c.count>0||c.self_corrections>0));const later=doc.categories.filter(c=>c.relevance==='later');
- const hw=doc.homework;
+ 
  return <div className="analysis-editor v2">
   <div className={'quality q-'+doc.source_quality}><Bot size={15}/> <b>{tt("AI-lesanalyse")}</b> {tt("· brongegevens:")} {doc.source_quality==='good'?tt("goed"):doc.source_quality==='partial'?tt("gedeeltelijk"):tt("onvoldoende")}{doc.quality_note&&<> — {doc.quality_note}</>}
    <small className="muted block">{tt("{0} transcriptdelen · {1} leerlingzinnen · {2} niet-verifieerbare fouten weggelaten · taal van de uitleg: {3}",doc.chunks,doc.student_utterances,doc.dropped_unverified,doc.explanation_language)}{doc.transcript_doubts?' · '+tt('{0} vermoedelijke transcriptiefouten genegeerd',doc.transcript_doubts):''}{doc.method==='v72'?' · '+tt('volledige les in {0} delen geanalyseerd',doc.analysed_parts||doc.chunks):''}</small></div>
@@ -165,10 +165,6 @@ export function TeacherAnalysisV2({a,onChange,lessonLang}:{a:V2Row;onChange:()=>
    {!a.is_test&&<button className="button small secondary" onClick={()=>void addWords()}><Plus size={14}/> {tt("Aangevinkte woorden naar de woordenlijst")}</button>}</>}
 
   {!a.is_test&&<LessonTopicsBox doc={doc} onSave={t=>{const next={...doc,lesson_topics:t} as AnalysisV2;setDoc(next);void save(next,tt("Lesonderwerpen bevestigd. Huiswerk 'Vanuit mijn les' gebruikt ze voortaan."))}}/>}
-
-  <h4><ClipboardList size={15}/> {tt("Huiswerk")}</h4>
-  {hw?.assignment_id?<p>{tt("Huiswerkconcept met {0} oefeningen staat klaar onder de tab Huiswerk. De leerling ziet het pas nadat jij het hebt gecontroleerd en gepubliceerd.",hw.items)}</p>
-   :<p className="muted">{hw?.skipped_reason==='test'?tt("Geen huiswerk: dit is een TEST-analyse."):hw?.skipped_reason==='too_little_content'?tt("Geen huiswerk: te weinig lesinhoud voor zinvolle oefeningen."):hw?.skipped_reason==='no_relevant_mistakes'?tt("Geen huiswerk: geen relevante fouten in behandelde stof."):tt("Geen huiswerk gemaakt.")}</p>}
 
   {a.transcript&&<details className="transcript"><summary><FileText size={14}/> {tt("Transcriptie bekijken")}</summary><pre>{a.transcript}</pre></details>}
  </div>

@@ -36,12 +36,12 @@ test('homework multiple choice: four fields, blocked when invalid, published whe
     await page.goto(`/leerlingen?student=${nl}&tab=huiswerk`);
     const card = page.locator('.hw-card44', {hasText: title});
     await expect(card.locator('.mc-opt')).toHaveCount(4, {timeout: 20_000});
-    await card.getByRole('button', {name: /goedkeuren en publiceren/i}).click();
+    await card.getByRole('button', {name: 'Klaarzetten voor je leerling'}).click();
     await expect(card.getByText('Vul alle vier de antwoordmogelijkheden in.')).toBeVisible();
     const fields = card.locator('.mc-opt input.field');
     await fields.nth(2).fill('is'); await fields.nth(3).fill('was');
     await card.locator('.mc-opt').nth(0).locator('input[type=radio]').check();
-    await card.getByRole('button', {name: /goedkeuren en publiceren/i}).click();
+    await card.getByRole('button', {name: 'Klaarzetten voor je leerling'}).click();
     await expect.poll(async () => (await teacher.from('assignments').select('published_at,exercises').eq('title', title).single()).data?.published_at).not.toBeNull();
     const saved = (await teacher.from('assignments').select('exercises').eq('title', title).single()).data!.exercises as {items: {options: string[]; answer: string}[]};
     expect(saved.items[0].options).toEqual(['ben', 'heb', 'is', 'was']); expect(saved.items[0].answer).toBe('ben');

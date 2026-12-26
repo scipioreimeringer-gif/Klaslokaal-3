@@ -67,7 +67,7 @@ test('teacher homework tab: card always visible; manual assignment folded; stude
   const h = read('app/huiswerk-client.tsx');
   assert.match(h, /\{!aiSet&&<ExerciseForm studentId=\{studentId\} teacher onReady=\{setAiSet\}( initialTopic=\{topicParam\|\|undefined\})?\/>\}/);
   assert.match(h, /<details className="hw-manual">/);
-  assert.match(h, /origin:'ai'\}\)/, 'AI homework is saved as a draft for the teacher to check');
+  assert.match(h, /origin:'ai',published_at:/, 'v163: one step, no separate publishing');
   assert.match(read('app/oefenen/page.tsx'), /geen officieel huiswerk van je docent/);
 });
 
