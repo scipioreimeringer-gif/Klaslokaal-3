@@ -31,7 +31,7 @@ test('v155: choose grammar, make exercises, try them as a student, report; also 
   // make
   await box.getByRole('button', {name: '10 oefeningen maken'}).click(); await expect(box.getByText('3 nieuwe oefeningen gemaakt.', {exact: false})).toContainText('te weinig goedgekeurde woorden'); await expect(box.locator('.we-list > li')).toHaveCount(3);
   await expect(box.locator('.we-list > li').nth(1)).toContainText('(maken, meervoud)'); await expect(box.locator('.we-list > li').first()).toContainText('belde … op'); await expect(box.getByText(/Klaar voor vandaag: 2 van 10/)).toBeVisible(); await expect(box.getByText(/korter dan 10/)).toBeVisible();
-  await box.getByRole('button', {name: 'Oefeningen per dag'}).click(); await page.getByRole('option', {name: '5', exact: true}).click(); await expect.poll(() => sizes).toEqual([5]); await shot('lijst');
+  await box.getByRole('combobox', {name: 'Oefeningen per dag'}).click(); await page.getByRole('option', {name: '5', exact: true}).click(); await expect.poll(() => sizes).toEqual([5]); await shot('lijst');
   // as a student: two gaps, a typo, a hint, a wrong answer with one explanation
   await box.getByRole('button', {name: 'Proberen als leerling'}).click(); const p = page.locator('.we-player');
   await p.getByRole('textbox', {name: 'Deel 1'}).fill('Bedle'); await p.getByRole('textbox', {name: 'Deel 2'}).fill('op'); await p.getByRole('button', {name: 'Controleren'}).click(); await expect(p.locator('.dp-hintbox')).toBeVisible(); await expect(p.locator('.dp-feedback')).toHaveCount(0);

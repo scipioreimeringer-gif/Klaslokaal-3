@@ -281,7 +281,7 @@ Pas aan voor leerlingen na uitdrukkelijk akkoord.
 - De docent kiest hoogstens 3 onderwerpen (`practice_topics` per taal, `student_topics` per leerling). Niets gekozen = alleen
   woordenschat. Inversie en bijzinnen staan erbij als "komt later": die horen bij de zinsvolgorde van fase 3.
 - `lib/wordex/plan.ts`: de **code** kiest woord, onderwerp en precieze vorm uit de opgeslagen vormen. De AI schrijft alleen de zin.
-- `/api/word-exercises` (alleen docent): per groep van 18 drie aanroepen: zinnen schrijven, blind oplossen (alle goede antwoorden)
+- `/api/word-exercises` (alleen docent): per groep van 9 drie aanroepen: zinnen schrijven, blind oplossen (alle goede antwoorden)
   en een strenge taalredacteur. `lib/wordex/check.ts` beslist: hint, extra goed antwoord opslaan, of weggooien.
 - Nakijken gebeurt in code (`judge`): hoofdletters en leestekens tellen niet, een typefout geeft een nieuwe poging.
 - Melden: `report_word_exercise()`; een gemelde oefening is verborgen tot de docent hem terugzet of verwijdert.

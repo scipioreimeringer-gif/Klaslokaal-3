@@ -33,14 +33,16 @@ export function WordPlayer({items, lang, studentId, from = 0, onClose, onReport,
   const parts = gapParts(q.sentence), gaps = parts.length - 1, done = mark === 'correct' || mark === 'wrong', full = Array.from({length: gaps}, (_, n) => given[n] || '');
   function check(a: string[]) { const m = judge(a, q); setGiven(a); setMark(m); if (m === 'typo') return; if (m === 'correct') setScore(s => s + 1); onAnswer?.(q, m, a); }
   function next() { if (onEnd && i + 1 >= items.length) { onEnd(); return; } setI(n => n + 1); setGiven([]); setMark(null); setReported(false); }
+  const cue = (q.cue || q.hints.length > 0) && <p className="we-cue">({q.cue}{q.hints.map((h, n) => <span key={h}>{(q.cue || n) ? ', ' : ''}<Hint name={h} ex={ex} after={n === q.hints.length - 1 ? ')' : ''}/></span>)}{q.hints.length ? '' : ')'}</p>;
   return <div className="we-player">
     <div className="row between wrap"><small className="muted">{t('Vraag {0} van {1}', i + 1, items.length)}</small><span className="row"><ExplainLangSelect value={ex} onChange={setEx}/>{onClose && <button type="button" className="iconbtn" aria-label={t('Sluiten')} title={t('Sluiten')} onClick={onClose}><X size={16}/></button>}</span></div>
     <form key={q.id} onSubmit={e => { e.preventDefault(); if (!done && full.every(x => x.trim())) check(full); }}>
       <p className="dp-sub">{tx(q.instruction)}</p>
-      <p className="we-sentence">{parts.map((p, n) => <span key={n}>{p}{n < gaps && (done ? <b className={mark === 'correct' ? 'ok' : 'bad'}>{given[n] || '…'}</b>
+      {q.form === 'order' && cue}
+      <p className="we-sentence">{parts.map((p, n) => <span key={n}>{q.form === 'order' && !done && n === gaps ? '' : p}{n < gaps && (done ? <b className={mark === 'correct' ? 'ok' : 'bad'}>{given[n] || '…'}</b>
         : q.options.length ? <span className="gap"><span className="sr-only">{t('(invulplek)')}</span></span>
         : <input className={'field we-gap' + (q.form === 'order' ? ' long' : '')} autoFocus={n === 0} value={given[n] || ''} autoCapitalize="none" autoCorrect="off" autoComplete="off" spellCheck={false} maxLength={q.form === 'order' ? 200 : 40} aria-label={gaps > 1 ? t('Deel {0}', n + 1) : t('Jouw antwoord')} onChange={e => { const v = [...full]; v[n] = e.target.value; setGiven(v); setMark(null); }}/>)}</span>)}</p>
-      {(q.cue || q.hints.length > 0) && <p className="we-cue">({q.cue}{q.hints.map((h, n) => <span key={h}>{(q.cue || n) ? ', ' : ''}<Hint name={h} ex={ex} after={n === q.hints.length - 1 ? ')' : ''}/></span>)}{q.hints.length ? '' : ')'}</p>}
+      {q.form !== 'order' && cue}
       {q.options.length > 0 && !done && <div className="dp-options two">{q.options.map(o => <button key={o} type="button" className="dp-opt" onClick={() => check([o])}>{o}</button>)}</div>}
       {mark === 'typo' && <p className="dp-hintbox" role="status"><b>{tx('Bijna: er zit een typefout in.')}</b> {tx('Probeer het nog een keer. Dit telt niet als fout.')}</p>}
       {!done && <div className="row wrap">{!q.options.length && <button type="submit" className="button" disabled={!full.every(x => x.trim())}>{t('Controleren')}</button>}<button type="button" className="linklike" onClick={() => { setMark('wrong'); onAnswer?.(q, 'wrong', []); }}>{t('Weet ik niet')}</button></div>}
