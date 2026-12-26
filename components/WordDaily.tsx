@@ -6,7 +6,7 @@ import {ArrowRight, Clock3, Play, Sparkles} from 'lucide-react';
 import {supabase} from '../lib/supabase';
 import {t} from '../lib/i18n';
 import {logPractice} from '../lib/practiceLog';
-import {PER_DAY, pickDaily} from '../lib/wordex/daily';
+import {PER_DAY, pickDaily, rightOf} from '../lib/wordex/daily';
 import {filled, type Mark} from '../lib/wordex/check';
 import {topicTitle} from '../lib/wordex/topics';
 import type {Combo} from '../lib/wordex/plan';
@@ -34,7 +34,8 @@ export function WordDaily({studentId, lang, userId, perDay, autoStart, old, onRo
       db.from('word_schedule').select('vocab_id,topic,step,due_on,done_at').eq('student_id', studentId).limit(3000), db.from('practice_sessions').select('created_at,details').eq('student_id', studentId).eq('kind', 'daily').order('created_at', {ascending: false}).limit(3), db.from('vocab_items').select('id').eq('student_id', studentId).eq('status', 'mastered').limit(3000)]);
     const bad = r.error || e.error || s.error || c.error; if (bad) { setErr(bad.message); setRun(null); return; }
     setErr(''); setDoneToday(((p.data || []) as {created_at: string; details: {day?: string} | null}[]).some(x => (x.details?.day || x.created_at.slice(0, 10)) === day));
-    setReady(pickDaily({items: (e.data || []) as Row[], combos: (c.data || []) as Combo[], topics: (s.data || []).map(x => String(x.topic)), count: perDay, day, seed: studentId, mastered: new Set((m.data || []).map(x => String(x.id)))}));
+    const right = rightOf((c.data || []) as Combo[]);   // v164: frozen with the set, so a refresh shows the same help
+    setReady(pickDaily({items: (e.data || []) as Row[], combos: (c.data || []) as Combo[], topics: (s.data || []).map(x => String(x.topic)), count: perDay, day, seed: studentId, mastered: new Set((m.data || []).map(x => String(x.id)))}).map(x => ({...x, right: right.get(x.vocab_id) || 0})));
     const q = r.data?.questions as Frozen[] | undefined; setRun(!r.data || !q ? null : q[0]?.kind === 'wx' ? {items: q, answers: ((r.data.answers || []) as {ok: boolean}[]).map(a => !!a.ok)} : 'old');
   }, [studentId, day, perDay]);
   useEffect(() => { void load(); }, [load]);
@@ -52,7 +53,7 @@ export function WordDaily({studentId, lang, userId, perDay, autoStart, old, onRo
   function answered(e: Row, mark: Mark, given: string[]) {
     const x = live.current; if (!x) return; const ok = mark === 'correct', db = supabase()!, seconds = (Date.now() - began.current) / 1000; live.current = {...x, answers: [...x.answers, ok]}; began.current = Date.now();
     const answers = live.current.answers.map((a, n) => ({ok: a, ref: x.items[n]?.ref}));
-    sending.current = sending.current.then(async () => { await db.from('daily_runs').update({answers, updated_at: new Date().toISOString()}).eq('student_id', studentId).eq('day', day); await db.rpc('answer_word_exercise', {p_id: e.id, p_ok: ok, p_answer: given.join(' … ').slice(0, 300), p_day: day}); }).catch(() => undefined);
+    sending.current = sending.current.then(async () => { await db.from('daily_runs').update({answers, updated_at: new Date().toISOString()}).eq('student_id', studentId).eq('day', day); await db.rpc('answer_word_exercise', {p_id: e.id, p_ok: mark === 'shown' ? null : ok /* null = the word was shown */, p_answer: given.join(' … ').slice(0, 300), p_day: day}); }).catch(() => undefined);
     void logPractice(db, studentId, {source: 'daily', result: ok ? 'correct' : given.length ? 'wrong' : 'unknown', item_kind: e.topic ? 'grammar' : 'word', vocab_id: e.vocab_id, topic: e.topic ? topicTitle(e.topic) : null, qtype: e.form, direction: e.topic ? null : 'active', prompt: [e.sentence, [e.cue, ...e.hints].filter(Boolean).join(', ')].filter(Boolean).join(' · '),
       answer: given.join(' … '), correct: filled(e.sentence, e.answers[0]), accepted: e.answers.slice(1).map(a => a.join(' … ')), seconds, day}, e.topic ? null : ok).catch(() => undefined);
   }

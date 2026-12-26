@@ -1,0 +1,25 @@
+// v164: how much help the learner gets with a word (pure, unit-tested, no AI). New: the meaning in the own language ·
+// once right: only the first letter · three times right: only the sentence, when just one word fits.
+import type {Exercise} from './check.ts';
+
+export type Step = 'a' | 'b' | 'c';
+/** right = right answers in a row for the word itself (word_schedule, topic ''). */
+export const stepOf = (right: number | null | undefined): Step => ((right || 0) >= 3 ? 'c' : (right || 0) >= 1 ? 'b' : 'a');
+export const STEP_NAMES: Record<Step, string> = {a: 'Nieuw: met de betekenis', b: 'Eén keer goed: alleen de eerste letter', c: 'Drie keer goed: alleen de zin'};
+export type View = {step: Step; cue: string; hints: string[]; /** shown in front of the gap */ letter: string; instruction: string; answers: string[][]; /** the last gap may stay empty (bellen instead of opbellen) */ loose: boolean};
+const first = (s: string) => [...String(s || '')][0] || '';
+export function viewOf(e: Exercise, right: number | null | undefined): View {
+  const step = stepOf(right), x = e.extra || {}, base: View = {step, cue: e.cue, hints: e.hints, letter: '', instruction: e.instruction, answers: e.answers, loose: false}, letter = first(e.answers[0]?.[0]);
+  if (e.form === 'word') return step === 'a' ? base : {...base, cue: '', hints: [], letter: step === 'c' && x.alone ? '' : letter};
+  // an expression always shows what the whole expression means
+  if (e.form === 'expression') return {...base, letter: step === 'c' && x.alone ? '' : letter};
+  // a verb the learner knows well: the meaning instead of the infinitive, and verbs that mean the same are right too
+  if (e.form === 'conjugate' && step === 'c' && x.meaning && x.known) return {...base, cue: x.meaning, instruction: 'Vul het goede werkwoord in, in de goede vorm.', answers: [...e.answers, ...(x.syn || [])], loose: (x.syn || []).some(a => a.some(y => !y))};
+  return base;
+}
+export type Help = {k: 'meaning' | 'letter' | 'word'; text: string};
+/** The button "Hulp": the meaning, then the first letter, then the word; what is on the screen already is left out. */
+export function helpFor(e: Exercise, v: View): Help[] {
+  if (e.options.length) return []; const x = e.extra || {}, meaning = x.meaning || '', word = e.answers[0].join(' … '), out: Help[] = [];
+  if (meaning && v.cue !== meaning) out.push({k: 'meaning', text: meaning}); if (!v.letter) out.push({k: 'letter', text: first(word)}); return [...out, {k: 'word', text: word}];
+}

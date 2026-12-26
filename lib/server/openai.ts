@@ -7,6 +7,7 @@ export class AiError extends Error { status: number; constructor(status: number,
 /** Fast model for translations, exercises, preparation; strong model for analysis and tidying. */
 export const modelFast = (env: Record<string, string | undefined> = process.env) => env.OPENAI_MODEL || 'gpt-5.4-mini';
 export const modelStrong = (env: Record<string, string | undefined> = process.env) => env.OPENAI_MODEL_STRONG || modelFast(env);
+export const modelCheck = (env: Record<string, string | undefined> = process.env) => env.OPENAI_MODEL_CHECK || modelStrong(env);
 
 /**
  * OpenAI strict structured outputs require every object to list all properties in
@@ -83,10 +84,10 @@ export async function chatJson<S extends z.ZodType>(opts: {
 
 /** USD per 1M tokens. Defaults for gpt-5.4-mini; override with OPENAI_PRICES='{"model":[in,out]}'. */
 export function pricePerMTok(model: string, env: Record<string, string | undefined> = process.env): [number, number] {
-  const defaults: Record<string, [number, number]> = {'gpt-5.4-mini': [0.75, 4.5]};
+  const defaults: Record<string, [number, number]> = {'gpt-5.4-mini': [0.75, 4.5], 'gpt-5.4-nano': [0.2, 1.25], 'gpt-5.4': [2.5, 15]};
   let custom: Record<string, [number, number]> = {};
   try { custom = JSON.parse(env.OPENAI_PRICES || '{}'); } catch { /* ignore */ }
   const all = {...defaults, ...custom};
-  const hit = Object.keys(all).find(k => model === k || model.startsWith(k + '-'));
+  const hit = Object.keys(all).sort((a, b) => b.length - a.length).find(k => model === k || model.startsWith(k + '-'));
   return hit ? all[hit] : [0, 0]; // unknown price → logged as 0, tokens are still recorded
 }

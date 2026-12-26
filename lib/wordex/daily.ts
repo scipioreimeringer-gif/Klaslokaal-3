@@ -1,9 +1,12 @@
 // v160: today's word exercises (pure, unit-tested, no AI). Repetition first, then new combinations; every exercise is a
 // sentence the learner has not seen. Which day a combination comes back is decided by the database (answer_word_exercise).
 import {comboKey, hash, type Combo} from './plan.ts';
+import {varied} from './variety.ts';
 
 export const PER_DAY = 10, PER_DAY_CHOICES = [5, 8, 10, 12, 15, 20];
-type Item = {id: string; vocab_id: string; topic: string | null; form: string; used_on?: string | null; status?: string};
+type Item = {id: string; vocab_id: string; topic: string | null; form: string; used_on?: string | null; status?: string; variant?: string; sentence?: string; answers?: string[][]};
+/** How often the word itself was right in a row: decides how much help the learner gets (steps.ts). */
+export const rightOf = (combos: Combo[]) => new Map(combos.filter(c => !c.topic).map(c => [c.vocab_id, c.step]));
 /** At most `count`: due repetitions (oldest first), then new ones — the chosen topics in turn, every fourth one vocabulary.
  *  A word at most twice a day, a combination once; two of the same form or word not next to each other when it can be
  *  avoided. Not enough material → a shorter set. A topic that is no longer chosen waits. A mastered
@@ -12,9 +15,10 @@ export function pickDaily<T extends Item>(o: {items: T[]; combos: Combo[]; topic
   const on = (t: string | null) => !t || o.topics.includes(t), stock = new Map<string, T[]>(), seed = (o.seed || '') + o.day;
   for (const e of o.items) if (!e.used_on && (e.status || 'active') === 'active' && on(e.topic)) { const k = comboKey(e.vocab_id, e.topic); stock.set(k, [...(stock.get(k) || []), e]); }
   const known = new Map(o.combos.map(c => [comboKey(c.vocab_id, c.topic), c])), out: T[] = [], words = new Map<string, number>();
-  const formCount = (f: string) => out.filter(x => x.form === f).length;
-  const take = (k: string) => { const e = stock.get(k)!.slice().sort((a, b) => formCount(a.form) - formCount(b.form) || hash(a.id + seed) - hash(b.id + seed))[0]; stock.delete(k); out.push(e); words.set(e.vocab_id, (words.get(e.vocab_id) || 0) + 1); };
-  const old = (k: string) => !!o.mastered?.has(k.split('|')[0]), free = (k: string) => (words.get(k.split('|')[0]) || 0) < 2;
+  const mix = varied(o.count), formCount = (f: string) => out.filter(x => x.form === f).length;
+  const can = (k: string) => (stock.get(k) || []).filter(e => mix.fits(e));   // v164: the same person or time word at most twice a day
+  const take = (k: string) => { const e = can(k).sort((a, b) => formCount(a.form) - formCount(b.form) || hash(a.id + seed) - hash(b.id + seed))[0]; stock.delete(k); out.push(e); mix.add(e); words.set(e.vocab_id, (words.get(e.vocab_id) || 0) + 1); };
+  const old = (k: string) => !!o.mastered?.has(k.split('|')[0]), free = (k: string) => (words.get(k.split('|')[0]) || 0) < 2 && can(k).length > 0;
   for (const c of o.combos.filter(c => !c.done_at && c.due_on <= o.day).sort((a, b) => a.due_on.localeCompare(b.due_on) || a.step - b.step)) { const k = comboKey(c.vocab_id, c.topic); if (out.length < o.count && stock.has(k) && !old(k) && free(k)) take(k); }
   const fresh = [...stock.keys()].filter(k => !known.has(k)), next = (t: string, last = false) => fresh.filter(k => stock.has(k) && (last ? !!t : !old(k)) && k.split('|')[1] === t && free(k)).sort((a, b) => (words.get(a.split('|')[0]) || 0) - (words.get(b.split('|')[0]) || 0) || hash(a + seed) - hash(b + seed))[0];
   for (let i = 0, turn = 0; out.length < o.count; i++) {

@@ -22,8 +22,8 @@ const W = {
 };
 const all = Object.values(W), plan = (w, t, v) => plansFor(w, t).find(p => p.variant === v);
 const S = (p, sentence, subject = '', o = {}) => written(p, {id: 0, sentence, subject, noun: '', article: '', ...o}, 'A2');
-const ok = (fills, o = {}) => ({index: 0, natural: 5, level_ok: true, fills: fills.map(f => ({words: [].concat(f), certain: true})), ...o});
-const settle = (d, x) => typeof d === 'string' ? d : decide(d, x, x && {index: 0, problem: '', better: d.full, natural: x.natural, level_ok: x.level_ok});
+const ok = (fills, o = {}) => ({index: 0, natural: 5, level_ok: true, open: [], fills: fills.map(f => ({words: [].concat(f), certain: true})), ...o});
+const settle = (d, x) => typeof d === 'string' ? d : decide(d, x, x && {index: 0, problem: '', better: d.full, natural: x.natural, everyday: true, logical: true, level_ok: x.level_ok});
 
 test('the stored forms decide: strong, separable, reflexive, fixed preposition', () => {
   assert.deepEqual(plan(W.zwemmen, 'nl-participle', 'participle').target, ['gezwommen']);
@@ -56,14 +56,14 @@ test('sentence against the stored form: anything that does not fit is thrown awa
 });
 test('several right answers: a hint, stored as right too, or thrown away', () => {
   const pl = S(plan(W.maken, 'nl-past', 'past-pl'), 'Zij {maakten} gisteren een afspraak.', 'Zij');
-  assert.deepEqual(settle(pl, ok(['maakten', 'maakte'])).hints, ['meervoud']); assert.deepEqual(settle(pl, ok(['maakten'])).hints, ['meervoud'], 'zij = she or they, also when the check forgets it');
-  const clear = S(plan(W.bellen, 'nl-past', 'past-sg'), 'Vorige week {belde} mijn zus de tandarts {op}.', 'mijn zus'); assert.deepEqual(settle(clear, ok([['belde', 'op']])).hints, [], 'a hint only when it is needed');
+  assert.deepEqual(settle(pl, ok(['maakten', 'maakte'])).hints, ['verleden tijd', 'meervoud']); assert.deepEqual(settle(pl, ok(['maakten'])).hints, ['verleden tijd', 'meervoud'], 'zij = she or they, also when the check forgets it');
+  const clear = S(plan(W.bellen, 'nl-past', 'past-sg'), 'Vorige week {belde} mijn zus de tandarts {op}.', 'mijn zus'); assert.deepEqual(settle(clear, ok([['belde', 'op']])).hints, ['verleden tijd'], 'v164: the tense is always there');
   const vague = S(plan(W.maken, 'nl-past', 'past-sg'), 'Mijn zus {maakte} een afspraak.', 'Mijn zus'); assert.deepEqual(settle(vague, ok(['maakt', 'maakte'])).hints, ['verleden tijd']); assert.deepEqual(settle(vague, ok(['maakte'])).hints, ['verleden tijd']);
   assert.equal(settle(vague, ok(['maakte', 'maakede'])), 'more answers, not reliable'); assert.equal(settle(vague, ok(['maakt'])), 'the check gives another answer');
-  assert.deepEqual(settle(clear, ok([['belde', 'op'], ['wilde', 'opbellen'], ['belden', 'op']])).hints, [], 'another construction or a number that cannot be meant is no second answer');
+  assert.deepEqual(settle(clear, ok([['belde', 'op'], ['wilde', 'opbellen'], ['belden', 'op']])).hints, ['verleden tijd'], 'another construction or a number that cannot be meant is no second answer');
   assert.deepEqual(settle(S(plan(W.maken, 'nl-present', 'present-1'), 'Jij {maakt} een afspraak.', 'Jij'), ok(['maakt'])).hints, ['tegenwoordige tijd'], 'no time word → which tense?');
   const word = S(plan(W.tandarts, null, 'word'), 'Ik heb pijn en ga naar de {tandarts}.', 'Ik'); assert.deepEqual(settle(word, ok(['tandarts', 'kiezendokter'])).answers, [['tandarts'], ['kiezendokter']]);
-  assert.equal(settle(word, {...ok(['tandarts']), fills: [{words: ['tandarts'], certain: true}, {words: ['dokter'], certain: false}]}), 'more answers, not reliable');
+  assert.deepEqual(settle(word, {...ok(['tandarts']), fills: [{words: ['tandarts'], certain: true}, {words: ['dokter'], certain: false}]}).extra.doubt, ['dokter'], 'v164: a doubtful answer is kept and never counts as wrong');
   const art = S(plan(W.water, 'nl-article', 'article'), 'In de zomer is {het} water warm.', 'het water'), e = settle(art, ok(['het'])); assert.deepEqual([e.hints, e.cue, e.options], [[], '', ['de', 'het']], 'nothing gives de or het away'); assert.equal(settle(art, ok(['het', 'de'])), 'both words fit');
   assert.equal(settle(clear, ok([['belde', 'op']], {natural: 3})), 'not natural or not correct'); assert.equal(settle(clear, ok([['belde', 'op']], {level_ok: false})), 'above the level'); assert.equal(settle(clear, undefined), 'not checked');
 });
