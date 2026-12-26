@@ -16,6 +16,8 @@ test('v139: dashboard = agenda: standard price and Preply count; one click chang
   await expect(figs.first()).toHaveText(/US\$\s?50,00/, {timeout: 20_000}); for (const i of [1, 2]) await expect(figs.nth(i)).toHaveText(/US\$\s?50,00/);
   await expect(page.locator('.earn .planned b')).toHaveText(/US\$\s?49,20/); await expect(page.locator('.earn')).not.toContainText('zonder prijs');
   await expect(page.locator('.fig', {hasText: 'Geplande lessen'}).locator('b')).toHaveText('4');   // 3 own + 1 Preply still to come
+  // v161: the Preply lesson that is going on comes first, without a classroom button; "received" has its own split only with billing on
+  await expect(page.locator('.next-main.is-preply .who-name')).toHaveText('Testpersoon'); await expect(page.locator('.next-main.is-preply a[href*="klaslokaal"]')).toHaveCount(0); await expect(page.locator('.next-main .next-open')).toHaveAttribute('href', '/agenda');
   await figs.nth(2).getByRole('button').click(); for (const i of [0, 1, 2]) await expect(figs.nth(i)).toHaveText(/≈ €\s?40,00/); await expect(page.locator('.earn .planned b')).toHaveText(/≈ €\s?39,36/);
   if (process.env.ZZ_SHOT) await page.screenshot({path: process.env.ZZ_SHOT + '-dashboard.png', fullPage: true});
   await page.goto('/agenda'); await expect(page.locator('.period-money .pm-text').last()).toHaveText(/≈ €\s?40\s*\/\s*€\s?79/, {timeout: 20_000});

@@ -34,6 +34,14 @@ export function summary(lessons: BillLesson[], packages: BillPackage[], month: s
   return {received, outstanding, givenValue, lessonsGiven, prepaidLeft: packages.reduce((n, p) => n + Math.max(0, p.remaining), 0)};
 }
 
+/** Amounts of two sources together, per currency. */
+export const sumMoney = (...ms: Money[]) => { const r: Money = {}; for (const m of ms) for (const [c, v] of Object.entries(m)) add(r, c, v); return r; };
+/** v161: what came on top of the amounts seen last time (a new month starts at 0; never seen before = nothing new). */
+export function gainSince(seen: {month: string; money: Money} | null, now: {month: string; money: Money}): Money {
+  if (!seen?.month) return {}; const old = seen.month === now.month ? sumMoney(seen.money || {}) : {};
+  return Object.fromEntries(Object.entries(sumMoney(now.money)).map(([c, v]) => [c, v - (old[c] || 0)]).filter(([, v]) => (v as number) > 0)) as Money;
+}
+
 /** whole = without cents; zeros = also show an amount of 0 (v131, the bars in the agenda). */
 export function fmtMoney(m: Money, locale = 'nl-NL', whole = false, zeros = false) {
   const digits = whole ? {minimumFractionDigits: 0, maximumFractionDigits: 0} : {};

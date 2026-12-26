@@ -12,7 +12,7 @@ import {googleTemplateUrl,outlookUrl,icsFile,type ExtraItem} from '../lib/gcal/i
 import {supabase} from '../lib/supabase';
 import {t,locale} from '../lib/i18n';
 import {dayValue,fmtMoney,withTariff,type BillLesson,type Tariff} from '../lib/billing';
-import {preplyBill,preplyMoney,type PreplyPrice} from '../lib/preply';
+import {preplyBill,preplyMoney,preplyStudent,type PreplyPrice} from '../lib/preply';
 import {PreplyLessonPrice,PreplyPrices} from './PreplyMoney';
 import {linkName} from '../lib/family';
 import {DurationPicker,recentDurations,rememberDuration} from './DurationPicker';
@@ -28,7 +28,7 @@ import {PayIcon,LessonPayment,useBillingEnabled} from './Payments';
 import {PAY_LABEL} from '../lib/billing';
 import {loadStudents,type StudentRecord} from '../lib/data';
 import {languageName,relationLanguage} from '../lib/languages';
-import {LESSON_COLUMNS,type Lesson,type LessonState,type View,lessonState,stateLabel,browserTimeZone,dayKey,addDays,clock,fmtDay,fmtWhen,minutesOf,gridDays,weekStart,shift,byDay,nextLesson,countdown,planningError,classroomHref,timeZones} from '../lib/lessons';
+import {LESSON_COLUMNS,type Lesson,type LessonState,type View,lessonState,stateLabel,browserTimeZone,dayKey,addDays,clock,fmtDay,fmtWhen,minutesOf,gridDays,weekStart,shift,byDay,nextLesson,upcoming,type PreplyLesson,countdown,planningError,classroomHref,timeZones} from '../lib/lessons';
 
 /* ---------------- data ---------------- */
 type Ctx={lessons:Lesson[];relations:Map<string,StudentRecord>;ready:boolean;error:string;loaded:boolean;reload:()=>void};
@@ -67,16 +67,23 @@ export const profileHref=(l:Pick<Lesson,'student_id'>,mode:'teacher'|'student')=
 export const lessonHref=(l:Pick<Lesson,'id'>)=>'/agenda?les='+encodeURIComponent(l.id);
 
 /* ---------------- dashboard: next lesson + today + this week ---------------- */
+/** v161: my imported Preply lessons in this range; null = still loading. */
+function useNextPreply(on:boolean,range:{from:string;to:string}):PreplyLesson[]|null{const {user}=useAuth();const [p,setP]=useState<PreplyLesson[]|null>(on?null:[]);
+ useEffect(()=>{if(!on||!user)return;let off=false;void supabase()!.from('personal_events').select('id,title,starts_at,ends_at').eq('owner_id',user.id).eq('kind','preply').gte('ends_at',new Date().toISOString()).lt('starts_at',range.to).order('starts_at').limit(20).then(r=>{if(!off)setP(r.error?[]:(r.data||[]) as PreplyLesson[])},()=>{if(!off)setP([])});return()=>{off=true}},[on,user?.id,range.to]);// eslint-disable-line react-hooks/exhaustive-deps
+ return p}
+const PreplyWho=({e,size}:{e:PreplyLesson;size:number})=>{const name=preplyStudent(e.title);return <><Avatar name={name} size={size}/><span className="who-name">{name}</span></>};
 export function NextLessonPanel({mode,compact=false}:{mode:'teacher'|'student';compact?:boolean}){
  const {studentLinks}=useAuth();useSyncTimeZone();const now=useNow();const tz=browserTimeZone();
  const range=useMemo(()=>({from:new Date(Date.now()-12*3600e3).toISOString(),to:new Date(Date.now()+60*86400e3).toISOString()}),[]);
  const {lessons,relations,ready,loaded,error}=useLessons(range,mode);
  const teacherName=(sid:string)=>linkName(studentLinks.find(x=>x.id===sid));
  const next=nextLesson(lessons,now);
+ // v161 (owner): the teacher's Preply lessons count as next lessons too (they are given on Preply: no classroom button)
+ const pre=useNextPreply(mode==='teacher',range);const ups=upcoming(lessons,pre||[],now);const first=ups[0];
  // v43: "DAARNA" = the next three lessons after the next one (any day), compact
- const after=lessons.filter(l=>l.status!=='cancelled'&&l.status!=='completed'&&Date.parse(l.ends_at)>now&&l.id!==next?.id).sort((a,b)=>a.starts_at.localeCompare(b.starts_at)).slice(0,3);
+ const after=ups.slice(1,4);
  if(!ready)return <section className="panel next-lesson"><p className="muted">{t('De agenda is nog niet ingesteld: voer supabase/v30.sql uit.')}</p></section>;
- if(!loaded)return <section className="panel next-lesson"><div className="loader small"/></section>;
+ if(!loaded||!pre)return <section className="panel next-lesson"><div className="loader small"/></section>;
  const rel=next?relations.get(next.student_id):undefined;const lang=next?langOf(next,rel):'';
  // v76: compact card for the student dashboard — photo + full name on top, one line with language/date/time, countdown,
  // planned topics, the classroom button at the bottom (later lessons live in the agenda)
@@ -92,8 +99,18 @@ export function NextLessonPanel({mode,compact=false}:{mode:'teacher'|'student';c
  </section>;
  return <section className={'panel next-lesson'+(compact?' compact':'')} aria-label={t('Volgende les')}>
   {error&&<p className="notice">{error}</p>}
-  {!next?<div className="next-empty"><CalendarDays size={28}/><div><strong>{t('Geen lessen gepland')}</strong><p className="muted">{mode==='teacher'?t('Plan een les in de agenda; je leerling ziet hem dan meteen in de eigen tijdzone.'):t('Zodra je docent een les inplant, zie je die hier.')}</p></div>{mode==='teacher'?<Link className="button" href="/agenda?nieuw=1"><CalendarPlus size={16}/> {t('Les inplannen')}</Link>:<Link className="button small" href="/agenda?boeken=1"><CalendarPlus size={15}/> {t('Les boeken')}</Link>}</div>:
-  <div className="next-main">
+  {!first?<div className="next-empty"><CalendarDays size={28}/><div><strong>{t('Geen lessen gepland')}</strong><p className="muted">{mode==='teacher'?t('Plan een les in de agenda; je leerling ziet hem dan meteen in de eigen tijdzone.'):t('Zodra je docent een les inplant, zie je die hier.')}</p></div>{mode==='teacher'?<Link className="button" href="/agenda?nieuw=1"><CalendarPlus size={16}/> {t('Les inplannen')}</Link>:<Link className="button small" href="/agenda?boeken=1"><CalendarPlus size={15}/> {t('Les boeken')}</Link>}</div>:
+  first.preply?<div className="next-main is-preply">
+   <div className="next-head"><p className="eyebrow-dark">{t('VOLGENDE LES')}</p><span className="preply-pill">{'Preply'}</span></div>
+   <div className="next-body">
+    <span className="next-who"><PreplyWho e={first.preply} size={52}/></span>
+    <div className="next-info">
+     <span className="next-when"><Clock size={15}/> {fmtWhen(first,tz)}</span>
+     <div className="next-count">{countdown(first.starts_at,now)} · {t('{0} min',minutesOf(first))}</div>
+    </div>
+    <Link className="button next-open" href="/agenda"><CalendarDays size={16}/> {t('Agenda')}</Link>
+   </div>
+  </div>:next&&<div className="next-main">
    <div className="next-head"><p className="eyebrow-dark">{t('VOLGENDE LES')}</p><StatusChip state={lessonState(next,now)}/></div>
    <div className="next-body">
     <Link className="next-who who-link" href={profileHref(next,mode)} title={mode==='teacher'?t('Leerlingprofiel openen'):t('Mijn lessen openen')}><Who l={next} rel={rel} mode={mode} teacherName={teacherName} size={52}/></Link>
@@ -106,13 +123,18 @@ export function NextLessonPanel({mode,compact=false}:{mode:'teacher'|'student';c
     <Link className="button next-open" href={classroomHref(next,mode)}><Video size={16}/> <span className="no-long">{t('Klaslokaal openen')}</span><span className="no-short" aria-hidden>{t('Openen')}</span></Link>
    </div>
   </div>}
-  {!compact&&next&&after.length>0&&<div className="next-after"><div className="next-after-head"><h4>{t('DAARNA')}</h4><Link href="/agenda">{t('Naar de agenda')} →</Link></div><ul className="after-rows">{after.map(l=>{const r=relations.get(l.student_id);const lg=langOf(l,r);return <li key={l.id}>
+  {!compact&&first&&after.length>0&&<div className="next-after"><div className="next-after-head"><h4>{t('DAARNA')}</h4><Link href="/agenda">{t('Naar de agenda')} →</Link></div><ul className="after-rows">{after.map(u=>{if(u.preply)return <li key={u.key}>
+   <div className="after-row is-preply">
+    <span className="ar-who"><PreplyWho e={u.preply} size={26}/></span>
+    <Link className="ar-lesson" href="/agenda" title={t('Naar de agenda')}><span className="ar-when">{fmtDay(dayKey(u.starts_at,tz),{weekday:'short',day:'numeric',month:'short'})} · {clock(u.starts_at,tz)}</span><span className="ar-count">{countdown(u.starts_at,now)}</span></Link>
+    <span className="preply-pill" title={'Preply'} aria-label={'Preply'}>{'P'}</span>
+   </div></li>;const l=u.lesson;const r=relations.get(l.student_id);const lg=langOf(l,r);return <li key={l.id}>
    <div className="after-row">
     <Link className="ar-who who-link" href={profileHref(l,mode)} title={mode==='teacher'?t('Leerlingprofiel openen'):t('Mijn lessen openen')}><Who l={l} rel={r} mode={mode} teacherName={teacherName} size={26}/></Link>
     <Link className="ar-lesson" href={lessonHref(l)} title={t('Lesdetails openen')}>{lg&&<Flag code={lg} size={16}/>}<span className="ar-when">{fmtDay(dayKey(l.starts_at,tz),{weekday:'short',day:'numeric',month:'short'})} · {clock(l.starts_at,tz)}</span><span className="ar-count">{countdown(l.starts_at,now)}</span></Link>
     <Link className="iconbtn ar-open" href={classroomHref(l,mode)} title={t('Klaslokaal openen')} aria-label={t('Klaslokaal openen')}><Video size={15}/></Link>
    </div></li>})}</ul></div>}
-  {!compact&&next&&!after.length&&<div className="next-foot"><Link href="/agenda">{t('Naar de agenda')} →</Link></div>}
+  {!compact&&first&&!after.length&&<div className="next-foot"><Link href="/agenda">{t('Naar de agenda')} →</Link></div>}
  </section>
 }
 

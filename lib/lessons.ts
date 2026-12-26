@@ -78,6 +78,16 @@ export function nextLesson(lessons: Lesson[], now = Date.now()) {
   return [...lessons].filter(l => l.status !== 'cancelled' && l.status !== 'completed' && Date.parse(l.ends_at) > now).sort((a, b) => a.starts_at.localeCompare(b.starts_at))[0] || null;
 }
 
+/** v161: the teacher's next lessons, own lessons and imported Preply lessons in one order; at the same time the own lesson
+ *  comes first (that one has a classroom). */
+export type PreplyLesson = {id: string; title: string; starts_at: string; ends_at: string};
+export type Upcoming = {key: string; starts_at: string; ends_at: string} & ({lesson: Lesson; preply?: undefined} | {preply: PreplyLesson; lesson?: undefined});
+export function upcoming(lessons: Lesson[], preply: PreplyLesson[], now = Date.now()): Upcoming[] {
+  const own = lessons.filter(l => l.status !== 'cancelled' && l.status !== 'completed').map(l => ({key: l.id, starts_at: l.starts_at, ends_at: l.ends_at, lesson: l}));
+  return [...own, ...preply.map(e => ({key: 'p' + e.id, starts_at: e.starts_at, ends_at: e.ends_at, preply: e}))]
+    .filter(x => Date.parse(x.ends_at) > now).sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at));
+}
+
 /** v43: "Over 1 dag en 2 uur" / "Over 5 uur en 30 min" / "Over 25 minuten" / "Les bezig" — measured from the absolute
  *  start time (time-zone safe), never rounded up to a start that passed. */
 export function countdown(startIso: string, now = Date.now()) {
