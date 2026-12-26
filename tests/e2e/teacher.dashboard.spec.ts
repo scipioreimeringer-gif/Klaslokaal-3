@@ -12,13 +12,13 @@ test('v139: dashboard = agenda: standard price and Preply count; one click chang
   await page.route('**/rest/v1/personal_events*', r => r.fulfill({json: [{id: '00000000-0000-4000-8000-000000000140', owner_id: 'x', kind: 'preply', external_id: 'p1', title: 'Testpersoon - Preply lesson', notes: '', starts_at: pg[0], ends_at: pg[1], timezone: 'UTC', blocks_lessons: true},
     {id: '00000000-0000-4000-8000-000000000141', owner_id: 'x', kind: 'preply', external_id: 'p2', title: 'Ander - Preply trial lesson', notes: '', starts_at: g.toISOString(), ends_at: new Date(+g + 50 * 60e3).toISOString(), timezone: 'UTC', blocks_lessons: true}]}));
   await page.goto('/'); await page.evaluate(() => localStorage.removeItem('teachy-money-view')); await page.reload();
-  const figs = page.locator('.earn-figs b');
-  await expect(figs.first()).toHaveText(/US\$\s?50,00/, {timeout: 20_000}); for (const i of [1, 2]) await expect(figs.nth(i)).toHaveText(/US\$\s?50,00/);
-  await expect(page.locator('.earn .planned b')).toHaveText(/US\$\s?49,20/); await expect(page.locator('.earn')).not.toContainText('zonder prijs');
+  const c = page.locator('.earn2'), big = c.locator('.et-big'), planned = c.locator('.et-list li', {hasText: 'Nog gepland'}).locator('b');
+  await expect(big).toHaveText(/US\$\s?50,00/, {timeout: 20_000}); await expect(planned).toHaveText(/US\$\s?49,20/); await expect(c).not.toContainText('zonder prijs');
+  await c.getByRole('button', {name: 'Week', exact: true}).click(); await expect(big).toHaveText(/US\$\s?50,00/); await c.getByRole('button', {name: 'Maand', exact: true}).click(); await expect(big).toHaveText(/US\$\s?50,00/);
   await expect(page.locator('.ft', {hasText: 'Geplande lessen'}).locator('b')).toHaveText('1');   // the Preply lesson still to come
   // v161: the Preply lesson that is going on comes first, without a classroom button; "received" has its own split only with billing on
   await expect(page.locator('.next-main.is-preply .who-name')).toHaveText('Testpersoon'); await expect(page.locator('.next-main.is-preply a[href*="klaslokaal"]')).toHaveCount(0); await expect(page.locator('.next-main .next-open')).toHaveAttribute('href', '/agenda');
-  await figs.nth(2).getByRole('button').click(); for (const i of [0, 1, 2]) await expect(figs.nth(i)).toHaveText(/≈ €\s?40,00/); await expect(page.locator('.earn .planned b')).toHaveText(/≈ €\s?39,36/);
+  await big.getByRole('button').click(); await expect(big).toHaveText(/≈ €\s?40,00/); await expect(planned).toHaveText(/≈ €\s?39,36/); await expect(c.locator('.ec-axis')).toContainText('€');
   if (process.env.ZZ_SHOT) await page.screenshot({path: process.env.ZZ_SHOT + '-dashboard.png', fullPage: true});
   await page.goto('/agenda'); await expect(page.locator('.period-money .pm-text').last()).toHaveText(/≈ €\s?40\s*\/\s*€\s?79/, {timeout: 20_000});
 });

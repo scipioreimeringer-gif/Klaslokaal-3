@@ -236,7 +236,8 @@ export function AgendaView({openNew,openId,openBooking}:{openNew?:boolean;openId
 const [avail,setAvail]=useState(false);const [booking,setBooking]=useState(!!openBooking);
  const learnRels=[...relations.values()].filter(r=>learnerIds.has(r.id));
  return <>
-  <div className="page-head"><div><p className="eyebrow-dark">{t('MIJN AGENDA')}</p><h1>{t('Agenda')}</h1></div>
+  {/* v169: a coloured head with today as a tear-off calendar page */}
+  <div className="agenda-hero"><div className="page-head"><div className="ah-title"><span className="ah-page" aria-hidden><i>{fmtDay(today,{month:'short'}).replace('.','')}</i><b>{Number(today.slice(8))}</b></span><div><p className="eyebrow-dark">{t('MIJN AGENDA')}</p><h1>{t('Agenda')}</h1></div></div>
    <div className="row">
     {canTeach&&<div className="add-menu" ref={addRef}><button className="button" aria-expanded={add} onClick={()=>setAdd(a=>!a)}><Plus size={16}/> {t('Toevoegen')}</button>
      {add&&<div className="add-cal-menu" role="menu" onClick={()=>setAdd(false)}>
@@ -246,9 +247,9 @@ const [avail,setAvail]=useState(false);const [booking,setBooking]=useState(!!ope
       {isLearner&&<button type="button" role="menuitem" onClick={()=>setBooking(true)}><GraduationCap size={15}/> {t('Les boeken')}</button>}</div>}</div>}
     {canTeach?<button className="button secondary" onClick={()=>setAvail(true)}><Clock size={16}/> {t('Beschikbaarheid instellen')}</button>
      :isLearner&&<button className="button" onClick={()=>setBooking(true)}><CalendarPlus size={16}/> {t('Les boeken')}</button>}</div></div>
+  {multi&&<div className="agenda-filters chipbar" role="group" aria-label={t('Filter')}>{filters.map(f=>{const I=f==='all'?CalendarDays:KIND_ICON[f];return <button key={f} className={'af-'+f} aria-pressed={shown===f} onClick={()=>setFilter(f)}><I size={14} aria-hidden/> {f==='all'?t('Alles'):f==='teach'?t('Ik geef les'):f==='learn'?t('Ik volg les'):t('Persoonlijk')}</button>})}</div>}</div>
   {!ready&&<div className="notice">{t('De agenda is nog niet ingesteld: voer supabase/v30.sql uit.')}</div>}
   {error&&<div className="notice">{error}</div>}
-  {multi&&<div className="agenda-filters chipbar" role="group" aria-label={t('Filter')}>{filters.map(f=>{const I=f==='all'?CalendarDays:KIND_ICON[f];return <button key={f} className={'af-'+f} aria-pressed={shown===f} onClick={()=>setFilter(f)}><I size={14} aria-hidden/> {f==='all'?t('Alles'):f==='teach'?t('Ik geef les'):f==='learn'?t('Ik volg les'):t('Persoonlijk')}</button>})}</div>}
   <div className="agenda-bar">
    <div className="row"><button className="iconbtn" aria-label={t('Vorige')} title={t('Vorige')} onClick={()=>setAnchor(shift(anchor,view,-1))}><ChevronLeft size={18}/></button><button className="button small secondary" onClick={()=>setAnchor(today)}>{t('Vandaag')}</button><button className="iconbtn" aria-label={t('Volgende')} title={t('Volgende')} onClick={()=>setAnchor(shift(anchor,view,1))}><ChevronRight size={18}/></button><strong className="agenda-title">{title}</strong></div>
    <div className="chipbar" role="group" aria-label={t('Weergave')}>{(['day','week','month'] as View[]).map(v=><button key={v} aria-pressed={view===v} onClick={()=>setV(v)}>{v==='day'?t('Dag'):v==='week'?t('Week'):t('Maand')}</button>)}</div>
@@ -270,8 +271,9 @@ const [avail,setAvail]=useState(false);const [booking,setBooking]=useState(!!ope
      // v141: colour = trial / paid / not paid; every lesson that is over gets the check mark (Preply too)
      const trial=i.kind==='teach'&&isTrialLesson(i.lesson,rel?.email),tone=i.kind==='teach'?lessonTone(i.lesson,rel?.email,!!billing):'',done=i.kind==='personal'?pre&&st==='completed':isOver(i.lesson,now);
      const info=lbl+(trial?' · '+t('Proefles'):'')+' · '+text+(i.kind==='teach'&&i.lesson.payment_status&&i.lesson.payment_status!=='na'?' · '+t(PAY_LABEL[i.lesson.payment_status]):'');
-     const can=dragInfo(i,now,tz,dayKey);const short=!blk&&isShort(i); // v133: up to 30 minutes = a card of half the height
-     return <button key={i.key} draggable={can&&!moving} onDragStart={e=>{e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',text);setMoved(null);setDrag({item:i,from:d})}} onDragEnd={()=>{setDrag(null);setOver('')}} className={'agenda-item k-'+i.kind+(short?' is-short':'')+(can?' can-drag':'')+(drag?.item.key===i.key||moving===i.key?' dragging':'')+(blk?' k-block':pre?' k-preply':'')+(tone?' pay-'+tone:'')+(done?' is-done':'')+' '+st} onClick={()=>setOpen(i)} title={info+(can?' — '+t('Sleep naar een andere dag om te verplaatsen'):'')} aria-label={info+' · '+clock(i.starts_at,tz)}>
+     const can=dragInfo(i,now,tz,dayKey);const short=!blk&&isShort(i);const face=view!=='month'&&!blk&&(i.kind!=='personal'||pre); // v133: up to 30 minutes = a card of half the height
+     return <button key={i.key} draggable={can&&!moving} onDragStart={e=>{e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',text);setMoved(null);setDrag({item:i,from:d})}} onDragEnd={()=>{setDrag(null);setOver('')}} className={'agenda-item k-'+i.kind+(face?' has-face':'')+(short?' is-short':'')+(can?' can-drag':'')+(drag?.item.key===i.key||moving===i.key?' dragging':'')+(blk?' k-block':pre?' k-preply':'')+(tone?' pay-'+tone:'')+(done?' is-done':'')+' '+st} onClick={()=>setOpen(i)} title={info+(can?' — '+t('Sleep naar een andere dag om te verplaatsen'):'')} aria-label={info+' · '+clock(i.starts_at,tz)}>
+     {face&&<Avatar className="ai-face" size={36} userId={i.kind==='teach'?rel?.user_id:i.kind==='learn'?i.lesson.teacher_id:null} name={i.kind==='personal'?preplyStudent(i.event.title):i.kind==='teach'?(rel?.name||t('Leerling')):(teacherName(i.lesson.student_id)||t('Docent'))}/>}
      <span className="ai-time">{i.kind!=='teach'&&<I size={13} aria-hidden className="ai-kind"/>}{blk&&(dayKey(i.starts_at,tz)<d||clock(i.starts_at,tz)==='00:00')&&(dayKey(Date.parse(i.ends_at)-1,tz)>d||clock(i.ends_at,tz)==='00:00')?t('Hele dag'):<>{clock(i.starts_at,tz)}<span className="ai-end">–{clock(i.ends_at,tz)}</span></>}{(view==='month'||short)&&lang&&<Flag code={lang} size={14}/>}</span>
      {/* v111: the person first — the language is the flag (month) or the line below (day/week) */}
      <span className="ai-name">{i.kind==='personal'?text:i.kind==='teach'?(rel?.name||t('Leerling')):(teacherName(i.lesson.student_id)||t('Docent'))}</span>
