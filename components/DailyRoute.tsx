@@ -11,6 +11,7 @@ import {supabase} from '../lib/supabase';
 import {useExplainLang} from './ExplainLang';
 import {useGameSets,Flashcards,Quiz,Typing,TypeGame,Match,type Ctx,type GameSets} from './Learning';
 import {DailyPlayer,useDaily,useAutoPrepare} from './DailyPractice';
+import {WordDaily,useWordPractice} from './WordDaily';
 import {useStats} from './Progress';
 import {motivationOf,useWeekGoal} from './Motivation';
 import {asLvl} from '../lib/practice';
@@ -50,7 +51,7 @@ export function DailyRoute({studentId,lang,level,userId,mode='daily',autoStart=f
  const daily=useRoute(studentId);const [mixed,setMixed]=useState<R|null>(null);
  const r=mode==='daily'?daily.route:mixed;
  const save=(x:R)=>mode==='daily'?daily.save(x):setMixed(x);
- const [ex]=useExplainLang(lang,studentId);
+ const [ex]=useExplainLang(lang,studentId);const wp=useWordPractice(studentId,lang); // v160: the new exercises replace the ten questions once they are switched on
  const [between,setBetween]=useState<{kind:RoundKind;score:number;total:number;xp:number}|null>(null);
  // plan once: today's route is stored and reused; a mixed practice gets a fresh plan (new seed) every time
  useEffect(()=>{if(!sets)return;if(mode==='daily'&&daily.route===null)save(planRoute(day,available(sets),{level:lvl}));if(mode==='mixed'&&!mixed)setMixed(planRoute(day,available(sets),{level:lvl,mixed:true}))},[sets,daily.route,mixed]);// eslint-disable-line react-hooks/exhaustive-deps
@@ -85,7 +86,7 @@ export function DailyRoute({studentId,lang,level,userId,mode='daily',autoStart=f
  // v106: a flashcard round whose cards were all done before a refresh simply continues with the next round
  if(rd.kind!=='daily'&&!items.length)return <div className="route">{head}<AutoNext go={()=>finish(live.current?.rs||0,rd.n)}/></div>;
  return <div className="route">{head}
-  {rd.kind==='daily'?<DailyPlayer studentId={studentId} level={level} lang={lang} userId={userId} autoStart={autoStart} onRoundDone={(s,tot,first,topics)=>finish(s,tot,first,topics)}/>
+  {rd.kind==='daily'?wp===undefined?<div className="loader small"/>:(old=>wp.enabled?<WordDaily studentId={studentId} lang={lang} userId={userId} perDay={wp.per_day} autoStart={autoStart} old={old} onRoundDone={(s,tot,first,topics)=>finish(s,tot,first,topics)}/>:old)(<DailyPlayer studentId={studentId} level={level} lang={lang} userId={userId} autoStart={autoStart} onRoundDone={(s,tot,first,topics)=>finish(s,tot,first,topics)}/>)
   :rd.kind==='flashcards'?<Flashcards key={key} deck={items as Card[]} ctx={ctx} onDone={done}/>
   :rd.kind==='typing'?<Typing key={key} deck={items as Card[]} ctx={ctx} onDone={done}/>
   :rd.kind==='quiz'?<Quiz key={key} deck={items as Card[]} pool={sets.quizPool} extra={sets.gquiz.slice(0,2)} ctx={ctx} onDone={done}/>
@@ -116,13 +117,13 @@ function RouteEnd({studentId,lang,r,mode,again}:{studentId:string;lang:string;r:
 
 /** The same route card on Overzicht and Oefenen: not started · in progress · done (green, compact). */
 export function RouteCard({studentId,lang,level}:{studentId:string;lang:string;level?:string|null}){
- const {route}=useRoute(studentId);const {d}=useDaily(studentId,level,lang);const [ex]=useExplainLang(lang,studentId);
+ const {route}=useRoute(studentId);const {d}=useDaily(studentId,level,lang);const wp=useWordPractice(studentId,lang);const [ex]=useExplainLang(lang,studentId);
  // v106: today's personal questions are prepared in the background as soon as the dashboard opens (once per day)
- useAutoPrepare(studentId,ex,route!==undefined&&!!d?.hasMaterial&&!d.doneToday&&!(route&&(route.cur>0||route.pos>0)));
+ useAutoPrepare(studentId,ex,wp!==undefined&&!wp.enabled/* v160: no AI questions needed */&&route!==undefined&&!!d?.hasMaterial&&!d.doneToday&&!(route&&(route.cur>0||route.pos>0)));
  const href='/oefenen/dagelijks?student='+encodeURIComponent(studentId);
  /* v115: the waiting bar instead of a spinner (owner: fast to 80 %, then slowly) */
  if(route===undefined||!d)return <section className="sd-card sd-daily sd-wait" role="status"><small>{t('Je route van vandaag wordt klaargezet…')}</small><WaitBar fast={3}/></section>;
- if(!d.hasMaterial)return <section className="sd-card sd-daily"><Sparkles size={20}/><p>{t('Na je eerste lessen verschijnt hier je dagelijkse leerroute.')}</p></section>;
+ if(!d.hasMaterial&&!wp?.enabled)return <section className="sd-card sd-daily"><Sparkles size={20}/><p>{t('Na je eerste lessen verschijnt hier je dagelijkse leerroute.')}</p></section>;
  const p=routeProgress(route);const started=!!route&&(route.cur>0||route.pos>0)||!!d.doneToday;
  if(route?.done)return <section className="sd-card sd-daily done"><CheckCircle2 size={28}/><div><b>{t('Dagdoel bereikt!')}</b><p>⚡ {t('+{0} XP vandaag',p.xp)} · <Flame size={13}/> {t('{0} dagen op rij',d.streak)}</p><small>{t('Morgen staat er een nieuwe leerroute klaar.')}</small>
   <Link className="button small light" href={href+'&mix=1'}>{t('Verder oefenen')}</Link></div></section>;
