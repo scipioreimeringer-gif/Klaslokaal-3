@@ -24,7 +24,7 @@ export async function POST(req: Request) {
     const lang = subjectCode(student), level = String(student.level || 'A1').toUpperCase(), sid = student.id, count = Math.min(30, Math.max(1, Math.round(Number(body.count) || 10)));
     if (lang !== 'nl') throw new HttpError(400, 'Deze oefeningen zijn er nog alleen voor Nederlands.');
     const ex = async () => { const get = (cols: string) => db.from('word_exercises').select(cols).eq('student_id', sid).neq('status', 'removed').limit(3000); const r = await get('vocab_id,topic,variant,sentence,used_on'); return r.error ? get('vocab_id,topic,variant,sentence') : r; };   // used_on: v160.sql
-    const [v, t, u, names, sc] = await Promise.all([db.from('vocab_items').select('id,term,translation,pos,grammar,lang,source').eq('student_id', sid).not('approved_at', 'is', null).limit(2000),
+    const [v, t, u, names, sc] = await Promise.all([db.from('vocab_items').select('id,term,translation,pos,grammar,lang,source,status').eq('student_id', sid).not('approved_at', 'is', null).limit(2000),
       db.from('student_topics').select('topic').eq('student_id', sid), ex(), namesOf(db, student), db.from('word_schedule').select('vocab_id,topic,step,due_on,done_at').eq('student_id', sid).limit(3000)]);
     if (v.error) throw new HttpError(400, 'Voer eerst supabase/v148.sql uit.');
     const stored = !t.error && !u.error;   // before v155.sql: a trial without storing, with the topics of the request

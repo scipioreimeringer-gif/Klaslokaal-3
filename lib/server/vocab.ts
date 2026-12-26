@@ -23,7 +23,7 @@ export async function vocabSources(db: SupabaseClient, studentId: string, meta?:
 }
 type Row = {term: string; pos?: string | null; grammar?: unknown; seen?: string[] | null};
 /** Everything already in the list or decided before: the words, and how they were written. */
-async function knownWords(db: SupabaseClient, studentId: string) {
+export async function knownWords(db: SupabaseClient, studentId: string) {
   const [vi, vs] = await Promise.all([db.from('vocab_items').select('*').eq('student_id', studentId).limit(20000), db.from('vocab_suggestions').select('*').eq('student_id', studentId).limit(20000)]);
   const items = (vi.data || []) as Row[], sugs = (vs.data || []) as (Row & {status: string})[];
   return {items, sugs, error: vs.error, terms: [...items, ...sugs].map((x): Known => ({term: x.term, pos: x.pos})), written: [...items, ...sugs].flatMap(x => [x.term, ...(x.seen || [])])};

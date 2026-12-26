@@ -33,12 +33,12 @@ export const solveSystem = (level: string) => ['You are a precise teacher of Dut
   'Follow the instruction. "cue" is the base form, or the meaning of the missing word. With "options" only those words can be filled in.',
   'For a verb gap try every tense and both numbers: "zij/ze" can be one person or several; without a time expression both the present and the past fit. Use only the verb of the cue, without an extra helping verb. Two gaps are the two parts of one separable verb in the present or the simple past (belt … op, belde … op), never the perfect. For a gap with a meaning as cue: list every common word with that meaning that fits here with the article and the rest of the sentence. With "candidates" (word order): judge every candidate and give every one that is correct Dutch, also when another order is more usual (time before or after the object, a phrase with a preposition after the verb); certain = false when you doubt. When the gap belongs to a fixed expression, only the word of that expression is right. List only fills that really give a correct sentence, best first, at most 6.',
   `The learner has level ${level}.`, DATA].join('\n');
-type Draft = {plan: Plan; sentence: string; subject: string; full: string; /** v160: the orders the code can make; the solver says which are right */ candidates?: string[]};
+type Draft = {plan: Plan; sentence: string; subject: string; full: string; /** v160: the orders the code can make; the solver says which are right */ candidates?: string[]; /** orders the code refuses, whatever the check says */ odd?: string[]};
 export const reviewSystem = (level: string) => ['You are a strict native Dutch editor. The sentences are for a language course and learners copy them, so odd Dutch does harm. Judge every sentence on its own.',
   'Natural word order: time words stand early in the sentence, not at the end ("Ik kocht een blauwe fiets gisteren" = 3, "Gisteren kocht ik een blauwe fiets" = 5; "Het weer is koud vandaag in de stad" = 2). Check every preposition ("zwemmen bij het zwembad" = 2, it is "in het zwembad") and the place of niet, geen, meer, al and ook ("is niet koud meer" = 2, it is "is niet meer koud"). A vague or empty sentence ("iets maken", "op de bus naast school") = 3. Natural combinations: "een koud glas", "het koude raam", "Ik neem vaak het water", "Ik heb geen tandarts" = 2. "De" or "het" only for something both speakers know; otherwise "een" or no article. A sentence nobody would have a reason to say = 3. Be critical: give 5 only when you would say it yourself.',
   `The learner has level ${level}. The word or expression in "practises" is chosen by the teacher and allowed at every level.`, DATA].join('\n');
 export const reviewInput = (d: Draft[]) => JSON.stringify({items: d.map((x, index) => ({index, sentence: x.full, practises: x.plan.term}))});
-export const solveInput = (d: Draft[]) => JSON.stringify({items: d.map((x, index) => ({index, instruction: x.plan.instruction, sentence: x.sentence, cue: x.plan.cue, ...(x.candidates ? {candidates: x.candidates} : {}), ...(x.plan.options ? {options: x.plan.options} : {})}))});
+export const solveInput = (d: Draft[]) => JSON.stringify({items: d.map((x, index) => ({index, instruction: x.candidates ? 'WORD ORDER. Judge every candidate. Each correct candidate is one fill: its COMPLETE text as one entry in words (never only the verb).' : x.plan.instruction, sentence: x.sentence, cue: x.plan.cue, ...(x.candidates ? {candidates: x.candidates} : {}), ...(x.plan.options ? {options: x.plan.options} : {})}))});
 
 const tokens = (s: string) => normAnswer(s).split(' ').filter(Boolean);
 const same = (a: string[], b: string[]) => a.length === b.length && a.every((x, i) => normAnswer(x) === normAnswer(b[i]));
@@ -54,6 +54,9 @@ function braced(raw: string, target: string[]): string {
   return out + rest;
 }
 const PREPS = /^(op|in|aan|met|voor|naar|bij|van|over|uit|om|tot|na|tijdens|door|onder|achter|naast|zonder|langs|tegen|sinds|vanaf)\s/i;
+const OBJ = /^(mij|me|hem|haar|ons|je|jou|het|ze|hen|hun|jullie|u)$/i, SOME = /^(een|geen|twee|drie|wat|veel)\s/i, TIME = /^(vandaag|vanavond|vanmiddag|vanmorgen|vanochtend|vannacht|morgen\w*|overmorgen|gister\w*|straks|nu|zo|elke|iedere|om \S+( \S+)? uur|(op )?(maan|dins|woens|donder|vrij|zater|zon)dag\w*|(volgende|deze|dit) \S+|in het weekend|na het \S+|na de \S+|over \S+ (minuten|uur|dagen|weken))/i;
+/** Two parts in this order sound wrong: a pronoun goes first ("mij morgen"), something not named before after the time ("vanavond een taart"). */
+const oddOrder = (a: string, b: string) => OBJ.test(b) || TIME.test(b) && !OBJ.test(a) && (SOME.test(a) || !/\s/.test(a) && !TIME.test(a));
 /** v160: word order. The code puts the sentence together from the parts and the stored verb form; it must be exactly the
  *  written sentence. The other possible orders go along as candidates for the independent check. */
 function writtenOrder(p: Plan, w: z.infer<typeof WriteSchema>['items'][number], level: string): Draft | string {
@@ -66,10 +69,11 @@ function writtenOrder(p: Plan, w: z.infer<typeof WriteSchema>['items'][number], 
   const first = normAnswer(subject), who = PRON.findIndex(l => l.includes(first)), i = p.person!;
   if (/^(zij|ze|u|jullie|het|dit|dat)$/.test(first) || who >= 0 && who !== i || i < 2 && who !== i) return 'person';
   if (p.must.some(m => !parts.some(x => normAnswer(x).split(' ')[0] === m))) return 'word missing';
-  const orders = parts.length > 1 ? [parts, [parts[1], parts[0]]] : [parts], all = orders.map(x => join(x));
+  if (parts.length > 1 && oddOrder(parts[0], parts[1])) return 'word order';
+  const turned = parts.length > 1 ? [parts[1], parts[0]] : null, odd = turned && oddOrder(turned[0], turned[1]) ? [join(turned)] : [], all = [parts, ...(turned && !odd.length ? [turned] : [])].map(x => join(x));
   if (o.kind === 'sub' || o.part) parts.forEach((x, k) => { if (PREPS.test(x)) all.push(join(parts.filter((_, m) => m !== k), [x])); });   // … op om tien uur
   const notes: Note[] = o.kind === 'inv' ? [{k: 'Na “{0}” komt eerst het werkwoord en dan pas “{1}”: {2}.', a: [start, subject, `${start} ${o.verb} ${subject}`]}, ...p.notes] : [{k: 'Na “{0}” staat het werkwoord achteraan: {1}.', a: [o.conj, o.verb]}];
-  return {plan: {...p, target: [target], cue: [subject, ...parts, o.inf].join(' / '), notes}, sentence: start + ' ___.', subject, full: raw.charAt(0).toUpperCase() + raw.slice(1), candidates: [...new Set(all)]};
+  return {plan: {...p, target: [target], cue: [subject, ...parts, o.inf].join(' / '), notes}, sentence: start + ' ___.', subject, full: raw.charAt(0).toUpperCase() + raw.slice(1), candidates: [...new Set(all)], odd};
 }
 /** The written sentence against the plan: the stored form, the word, the person. A string = why it is thrown away. */
 export function written(p: Plan, w: z.infer<typeof WriteSchema>['items'][number], level: string, nouns: Map<string, string> = new Map()): Draft | string {
@@ -119,6 +123,7 @@ export function settle(d: Draft, s: z.infer<typeof SolveSchema>['items'][number]
     const facts = p.forms.filter(f => normAnswer(f.f) === o.k && (f.tense || f.n));
     if (p.form === 'choice') return 'both words fit';
     if (p.form === 'expression') { if (o.certain) return 'another word fits'; continue; }
+    if (p.form === 'order' && d.odd?.some(x => normAnswer(x) === o.k)) continue;
     if (p.form === 'order') { const bag = (x: string) => tokens(x).sort().join(' '); if (!o.certain || bag(o.k) !== bag(target)) return 'more answers, not reliable'; if (answers.length < 6) answers.push([o.words.join(' ')]); continue; }
     if (p.fact && facts.length) {
       if (T && facts.every(f => f.tense !== T)) hints.add(tense); else if (N && facts.every(f => f.n !== N)) { if (p.form !== 'conjugate' || sure) hints.add(number); /* "mijn zus" is already one person */ } else return 'more answers, no clear hint';

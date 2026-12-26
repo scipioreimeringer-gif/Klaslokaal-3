@@ -7440,7 +7440,7 @@ create table if not exists public.word_schedule (
   student_id uuid not null references public.students(id) on delete cascade,
   vocab_id uuid not null references public.vocab_items(id) on delete cascade,
   topic text not null default '',
-  step smallint not null default 0 check (step between 0 and 4),
+  step smallint not null default 0 check (step between 0 and 3),
   due_on date not null,
   done_at timestamptz,
   updated_at timestamptz not null default now(),
@@ -7473,7 +7473,8 @@ create policy "word answers read" on public.word_answers for select to authentic
 revoke all on public.word_answers from anon, authenticated;
 grant select on public.word_answers to authenticated;
 
--- wrong → tomorrow; right → after 3, 7 and 16 days; right after those 16 days → finished. Only the learner, only once.
+-- wrong → tomorrow; right → after 3 and then after 7 days; the third time right → finished. A word with a finished combination
+-- and no open mistake is mastered (vocab_items.status) and leaves the exercises; a mistake brings it back. Only the learner, only once.
 create or replace function public.answer_word_exercise(p_id uuid, p_ok boolean, p_answer text, p_day date) returns date
 language plpgsql security definer set search_path = '' as $$
 declare e record; c record; d date; n int; nxt date;
@@ -7486,11 +7487,16 @@ begin
     values (e.id, e.student_id, e.vocab_id, coalesce(e.topic, ''), e.form, d, p_ok, left(coalesce(p_answer, ''), 300)) on conflict (exercise_id) do nothing;
   update public.word_exercises set used_on = d where id = e.id;
   select * into c from public.word_schedule s where s.student_id = e.student_id and s.vocab_id = e.vocab_id and s.topic = coalesce(e.topic, '') for update;
-  n := case when p_ok then least(coalesce(c.step, 0) + 1, 4) else 0 end;
-  nxt := d + case n when 0 then 1 when 1 then 3 when 2 then 7 else 16 end;
-  insert into public.word_schedule(student_id, vocab_id, topic, step, due_on, done_at) values (e.student_id, e.vocab_id, coalesce(e.topic, ''), n, nxt, case when n = 4 then now() end)
+  n := case when p_ok then least(coalesce(c.step, 0) + 1, 3) else 0 end;
+  nxt := d + case n when 0 then 1 when 1 then 3 else 7 end;
+  insert into public.word_schedule(student_id, vocab_id, topic, step, due_on, done_at) values (e.student_id, e.vocab_id, coalesce(e.topic, ''), n, nxt, case when n = 3 then now() end)
     on conflict (student_id, vocab_id, topic) do update set step = excluded.step, due_on = excluded.due_on, done_at = excluded.done_at, updated_at = now();
-  return case when n = 4 then null else nxt end;
+  if not p_ok then update public.vocab_items set status = 'practicing', updated_at = now() where id = e.vocab_id and status = 'mastered';
+  elsif exists (select 1 from public.word_schedule s where s.student_id = e.student_id and s.vocab_id = e.vocab_id and s.done_at is not null)
+    and not exists (select 1 from public.word_schedule s where s.student_id = e.student_id and s.vocab_id = e.vocab_id and s.step = 0) then
+    update public.vocab_items set status = 'mastered', srs_passive = greatest(srs_passive, 3), due_passive = greatest(due_passive, now() + interval '14 days'), due_at = greatest(due_at, now() + interval '14 days'), updated_at = now() where id = e.vocab_id;
+  end if;
+  return case when n = 3 then null else nxt end;
 end; $$;
 revoke all on function public.answer_word_exercise(uuid, boolean, text, date) from public, anon;
 grant execute on function public.answer_word_exercise(uuid, boolean, text, date) to authenticated;
