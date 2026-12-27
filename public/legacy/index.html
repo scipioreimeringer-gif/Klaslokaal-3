@@ -6589,12 +6589,14 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
 (function(){
   var vwEl = $("vwin"), head = $("vhead"), close = $("vClose"), ws = $("ws");
   if(!vwEl || !head || !close || !ws || !window.__camSetMode || !window.__camMode || !window.__klasOpen) return;
-  var B = document.body, KEY = "klas-v121-" + (isT ? "t" : "s"), pinned = false;
+  var B = document.body, KEY = "klas-v121-" + (isT ? "t" : "s"), pinned = false, loose = false;
   var setMode0 = window.__camSetMode;
   function narrow(){ return mqPhone.matches || mqPortrait.matches || !!(window.__sp && window.__sp()); }
   /* the one condition: Canvas plus Bord (or Slides/Scherm) open, on a wide enough screen, not pinned back by the user */
   function both(){ var o = window.__klasOpen(); return !!o.cv + !!o.wb + !!o.scr > 1 && !narrow(); } /* v188 (owner): any two, so also Slides + Bord without the Canvas */
-  function wantFloat(){ return both() && !pinned; }
+  /* v193 (owner): the pin in the camera header also works with one thing open. loose = let go there with the pin (until everything is closed) */
+  function any(){ var o = window.__klasOpen(); return !!(o.cv || o.wb || o.scr || o.games) && !narrow(); }
+  function wantFloat(){ return both() ? !pinned : loose && any(); }
   /* default: small, top right over the Canvas (below its toolbar); while the panels still move: top right of the workspace */
   function dflt(){
     var w = 224, h = 178, c = $("pCv"), r = c && !c.hidden ? c.getBoundingClientRect() : null;
@@ -6610,7 +6612,7 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
   var pCv = $("pCv"), rq = 0;
   if(pCv && window.ResizeObserver) new ResizeObserver(function(){ cancelAnimationFrame(rq); rq = requestAnimationFrame(function(){
     if(ours() && !(store(KEY) || {}).w && !vwEl.classList.contains("dragging")) put(dflt()); }); }).observe(pCv);
-  function ours(){ return window.__camMode() === "float" && both(); }
+  function ours(){ return window.__camMode() === "float" && wantFloat(); }
   /* every mode change goes through here: the automatic "right" (v69) becomes "float" while both are open */
   window.__camSetMode = function(m, why){
     if(m === "right" && wantFloat()) m = "float";
@@ -6620,16 +6622,16 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
     sync();
   };
   function sync(){
-    var m = window.__camMode(), on = m === "float" && both();
+    var m = window.__camMode(), on = ours();
     B.classList.toggle("v121f", on);
-    btn.hidden = !both() || m === "hidden";
-    btn.setAttribute("aria-pressed", on ? "true" : "false");
-    var tip = on ? T("Camera terug in het paneel zetten") : T("Camera klein laten zweven");
+    btn.hidden = !any() || m === "hidden";
+    btn.setAttribute("aria-pressed", on ? "false" : "true"); /* v193: pressed = pinned */
+    var tip = on ? T("Camera vastzetten") : T("Camera losmaken: laat hem zweven");
     btn.title = tip; btn.setAttribute("aria-label", tip);
-    btn.innerHTML = on ? DOCK : FLOAT;
+    btn.innerHTML = PIN;
   }
   function check(){
-    if(!both()) pinned = false;
+    if(!both()) pinned = false; if(!any() && !narrow()) loose = false;
     var m = window.__camMode(); if(m === "hidden") { sync(); return; }
     if(wantFloat() && m === "right") window.__camSetMode("right", "v121");
     else if(m === "float" && !wantFloat() && !(window.__sp && window.__sp())) setMode0("right", "v121");
@@ -6637,14 +6639,13 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
   }
 
   /* ---- header button: back into the column / float again ---- */
-  var DOCK = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg>';
-  var FLOAT = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><rect x="12" y="12" width="7" height="6" rx="1"/></svg>';
+  var PIN = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="v193p" d="M9 3h6l-1 7 4 4H6l4-4z"/><path d="M12 14v7"/></svg>';
   var btn = document.createElement("button"); btn.type = "button"; btn.className = "ib"; btn.id = "v121Dock"; btn.hidden = true;
-  head.insertBefore(btn, close);
+  head.insertBefore(btn, $("camSet") || close); /* v193: pin · settings · close */
   btn.addEventListener("click", function(e){
     e.stopPropagation();
-    if(window.__camMode() === "float"){ pinned = true; setMode0("right", "v121"); }
-    else { pinned = false; window.__camSetMode("right", "v121"); }
+    if(window.__camMode() === "float"){ pinned = true; loose = false; setMode0("right", "v121"); }
+    else { pinned = false; loose = !both(); window.__camSetMode("right", "v121"); }
     sync();
   });
 
@@ -6662,7 +6663,7 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
   /* ---- styles: a compact window; the waiting card fits in it ---- */
   var css = document.createElement("style"); css.setAttribute("data-v121", "");
   css.textContent = [
-    "#v121Dock[hidden]{display:none!important}",
+    "#v121Dock[hidden]{display:none!important}#v121Dock[aria-pressed=true] .v193p{fill:currentColor}",
     "body.v121f .vwin{z-index:30!important;box-shadow:0 14px 36px rgba(6,32,38,.28)!important;border-radius:14px!important;min-width:180px;min-height:140px}",
     "body.v121f .vhead{cursor:grab}body.v121f .vwin.dragging .vhead{cursor:grabbing}",
     "body.v121f #camFull{display:none!important}",
@@ -7061,6 +7062,55 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
     if(tb.scrollWidth > tb.clientWidth + 1) tb.classList.add("v189t"); if(tb.scrollWidth > tb.clientWidth + 1) tb.classList.add("v189w");
   }
   new ResizeObserver(function(){ requestAnimationFrame(fit); }).observe(tb); fit();
+})();
+
+/* === v193 (owner): 1. in the window before the lesson: the microphone and the camera on or off with two round buttons on the picture (which
+   device: the two lists of v112). Off = the same as the buttons in the bottom bar (track.enabled), so in the lesson one click puts it
+   on. Not remembered: the next lesson starts with both on. "Zonder camera deelnemen" stays only when there is no working camera.
+   2. the camera header has three buttons: pin (v121) · settings · close; showing yourself is now a switch in the settings. No call
+   code is touched. === */
+(function(){
+  var ov = $("preOv"), vid = $("preV"), ph = $("prePh"), msg = $("preMsg"), no = $("preNoCam"); if(!ov || !vid || !ph || !msg || !no) return;
+  var ICON = {audio:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>', video:'<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/>'};
+  var bar = document.createElement("div"), B = {}; bar.className = "v193av"; bar.setAttribute("role", "group"); bar.setAttribute("aria-label", T("Camera en microfoon"));
+  function track(kind){ var st = window.__preMedia; return st && st.active ? st.getTracks().filter(function(t){ return t.kind === kind && t.readyState === "live"; })[0] : null; }
+  ["audio", "video"].forEach(function(kind){
+    var b = B[kind] = document.createElement("button"); b.type = "button"; b.id = kind === "audio" ? "preMicOn" : "preCamOn";
+    b.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICON[kind] + '<path class="v193x" d="M4 4l16 16"/></svg>';
+    b.addEventListener("click", function(){ var t = track(kind); if(t) t.enabled = !t.enabled; sync(); });
+    bar.appendChild(b);
+  });
+  vid.parentNode.appendChild(bar);
+  function sync(){
+    if(ov.hidden) return;
+    var a = track("audio"), v = track("video"); bar.hidden = !a && !v; no.hidden = !!v;
+    [["audio", a, "Microfoon"], ["video", v, "Camera"]].forEach(function(x){
+      var b = B[x[0]], on = !!x[1] && x[1].enabled, tip = T(x[2] + (on ? " uitzetten" : " aanzetten"));
+      b.disabled = !x[1]; b.classList.toggle("off", !on); b.setAttribute("aria-pressed", on ? "true" : "false"); b.title = tip; b.setAttribute("aria-label", tip);
+    });
+    if(v){ ph.hidden = v.enabled; if(!v.enabled) ph.textContent = T("Camera uit"); }
+  }
+  /* the check and the lists write their result in the message */
+  new MutationObserver(sync).observe(msg, {childList:true, characterData:true, subtree:true});
+  new MutationObserver(sync).observe(ov, {attributes:true, attributeFilter:["hidden"]});
+  sync();
+
+  var self = $("selfBtn"), mir = $("v53Mirror"), row = mir && mir.closest("label");
+  if(self && row){
+    var l = document.createElement("label"), s = document.createElement("span"), c = document.createElement("input"); l.className = row.className; c.type = "checkbox"; c.id = "v193Self"; s.textContent = T("Mijn eigen beeld tonen");
+    l.appendChild(s); l.appendChild(c); row.parentNode.insertBefore(l, row);
+    var show = function(){ c.checked = selfView; }; c.addEventListener("change", function(){ if(c.checked !== selfView) self.dispatchEvent(new MouseEvent("click")); /* does not bubble: a click elsewhere would close the settings */ });
+    new MutationObserver(show).observe(self, {attributes:true, attributeFilter:["aria-pressed"]}); show();
+  }
+  var css = document.createElement("style"); css.setAttribute("data-v193", "");
+  css.textContent = [
+    "body.v69 #selfBtn{display:none!important}",
+    ".v193av{position:absolute;left:0;right:0;bottom:12px;z-index:2;display:flex;justify-content:center;gap:12px;pointer-events:none}.v193av[hidden],#preNoCam[hidden]{display:none!important}",
+    ".v193av button{pointer-events:auto;display:grid;place-items:center;width:48px;height:48px;border-radius:50%;border:1px solid rgba(255,255,255,.55);background:rgba(8,24,28,.66);color:#fff;cursor:pointer}",
+    ".v193av button:hover{background:rgba(8,24,28,.85)}.v193av button.off,.v193av button.off:hover{background:#d64534;border-color:#d64534}.v193av button:disabled{opacity:.6;cursor:default}",
+    ".v193av button:focus-visible{outline:3px solid #7fd4ca;outline-offset:2px}.v193x{display:none}.off .v193x{display:inline}"
+  ].join("\n");
+  document.head.appendChild(css);
 })();
 })();
 </script>

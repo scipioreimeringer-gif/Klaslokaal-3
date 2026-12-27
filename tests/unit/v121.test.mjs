@@ -53,7 +53,7 @@ test('Canvas + Bord open → the camera floats small in a corner; one of them cl
 test('the button puts it back in its column and lets it float again; closing and reopening keeps floating', () => {
   const r = room();
   r.toggle('cv', true); r.toggle('wb', true); assert.equal(r.mode(), 'float'); assert.equal(r.btn.hidden, false);
-  assert.equal(r.btn.attrs['aria-pressed'], 'true');
+  assert.equal(r.btn.attrs['aria-pressed'], 'false', 'v193: pressed = pinned');
   r.click(); assert.equal(r.mode(), 'right', 'vastgezet');
   r.toggle('scr', true); assert.equal(r.mode(), 'right', 'stays in its column while the teacher wants that');
   r.click(); assert.equal(r.mode(), 'float', 'floats again');
@@ -61,6 +61,17 @@ test('the button puts it back in its column and lets it float again; closing and
   r.show(true); assert.equal(r.mode(), 'float');
   r.click(); r.toggle('wb', false); r.toggle('scr', false); r.toggle('wb', true);
   assert.equal(r.mode(), 'float', 'the choice to pin it back ends when Canvas + Bord were not open together');
+});
+
+test('v193: the pin works with one thing open too, until everything is closed', () => {
+  const r = room(); assert.equal(r.btn.hidden, true, 'nothing open: the big video, nothing to pin');
+  r.toggle('cv', true); assert.equal(r.btn.hidden, false); assert.equal(r.btn.attrs['aria-pressed'], 'true');
+  r.click(); assert.equal(r.mode(), 'float'); assert.ok(r.body.classList.contains('v121f')); assert.equal(r.btn.attrs['aria-pressed'], 'false');
+  r.show(false); r.show(true); assert.equal(r.mode(), 'float', 'closed and opened again: still loose');
+  r.toggle('wb', true); r.toggle('wb', false); assert.equal(r.mode(), 'float');
+  r.click(); assert.equal(r.mode(), 'right'); assert.ok(!r.body.classList.contains('v121f'));
+  r.click(); r.toggle('cv', false); assert.equal(r.mode(), 'full'); r.toggle('scr', true); assert.equal(r.mode(), 'right', 'a new start: pinned');
+  r.toggle('scr', false); r.toggle('games', true); assert.equal(r.mode(), 'right'); r.click(); assert.equal(r.mode(), 'float', 'also next to a game');
 });
 
 test('a dragged position is remembered on this device; not on a phone', () => {
@@ -79,6 +90,6 @@ test('layout only: no call, track or recording code in the block; texts translat
   assert.doesNotMatch(block, /peer\.|getUserMedia|MediaRecorder|srcObject|\.call\(|RTCPeer/);
   assert.match(block, /prefers-reduced-motion:reduce/);
   const i18n = read('public/legacy/i18n.js');
-  for (const k of ['Camera terug in het paneel zetten', 'Camera klein laten zweven', 'De camera zweeft nu klein in een hoek. Sleep hem waar je wilt.'])
+  for (const k of ['Camera vastzetten', 'Camera losmaken: laat hem zweven', 'De camera zweeft nu klein in een hoek. Sleep hem waar je wilt.'])
     assert.ok(i18n.includes(`"${k}":[`), k);
 });
