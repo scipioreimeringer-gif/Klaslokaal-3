@@ -2,7 +2,7 @@
 // On Vercel these system variables are always set during the build; locally they fall back to "lokaal".
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  // v179: pages and tabs that were there twice; old links and bookmarks open the page that is left
+  // v180: pages and tabs that were there twice; old links and bookmarks open the page that is left
   async redirects() {
     const tab = (value, destination) => ({source: '/mijn-profiel', has: [{type: 'query', key: 'tab', value}], destination, permanent: false});
     return [tab('voortgang', '/voortgang'), tab('doelen', '/voortgang?tab=leerlijn'), tab('oefenen', '/oefenen'), {source: '/tools', destination: '/leerlijnen', permanent: false}];

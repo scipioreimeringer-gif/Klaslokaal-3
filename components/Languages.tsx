@@ -60,7 +60,7 @@ export function AddLanguage({existing,onClose,onAdded,ready}:{existing:LanguageC
  </div></div>
 }
 
-/** v179: two teachers for one language: choose whose lessons, words and progress. Also on Oefenen and Voortgang. */
+/** v180: two teachers for one language: choose whose lessons, words and progress. Also on Oefenen and Voortgang. */
 export function TeacherTabs({card,current,teacherName,onPick}:{card:LanguageCard<StudentRecord>;current:{id:string}|null;teacherName:(id:string)=>string;onPick:(id:string)=>void}){
  const people=usePeople();
  if(card.relations.length<2)return null;

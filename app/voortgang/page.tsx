@@ -16,7 +16,7 @@ import {t} from '../../lib/i18n';
 function Page(){
  const {items,loaded,teacherName}=useMyStudentProfiles();const mine=useMyLanguageCards();const prefs=useLearnerPrefs();const tab=useQueryParam('tab'),wanted=useQueryParam('student'),taal=useQueryParam('taal'),router=useRouter();
  const cards=mine.cards;const wantedRel=items.find(s=>s.id===wanted),asked=wantedRel?subjectOf(wantedRel):taal||'';
- // v179: ?student= or ?taal= opens that language, the same as on Oefenen
+ // v180: ?student= or ?taal= opens that language, the same as on Oefenen
  useEffect(()=>{if(asked&&prefs.ready&&cards.some(c=>c.code===asked))prefs.setActive(asked)},[asked,prefs.ready,cards.length]);// eslint-disable-line react-hooks/exhaustive-deps
  const code=(cards.some(c=>c.code===asked)?asked:cards.some(c=>c.code===prefs.active)?prefs.active:cards[0]?.code)||'';const card=cards.find(c=>c.code===code);
  const rel=pickRelation(card,wanted);const full=rel?items.find(s=>s.id===rel.id)||null:null;

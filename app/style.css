@@ -2744,9 +2744,13 @@ a.hw-todo-t:hover{text-decoration:underline}
 .ls-edit{display:grid;gap:10px;margin:12px 0;padding:16px;border:1px solid var(--line);border-radius:16px;background:#fff}html body .ls-edit h4{margin:0;font-size:16px;text-transform:none;letter-spacing:0;color:var(--ink)}.ls-edit label{display:grid;gap:4px;font-weight:650;font-size:14px}.ls-edit textarea{width:100%;font-weight:400}.ls-lib{display:grid;gap:8px;justify-items:start}
 .ls-mat{list-style:none;margin:0;padding:0;display:grid;gap:8px}html body .sl-part .ls-mat{padding-left:0}.ls-mat li{display:flex;align-items:center;gap:6px;min-width:0}.ls-mat .button{min-height:44px;white-space:normal;text-align:left;overflow-wrap:anywhere}
 
-/* v179: choose the teacher above Oefenen and Voortgang; the level table fits a phone in every language */
+/* v179: ready-made lessons at the topics of the learning line */
+.ll-topic{border:0;background:none;padding:6px 0;margin:0;font:inherit;color:inherit;text-align:left;cursor:pointer;min-height:40px}.ll-topic:hover b{text-decoration:underline}
+.ll-level .goal .grow{min-width:min(100%,180px);overflow-wrap:anywhere}.lib-go{white-space:nowrap}
+
+/* v180: choose the teacher above Oefenen and Voortgang; the level table fits a phone in every language */
 .page>.teacher-tabs{margin:0 0 12px}
 @media(max-width:560px){.lp-levels{table-layout:fixed;width:100%}html body .lp-levels th,html body .lp-levels td{padding-left:3px;padding-right:3px;overflow-wrap:anywhere;hyphens:auto}html body .lp-levels th{font-size:12px;letter-spacing:0}}
-/* v179: "Meer" was only shown on a phone, so its tabs could not be opened on a computer; the menu must not be cut off */
+/* v180: "Meer" was only shown on a phone, so its tabs could not be opened on a computer; the menu must not be cut off */
 .compact-ws .tabs.tabs44 .tabs-more{display:inline-flex}
 @media(min-width:641px){.compact-ws .tabs.tabs44{overflow:visible;flex-wrap:wrap}}

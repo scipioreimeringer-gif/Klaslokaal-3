@@ -1,4 +1,4 @@
-// v179: every practice and progress screen exists once; old links still lead somewhere.
+// v180: every practice and progress screen exists once; old links still lead somewhere.
 import test from 'node:test'; import assert from 'node:assert/strict'; import {existsSync, readFileSync} from 'node:fs';
 import config from '../../next.config.mjs';
 const url = f => new URL('../../' + f, import.meta.url), read = f => readFileSync(url(f), 'utf8');

@@ -146,7 +146,7 @@ export function workspaceTabs(viewer:'teacher'|'student'):{main:TabDef[];more:Ta
   :{main:[['overzicht','Home',House],['lessen','Mijn lessen',History],['woorden','Woorden',Languages],['huiswerk','Huiswerk',ClipboardList]],
     more:[['bord','Bord',PenLine],['opnames','Opnames',Mic]]};
 }
-/** Old deep links keep working: tab=analyses → Lessen (reports live in their lesson), v179: Voortgang and Oefenen of a
+/** Old deep links keep working: tab=analyses → Lessen (reports live in their lesson), v180: Voortgang and Oefenen of a
  *  learner are pages in the menu (next.config.mjs sends old links there). */
 export function normalizeTab(t:string|null|undefined,viewer:'teacher'|'student'):Tab{
  const x=t==='analyses'?'lessen':t==='taken'?'huiswerk':t||'overzicht';

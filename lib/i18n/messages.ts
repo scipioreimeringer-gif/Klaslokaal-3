@@ -3,6 +3,9 @@
 export const M: Record<string, [string, string, string, string, string]> = {
  "Database-update v174 ontbreekt: voer supabase/v174.sql uit.": ["Database update v174 is missing: run supabase/v174.sql.","Falta a atualização v174 do banco de dados: execute supabase/v174.sql.","Falta la actualización v174 de la base de datos: ejecuta supabase/v174.sql.","La mise à jour v174 de la base manque : exécutez supabase/v174.sql.","Datenbank-Update v174 fehlt: supabase/v174.sql ausführen."],
  "Dit bestand kan niet worden geopend. Probeer het opnieuw.": ["This file cannot be opened. Please try again.","Não foi possível abrir este arquivo. Tente novamente.","No se puede abrir este archivo. Inténtalo de nuevo.","Impossible d’ouvrir ce fichier. Réessayez.","Diese Datei lässt sich nicht öffnen. Versuche es erneut."],
+ "Open les": ["Open lesson", "Abrir aula", "Abrir clase", "Ouvrir la leçon", "Lektion öffnen"],
+ "Andere lessen": ["Other lessons", "Outras aulas", "Otras clases", "Autres leçons", "Weitere Lektionen"],
+ "{0} onderwerpen": ["{0} topics", "{0} temas", "{0} temas", "{0} sujets", "{0} Themen"],
  "Bestanden lezen…": ["Reading files…","Lendo arquivos…","Leyendo archivos…","Lecture des fichiers…","Dateien werden gelesen…"],
  "{0} van {1} lessen": ["{0} of {1} lessons","{0} de {1} aulas","{0} de {1} clases","{0} sur {1} leçons","{0} von {1} Lektionen"],
  "{0} lessen staan in de bibliotheek.": ["{0} lessons are in the library.","{0} aulas estão na biblioteca.","{0} clases están en la biblioteca.","{0} leçons sont dans la bibliothèque.","{0} Lektionen sind in der Bibliothek."],
