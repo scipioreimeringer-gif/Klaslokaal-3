@@ -97,7 +97,7 @@ function Exercises({studentId, lang, onMissing}: {studentId: string; lang: strin
   async function resize(n: number) { const old = size; setSize(n); setErr(''); const r = await supabase()!.rpc('set_word_practice_size', {p_student: studentId, p_per_day: n}); if (r.error) { setSize(old); setErr(t('Opslaan is niet gelukt. Probeer het opnieuw.')); } }
   async function make() {
     setBusy(true); setErr(''); setMsg('');
-    try { const r = await authedPost<{made: number; asked: number; few: boolean; saved: boolean}>(supabase()!, '/api/word-exercises', {studentId, count: 10});
+    try { const r = await authedPost<{made: number; asked: number; few: boolean; saved: boolean; error?: string}>(supabase()!, '/api/word-exercises', {studentId, count: 10, stream: true}); if (r.error) throw new Error(t(r.error));   // v192: stream keeps the connection open
       if (!r.saved) { setErr(t('Voer eerst supabase/v165.sql uit.')); setBusy(false); return; }
       setMsg([t('{0} nieuwe oefeningen gemaakt.', r.made), r.few ? t('Er zijn te weinig goedgekeurde woorden voor meer nieuwe oefeningen. Keur woorden goed of voeg ze toe bij Woorden.') : r.made < r.asked ? t('Oefeningen die niet zeker goed waren, zijn weggegooid.') : ''].filter(Boolean).join(' ')); await load(); }
     catch (e) { setErr(e instanceof Error ? t(e.message) : String(e)); }

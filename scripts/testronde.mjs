@@ -24,7 +24,7 @@ const login = await db.auth.signInWithPassword({email: 'docent@teachyrooms.test'
 const headers = {Authorization: 'Bearer ' + login.data.session.access_token, 'Content-Type': 'application/json', 'x-vercel-protection-bypass': env.VERCEL_AUTOMATION_BYPASS_SECRET};
 async function post(url, body) {
   for (let t = 0; ; t++) {
-    try { const r = await fetch(base + url, {method: 'POST', headers, body: JSON.stringify(body)}), j = JSON.parse(await r.text()); if (r.ok) return j; if (r.status === 429 || t) throw new Error(`${url} ${r.status}: ${j.error}`, {cause: 'api'}); }
+    try { const r = await fetch(base + url, {method: 'POST', headers, body: JSON.stringify(url === '/api/word-exercises' ? {...body, stream: true} : body)}), j = JSON.parse(await r.text()), status = j.status || r.status; if (r.ok && !j.error) return j; if (status === 429 || t) throw new Error(`${url} ${status}: ${j.error}`, {cause: 'api'}); }
     catch (e) { if (e.cause === 'api' || t) throw e; }
   }
 }

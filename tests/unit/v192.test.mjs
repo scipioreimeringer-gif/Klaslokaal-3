@@ -55,3 +55,7 @@ test('nr 30, 32 and 34: an expression once per round; A1 gets one learner', () =
 test('the fixed proof has bad and good sentences in the form the route accepts', () => {
   const l = JSON.parse(read('testrondes/proef.json')); ItemSchema.array().max(80).parse(l.map(x => x.item)); for (const k of ['goed', 'slecht']) assert.ok(l.filter(x => x.expect === k).length >= 8); assert.ok(l.filter(x => x.find).length >= 4); assert.ok(l.every(x => !x.item.sentence.includes('____')));
 });
+test('a long answer keeps the connection open, and a mistake in it is still a mistake', () => {
+  const r = read('app/api/word-exercises/route.ts'), ui = read('components/WordExercises.tsx'); assert.match(r, /body\?\.stream/); assert.match(r, /await authUser\(req\); \} catch \(e\) \{ return jsonError\(e\)/, 'a 401 before the stream begins'); assert.match(ui, /stream: true\}\); if \(r\.error\) throw/); assert.deepEqual(JSON.parse('   {"a":1}'), {a: 1});
+  for (const f of ['scripts/testronde.mjs', 'scripts/proef-controle.mjs']) assert.match(read(f), /stream: true/);
+});

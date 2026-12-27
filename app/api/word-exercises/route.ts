@@ -31,10 +31,23 @@ async function second(items: Item[], level: string, o: Pick<NonNullable<Paramete
   const found = new Map(others.flat()); return {reads: reads.flat(), others: items.map((_, i) => found.get(i) || null)};
 }
 
+type Body = {studentId?: string; count?: number; topics?: unknown; stream?: boolean};
+/** v192: some networks close a connection that is silent for a minute, and making exercises takes longer. With stream: a space
+ *  every ten seconds and then the answer; JSON.parse skips the spaces. The status is 200 by then, so a mistake is {error, status}. */
 export async function POST(req: Request) {
+  const body = await req.json().catch(() => ({})) as Body; if (!body?.stream) return make(req, body || {});
+  try { await authUser(req); } catch (e) { return jsonError(e); }   // an expired login still gives a 401, so that the page can renew it
+  const text = new TextEncoder(); let beat: ReturnType<typeof setInterval> | undefined;
+  return new Response(new ReadableStream<Uint8Array>({
+    async start(c) {
+      const send = (x: string) => { try { c.enqueue(text.encode(x)); } catch { clearInterval(beat); /* the reader is gone */ } };
+      send(' '); beat = setInterval(() => send(' '), 10_000);
+      const r = await make(req, body), out = await r.json(); clearInterval(beat); send(JSON.stringify(r.ok ? out : {...out, status: r.status})); try { c.close(); } catch { /* already closed */ }
+    }, cancel() { clearInterval(beat); }}), {headers: {'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store, no-transform', 'X-Accel-Buffering': 'no'}});
+}
+async function make(req: Request, body: Body): Promise<Response> {
   try {
     const began = Date.now(), {db, user} = await authUser(req);
-    const body = await req.json().catch(() => ({})) as {studentId?: string; count?: number; topics?: unknown};
     const {student, role} = await studentAccess(db, user.id, String(body.studentId || ''));
     if (role !== 'teacher') throw new HttpError(403, 'Alleen de docent maakt oefeningen.');
     if ((body as {check?: boolean}).check) return Response.json(await usageToday(db, user.id, 'exercises'));   // v167: only reads
