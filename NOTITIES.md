@@ -377,3 +377,9 @@ Pas aan voor leerlingen na uitdrukkelijk akkoord.
 - `supabase/v178.sql`: `lesson_shares` (tekst die de leerling mag lezen) en `lesson_materials` (koppeling naar `library_access`: niet meer klaargezet = ook weg bij de les). Eerst v174.
 - `components/LessonShare.tsx`: de docent vult het in op de lespagina, de leerling leest het in `StudentLesson`. Vóór de SQL ziet de leerling niets extra's.
 - Privénotities blijven in `teacher_private_notes`, `lesson_goal_notes` en `goal_progress_notes`. Meldingen openden al de juiste opdracht (v175).
+
+## v179 — lessen uit de bibliotheek bij de leerlijn (wens eigenaar 27 december 2026)
+- `lib/curriculum/lessons.ts` koppelt les en onderwerp op taal, niveau en nummer. Geen SQL en geen stap bij het uploaden. Alleen gedeelde lessen; een eigen les van een docent staat onder "Andere lessen".
+- pt, en, es, fr, de: lesnummer = onderwerpnummer. Nederlands heeft een eigen koppellijst (143 lessen); verandert de nummering van de lessen, pas dan die lijst aan.
+- Leerlijnen en het leertraject van een leerling: knop "Open les" (`components/TopicLessons.tsx`), alleen voor docenten. De pagina Leerlijnen toont nu dezelfde onderwerpen als het leertraject (`visibleGoals`).
+- Klaslokaal: "Bestand openen" (knop in de onderbalk, menu van Slides en het lege paneel; op telefoon via ⋯) opent op taal en niveau van de leerling.

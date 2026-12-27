@@ -16,6 +16,7 @@ import {goalTitle,isStaged,REC_LABEL,STAGES,topicInfo,visibleGoals} from '../lib
 import {learningProfile,type ItemLite} from '../lib/curriculum/profile';
 import {ExplainLangSelect,useExplainLang} from './ExplainLang';
 import {TopicExplain} from './TopicExplain';
+import {LessonButtons,useTopicLessons} from './TopicLessons';
 import {getLang} from '../lib/i18n';
 import {GOAL_STATUSES,shownStatus,GOAL_STATUS_LABEL,LEVELS,SKILLS,SKILL_LABEL,SUBJECTS,subjectOf,type Goal,type GoalProgress,type GoalStatus} from '../lib/learning';
 import {niceDate} from '../lib/data';
@@ -33,7 +34,7 @@ const V34=tt('Voer eerst supabase/v34.sql uit om het leertraject te gebruiken.')
 const v34Error=(m:string)=>/hidden|title_override|level_override|lesson_refs|target_level|lesson_goals|basis_check|PGRST204|PGRST205/.test(m);
 
 export function LearningPath({student,viewer}:{student:Student;viewer:'teacher'|'student'}){
- const teacher=viewer==='teacher';
+ const teacher=viewer==='teacher';const lessons=useTopicLessons(teacher);
  const [subject,setSubject]=useState(subjectOf(student));const [goals,setGoals]=useState<Goal[]>([]);const [prog,setProg]=useState<Record<string,GoalProgress>>({});
  const [err,setErr]=useState('');const [msg,setMsg]=useState('');const [level,setLevel]=useState(student.level||'A1');const [target,setTarget]=useState<string>('');
  const [q,setQ]=useState('');const [fLevel,setFLevel]=useState('all');const [fSkill,setFSkill]=useState('all');const [fStatus,setFStatus]=useState<'all'|GoalStatus>('all');const [showHidden,setShowHidden]=useState(false);
@@ -126,7 +127,7 @@ export function LearningPath({student,viewer}:{student:Student;viewer:'teacher'|
  // v107: covered / practised / official kept apart, mistakes linked to ONE topic (lib/curriculum/link.ts), advice only
  const profile=useMemo(()=>learningProfile(goals.map(g=>({id:g.id,code:(g as {code?:string|null}).code,level:prog[g.id]?.level_override||g.level,status:prog[g.id]?.status||'not_started',hidden:!!prog[g.id]?.hidden,sort:(g as {sort?:number}).sort||0,updated_at:prog[g.id]?.updated_at,lesson_date:prog[g.id]?.lesson_date})),mem,items,{level}),[goals,prog,mem,items,level]);
  return <div className="goals learning-path">
-  {err&&<div className="notice">{err}</div>}
+  {err&&<div className="notice">{err}</div>}{lessons.viewer}
   {msg&&<p className="muted" role="status">{msg}</p>}
   <div className="row between wrap">
    <div className="row wrap">
@@ -200,7 +201,7 @@ export function LearningPath({student,viewer}:{student:Student;viewer:'teacher'|
         {t.continuous&&<p className="muted small">{tt('Doorlopende leerlijn: geen eindstatus, blijft periodiek terugkomen.')}</p>}
         <TopicExplain studentId={student.id} code={t.code} lang={ui}/>
         {studentActs(g,x.title,true)}
-        {teacher&&<div className="row wrap nt2-acts"><button type="button" className="button small secondary" onClick={()=>void toNextLesson(g.id,x.title)}><CalendarDays size={13}/> {tt('Naar de volgende les')}</button>
+        {teacher&&<div className="row wrap nt2-acts"><LessonButtons lessons={lessons.of(t.code)} onOpen={lessons.open}/><button type="button" className="button small secondary" onClick={()=>void toNextLesson(g.id,x.title)}><CalendarDays size={13}/> {tt('Naar de volgende les')}</button>
          <Link className="button small secondary" href={`/leerlingen?student=${student.id}&tab=huiswerk&onderwerp=${encodeURIComponent(x.title)}`}>{tt('Huiswerk over dit onderwerp')}</Link></div>}</details>
        {teacher?<Sel className={'cell gsel gs-'+status} value={status} onChange={e=>void patch([g.id],{status:e.target.value as GoalStatus})} aria-label={tt("Status")}>{STATUSES.map(st=><option key={st} value={st}>{GOAL_STATUS_LABEL[st]}</option>)}</Sel>:<span className={'gstat gs-'+status}>{GOAL_STATUS_LABEL[status]}</span>}</div>
       {(p&&status!=='not_started'||!!pr&&(!!pr.covered||!!pr.practised||teacher&&(pr.errors.length>0||!!pr.advice)))&&<div className="nt2-meta">
