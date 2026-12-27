@@ -7,8 +7,8 @@ import {mixed, type Exercise} from './check.ts';
 import {GAPS, gapExercise, type Gap} from './bankGap.ts';
 import type {TopicCode} from './topics.ts';
 
-/** The numbers the owner approved. Empty = nobody gets a fixed sentence yet. */
-export const APPROVED: number[] = [];
+/** The numbers the owner approved: all 220 ("ik vind alles goed", 27 December 2026). New sentences are not in here until the owner has read them. */
+export const APPROVED: number[] = Array.from({length: 220}, (_, i) => i + 1);
 // nr | kind | level | begin | subject | parts, in order | infinitive | right answer | also right (; between)
 const ROWS = `1|inv|A1|Morgen|ik|een nieuwe jas|kopen|koop ik een nieuwe jas|
 2|inv|A1|Na het eten|we|altijd;koffie|drinken|drinken we altijd koffie|
@@ -48,7 +48,7 @@ const ROWS = `1|inv|A1|Morgen|ik|een nieuwe jas|kopen|koop ik een nieuwe jas|
 36|sub|B1|Ik schrijf het op, zodat|ik|het;niet|vergeten|ik het niet vergeet|
 37|sub|B1|Ik ruim de keuken op, voordat|mijn schoonouders|vanavond;op bezoek|komen|mijn schoonouders vanavond op bezoek komen|
 38|sub|B1|Mijn collega vertelt dat|ze|in september;een baby|krijgen|ze in september een baby krijgt|
-39|sub|B1|Ik wacht hier, totdat|de bus|naar het centrum|komen|de bus naar het centrum komt|
+39|sub|B1|Ik wacht hier, totdat|mijn vriendin|klaar|zijn|mijn vriendin klaar is|
 40|sub|B1|We nemen een taxi, als|de laatste trein|al;weg|zijn|de laatste trein al weg is|`;
 export type Fixed = {nr: number; topic: 'nl-inversion' | 'nl-subclause'; level: string; start: string; subject: string; parts: string[]; inf: string; answers: string[]};
 export const BANK: Fixed[] = ROWS.split('\n').map(r => { const [nr, kind, level, start, subject, parts, inf, right, also] = r.split('|');

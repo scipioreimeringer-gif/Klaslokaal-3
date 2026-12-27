@@ -82,7 +82,7 @@ const ROWS = `41|present|A1|Mijn zus {woont} in Utrecht.|wonen|2
 93|participle|B1|We hebben het hele huis {geschilderd}.|schilderen
 94|participle|B1|Mijn ouders zijn vorig jaar {verhuisd}.|verhuizen
 95|participle|B1|Ik heb de rekening gisteren {betaald}.|betalen
-96|participle|B1|De huisarts heeft mij een ander medicijn {gegeven}.|geven
+96|participle|B1|De huisarts heeft me een ander medicijn {gegeven}.|geven
 97|participle|B1|Mijn huisbaas heeft nog niet op mijn mail {gereageerd}.|reageren
 98|participle|B1|Wie heeft deze taart {gebakken}?|bakken
 99|participle|B1|Het heeft vannacht {gevroren}.|vriezen
