@@ -15,7 +15,7 @@ import {t,locale} from '../lib/i18n';
 import {dayValue,fmtMoney,withTariff,type BillLesson,type Tariff} from '../lib/billing';
 import {preplyBill,preplyMoney,preplyStudent,type PreplyPrice} from '../lib/preply';
 import {PreplyLessonPrice,PreplyPrices} from './PreplyMoney';
-import {linkName} from '../lib/family';
+import {isForKid,lessonKids,lessonName,lessonTeacher,linkName} from '../lib/family';
 import {DurationPicker,recentDurations,rememberDuration} from './DurationPicker';
 import {MoneyAmount} from './MoneyAmount';
 import {isOver,isTrialLesson,lessonTone} from '../lib/lessonTone';
@@ -58,13 +58,16 @@ function useNow(ms=30000){const [n,setN]=useState(()=>Date.now());useEffect(()=>
 
 /* ---------------- small pieces ---------------- */
 export function StatusChip({state}:{state:LessonState}){return <span className={'lstate '+state}>{stateLabel(state)}</span>}
+/** v180: the student of a lesson, with the name(s) it is for: "Valerie & Lars" */
+const relOf=(l:Lesson,all:Map<string,StudentRecord>):StudentRecord|undefined=>{const r=all.get(l.student_id);return r&&{...r,name:lessonName(l,all.values())}};
 const langOf=(l:Lesson,rel?:StudentRecord)=>l.language||(rel?relationLanguage(rel):'');
-function Who({l,rel,mode,teacherName,size=36}:{l:Lesson;rel?:StudentRecord;mode:'teacher'|'student';teacherName:(id:string)=>string;size?:number}){
- const name=mode==='teacher'?(rel?.name||t('Leerling')):(teacherName(l.student_id)||t('Docent'));
+type TeacherOf=(sid:string,l?:Lesson)=>string;
+function Who({l,rel,mode,teacherName,size=36}:{l:Lesson;rel?:StudentRecord;mode:'teacher'|'student';teacherName:TeacherOf;size?:number}){
+ const name=mode==='teacher'?(rel?.name||t('Leerling')):(teacherName(l.student_id,l)||t('Docent'));
  return <><Avatar userId={mode==='teacher'?rel?.user_id:l.teacher_id} name={name} size={size}/><span className="who-name">{name}</span></>
 }
 /** v45: the existing profile of the relation (teacher: student profile; student: own lessons with this teacher). */
-export const profileHref=(l:Pick<Lesson,'student_id'>,mode:'teacher'|'student')=>mode==='teacher'?'/leerlingen?student='+encodeURIComponent(l.student_id):'/mijn-profiel?student='+encodeURIComponent(l.student_id);
+export const profileHref=(l:Pick<Lesson,'student_id'|'only_student'>,mode:'teacher'|'student')=>(mode==='teacher'?'/leerlingen?student=':'/mijn-profiel?student=')+encodeURIComponent(l.only_student||l.student_id);
 /** v45: the existing lesson details (agenda dialog) for one lesson. */
 export const lessonHref=(l:Pick<Lesson,'id'>)=>'/agenda?les='+encodeURIComponent(l.id);
 
@@ -80,18 +83,18 @@ const PreplyWho=({e,size}:{e:PreplyLesson;size:number})=>{const name=preplyStude
 export function NextLessonPanel({mode,compact=false,only}:{mode:'teacher'|'student';compact?:boolean;only?:string[]}){
  const {studentLinks}=useAuth();useSyncTimeZone();const now=useNow();const tz=browserTimeZone();
  const range=useMemo(()=>({from:new Date(Date.now()-12*3600e3).toISOString(),to:new Date(Date.now()+AHEAD*86400e3).toISOString()}),[]);
- const {lessons:all,relations,ready,loaded,error}=useLessons(range,mode);const lessons=only?all.filter(l=>only.includes(l.student_id)):all;
- const teacherName=(sid:string)=>linkName(studentLinks.find(x=>x.id===sid));
+ const {lessons:all,relations,ready,loaded,error}=useLessons(range,mode);const lessons=only?all.filter(l=>only.some(id=>isForKid(l,id,relations.values()))):all;
+ const teacherName:TeacherOf=(sid,l)=>{const n=linkName(studentLinks.find(x=>x.id===sid));return l?lessonTeacher(l,relations.values(),n):n};
  const next=nextLesson(lessons,now);
  // v161 (owner): the teacher's Preply lessons count as next lessons too (they are given on Preply: no classroom button)
- const pre=useNextPreply(mode==='teacher',range);const ups=upcoming(lessons,pre||[],now,l=>relations.get(l.student_id)?.name||'');const first=ups[0];
+ const pre=useNextPreply(mode==='teacher',range);const ups=upcoming(lessons,pre||[],now,l=>relOf(l,relations)?.name||'');const first=ups[0];
  // v172: "DAARNA" = every lesson after the next one; the list shows three and unfolds the rest
  const after=ups.slice(1).map((u):UpRow=>{const base={key:u.key,starts_at:u.starts_at,ends_at:u.ends_at};if(u.preply)return {...base,name:preplyStudent(u.preply.title),lang:''};
-  const l=u.lesson,r=relations.get(l.student_id),profile=profileHref(l,mode);
-  return {...base,name:mode==='teacher'?(r?.name||t('Leerling')):(teacherName(l.student_id)||t('Docent')),userId:mode==='teacher'?r?.user_id:l.teacher_id,lang:langOf(l,r),links:{classroom:classroomHref(l,mode),profile,notes:profile+'&tab=lessen',homework:profile+'&tab=huiswerk',manage:lessonHref(l)}}});
+  const l=u.lesson,r=relOf(l,relations),profile=profileHref(l,mode);
+  return {...base,name:mode==='teacher'?(r?.name||t('Leerling')):(teacherName(l.student_id,l)||t('Docent')),userId:mode==='teacher'?r?.user_id:l.teacher_id,lang:langOf(l,r),links:{classroom:classroomHref(l,mode),profile,notes:profile+'&tab=lessen',homework:profile+'&tab=huiswerk',manage:lessonHref(l)}}});
  if(!ready)return <section className="panel next-lesson"><p className="muted">{t('De agenda is nog niet ingesteld: voer supabase/v30.sql uit.')}</p></section>;
  if(!loaded||!pre)return <section className="panel next-lesson"><div className="loader small"/></section>;
- const rel=next?relations.get(next.student_id):undefined;const lang=next?langOf(next,rel):'';
+ const rel=next?relOf(next,relations):undefined;const lang=next?langOf(next,rel):'';
  // v76: compact card for the student dashboard — photo + full name on top, one line with language/date/time, countdown,
  // planned topics, the classroom button at the bottom (later lessons live in the agenda)
  if(compact)return <section className="panel next-lesson compact nl2" aria-label={t('Volgende les')}>
@@ -160,9 +163,9 @@ export function useAgenda(range:{from:string;to:string}|null):AgendaCtx{
 const KIND_ICON={teach:Presentation,learn:GraduationCap,personal:UserRound};
 export const kindLabel=(k:AgendaKind)=>k==='teach'?t('Docent'):k==='learn'?t('Leerling'):t('Persoonlijk');
 /** "Docent · Nederlands met Madison" / "Leerling · Portugees met Esther" / "Persoonlijk · Tandarts" */
-function itemText(i:AgendaItem,rel:StudentRecord|undefined,teacherName:(sid:string)=>string){
+function itemText(i:AgendaItem,rel:StudentRecord|undefined,teacherName:TeacherOf){
  if(i.kind==='personal')return i.event.title;
- const lang=langOf(i.lesson,rel);const other=i.kind==='teach'?(rel?.name||t('Leerling')):(teacherName(i.lesson.student_id)||t('Docent'));
+ const lang=langOf(i.lesson,rel);const other=i.kind==='teach'?(rel?.name||t('Leerling')):(teacherName(i.lesson.student_id,i.lesson)||t('Docent'));
  return (lang?languageName(lang)+' ':t('Les')+' ')+t('met {0}',other);
 }
 /** v146: a phone in portrait — the month cells then show short amounts */
@@ -193,7 +196,7 @@ export function AgendaView({openNew,openId,note,openBooking}:{openNew?:boolean;o
  const [gone,setGone]=useState(false);const [arrived,setArrived]=useState('');useArrived(!!note&&arrived===note);
  useEffect(()=>{setGone(false);if(openId==null||!user||!loaded)return;const miss=()=>{setGone(true);setArrived(note||'')};if(!/^[0-9a-f-]{36}$/i.test(openId)){miss();return}
   let off=false;void supabase()?.from('lessons').select(LESSON_COLUMNS).eq('id',openId).maybeSingle().then(({data,error:e})=>{if(off||e)return;const it=data?mergeAgenda(user.id,[[data as Lesson]],learnerIds)[0]:null;if(!it){miss();return}setOpen(it);setAnchor(dayKey(it.starts_at,tz));setArrived(note||'')});return()=>{off=true}},[openId,note,user?.id,loaded]);// eslint-disable-line react-hooks/exhaustive-deps
- const teacherName=(sid:string)=>linkName(studentLinks.find(x=>x.id===sid));
+ const teacherName:TeacherOf=(sid,l)=>{const n=linkName(studentLinks.find(x=>x.id===sid));return l?lessonTeacher(l,relations.values(),n):n};
  const visible=applyFilter(items,shown).filter(i=>showCancelled||i.kind==='personal'||i.lesson.status!=='cancelled');
  // v111: drag an appointment to another day (same start time); the database still refuses double bookings
  const [drag,setDrag]=useState<{item:AgendaItem;from:string}|null>(null);const [over,setOver]=useState('');const [moving,setMoving]=useState('');
@@ -267,16 +270,16 @@ const [avail,setAvail]=useState(false);const [booking,setBooking]=useState(!!ope
      {canTeach&&(()=>{const v=dayValue(list.flatMap(billOf),now);const e=Object.keys(v.earned).length,p=Object.keys(v.planned).length;
       return e||p?<MoneyAmount className={'ag-money'+(e?' earned':'')} tiny={tiny} m={e?v.earned:v.planned} hint={e?t('Verdiend op deze dag'):t('Gepland op deze dag')} suffix={e&&p?' +':''}/>:null})()}
      {canTeach&&ready&&<button className="iconbtn tiny" title={t('Les inplannen')} aria-label={t('Les inplannen')} onClick={()=>setForm({day:d})}><Plus size={14}/></button>}</div>
-    {list.map(i=>{const goo=i.kind==='personal'&&i.event.kind==='busy';const blk=goo||i.kind==='personal'&&i.event.kind==='block';const pre=i.kind==='personal'&&i.event.kind==='preply';const I=blk?Ban:pre?Presentation:KIND_ICON[i.kind];const lbl=goo?(googleTitle(i.event)?'Google':t('Bezet (Google)')):blk?t('Geblokkeerd'):pre?'Preply':kindLabel(i.kind);const rel=i.kind==='personal'?undefined:relations.get(i.lesson.student_id);const st=i.kind==='personal'?(Date.parse(i.ends_at)<=now?'completed':'scheduled'):lessonState(i.lesson,now);const lang=i.kind==='personal'?'':langOf(i.lesson,rel);const text=itemText(i,rel,teacherName);
+    {list.map(i=>{const goo=i.kind==='personal'&&i.event.kind==='busy';const blk=goo||i.kind==='personal'&&i.event.kind==='block';const pre=i.kind==='personal'&&i.event.kind==='preply';const I=blk?Ban:pre?Presentation:KIND_ICON[i.kind];const lbl=goo?(googleTitle(i.event)?'Google':t('Bezet (Google)')):blk?t('Geblokkeerd'):pre?'Preply':kindLabel(i.kind);const rel=i.kind==='personal'?undefined:relOf(i.lesson,relations);const st=i.kind==='personal'?(Date.parse(i.ends_at)<=now?'completed':'scheduled'):lessonState(i.lesson,now);const lang=i.kind==='personal'?'':langOf(i.lesson,rel);const text=itemText(i,rel,teacherName);
      // v141: colour = trial / paid / not paid; every lesson that is over gets the check mark (Preply too)
      const trial=i.kind==='teach'&&isTrialLesson(i.lesson,rel?.email),tone=i.kind==='teach'?lessonTone(i.lesson,rel?.email,!!billing):'',done=i.kind==='personal'?pre&&st==='completed':isOver(i.lesson,now);
      const info=lbl+(trial?' · '+t('Proefles'):'')+' · '+text+(i.kind==='teach'&&i.lesson.payment_status&&i.lesson.payment_status!=='na'?' · '+t(PAY_LABEL[i.lesson.payment_status]):'');
      const can=dragInfo(i,now,tz,dayKey);const short=!blk&&isShort(i);const face=view!=='month'&&!blk&&(i.kind!=='personal'||pre); // v133: up to 30 minutes = a card of half the height
      return <button key={i.key} draggable={can&&!moving} onDragStart={e=>{e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',text);setMoved(null);setDrag({item:i,from:d})}} onDragEnd={()=>{setDrag(null);setOver('')}} className={'agenda-item k-'+i.kind+(face?' has-face':'')+(short?' is-short':'')+(can?' can-drag':'')+(drag?.item.key===i.key||moving===i.key?' dragging':'')+(blk?' k-block':pre?' k-preply':'')+(tone?' pay-'+tone:'')+(done?' is-done':'')+' '+st} onClick={()=>setOpen(i)} title={info+(can?' — '+t('Sleep naar een andere dag om te verplaatsen'):'')} aria-label={info+' · '+clock(i.starts_at,tz)}>
-     {face&&<Avatar className="ai-face" size={36} userId={i.kind==='teach'?rel?.user_id:i.kind==='learn'?i.lesson.teacher_id:null} name={i.kind==='personal'?preplyStudent(i.event.title):i.kind==='teach'?(rel?.name||t('Leerling')):(teacherName(i.lesson.student_id)||t('Docent'))}/>}
+     {face&&<Avatar className="ai-face" size={36} userId={i.kind==='teach'?rel?.user_id:i.kind==='learn'?i.lesson.teacher_id:null} name={i.kind==='personal'?preplyStudent(i.event.title):i.kind==='teach'?(rel?.name||t('Leerling')):(teacherName(i.lesson.student_id,i.lesson)||t('Docent'))}/>}
      <span className="ai-time">{i.kind!=='teach'&&<I size={13} aria-hidden className="ai-kind"/>}{blk&&(dayKey(i.starts_at,tz)<d||clock(i.starts_at,tz)==='00:00')&&(dayKey(Date.parse(i.ends_at)-1,tz)>d||clock(i.ends_at,tz)==='00:00')?t('Hele dag'):<>{clock(i.starts_at,tz)}<span className="ai-end">–{clock(i.ends_at,tz)}</span></>}{(view==='month'||short)&&lang&&<Flag code={lang} size={14}/>}</span>
      {/* v111: the person first — the language is the flag (month) or the line below (day/week) */}
-     <span className="ai-name">{i.kind==='personal'?text:i.kind==='teach'?(rel?.name||t('Leerling')):(teacherName(i.lesson.student_id)||t('Docent'))}</span>
+     <span className="ai-name">{i.kind==='personal'?text:i.kind==='teach'?(rel?.name||t('Leerling')):(teacherName(i.lesson.student_id,i.lesson)||t('Docent'))}</span>
      {view!=='month'&&!short&&<span className="ai-sub">{lang?<><Flag code={lang} size={14}/> {trial?t('Proefles'):languageName(lang)}</>:trial?t('Proefles'):lbl}{i.kind!=='personal'&&i.lesson.series_id&&<Repeat size={12} aria-label={t('Wekelijks')}/>}</span>}
      {/* v115: what this lesson earns, also in the month view (green once the lesson is done) */}
      {i.kind==='teach'&&i.lesson.price_cents!=null&&i.lesson.status!=='cancelled'&&<MoneyAmount inside tiny={tiny} className={'ai-price'+(st==='completed'?' earned':'')} m={{[i.lesson.currency||'EUR']:i.lesson.price_cents}}/>}
@@ -288,7 +291,7 @@ const [avail,setAvail]=useState(false);const [booking,setBooking]=useState(!!ope
   </div>}
   {moved&&<div className="agenda-moved" role="status"><span>{moved.text}</span>{moved.item&&<button type="button" className="button small secondary" onClick={()=>void undoMove(moved.item!)}>{t('Ongedaan maken')}</button>}<button type="button" className="iconbtn" aria-label={t('Sluiten')} onClick={()=>setMoved(null)}><X size={16}/></button></div>}
   {loaded&&ready&&!days.some(d=>groups.get(d)?.length)&&<div className="emptystate"><CalendarDays size={30}/><strong>{t('Geen afspraken in deze periode')}</strong>{canTeach?<button className="button small" onClick={()=>setForm({})}><CalendarPlus size={15}/> {t('Les inplannen')}</button>:<p className="muted">{t('Zodra je docent een les inplant, zie je die hier.')}</p>}</div>}
-  {open&&open.kind!=='personal'&&<LessonDetail lesson={open.lesson} rel={relations.get(open.lesson.student_id)} mode={open.kind==='teach'?'teacher':'student'} teacherName={teacherName} onClose={()=>setOpen(null)} onEdit={()=>{setForm({lesson:open.lesson});setOpen(null)}} onChanged={()=>{setOpen(null);changed()}}/>}
+  {open&&open.kind!=='personal'&&<LessonDetail lesson={open.lesson} rel={relOf(open.lesson,relations)} kids={open.kind==='teach'?lessonKids(open.lesson,relations.values()):[]} mode={open.kind==='teach'?'teacher':'student'} teacherName={teacherName} onClose={()=>setOpen(null)} onEdit={()=>{setForm({lesson:open.lesson});setOpen(null)}} onChanged={()=>{setOpen(null);changed()}}/>}
   {open&&open.kind==='personal'&&<PersonalDetail ev={open.event} tz={tz} preply={preply} onPriced={()=>{setOpen(null);reload()}} onClose={()=>setOpen(null)} onEdit={()=>{setPform({event:open.event});setOpen(null)}} onChanged={()=>{setOpen(null);changed()}}/>}
   {form&&canTeach&&<LessonForm initial={form.lesson} day={form.day} relations={[...relations.values()].filter(r=>!r.archived_at&&r.teacher_id===user?.id)} busy={items} onClose={()=>setForm(null)} onSaved={()=>{setForm(null);changed()}}/>}
   {pform&&(pform.block||pform.event?.kind==='block'?<BlockForm initial={pform.event} tz={tz} onClose={()=>setPform(null)} onSaved={()=>{setPform(null);changed()}}/>
@@ -445,7 +448,7 @@ function localToInstant(date:string,time:string,tz:string){try{const guess=Date.
 
 /* ---------------- details of one lesson ---------------- */
 type Links={recordings:number;analysis:{id:string;status:string}|null;homework:number;notes:boolean;joint?:number;recMin?:number};
-function LessonDetail({lesson:l,rel,mode,teacherName,onClose,onEdit,onChanged}:{lesson:Lesson;rel?:StudentRecord;mode:'teacher'|'student';teacherName:(id:string)=>string;onClose:()=>void;onEdit:()=>void;onChanged:()=>void}){
+function LessonDetail({lesson:l,rel,kids,mode,teacherName,onClose,onEdit,onChanged}:{lesson:Lesson;rel?:StudentRecord;kids:StudentRecord[];mode:'teacher'|'student';teacherName:TeacherOf;onClose:()=>void;onEdit:()=>void;onChanged:()=>void}){
  const now=useNow();const tz=browserTimeZone();const people=usePeopleTz();const st=lessonState(l,now);const lang=langOf(l,rel);
  // v175: the notifications about this lesson are read; "moved" only for the time that is on the screen, "cancelled" only when it says so
  useSeen({student:l.student_id,kinds:l.status==='cancelled'?['lesson_planned','lesson_moved','lesson_cancelled']:['lesson_planned'],ref:l.id});
@@ -463,6 +466,8 @@ function LessonDetail({lesson:l,rel,mode,teacherName,onClose,onEdit,onChanged}:{
  async function saveNotes(){const {error}=await supabase()!.from('lesson_teacher_notes').upsert({lesson_id:l.id,notes,updated_at:new Date().toISOString()},{onConflict:'lesson_id'});setMsg(error?error.message:t('Opgeslagen ✓'));if(!error)setSavedNotes(notes)}
  async function cancel(all:boolean){if(!confirm(all?t('Deze en alle volgende lessen van deze reeks annuleren?'):t('Deze les annuleren? Je leerling ziet de les als geannuleerd.')))return;
   let q=supabase()!.from('lessons').update({status:'cancelled'});q=all&&l.series_id?q.eq('series_id',l.series_id).gte('starts_at',l.starts_at):q.eq('id',l.id);const {error}=await q;if(error){setMsg(planningError(error.message));return}onChanged()}
+ /* v180: only who the lesson is for; student, price and payment stay */
+ async function forWhom(v:string,all:boolean){const q=supabase()!.from('lessons').update({only_student:v||null});const {error}=await(all&&l.series_id?q.eq('series_id',l.series_id).gte('starts_at',l.starts_at):q.eq('id',l.id));if(error){setMsg(error.message);return}onChanged()}
  async function restore(){const {error}=await supabase()!.from('lessons').update({status:'scheduled',cancelled_at:null}).eq('id',l.id);if(error){setMsg(planningError(error.message));return}onChanged()}
  const base='/'+(mode==='teacher'?'leerlingen?student=':'mijn-profiel?student=')+l.student_id+'&tab=';
  return <div className="modal-scrim" onClick={onClose}><div className="modal card lesson-detail" role="dialog" aria-modal="true" aria-label={t('Les')} onClick={e=>e.stopPropagation()}>
@@ -472,10 +477,11 @@ function LessonDetail({lesson:l,rel,mode,teacherName,onClose,onEdit,onChanged}:{
    :<p className="ld-when"><Clock size={15}/> {fmtWhen(l,tz)} <small className="muted">({minutesOf(l)} {t('min')})</small>{mode==='teacher'&&l.status!=='cancelled'&&<button type="button" className="button small secondary ld-edit" onClick={()=>setEditTime(true)}><Pencil size={14}/> {t('Tijd wijzigen')}</button>}</p>}
   {otherTz&&otherTz!==tz&&<p className="muted small">{mode==='teacher'?t('Voor de leerling: {0} ({1})',clock(l.starts_at,otherTz)+'–'+clock(l.ends_at,otherTz),otherTz.replace(/_/g,' ')):t('Voor je docent: {0} ({1})',clock(l.starts_at,otherTz)+'–'+clock(l.ends_at,otherTz),otherTz.replace(/_/g,' '))}</p>}
   {st==='scheduled'&&<p className="next-count">{countdown(l.starts_at,now)}</p>}
+  {mode==='teacher'&&kids.length>1&&st!=='cancelled'&&'only_student' in l&&<ForWhom kids={kids} value={l.only_student||''} series={!!l.series_id} onChange={(v,all)=>void forWhom(v,all)}/>}
   {st!=='cancelled'&&<div className="row"><Link className="button" href={classroomHref(l,mode)}><Video size={16}/> {t('Naar het klaslokaal')}</Link>
    {/* v87: move a lesson — also when it has started but did not really take place (no joint presence yet) */}
    {mode==='teacher'&&(st==='scheduled'||(st==='live'&&!links?.joint))&&<button className="button secondary" onClick={onEdit}><CalendarClock size={16}/> {t('Verplaatsen')}</button>}
-   {st==='scheduled'&&<AddToCalendar item={{kind:mode==='teacher'?'teach':'learn',item_id:l.id,student_id:l.student_id,starts_at:l.starts_at,ends_at:l.ends_at,timezone:l.timezone,language:lang||null,teacher_name:teacherName(l.student_id)||null,student_name:rel?.name||null}}/>}</div>}
+   {st==='scheduled'&&<AddToCalendar item={{kind:mode==='teacher'?'teach':'learn',item_id:l.id,student_id:l.student_id,starts_at:l.starts_at,ends_at:l.ends_at,timezone:l.timezone,language:lang||null,teacher_name:teacherName(l.student_id,l)||null,student_name:rel?.name||null}}/>}</div>}
   <LessonPayment lesson={l} mode={mode} onChanged={onChanged}/>
   {links&&(links.joint||links.recMin)?<p className="muted small ld-times">{t('Gepland {0} min',minutesOf(l))}{links.joint?' · '+t('samen aanwezig {0} min',links.joint):''}{links.recMin?' · '+t('opname {0} min',links.recMin):''}</p>:null}
   {links&&<div className="ld-links"><h4>{t('Bij deze les')}</h4><ul>
@@ -513,6 +519,13 @@ function LessonTime({lesson:l,onClose,onSaved}:{lesson:Lesson;onClose:()=>void;o
  </form>
 }
 
+/* ---------------- v180: brothers/sisters: for both or for one of them ---------------- */
+function ForWhom({kids,value,onChange,series=false}:{kids:StudentRecord[];value:string;onChange:(v:string,all:boolean)=>void;series?:boolean}){
+ const [all,setAll]=useState(false);
+ return <div className="stack forwhom"><span className="label">{t('Voor wie is deze les?')}</span><div className="seg" role="group" aria-label={t('Voor wie is deze les?')}><button type="button" aria-pressed={!value} onClick={()=>onChange('',all)}>{kids.map(k=>k.name).join(' & ')}</button>{kids.map(k=><button type="button" key={k.id} aria-pressed={value===k.id} onClick={()=>onChange(k.id,all)}>{t('Alleen {0}',k.name)}</button>)}</div>
+  {series&&<label className="row lf-opt"><input type="checkbox" checked={all} onChange={e=>setAll(e.target.checked)}/> {t('Ook voor alle volgende lessen in deze reeks')}</label>}</div>
+}
+
 /* ---------------- plan / change a lesson (teacher) ---------------- */
 /* v131: the length is typed; before anything was planned it starts at 50 minutes, after that at the length used last */
 export const STANDARD_MINUTES=50;
@@ -529,6 +542,7 @@ function LessonForm({initial,day,relations,busy=[],onClose,onSaved}:{initial?:Le
  const [language,setLanguage]=useState(initial?.language||'');
  const [weekly,setWeekly]=useState(false);const [weeks,setWeeks]=useState(8);
  const [notes,setNotes]=useState('');const [saving,setBusy]=useState(false);const [msg,setMsg]=useState('');
+ const kids=initial?[]:lessonKids({student_id:student},relations);const [one,setOne]=useState('');const oneOk=kids.some(k=>k.id===one)?one:'';
  useEffect(()=>{if(!initial)setLanguage(rel?relationLanguage(rel):'')},[student]);// eslint-disable-line react-hooks/exhaustive-deps
  useEffect(()=>{const k=(e:KeyboardEvent)=>{if(e.key==='Escape')onClose()};window.addEventListener('keydown',k);return()=>window.removeEventListener('keydown',k)},[onClose]);
  const studentTz=rel?.user_id?people.get(rel.user_id):undefined;
@@ -539,6 +553,7 @@ function LessonForm({initial,day,relations,busy=[],onClose,onSaved}:{initial?:Le
    if(!r.error&&(language||null)!==(initial.language||null)){const u=await db.from('lessons').update({language:language||null}).eq('id',initial.id);if(u.error){setBusy(false);setMsg(planningError(u.error.message));return}}
    setBusy(false);if(r.error){setMsg(planningError(r.error.message));return}rememberDuration(minutes,seed);onSaved();return}
   const r=await db.rpc('schedule_lessons',{p_student:student,p_local_start:local,p_tz:tz,p_minutes:minutes,p_weeks:weekly?weeks:1,p_language:language||null,p_notes:notes});
+  if(!r.error&&oneOk){const u=await db.from('lessons').update({only_student:oneOk}).in('id',((r.data||[]) as Lesson[]).map(x=>x.id));if(u.error){setBusy(false);setMsg(/only_student/.test(u.error.message)?t('De les is ingepland. Voer eerst supabase/v180.sql uit om voor één kind te kiezen.'):u.error.message);return}}
   setBusy(false);if(r.error){setMsg(planningError(r.error.message));return}rememberDuration(minutes,seed);onSaved()}
  const zones=useMemo(()=>timeZones(),[]);
  return <div className="modal-scrim" onClick={onClose}><div className="modal card lesson-form" role="dialog" aria-modal="true" aria-label={initial?t('Les wijzigen'):t('Les inplannen')} onClick={e=>e.stopPropagation()}>
@@ -547,6 +562,7 @@ function LessonForm({initial,day,relations,busy=[],onClose,onSaved}:{initial?:Le
   {!relations.length?<p className="muted">{t('Voeg eerst een leerling toe.')} <Link href="/leerlingen?nieuw=1">{t('Leerling toevoegen')}</Link></p>:<>
   <div className="stack"><span className="label">{t('Leerling')}</span><Select<string> className="sel sel-field lf-student" label={t('Leerling')} value={student} disabled={!!initial} onChange={setStudent}
    options={relations.map(r=>({value:r.id,label:r.name,hint:languageName(relationLanguage(r))+(r.level?' · '+r.level:''),icon:<Initials name={r.name}/>}))}/></div>
+  {kids.length>1&&<ForWhom kids={kids} value={oneOk} onChange={v=>setOne(v)}/>}
   <div className="grid2">
    <label className="stack"><span className="label">{t('Datum')}</span><input className="field" type="date" value={date} onChange={e=>setDate(e.target.value)} required/></label>
    <label className="stack"><span className="label">{t('Begintijd')}</span><input className="field" type="time" value={time} step={300} onChange={e=>setTime(e.target.value)} required/></label>

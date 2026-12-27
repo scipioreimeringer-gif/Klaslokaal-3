@@ -42,7 +42,6 @@ export const DYNAMIC = [
   'Spreekvragen', 'Werkwoorden', 'Checklist', 'Oefenopname',
   // app/leerlingen FIELDS
   'Algemene notities en feedback', 'Wat wil deze leerling bereiken?', 'Zichtbaar voor de leerling', 'Algemeen huiswerk', 'Lesgeschiedenis (vrije tekst)', 'Oudere aantekeningen; nieuwe lessen worden automatisch per datum bewaard',
-  // app/tools
   'AI-huiswerk', 'Flashcards', 'Quizzen', 'Toetsen', 'Voortgangsrapporten', 'Lesanalyse',
   // lib/data.ts
   'De database-update v27 is nog niet uitgevoerd. Voer supabase/v27.sql uit in de Supabase SQL Editor.',

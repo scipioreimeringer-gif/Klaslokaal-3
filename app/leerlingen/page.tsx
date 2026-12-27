@@ -1,5 +1,5 @@
 'use client';
-import {useCallback,useEffect,useRef,useState,Suspense} from 'react';
+import {useCallback,useEffect,useMemo,useRef,useState,Suspense} from 'react';
 import {Sel} from '../../components/Dropdown';
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
@@ -19,7 +19,8 @@ import {subjectOf} from '../../lib/learning';
 import {t,locale} from '../../lib/i18n';
 import {levelClass,levelOf} from '../../lib/tone';
 import {LevelBar,StudentCard} from '../../components/StudentCard';
-import {relatives} from '../../lib/family';
+import {firstStart,perKid,relatives} from '../../lib/family';
+import {LESSON_COLUMNS,type Lesson} from '../../lib/lessons';
 import {SiblingForm} from '../../components/SiblingForm';
 import {LinkRow} from '../../components/CopyLink';
 import {copySoon} from '../../lib/copySoon';
@@ -68,9 +69,9 @@ function StudentsPage(){
  const [items,setItems]=useState<StudentRecord[]>([]);const [name,setName]=useState('');const [email,setEmail]=useState('');const [subject,setSubject]=useState('');const [lang,setLangRaw]=useState('nl');const setLang=(v:string)=>setLangRaw(v);const [message,setMessage]=useState('');const [busy,setBusy]=useState(false);const [inviteLink,setInviteLink]=useState('');const [copied,setCopied]=useState(false);const [direct,setDirect]=useState(true);const [saveState,setSaveState]=useState('');
  const timers=useRef<Record<string,ReturnType<typeof setTimeout>>>({});const nameRef=useRef<HTMLInputElement>(null);const [showArchived,setShowArchived]=useState(false);const [levelFilter,setLevelFilter]=useState('all');const [find,setFind]=useState('');
  // v89: next planned lesson per student (one query); add form folded away until needed
- const doneToday=useDoneToday(items.filter(s=>!s.archived_at&&!!s.user_id&&!isTrial(s.email)).map(s=>s.id));const [nextLessons,setNextLessons]=useState<Map<string,string>>(new Map());const [adding,setAdding]=useState(false);const [trialForm,setTrialForm]=useState(false);const trial=(s?:StudentRecord)=>isTrial(s?.email);
- useEffect(()=>{if(!user)return;let off=false;void supabase()!.from('lessons').select('student_id,starts_at').eq('teacher_id',user.id).eq('status','scheduled').gte('starts_at',new Date().toISOString()).order('starts_at').limit(300)
-  .then(r=>{if(off||r.error)return;const m=new Map<string,string>();for(const x of (r.data||[]) as {student_id:string;starts_at:string}[])if(!m.has(x.student_id))m.set(x.student_id,x.starts_at);setNextLessons(m)});return()=>{off=true}},[user?.id]);// eslint-disable-line react-hooks/exhaustive-deps
+ const doneToday=useDoneToday(items.filter(s=>!s.archived_at&&!!s.user_id&&!isTrial(s.email)).map(s=>s.id));const [soon,setSoon]=useState<Lesson[]>([]);const nextLessons=useMemo(()=>firstStart(perKid(soon,items)),[soon,items]);const [adding,setAdding]=useState(false);const [trialForm,setTrialForm]=useState(false);const trial=(s?:StudentRecord)=>isTrial(s?.email);
+ useEffect(()=>{if(!user)return;let off=false;void supabase()!.from('lessons').select(LESSON_COLUMNS).eq('teacher_id',user.id).eq('status','scheduled').gte('starts_at',new Date().toISOString()).order('starts_at').limit(300)
+  .then(r=>{if(!off&&!r.error)setSoon((r.data||[]) as Lesson[])});return()=>{off=true}},[user?.id]);// eslint-disable-line react-hooks/exhaustive-deps
  async function setArchived(s:StudentRecord,archive:boolean){const {error}=await supabase()!.from('students').update({archived_at:archive?new Date().toISOString():null}).eq('id',s.id);if(error){setMessage(/archived_at/.test(error.message)?t("Database-update v28 ontbreekt: voer supabase/v28.sql uit."):error.message);return}setMessage(archive?t("{0} is gearchiveerd. Alle gegevens blijven bewaard.", s.name):t("{0} is weer actief.", s.name));await load();if(archive)select('')}
  async function unlink(s:StudentRecord){if(!confirm(t("Weet je zeker dat je deze leerling wilt ontkoppelen?")+'\n\n'+s.name+'\n'+t("Er wordt niets verwijderd: lessen, verslagen, woorden en huiswerk blijven bewaard. De leerling ziet dit profiel niet meer en kan niet meer in jouw klaslokaal. Je kunt later opnieuw koppelen door opnieuw uit te nodigen.")))return;const {error}=await supabase()!.rpc('teacher_unlink_student',{target:s.id});setMessage(error?error.message:t("Koppeling beëindigd."));await load()}
  async function hardDelete(s:StudentRecord){const typed=prompt(t("DEFINITIEF VERWIJDEREN\n\nDit verwijdert bij jou: lesnotities, bord en canvas, woordenlijst, leerdoelen, huiswerk, oefenresultaten, analyses en opnames van {0}. Dit kan niet ongedaan worden gemaakt.\nHet Google-account van de leerling en gegevens bij andere docenten blijven bestaan.\n\nTyp de naam \"{1}\" om te bevestigen:", s.name, s.name));if(typed===null)return;if(typed.trim()!==s.name.trim()){setMessage(t("Naam kwam niet overeen; niets verwijderd."));return}
