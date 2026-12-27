@@ -16,6 +16,7 @@ import {HINTS, MAX_TOPICS, readyTopics, TOPICS, topicTitle, type TopicCode} from
 import {ExplainLangSelect, NoteList, useExplainLang} from './ExplainLang';
 import {PER_DAY, PER_DAY_CHOICES, pickDaily, stockDays} from '../lib/wordex/daily';
 import type {Combo} from '../lib/wordex/plan';
+import {bankFor, isFixed} from '../lib/wordex/bank';
 import {loadFocus, type Focus} from '../lib/wordex/mistakes';
 import {Sel} from './Dropdown';
 import {Gapped} from './ExerciseBits';
@@ -89,7 +90,7 @@ function Exercises({studentId, lang, onMissing}: {studentId: string; lang: strin
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [studentId, lang]);
   useEffect(() => { if (lang === 'nl') void load(); }, [load, lang]);
-  const count = useMemo(() => new Map(words ? [...TOPICS.map(x => [x.code as string, x.ready ? fits(words, x.code) : 0] as const), ['', fits(words, null)] as const] : []), [words]);
+  const count = useMemo(() => new Map(words ? [...TOPICS.map(x => [x.code as string, !x.ready ? 0 : isFixed(x.code) ? bankFor(x.code, fresh.level).length : fits(words, x.code)] as const), ['', fits(words, null)] as const] : []), [words, fresh.level]);
   if (lang !== 'nl') return null;
   if (!words) return <div className="loader small"/>;
   const full = topics.length >= MAX_TOPICS, active = rows.filter(r => r.status === 'active' && !r.used_on), day = new Date().toLocaleDateString('en-CA'), perDay = size || PER_DAY, today = pickDaily({items: active, combos, topics, count: perDay, day, seed: studentId, wrong, mastered: new Set(words.filter(w => w.status === 'mastered').map(w => w.id))}), reported = rows.filter(r => r.status === 'reported'), chosen = readyTopics(topics, lang), few = chosen.filter(c => !count.get(c));
@@ -130,7 +131,7 @@ function Exercises({studentId, lang, onMissing}: {studentId: string; lang: strin
     {wrong.length > 0 && <><h4>{t('Fouten uit de les')}</h4><ul className="gram-errs">{wrong.map(f => { const on = topics.includes(f.topic); return <li key={f.topic}><b>{t(topicTitle(f.topic))}</b> <span className="muted">{f.count}×</span><small>{f.original} → <b>{f.corrected}</b></small>
       {on ? <small className="muted"><Check size={13} aria-hidden/> {t('Komt vaker terug in de oefeningen')}</small> : full ? <small className="muted">{t('Zet eerst een ander onderwerp uit om dit te oefenen.')}</small>
         : <button type="button" className="linklike small" onClick={() => void toggle(f.topic)}><Plus size={13} aria-hidden/> {t('Ook laten oefenen')}</button>}</li>; })}</ul></>}
-    {few.map(c => <p key={c} className="notice small">{t('Voor “{0}” zijn er nog geen passende goedgekeurde woorden.', t(topicTitle(c)))}</p>)}
+    {few.map(c => <p key={c} className="notice small">{t(isFixed(c) ? 'Voor “{0}” zijn er nog geen goedgekeurde zinnen.' : 'Voor “{0}” zijn er nog geen passende goedgekeurde woorden.', t(topicTitle(c)))}</p>)}
     <p className="small">{t('{0} goedgekeurde woorden', words.length)} · {t('{0} beheerst', words.filter(w => w.status === 'mastered').length)}</p>
     <p className="muted small">{t('Een nieuw woord krijgt de betekenis en de eerste letter, daarna één van de twee en na drie keer goed zo min mogelijk hulp. Kan je leerling het dan nog, dan is het beheerst en komt het niet meer terug.')}</p>
     {fresh.list.length > 0 && <div className="notice small we-new"><b>{t('Nieuwe woorden op niveau {0}', fresh.level)}</b><p lang={lang}>{fresh.list.map(w => w.term).join(' · ')}</p>

@@ -2,7 +2,7 @@
 // sentences with the same word and the same build. Read from the sentence itself, so it also holds for older exercises.
 import {normAnswer} from '../answers.ts';
 
-export type Shaped = {vocab_id: string; form: string; variant?: string; topic?: string | null; sentence?: string; answers?: string[][]};
+export type Shaped = {vocab_id: string | null; form: string; variant?: string; topic?: string | null; sentence?: string; answers?: string[][]};
 const PEOPLE = 'zus|zusje|broer|broertje|moeder|vader|ouders|oma|opa|buurman|buurvrouw|buren|collega|collega.s|vriend|vriendin|vrienden|kind|kinderen|dochter|zoon|tante|oom|baas|docent|dokter|man|vrouw|neef|nicht';
 const WHO = new RegExp(`(?<![\\p{L}'])(?:(ik)|(jij|je)|(hij)|(zij|ze)|(wij|we)|(jullie)|(u)|(?:de|het|een|mijn|jouw|je|zijn|haar|onze|ons|hun)\\s(?:\\p{L}+e\\s)?(${PEOPLE}))(?![\\p{L}'])`, 'giu');
 const NAMES = ['ik', 'jij', 'hij', 'zij', 'wij', 'jullie', 'u'];
@@ -15,7 +15,7 @@ export function people(sentence: string): string[] {
 export const times = (sentence: string): string[] => [...new Set([...normAnswer(sentence).matchAll(TIME)].map(m => m[1].toLowerCase()))];
 const full = (e: Shaped) => { let i = 0; return String(e.sentence || '').replace(/___/g, () => e.answers?.[0]?.[i++] ?? ''); };
 /** Same word + same build: present-2 and present-3 of one verb are the same build, inversion and past tense are not. */
-export const build = (e: Shaped) => [e.vocab_id, e.topic || '', e.form, String(e.variant || '').split('-')[0]].join('|');
+export const build = (e: Shaped) => [e.vocab_id || e.variant, e.topic || '', e.form, String(e.variant || '').split('-')[0]].join('|');
 export const MAX_SAME = 2;
 /** v167: the right answer of a choice exercise; empty for the other forms. */
 export const answerClass = (e: Shaped) => { const a = normAnswer(e.answers?.[0]?.[0] || ''); return e.form === 'choice' ? a : e.topic === 'nl-aux' && a ? (/^(ben|bent|is|zijn)$/.test(a) ? 'zijn' : 'hebben') : ''; };

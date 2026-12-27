@@ -37,7 +37,7 @@ export function WordDaily({studentId, lang, userId, perDay, autoStart, old, onRo
     const mine = (m.data || []) as Word[], wrong = (s.data || []).length ? await loadFocus(db, studentId, mine, lang, day) : [];   // v192: mistakes from the lesson
     setErr(''); setDoneToday(((p.data || []) as {created_at: string; details: {day?: string} | null}[]).some(x => (x.details?.day || x.created_at.slice(0, 10)) === day));
     const right = rightOf((c.data || []) as Combo[]);   // v165: frozen with the set, so a refresh shows the same help
-    setReady(pickDaily({items: (e.data || []) as Row[], combos: (c.data || []) as Combo[], topics: (s.data || []).map(x => String(x.topic)), count: perDay, day, seed: studentId, wrong, mastered: new Set(mine.filter(x => x.status === 'mastered').map(x => x.id))}).map(x => ({...x, right: right.get(x.vocab_id) || 0})));
+    setReady(pickDaily({items: (e.data || []) as Row[], combos: (c.data || []) as Combo[], topics: (s.data || []).map(x => String(x.topic)), count: perDay, day, seed: studentId, wrong, mastered: new Set(mine.filter(x => x.status === 'mastered').map(x => x.id))}).map(x => ({...x, right: right.get(x.vocab_id || '') || 0})));
     const q = r.data?.questions as Frozen[] | undefined; setRun(!r.data || !q ? null : q[0]?.kind === 'wx' ? {items: q, answers: ((r.data.answers || []) as {ok: boolean}[]).map(a => !!a.ok)} : 'old');
   }, [studentId, lang, day, perDay]);
   useEffect(() => { void load(); }, [load]);

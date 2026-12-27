@@ -1,0 +1,35 @@
+// v192: a fixed sentence of a grammar topic belongs to no word.
+import {PGlite} from '@electric-sql/pglite';
+import {pgcrypto} from '@electric-sql/pglite/contrib/pgcrypto';
+import {readdirSync} from 'node:fs';
+import {sql, root, SUPABASE_EMULATION, MIGRATIONS, as} from './emulation.mjs';
+let passes = 0, failures = 0;
+const ok = (c, m) => { if (c) passes++; else failures++; console.log(`  ${c ? '✓' : '✗'} ${m}`); };
+const fails = async (f, re) => { try { await f(); return false; } catch (e) { if (!re.test(e.message)) console.log('    ' + e.message); return re.test(e.message); } };
+const pg = new PGlite({extensions: {pgcrypto}});
+await pg.exec(SUPABASE_EMULATION); await pg.exec('create role service_role');
+const versions = readdirSync(root + '/supabase').filter(f => /^v\d+\.sql$/.test(f)).sort((a, b) => parseInt(a.slice(1)) - parseInt(b.slice(1)));
+for (const f of [...MIGRATIONS, ...versions]) await pg.exec(sql(f));
+const last = (await pg.exec(sql('v192.sql'))).at(-1); ok(last.rows[0].klaar === true, 'twice = safe, ends with klaar = true');
+const [T, T2, U, U2, A] = ['a1', 'a2', 'b1', 'b2', 'c1'].map(x => '00000000-0000-0000-0000-0000000192' + x);
+for (const [id, n, role] of [[T, 't', 'teacher'], [T2, 't2', 'teacher'], [U, 's', 'student'], [U2, 's2', 'student'], [A, 'adm', 'admin']]) {
+  await pg.query(`insert into auth.users(id,email,email_confirmed_at) values ($1,$2,now())`, [id, n + '@x.test']);
+  await pg.query(`insert into public.profiles(id,email,role) values ($1,$2,$3) on conflict (id) do update set role=excluded.role`, [id, n + '@x.test', role]);
+}
+const q = (u, t, p = []) => as(pg, u, () => pg.query(t, p)).then(r => r.rows), one = async (t, p) => (await pg.query(t, p)).rows[0];
+const s = (await one(`insert into public.students(teacher_id,name,email,user_id,curriculum_subject) values ($1,'S','s@x.test',$2,'nl') returning id`, [T, U])).id;
+await pg.query(`insert into public.students(teacher_id,name,email,user_id,curriculum_subject) values ($1,'S2','s2@x.test',$2,'nl')`, [T2, U2]);
+const w = (await q(T, `insert into public.vocab_items(student_id,term,translation,source,grammar) values ($1,'opbellen','x','teacher','{"pos":"verb"}') returning id`, [s]))[0].id;
+const fixed = (u, student, variant, topic = 'nl-inversion') => q(u, `insert into public.word_exercises(student_id,vocab_id,lang,term,topic,form,variant,sentence,instruction,answers) values ($1,null,'nl','kopen',$2,'order',$3,'Morgen ___.','Maak af','[["koop ik een jas"]]') returning id`, [student, topic, variant]).then(r => r[0].id);
+const answer = (u, id, good) => q(u, `select public.answer_word_exercise($1,$2,'x',current_date)::text d`, [id, good]).then(r => r[0].d);
+await pg.query(`insert into public.word_practice(student_id,enabled) values ($1,true) on conflict (student_id) do update set enabled=true`, [s]);
+const e = await fixed(T, s, 'vast-1'); ok(!!e, 'teacher stores a fixed sentence');
+ok(await fails(() => fixed(T, s, 'vast-1'), /fixed_idx/), 'the same sentence once per student'); ok(await fails(() => fixed(T, s, 'inv-0'), /fixed_check/) && await fails(() => fixed(T, s, 'vast-2', null), /fixed_check/), 'without a word only as a fixed sentence of a topic');
+ok(await fails(() => fixed(T2, s, 'vast-3'), /row-level security/) && await fails(() => fixed(U, s, 'vast-3'), /row-level security/), 'not for another teacher or a learner');
+ok((await q(U, `select id from public.word_exercises where id=$1`, [e])).length === 1 && !(await q(U2, `select id from public.word_exercises where id=$1`, [e])).length, 'only the own learner reads it'); ok(await fails(() => answer(U2, e, true), /Not found/), 'nor answers it');
+ok(await answer(U, e, false) !== null && (await one(`select used_on from public.word_exercises where id=$1`, [e])).used_on === null, 'wrong → stays in stock'); ok(await answer(U, e, null) !== null, 'shown → too');
+ok(await answer(U, e, true) === null && (await one(`select used_on from public.word_exercises where id=$1`, [e])).used_on !== null, 'right → done'); const a = await one(`select count(*)::int n, bool_and(ok) ok from public.word_answers where exercise_id=$1`, [e]); ok(a.n === 1 && a.ok, 'the last answer is kept');
+ok((await one(`select count(*)::int n from public.word_schedule where student_id=$1`, [s])).n === 0, 'no repetition of a word');
+const v = (await q(T, `insert into public.word_exercises(student_id,vocab_id,lang,term,topic,form,variant,sentence,instruction,answers) values ($1,$2,'nl','opbellen','nl-past','conjugate','past-sg','Gisteren ___ ik zus ___.','Vul in','[["belde","op"]]') returning id`, [s, w]))[0].id;
+ok(await answer(U, v, true) !== null && (await one(`select step from public.word_schedule where student_id=$1 and vocab_id=$2`, [s, w])).step === 1, 'an exercise with a word works as before');
+console.log(`v192: ${passes} passed, ${failures} failed`); process.exit(failures ? 1 : 0);

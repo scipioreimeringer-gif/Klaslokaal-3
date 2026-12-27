@@ -13,6 +13,7 @@ import {posOf} from '../../../lib/vocab/forms';
 import {varied} from '../../../lib/wordex/variety';
 import {cleanUse, knownVerb, USE_SYSTEM, UseSchema} from '../../../lib/wordex/verbs';
 import {planExercises, senses, verbOf, type Combo, type Used, type Word} from '../../../lib/wordex/plan';
+import {isFixed, pickFixed} from '../../../lib/wordex/bank';
 import {loadFocus} from '../../../lib/wordex/mistakes';
 import {readyTopics} from '../../../lib/wordex/topics';
 import {confirm, ItemSchema, itemOf, othersInput, OthersSchema, othersSystem, readInput, ReadSchema, readSystem, repairable, type Item, type Others, type Read} from '../../../lib/wordex/second';
@@ -70,12 +71,16 @@ async function make(req: Request, body: Body): Promise<Response> {
     const stored = !t.error && !u.error && !x4.error;   // before v165.sql: a trial without storing
     const topics = readyTopics(!t.error ? (t.data || []).map(x => String(x.topic)) : Array.isArray(body.topics) ? body.topics.map(String).slice(0, 3) : [], lang);
     const words = practisable((v.data || []) as (Word & {lang: string | null; source: string | null})[], lang).filter(w => !w.lang || w.lang === lang);
-    const old = (u.error ? [] : u.data || []) as unknown as (Used & {sentence: string})[];
+    const old = (u.error ? [] : u.data || []) as unknown as (Used & {sentence: string})[], listed = old.filter(x => x.vocab_id);
     const combos = (sc.error ? [] : sc.data || []) as Combo[], until = new Date(Date.now() + 4 * 864e5).toISOString().slice(0, 10);   // repetitions of the next days get a new sentence first
     // v192: mistakes from the published lesson reports; they only decide the choice of grammar and word, and do not go to the AI
     const wrong = topics.length ? await loadFocus(db, sid, words, lang, new Date().toISOString().slice(0, 10)) : [];
-    const plan = (list: Word[]) => planExercises(list, topics, Math.ceil(count * 2.4) + 2, old, sid + old.length, combos, until, wrong); let plans = plan(words);
-    if (!plans.length) return Response.json({made: 0, asked: count, saved: stored, exercises: [], dropped: [], few: true});
+    // v192: word order uses sentences the owner approved, never the AI; before v192.sql they cannot be stored
+    let fixed = pickFixed(topics, level, count, old.map(x => x.variant), wrong);
+    if (stored && fixed.length) { const w = await db.from('word_exercises').insert(fixed.map(e => ({...e, student_id: sid, lang, level}))); if (w.error) fixed = []; }
+    const want = count - fixed.length;
+    const plan = (list: Word[]) => planExercises(list, topics.filter(x => !isFixed(x)), Math.ceil(want * 2.4) + 2, listed, sid + old.length, combos, until, wrong); let plans = plan(words);
+    if (!plans.length || want < 1) return Response.json({made: fixed.length, asked: count, saved: stored, exercises: fixed, dropped: [], few: want > 0});
     await enforceLimit(db, user.id, 'exercises');
     const log = {db, userId: user.id, kind: 'exercises' as const, studentId: sid}, nouns = new Map(words.filter(w => posOf(w.grammar, w.pos) === 'noun' && w.grammar?.article).map(w => [normAnswer(w.term).replace(/^(de|het|een) /, ''), w.grammar!.article!]));
     // v167: what a verb needs per meaning is asked once, and kept with the word
@@ -112,13 +117,13 @@ async function make(req: Request, body: Body): Promise<Response> {
     if (good.length) { const items = good.map(x => itemOf(x.d)); let o: Awaited<ReturnType<typeof second>> | null = null, problem = '';
       try { o = await Promise.race([tooLate(), second(items, level, {log, names})]); } catch (e) { problem = 'not checked: ' + String((e as Error)?.message || '').slice(0, 120); }
       good.forEach((x, i) => { const e = o ? confirm(x.e, x.d, o.reads[i] || undefined, o.others[i] || undefined) : problem; if (typeof e === 'string') drop(x.d, e); else passed.push(e); }); }
-    const mix = varied(count); let made = 0;
+    const mix = varied(want); let made = 0;
     const seen = new Set(old.map(x => normAnswer(x.sentence))), order = (e: Exercise) => plans.findIndex(p => p.wordId === e.vocab_id && p.topic === e.topic && p.variant === e.variant);
     const usable = passed.slice().sort((a, b) => order(a) - order(b)).filter(e => { const k = normAnswer(e.sentence); return !seen.has(k) && !!seen.add(k); });
     // v167: again and again, because a sentence with "hebben" fits as soon as there is one with "zijn"
-    const exercises: Exercise[] = [], rest = usable.slice(); for (let i = 0; made < count && i >= 0;) { i = rest.findIndex(e => mix.fits(e)); if (i >= 0) { const [e] = rest.splice(i, 1); mix.add(e); exercises.push(e); made++; } }
-    for (const e of rest) dropped.push({topic: e.topic, form: e.form, term: e.term, variant: `${e.topic || 'word'} ${e.variant}`, why: made < count ? 'same person, time, build or answer in this set' : 'not needed', sentence: e.sentence});
+    const exercises: Exercise[] = [], rest = usable.slice(); for (let i = 0; made < want && i >= 0;) { i = rest.findIndex(e => mix.fits(e)); if (i >= 0) { const [e] = rest.splice(i, 1); mix.add(e); exercises.push(e); made++; } }
+    for (const e of rest) dropped.push({topic: e.topic, form: e.form, term: e.term, variant: `${e.topic || 'word'} ${e.variant}`, why: made < want ? 'same person, time, build or answer in this set' : 'not needed', sentence: e.sentence});
     if (stored && exercises.length) { const w = await db.from('word_exercises').insert(exercises.map(e => ({...e, student_id: sid, lang, level}))); if (w.error) throw new HttpError(400, w.error.message); }
-    return Response.json({made: exercises.length, asked: count, saved: stored, exercises, dropped, tried: count_(plans), few: plans.length < count});
+    return Response.json({made: exercises.length + fixed.length, asked: count, saved: stored, exercises: [...fixed, ...exercises], dropped, tried: count_(plans), few: plans.length < want});
   } catch (e) { return jsonError(e); }
 }

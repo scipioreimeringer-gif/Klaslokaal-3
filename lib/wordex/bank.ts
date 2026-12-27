@@ -1,0 +1,73 @@
+// v192: fixed sentences for the two word-order topics (the owner, 27 December 2026: "Ja, vaste zinnen"). The AI wrote hardly any
+// ordinary sentence there (3 of 20 subordinate clauses). A learner only gets a sentence whose number is in APPROVED: the owner
+// reads them one by one. No AI, no database here. More sentences = more lines; never change a number, it is stored as "vast-<nr>".
+import {comboKey, turnsOf, type Wrong} from './plan.ts';
+import {mixed, type Exercise} from './check.ts';
+import type {TopicCode} from './topics.ts';
+
+/** The numbers the owner approved. Empty = nobody gets a fixed sentence yet. */
+export const APPROVED: number[] = [];
+// nr | kind | level | begin | subject | parts, in order | infinitive | right answer | also right (; between)
+const ROWS = `1|inv|A1|Morgen|ik|een nieuwe jas|kopen|koop ik een nieuwe jas|
+2|inv|A1|Na het eten|we|altijd;koffie|drinken|drinken we altijd koffie|
+3|inv|A1|Vanavond|mijn vriend|voor zijn ouders|koken|kookt mijn vriend voor zijn ouders|
+4|inv|A1|Op zaterdag|mijn zoon|voetbal|spelen|speelt mijn zoon voetbal|
+5|inv|A1|In het weekend|de kinderen|bij oma|slapen|slapen de kinderen bij oma|
+6|inv|A1|Op maandag|ik|thuis|werken|werk ik thuis|
+7|inv|A1|Volgende week|we|naar de dierentuin|gaan|gaan we naar de dierentuin|
+8|inv|A1|Elke ochtend|ik|naar mijn werk|fietsen|fiets ik naar mijn werk|
+9|inv|A1|Straks|ik|de kinderen;van school|halen|haal ik de kinderen van school|
+10|inv|A1|Om zes uur|we|bij mijn ouders|eten|eten we bij mijn ouders|
+11|inv|A2|Na de les|ik|met een vriendin;naar de markt|gaan|ga ik met een vriendin naar de markt|ga ik naar de markt met een vriendin
+12|inv|A2|Vanaf mei|mijn ouders|in een kleiner huis|wonen|wonen mijn ouders in een kleiner huis|
+13|inv|A2|Vanmiddag|mijn broer|de auto;naar de garage|brengen|brengt mijn broer de auto naar de garage|
+14|inv|A2|In de zomer|we|vaak;in de tuin|eten|eten we vaak in de tuin|
+15|inv|A2|Overmorgen|de monteur|voor de wasmachine|komen|komt de monteur voor de wasmachine|
+16|inv|A2|Dit weekend|ik|een taart;voor mijn dochter|maken|maak ik een taart voor mijn dochter|maak ik voor mijn dochter een taart
+17|inv|A2|Soms|mijn collega|tot acht uur|werken|werkt mijn collega tot acht uur|
+18|inv|A2|Voor het slapen|ik|altijd;een paar bladzijden|lezen|lees ik altijd een paar bladzijden|
+19|inv|A2|Vandaag|ik|de koffie|betalen|betaal ik de koffie|
+20|inv|A2|Morgen|we|de sleutel;van ons nieuwe huis|krijgen|krijgen we de sleutel van ons nieuwe huis|
+21|sub|A2|Ik blijf thuis, omdat|ik|op een pakketje|wachten|ik op een pakketje wacht|
+22|sub|A2|Ik bel je, als|ik|op het station|zijn|ik op het station ben|
+23|sub|A2|We gaan met de trein, omdat|mijn man|vandaag;de auto|hebben|mijn man vandaag de auto heeft|mijn man de auto vandaag heeft
+24|sub|A2|Mijn zus zegt dat|ze|een nieuwe baan|hebben|ze een nieuwe baan heeft|
+25|sub|A2|Ik kom wat later, omdat|ik|eerst;de kinderen;naar school|brengen|ik eerst de kinderen naar school breng|ik de kinderen eerst naar school breng
+26|sub|A2|Ik denk dat|de buren|op vakantie|zijn|de buren op vakantie zijn|
+27|sub|A2|We eten vandaag vroeg, omdat|mijn dochter|om zeven uur;zwemles|hebben|mijn dochter om zeven uur zwemles heeft|
+28|sub|A2|Ik neem brood mee, als|ik|naar de winkel|gaan|ik naar de winkel ga|
+29|sub|A2|Ik slaap slecht, als|ik|'s avonds;koffie|drinken|ik 's avonds koffie drink|
+30|sub|A2|Ik hoor dat|je|een andere baan|zoeken|je een andere baan zoekt|
+31|sub|B1|Ik ga met de fiets naar de stad, omdat|ik|daar;nooit;een parkeerplaats|vinden|ik daar nooit een parkeerplaats vind|
+32|sub|B1|Mijn man kookt vaak, omdat|hij|eerder;thuis|zijn|hij eerder thuis is|
+33|sub|B1|We zoeken een groter huis, omdat|de kinderen|nu;samen;op één kamer|slapen|de kinderen nu samen op één kamer slapen|
+34|sub|B1|Ik lees de krant, terwijl|mijn dochter|haar huiswerk|maken|mijn dochter haar huiswerk maakt|
+35|sub|B1|Ik ga naar mijn werk, hoewel|ik|een beetje;hoofdpijn|hebben|ik een beetje hoofdpijn heb|
+36|sub|B1|Ik schrijf het op, zodat|ik|het;niet|vergeten|ik het niet vergeet|
+37|sub|B1|Ik ruim de keuken op, voordat|mijn schoonouders|vanavond;op bezoek|komen|mijn schoonouders vanavond op bezoek komen|
+38|sub|B1|Mijn collega vertelt dat|ze|in september;een baby|krijgen|ze in september een baby krijgt|
+39|sub|B1|Ik wacht hier, totdat|de bus|naar het centrum|komen|de bus naar het centrum komt|
+40|sub|B1|We nemen een taxi, als|de laatste trein|al;weg|zijn|de laatste trein al weg is|`;
+export type Fixed = {nr: number; topic: 'nl-inversion' | 'nl-subclause'; level: string; start: string; subject: string; parts: string[]; inf: string; answers: string[]};
+export const BANK: Fixed[] = ROWS.split('\n').map(r => { const [nr, kind, level, start, subject, parts, inf, right, also] = r.split('|');
+  return {nr: Number(nr), topic: kind === 'inv' ? 'nl-inversion' : 'nl-subclause', level, start, subject, parts: parts.split(';'), inf, answers: [right, ...(also ? also.split(';') : [])]}; });
+/** These topics only use approved sentences, never sentences of the AI. */
+export const isFixed = (t: string | null | undefined) => t === 'nl-inversion' || t === 'nl-subclause';
+const LEVELS = ['A0', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'], at = (l: string) => LEVELS.indexOf(l);
+/** What this learner may get: approved, not above the level, the own level first. */
+export const bankFor = (topic: string, level: string, ok: number[] = APPROVED) => BANK.filter(b => b.topic === topic && ok.includes(b.nr) && at(b.level) <= Math.max(1, at(level))).sort((a, b) => at(b.level) - at(a.level) || a.nr - b.nr);
+const verbIn = (b: Fixed) => b.topic === 'nl-inversion' ? b.answers[0].split(' ')[0] : b.answers[0].split(' ').pop()!;
+export function toExercise(b: Fixed): Exercise {
+  const verb = verbIn(b), inv = b.topic === 'nl-inversion';
+  return {vocab_id: null, term: b.inf, topic: b.topic, form: 'order', variant: 'vast-' + b.nr, sentence: b.start + ' ___.', instruction: 'Maak de zin af. Gebruik alleen deze woorden.', cue: mixed(b.subject, b.parts, b.inf).join(' / '), hints: ['tegenwoordige tijd'], options: [], answers: b.answers.map(a => [a]), forms: [verb],
+    notes: [inv ? {k: 'Na “{0}” komt eerst het werkwoord en dan pas “{1}”: {2}.', a: [b.start, b.subject, `${b.start} ${verb} ${b.subject}`]} : {k: 'Na “{0}” staat het werkwoord achteraan: {1}.', a: [b.start.split(' ').pop()!, verb]}], extra: {inf: b.inf}};
+}
+/** The fixed sentences of a new batch: the turns that these topics would have had, without what the learner already has. */
+export function pickFixed(topics: TopicCode[], level: string, count: number, have: string[], wrong: Wrong[] = [], ok: number[] = APPROVED): Exercise[] {
+  const turns = turnsOf(topics, wrong), left = new Map(turns.map(t => [t, isFixed(t) ? bankFor(t, level, ok).filter(b => !have.includes('vast-' + b.nr)) : []])), out: Exercise[] = [];
+  for (let i = 0, turn = 0; i < count && turns.length; i++) { if (i % 4 === 3) continue; const b = left.get(turns[turn++ % turns.length])!.shift(); if (b) out.push(toExercise(b)); }
+  return out;
+}
+/** A fixed sentence has no word of the list: it counts as a word of its own. */
+export const wordOf = (e: {vocab_id: string | null; variant?: string}) => e.vocab_id || 'zin:' + (e.variant || '');
+export const keyOf = (e: {vocab_id: string | null; topic: string | null; variant?: string}) => comboKey(wordOf(e), e.topic);

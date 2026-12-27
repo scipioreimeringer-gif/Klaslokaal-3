@@ -10,7 +10,7 @@ import {EVERYDAY} from './everyday.ts';
 import {nearFor, type Near} from './near.ts';
 import {COPULA, fitsGaps, hasContext, isRole, looseDay, neverFor, tooLongAgo, verbProblem, verbTip} from './verbs.ts';
 
-export type Exercise = {vocab_id: string; term: string; topic: string | null; form: Form; variant: string; sentence: string; instruction: string; cue: string; hints: string[]; options: string[]; answers: string[][]; forms: string[]; notes: Note[]; extra?: Extra};
+export type Exercise = {/** null = a fixed sentence (bank.ts) */ vocab_id: string | null; term: string; topic: string | null; form: Form; variant: string; sentence: string; instruction: string; cue: string; hints: string[]; options: string[]; answers: string[][]; forms: string[]; notes: Note[]; extra?: Extra};
 /** v165, kept with the exercise. meaning = the one meaning that is meant here · near = good Dutch, but not what is asked · alone = only
  *  this word fits without any help · known = the check looked for verbs with the same meaning, syn = what it found · doubt = answers the check was not sure about */
 export type Extra = {meaning?: string; near?: Near[]; alone?: boolean; known?: boolean; syn?: string[][]; doubt?: string[]; /** v192: word order: the infinitive among the mixed words */ inf?: string; /** v192: another word starts with the same letter, so the meaning is always shown */ meant?: boolean};

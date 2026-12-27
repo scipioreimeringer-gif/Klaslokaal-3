@@ -11,6 +11,7 @@ import {confirm, ItemSchema, itemOf, othersInput, readerSays, readInput, repaira
 import {noPerson, pastLetter, putRight, regularPast} from '../../lib/vocab/nlverb.ts';
 import {viewOf} from '../../lib/wordex/steps.ts';
 import {pickDaily} from '../../lib/wordex/daily.ts';
+import {APPROVED, BANK, bankFor, pickFixed, toExercise} from '../../lib/wordex/bank.ts';
 import {keptMistakes, lessonFocus, topicOf} from '../../lib/wordex/mistakes.ts';
 import {objectOf, verbProblem} from '../../lib/wordex/verbs.ts';
 import {choose} from '../../scripts/testronde-kies.mjs';
@@ -140,4 +141,18 @@ test('lesson mistakes: a chosen topic comes back more often and with its own wor
 });
 test('lesson mistakes: the sentence of the learner never goes to the writer; the teacher sees what is not chosen', () => {
   const route = read('app/api/word-exercises/route.ts'); assert.match(route, /loadFocus/); assert.doesNotMatch(route, /wrong\.(map|flatMap|filter)|\.original/); assert.match(read('components/WordExercises.tsx'), /Fouten uit de les/); assert.match(read('components/WordDaily.tsx'), /loadFocus/);
+});
+/* fixed sentences (27 December 2026, the owner: "Ja, vaste zinnen") */
+test('fixed sentences: every row is complete, is right by its own rules and can be answered', () => {
+  assert.equal(BANK.length, 40); assert.equal(new Set(BANK.map(b => b.nr)).size, 40); assert.ok(APPROVED.every(n => BANK.some(b => b.nr === n)));
+  for (const b of BANK) { const e = toExercise(b), cue = e.cue.split(' / '); assert.deepEqual([...cue].sort(), [b.subject, ...b.parts, b.inf].sort(), b.nr); assert.ok(e.sentence.length >= 5 && e.cue.length <= 200);
+    for (const a of e.answers) { assert.equal(judge(a, e), 'correct'); const at = b.topic === 'nl-inversion' ? a[0].startsWith(`${e.forms[0]} ${b.subject} `) : a[0].startsWith(b.subject + ' ') && a[0].endsWith(' ' + e.forms[0]); assert.ok(at, `${b.nr} ${a[0]}`); }
+    assert.equal(judge([[b.subject, e.forms[0], ...b.parts].join(' ')], e), 'wrong', `${b.nr}: the verb in the wrong place`); assert.ok(e.notes[0].a.every(Boolean)); }
+});
+test('fixed sentences: only what the owner approved, never above the level, once per learner, and in the daily set', () => {
+  assert.deepEqual(pickFixed(['nl-inversion'], 'B1', 10, [], [], []), [], 'nothing approved'); const all = BANK.map(b => b.nr);
+  assert.ok(bankFor('nl-subclause', 'A2', all).every(b => b.level === 'A2')); assert.equal(bankFor('nl-subclause', 'A1', all).length, 0); assert.equal(bankFor('nl-inversion', 'B1', all)[0].level, 'A2');
+  const l = pickFixed(['nl-inversion', 'nl-past'], 'A2', 10, ['vast-11'], [], all); assert.equal(l.length, 4); assert.ok(l.every(e => e.vocab_id === null && e.variant !== 'vast-11')); assert.equal(pickFixed(['nl-past'], 'A2', 10, [], [], all).length, 0);
+  const items = pickFixed(['nl-inversion'], 'A1', 12, [], [], all).map((e, i) => ({...e, id: 'z' + i})), d = pickDaily({items, combos: [], topics: ['nl-inversion'], count: 5, day: '2026-12-27'}); assert.equal(d.length, 5); assert.equal(new Set(d.map(x => x.variant)).size, 5);
+  const route = read('app/api/word-exercises/route.ts'); assert.match(route, /topics\.filter\(x => !isFixed\(x\)\)/, 'the AI makes no word order');
 });
