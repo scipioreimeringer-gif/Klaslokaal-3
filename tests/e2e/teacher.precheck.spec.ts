@@ -24,7 +24,7 @@ test('v193: off before the lesson stays off in it, one click puts it on; pin, se
     await pin.click(); await expect(body).toHaveClass(/cam-float/); await expect.poll(async () => (await video.boundingBox())!.width).toBeLessThan(260); const cv = (await f.locator('#pCv').boundingBox())!; expect(cv.width, 'the Canvas gets the room').toBeGreaterThan(1400); await shot('los');
     await pin.click(); await expect(body).not.toHaveClass(/cam-float/); await expect.poll(async () => { const b = (await video.boundingBox())!; return b.x + b.width; }).toBeGreaterThan(1570);
     // yourself on or off: in the settings
-    await f.locator('#camSet').click(); const me = f.locator('#v193Self'); await expect(me).toBeChecked(); await shot('instellingen'); await me.click(); await expect(f.locator('#selfV')).toBeHidden(); await me.click(); await expect(f.locator('#selfV')).toBeVisible();
+    await f.locator('#camSet').click(); const me = f.locator('#v193Self'); await expect(me).toBeChecked(); await shot('instellingen'); const own = f.locator('#selfBtn'); /* alone in the lesson your own picture always stays (v101): check the choice */ await me.click(); await expect(own).toHaveAttribute('aria-pressed', 'false'); await me.click(); await expect(own).toHaveAttribute('aria-pressed', 'true');
     await page.keyboard.press('Escape'); await f.locator('#vClose').click(); await expect(video).toBeHidden(); await f.locator('#vShow').click(); await expect(video).toBeVisible();
   } finally { await ctx.close(); }
 });
