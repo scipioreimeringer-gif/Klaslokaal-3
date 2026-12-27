@@ -366,3 +366,9 @@ Pas aan voor leerlingen na uitdrukkelijk akkoord.
 - Volgorde: volgende les + "Daarna", Financieel overzicht, vier cijfers, daarna de rest (uitnodigingen, maanddoelen, leerlingen, taken, statistieken).
 - "Welkom terug" en de beheerdersregel zijn weg; Accounts beheren staat voor de admin in het menu, "Leerling toevoegen" in het blok Leerlingen.
 - Alleen indeling en CSS (blok v176 onderaan `app/style.css`): vanaf 1201 px staan de twee geldkaarten naast elkaar; bij een laag scherm (tot 710 px) nog iets lager.
+
+## v177 — geopende les van de leerling (fase 4 leerlingomgeving)
+- `components/StudentLesson.tsx`: samenvatting, dan "Nu oefenen" (open huiswerk, woorden van deze les, onderwerp), dan naslaan. Een blok zonder inhoud staat er niet. De docent houdt `LessonDetail`.
+- Eigen adres: `/mijn-profiel?student=…&tab=lessen&les=<sleutel>` (`address` in `StudentData.tsx`); de terugknop werkt per les.
+- Woorden per les: `useLessonWords` + `wordsOfLesson` (twee lessen op één dag lopen niet door elkaar). `LessonWordGames` gebruikt de bestaande spelletjes en herhaling.
+- Geen SQL, geen AI bij openen. Uitspraak, materiaal en docentfeedback per les hebben nog geen veld (fase 5).

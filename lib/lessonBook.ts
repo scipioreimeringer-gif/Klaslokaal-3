@@ -5,7 +5,7 @@ import {topicsTitle} from './work.ts';
 
 export type Planned = {id: string; starts_at: string; ends_at: string; status: string};
 export type BookGoal = {lesson_date: string; title: string};
-export type BookHw = {id: string; lesson_id: string | null; analysis_id: string | null; submitted: boolean; checked: boolean};
+export type BookHw = {id: string; lesson_id: string | null; analysis_id: string | null; submitted: boolean; checked: boolean; title?: string; due_at?: string | null; /** only what the teacher shared */ feedback?: string; feedbackAt?: string};
 export type HwState = 'open' | 'handed' | 'checked' | null;
 export type DoneLesson<C extends LessonCard = LessonCard> = {key: string; date: string; startedAt: string | null; minutes: number | null; card: C | null; title: string; topic: string; words: number; homework: HwState; summary: string};
 export type Book<C extends LessonCard = LessonCard> = {upcoming: (Planned & {title: string})[]; done: DoneLesson<C>[]; cancelled: (Planned & {title: string})[]};
@@ -22,9 +22,13 @@ export function shortText(s: string | null | undefined, max = 220): string {
 export function homeworkState(list: BookHw[]): HwState {
   return !list.length ? null : list.some(h => !h.submitted) ? 'open' : list.every(h => h.checked) ? 'checked' : 'handed';
 }
+/** v177: the homework that belongs to one lesson (planned lesson or its report). */
+export const homeworkOf = <H extends Pick<BookHw, 'lesson_id' | 'analysis_id'>>(list: H[], lesson: string | null, analysis: string | null): H[] => list.filter(h => (!!lesson && h.lesson_id === lesson) || (!!analysis && h.analysis_id === analysis));
+/** v177: words are kept per day. With two lessons on one day, a word that is known to be from the other lesson is left out. */
+export const wordsOfLesson = <W extends {lesson_id?: string | null}>(rows: W[], lesson: string | null, shared: boolean): W[] => shared && lesson ? rows.filter(w => !w.lesson_id || w.lesson_id === lesson) : rows;
 export function lessonBook<C extends LessonCard>(i: {cards: C[]; agenda: Planned[]; goals: BookGoal[]; homework: BookHw[]; words: Map<string, number>; now: number; dayOf: (iso: string) => string}): Book<C> {
   const topics = (day: string) => i.goals.filter(g => g.lesson_date === day).map(g => g.title), titled = (l: Planned) => ({...l, title: topicsTitle(topics(i.dayOf(l.starts_at)))});
-  const hw = (lesson: string | null, analysis: string | null) => homeworkState(i.homework.filter(h => (!!lesson && h.lesson_id === lesson) || (!!analysis && h.analysis_id === analysis)));
+  const hw = (lesson: string | null, analysis: string | null) => homeworkState(homeworkOf(i.homework, lesson, analysis));
   const out: Book<C> = {upcoming: [], done: [], cancelled: []}, days = new Set(i.cards.map(c => c.date)), linked = new Set(i.cards.map(c => c.lessonId).filter(Boolean));
   for (const c of i.cards) {
     // the topics the teacher planned come first; otherwise what the published report says was treated

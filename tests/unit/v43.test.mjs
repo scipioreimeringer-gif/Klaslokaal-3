@@ -73,7 +73,7 @@ test('report order: errors first … homework last; "Oefen dit onderwerp" only a
 test('lesson card click opens the page of THAT lesson (v44), with its own report', () => {
   const ws = read('components/StudentData.tsx');
   assert.match(ws, /const openLesson=\(k:string\)=>\{setTabState\('lessen'\);setLesson\(k\)/);
-  assert.match(ws, /card\?<LessonDetail title=\{lessonTitle\} card=\{card\}/);
+  assert.match(ws, /card\?<LessonDetail card=\{card\}/); // v177: the learner has StudentLesson
   assert.match(read('components/LessonCards.tsx'), /onClick=\{\(\)=>onOpen\(c\)\}/);
 });
 

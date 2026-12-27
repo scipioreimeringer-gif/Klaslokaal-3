@@ -2729,3 +2729,13 @@ a.hw-todo-t:hover{text-decoration:underline}
  .th-hero .up{padding:2px 12px}.th-hero .up-head{min-height:20px}.th-hero .up-row{min-height:32px;padding-block:1px}.th-hero .up-btn{min-height:28px}
  .fin-part.figs{row-gap:4px}.fin-part .figs-head,.fin-part .cur-switch,.fin-part .figs-head .textlink{min-height:28px}.fin-part .fin-eye{height:28px}.th-home .ft{padding-block:5px}
 }
+
+/* v177: one lesson of the learner: summary, practise, look up */
+.sl{display:grid;gap:14px}.sl-head{display:grid;gap:8px;justify-items:start}html body .card .sl .sl-head h3{margin:6px 0 0;font-size:clamp(22px,3vw,28px);line-height:1.15}.sl-head p{margin:0}
+.sl-part{display:grid;gap:10px;align-content:start;min-width:0;padding:16px;border:1px solid var(--line);border-radius:16px;background:#fff}.sl-part>h4,.sl-steps>h4{text-transform:none;letter-spacing:0;color:var(--ink);display:flex;align-items:center;gap:8px;margin:0;font-size:17px}.sl-part>h4 svg{flex:none;color:var(--lr-acc)}.sl-part p{margin:0}.sl-part ul{margin:0;padding-left:18px}.sl-part .er-list ul{padding-left:0}.sl-part>.button{justify-self:start}.sl-part h5{margin:0 0 4px;display:flex;align-items:center;gap:6px;font-size:14px}
+.sl-steps{display:grid;gap:12px;padding:16px;border-radius:16px;color:#fff;background:linear-gradient(120deg,var(--petrol-800),var(--petrol-600))}html body .sl-steps h4{color:#fff}.sl-steps ol{list-style:none;margin:0;padding:0;display:grid;gap:10px}.sl-steps li{display:flex;align-items:center;gap:12px}.sl-steps .grow{min-width:0;overflow-wrap:anywhere}.sl-steps b,.sl-steps small{display:block}html body .sl-steps small{font-size:13.5px;color:#d3ece8}
+.sl-n{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:99px;background:#cff0eb;color:var(--petrol-800);font-weight:700}.sl-steps .button{flex:none;min-height:44px;min-width:104px;justify-content:center;background:#fff;color:var(--petrol-800);box-shadow:none}.sl-steps .button:hover{background:var(--teal-50)}
+.sl-cols{columns:2;column-gap:14px}.sl-cols>*{break-inside:avoid;margin-bottom:14px}.sl-hw{display:grid;gap:6px}.sl-hw+.sl-hw{padding-top:10px;border-top:1px solid var(--line)}.sl-hw .pill{cursor:default}
+.sl-stats>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:650;color:var(--ink-2)}
+@media(max-width:900px){.sl-cols{columns:1}}
+@media(max-width:560px){.sl-steps li{flex-wrap:wrap}.sl-steps .grow{flex:1 1 60%}.sl-steps .button{width:100%}.sl-part{padding:14px}}
