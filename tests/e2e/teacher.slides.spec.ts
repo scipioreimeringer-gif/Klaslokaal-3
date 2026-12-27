@@ -12,6 +12,7 @@ function pdf(pages: number) {
 }
 
 test('v188: a library lesson opens in the classroom; one thing open: cameras under each other at the right; two: a small floating camera', async ({browser}) => {
+  test.setTimeout(80_000); // one long lesson, step by step
   const {nl} = await relations(); const ctx = await browser.newContext({storageState: statePath('teacher'), extraHTTPHeaders: {}, permissions: ['camera', 'microphone'], viewport: {width: 1600, height: 850}});
   await ctx.addInitScript(() => { localStorage.setItem('klas-camset-t', '{"view":"side","fit":"contain","mirror":true}'); localStorage.setItem('klas-cam-t', '{"w":0.45,"last":"right"}'); localStorage.removeItem('klas-v186-t'); localStorage.removeItem('klas-v121-t'); });
   const page = await ctx.newPage(), item = (id: string, no: number, title: string) => ({id, owner_teacher: 'x', subject: 'nl', level: 'A2', lesson_no: no, title, pdf_path: `x/${id}.pdf`, pptx_path: null, shared: true});
@@ -31,6 +32,11 @@ test('v188: a library lesson opens in the classroom; one thing open: cameras und
     await f.getByRole('button', {name: 'Bord', exact: true}).first().click(); await expect(body).not.toHaveClass(/cam-float/); await expect.poll(width, {timeout: 10_000}).toBeLessThan(370); await expect(body).toHaveClass(/cv-stack/);
     // v189: Canvas and slides: the slides are clearly larger, also with an own (stored) layout
     await f.getByRole('button', {name: 'Canvas', exact: true}).first().click(); const w = async (x: string) => (await f.locator(x).boundingBox())!.width; const larger = async () => { await expect.poll(async () => await w('#pSl') / await w('#pCv'), {timeout: 10_000}).toBeGreaterThan(1.4); expect(await w('#pCv')).toBeGreaterThan(300); }; await larger(); await expect(body).toHaveClass(/cam-float/); await shot('canvas-slides');
+    // v190: dragged to the right edge: pinned there; dragged elsewhere: only moved; the button lets it float again at the old place
+    const drag = async (to: number, n = '') => { const h = (await f.locator('#vhead').boundingBox())!; await page.mouse.move(h.x + 60, h.y + 20); await page.mouse.down(); await page.mouse.move(to, 400, {steps: 8}); if (n) { await expect(f.locator('.v190zone')).toBeVisible(); await shot(n); } else await expect(f.locator('.v190zone')).toBeHidden(); await page.mouse.up(); };
+    await drag(700); await expect(body).toHaveClass(/cam-float/); const at = (await video.boundingBox())!.x; expect(at).toBeGreaterThan(560); expect(at).toBeLessThan(720);
+    await drag(1597, 'vastzetten'); await expect(body).not.toHaveClass(/cam-float/); await expect(f.locator('.v190zone')).toBeHidden(); await expect.poll(async () => { const b = (await video.boundingBox())!; return b.width > 230 && b.width < 370 && b.x + b.width > 1570 && b.height > b.width; }, {timeout: 10_000}).toBe(true); await expect(body).toHaveClass(/cv-stack/); await larger(); await shot('vastgezet');
+    await f.locator('#v121Dock').click(); await expect(body).toHaveClass(/cam-float/); await expect.poll(async () => Math.abs((await video.boundingBox())!.x - at)).toBeLessThan(15);
     const bar = (await f.locator('.v72bar.col:visible').first().boundingBox())!; await page.mouse.move(bar.x + 5, bar.y + 300); await page.mouse.down(); await page.mouse.move(bar.x + 250, bar.y + 300, {steps: 5}); await page.mouse.up(); await expect(f.locator('.v72reset')).toBeVisible(); await expect.poll(async () => await w('#pSl') / await w('#pCv')).toBeLessThan(1.2);
     await f.getByRole('button', {name: 'Canvas', exact: true}).first().click(); await expect(f.locator('#pCv')).toBeHidden(); await f.getByRole('button', {name: 'Canvas', exact: true}).first().click(); await larger();
   } finally { await ctx.close(); }

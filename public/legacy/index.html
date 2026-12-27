@@ -7029,6 +7029,23 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
   if($("v121Dock")) $("v121Dock").addEventListener("click", check); /* v188: floating ↔ strip */
   check();
 })();
+
+/* === v190 (owner): drag the floating camera with the mouse all the way to the right edge → it is pinned there as the narrow strip. While
+   the mouse is at the edge the place is shown; letting go somewhere else just moves the window. Same as the button in its header
+   (v121), which also lets it float again, at the place where it was before. Only the position: the call is not touched. === */
+(function(){
+  var h = $("vhead"), dock = $("v121Dock"); if(!h || !dock || !window.__klasOpen) return;
+  var EDGE = 28, on = false, hit = false, zone = document.createElement("div");
+  zone.setAttribute("aria-hidden", "true"); zone.hidden = true; zone.className = "v190zone"; document.body.appendChild(zone);
+  var css = document.createElement("style"); css.setAttribute("data-v190", "");
+  css.textContent = ".v190zone{position:fixed;right:12px;width:clamp(240px,19vw,360px);z-index:15;pointer-events:none;border-radius:14px;background:rgba(18,165,148,.2);border:2px solid #12a594}.v190zone[hidden]{display:none}";
+  document.head.appendChild(css);
+  function show(v){ hit = v; zone.hidden = !v; if(v){ var r = $("ws").getBoundingClientRect(); zone.style.top = (r.top + 12) + "px"; zone.style.height = Math.max(100, r.height - 12) + "px"; } }
+  h.addEventListener("pointerdown", function(e){ on = document.body.classList.contains("v121f") && !e.target.closest("button"); });
+  h.addEventListener("pointermove", function(e){ if(on) show(e.clientX >= window.innerWidth - EDGE); });
+  h.addEventListener("pointerup", function(){ var pin = on && hit; on = false; show(false); if(pin && window.__camMode() === "float") dock.click(); });
+  h.addEventListener("pointercancel", function(){ on = false; show(false); });
+})();
 })();
 </script>
 </body>
