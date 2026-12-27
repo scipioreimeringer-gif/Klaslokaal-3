@@ -372,3 +372,8 @@ Pas aan voor leerlingen na uitdrukkelijk akkoord.
 - Eigen adres: `/mijn-profiel?student=…&tab=lessen&les=<sleutel>` (`address` in `StudentData.tsx`); de terugknop werkt per les.
 - Woorden per les: `useLessonWords` + `wordsOfLesson` (twee lessen op één dag lopen niet door elkaar). `LessonWordGames` gebruikt de bestaande spelletjes en herhaling.
 - Geen SQL, geen AI bij openen. Uitspraak, materiaal en docentfeedback per les hebben nog geen veld (fase 5).
+
+## v178 — feedback, uitspraak en lesmateriaal per les (fase 5 leerlingomgeving)
+- `supabase/v178.sql`: `lesson_shares` (tekst die de leerling mag lezen) en `lesson_materials` (koppeling naar `library_access`: niet meer klaargezet = ook weg bij de les). Eerst v174.
+- `components/LessonShare.tsx`: de docent vult het in op de lespagina, de leerling leest het in `StudentLesson`. Vóór de SQL ziet de leerling niets extra's.
+- Privénotities blijven in `teacher_private_notes`, `lesson_goal_notes` en `goal_progress_notes`. Meldingen openden al de juiste opdracht (v175).

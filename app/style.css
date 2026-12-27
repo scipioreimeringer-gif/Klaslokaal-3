@@ -2739,3 +2739,7 @@ a.hw-todo-t:hover{text-decoration:underline}
 .sl-stats>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:650;color:var(--ink-2)}
 @media(max-width:900px){.sl-cols{columns:1}}
 @media(max-width:560px){.sl-steps li{flex-wrap:wrap}.sl-steps .grow{flex:1 1 60%}.sl-steps .button{width:100%}.sl-part{padding:14px}}
+
+/* v178: what the teacher shares about one lesson */
+.ls-edit{display:grid;gap:10px;margin:12px 0;padding:16px;border:1px solid var(--line);border-radius:16px;background:#fff}html body .ls-edit h4{margin:0;font-size:16px;text-transform:none;letter-spacing:0;color:var(--ink)}.ls-edit label{display:grid;gap:4px;font-weight:650;font-size:14px}.ls-edit textarea{width:100%;font-weight:400}.ls-lib{display:grid;gap:8px;justify-items:start}
+.ls-mat{list-style:none;margin:0;padding:0;display:grid;gap:8px}html body .sl-part .ls-mat{padding-left:0}.ls-mat li{display:flex;align-items:center;gap:6px;min-width:0}.ls-mat .button{min-height:44px;white-space:normal;text-align:left;overflow-wrap:anywhere}
