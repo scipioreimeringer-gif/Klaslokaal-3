@@ -15,10 +15,12 @@ test('v186: sharing the screen: cameras narrow and under each other; stopping br
   try {
     await page.goto('/klaslokaal/live?student=' + nl); const f = page.frameLocator('iframe.live-frame'), body = f.locator('body'), video = f.locator('#vwin'), width = async () => Math.round((await video.boundingBox())!.width);
     if (!await f.locator('#preJoin').waitFor({timeout: 10_000}).then(() => true, () => false)) await f.locator('#joinBtn').click(); await expect(f.locator('#preCam option').first()).toBeAttached(); await f.locator('#preJoin').click(); await expect(f.locator('.v101card')).toContainText('Wachten tot', {timeout: 20_000}); // the lesson has started
-    await f.getByRole('button', {name: 'Bord', exact: true}).first().click(); await expect.poll(width, {timeout: 15_000}).toBeGreaterThan(600); await expect(body).toHaveClass(/cv-side/); await f.getByRole('button', {name: 'Bord', exact: true}).first().click();
+    // v188: the Bord, the Canvas and both together: the same narrow strip; closed again: the big video with the own choice
+    const press = (n: string) => f.getByRole('button', {name: n, exact: true}).first().click(), strip = async (n: string) => { await expect.poll(width, {timeout: 10_000, message: n}).toBeLessThan(370); await expect(body).toHaveClass(/cv-stack/); await expect(body).not.toHaveClass(/cam-float/); const b = (await video.boundingBox())!; expect(b.x + b.width).toBeGreaterThan(1570); expect(b.height).toBeGreaterThan(b.width); if (process.env.ZZ_SHOT) await page.screenshot({path: `${process.env.ZZ_SHOT}-${n}.png`}); };
+    await press('Bord'); await strip('bord'); await press('Canvas'); await strip('bord-canvas'); await press('Bord'); await strip('canvas'); await press('Canvas'); await expect.poll(width, {timeout: 10_000}).toBeGreaterThan(1000); await expect(body).toHaveClass(/cv-side/);
     await f.locator('#v69Share').click(); await expect(f.locator('#v69Share')).toContainText('Stop delen', {timeout: 15_000}); await expect.poll(width, {timeout: 10_000}).toBeLessThan(370);
     await expect(body).toHaveClass(/cv-stack/); await expect(body).not.toHaveClass(/cv-side/); const v = (await video.boundingBox())!, s = (await f.locator('#pSl').boundingBox())!; expect(v.x).toBeGreaterThan(s.x + s.width - 5); expect(v.height).toBeGreaterThan(v.width);
     if (process.env.ZZ_SHOT) await page.screenshot({path: process.env.ZZ_SHOT + '-delen.png'});
-    await f.locator('#v69Share').click(); await expect(body).toHaveClass(/cv-side/); await f.getByRole('button', {name: 'Bord', exact: true}).first().click(); await expect.poll(width, {timeout: 10_000}).toBeGreaterThan(600);
+    await f.locator('#v69Share').click(); await expect(body).toHaveClass(/cv-side/); await expect.poll(width, {timeout: 10_000}).toBeGreaterThan(1000);
   } finally { await ctx.close(); }
 });
