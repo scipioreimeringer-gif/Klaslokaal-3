@@ -3593,7 +3593,7 @@ window.addEventListener("resize", function(){ WB.fit(); SL.fit(); placeVideo(sto
     var gap = mqPhone.matches ? 8 : GAP;
     if(m === "full"){ st.left = gap + "px"; st.top = top + "px"; st.width = (W - 2 * gap) + "px"; st.height = H + "px"; }
     else if(m === "left" || m === "right"){
-      var w = Math.round(Math.max(MINW, Math.min(W * 0.6, W - 360, (P.w || 0.32) * W)));
+      var w = Math.round(Math.max(MINW, Math.min(W * 0.6, W - 360, (window.__camStrip && window.__camStrip(W) || P.w || 0.32) * W))); /* v186: narrow while a screen or slides are open */
       st.top = top + "px"; st.height = H + "px"; st.width = w + "px"; st.left = (m === "left" ? gap : W - gap - w) + "px";
       ws.style.setProperty(m === "left" ? "margin-left" : "margin-right", (w + gap) + "px", "important");
       split.hidden = false; split.className = "camsplit v"; split.style.top = top + "px"; split.style.height = H + "px"; split.style.width = "12px";
@@ -3657,7 +3657,7 @@ window.addEventListener("resize", function(){ WB.fit(); SL.fit(); placeVideo(sto
     split.addEventListener("pointerdown", function(e){ on = true; split.setPointerCapture(e.pointerId); vw.classList.add("dragging"); split.classList.add("on"); });
     split.addEventListener("pointermove", function(e){
       if(!on) return; var m = eff(), W = window.innerWidth;
-      if(m === "left") P.w = (e.clientX - GAP) / W; else if(m === "right") P.w = (W - e.clientX - GAP) / W;
+      if(m === "left") P.w = (e.clientX - GAP) / W; else if(m === "right"){ var pw = (W - e.clientX - GAP) / W; if(window.__camStrip && window.__camStrip(W)){ window.__camStrip.set(pw); position(); return; } P.w = pw; }
       else if(m === "center"){ var r = $("ws").getBoundingClientRect(); P.h = (e.clientY - r.top - 12) / Math.max(1, r.bottom - r.top - 12); }
       P.w = Math.max(0.15, Math.min(0.6, P.w || 0.32)); P.h = Math.max(0.2, Math.min(0.62, P.h || 0.4)); position();
     });
@@ -4454,7 +4454,8 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
   var KEY = "klas-camset-" + (isT ? "t" : "s");
   var S = (function(){ var s = store(KEY) || {}; return {view: ["auto", "side", "stack", "other", "pip"].indexOf(s.view) >= 0 ? s.view : "auto", fit: s.fit === "cover" ? "cover" : "contain", mirror: s.mirror !== false}; })();
   var vb = $("vbody");
-  function resolved(){ if(S.view !== "auto") return S.view; var r = vb && vb.getBoundingClientRect(); return r && r.width > r.height * 1.15 ? "side" : "stack"; }
+  window.__camView = function(){ apply(); };
+  function resolved(){ if((S.view === "auto" || S.view === "side") && window.__camStrip && window.__camStrip()) return "stack"; /* v186 */ if(S.view !== "auto") return S.view; var r = vb && vb.getBoundingClientRect(); return r && r.width > r.height * 1.15 ? "side" : "stack"; }
   function apply(){
     var B = document.body, v = resolved();
     ["side", "stack", "other", "pip"].forEach(function(x){ B.classList.toggle("cv-" + x, v === x); });
@@ -7001,6 +7002,26 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
 
 /* === v184 (owner): no red dot on "Stop delen": the button is already marked and says what it does. Sharing itself is unchanged. === */
 (function(){ var st = document.createElement("style"); st.textContent = ".dock #v69Share.live:before{content:none}"; document.head.appendChild(st); })();
+
+/* === v186 (owner): a shared screen or slides are open → the camera column at the right becomes a narrow strip with the faces under
+   each other, so the material gets the room. Closing it brings back the own width and the own choice (side by side): those are not
+   changed. The strip has its own width: dragging the bar meanwhile changes only the strip (remembered per role on this device). Not
+   on a phone or a portrait tablet. Only position and classes: no <video>, track, call or recording is touched. === */
+(function(){
+  if(!window.__camMode || !window.__camLayout || !window.__klasOpen) return;
+  var KEY = "klas-v186-" + (isT ? "t" : "s"), kept = (store(KEY) || {}).w || 0, was = false;
+  /* the share of the window width, or 0 when there is no strip */
+  var strip = window.__camStrip = function(W){
+    if(window.__camMode() !== "right" || mqPhone.matches || mqPortrait.matches || (window.__sp && window.__sp()) || !window.__klasOpen().scr) return 0;
+    W = W || window.innerWidth; return kept || Math.max(240, Math.min(360, W * 0.19)) / W;
+  };
+  strip.set = function(w){ kept = Math.max(0.12, Math.min(0.6, w)); store(KEY, {w:kept}); };
+  function check(){ var on = !!strip(); if(on === was) return; was = on; document.body.classList.toggle("v186", on);
+    window.__camLayout(); if(window.__camView) window.__camView(); setTimeout(function(){ try{ WB.fit(); SL.fit(); }catch(e){} }, 320); }
+  var _layout = layout; layout = function(){ _layout(); check(); };
+  [mqPhone, mqPortrait].forEach(function(mq){ if(mq.addEventListener) mq.addEventListener("change", check); });
+  check();
+})();
 })();
 </script>
 </body>
