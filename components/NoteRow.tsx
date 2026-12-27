@@ -11,7 +11,7 @@ import {useAuth} from './Auth';
 import {openChat} from './Chat';
 import {KIND_ICON} from './WorkBits';
 
-const ICON = {lesson_planned: CalendarPlus, lesson_moved: CalendarClock, lesson_cancelled: CalendarX2, homework_new: KIND_ICON.homework, homework_feedback: MessageSquareText, message_new: MessageCircle, words_added: Languages,
+const ICON = {lesson_planned: CalendarPlus, lesson_moved: CalendarClock, lesson_cancelled: CalendarX2, homework_new: KIND_ICON.homework, homework_feedback: MessageSquareText, feedback_lesson: MessageSquareText, message_new: MessageCircle, words_added: Languages,
   daily_done: KIND_ICON.daily, homework_done: BookOpenCheck, practice_done: KIND_ICON.self};
 const names = new Map<string, string>();
 /** Teacher: the student; learner: the teacher. Names are asked once. */
@@ -26,7 +26,8 @@ export function NoteRow({n, who, now, onGo}: {n: Notification; who: string; now:
   const I = ICON[n.kind], w = workKindOf(n.kind), [k, ...v] = noteText(n, who, x => t(x)), tz = browserTimeZone(), fresh = !n.read_at;
   const at = (d: string) => new Date(d).toLocaleString(locale(), {weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: tz});
   const lesson = !n.kind.startsWith('lesson') || !n.data.starts_at ? '' : n.data.from && !((n.data.count || 1) > 1) ? at(n.data.from) + ' → ' + at(n.data.starts_at) : at(n.data.starts_at);
-  const detail = [!w && n.kind !== 'message_new' && who, lesson, n.data.gone && t('Niet meer beschikbaar')].filter(Boolean).join(' · ');
+  const day = n.kind === 'feedback_lesson' && n.data.day ? new Date(n.data.day + 'T12:00:00').toLocaleDateString(locale(), {weekday: 'short', day: 'numeric', month: 'short'}) : '';
+  const detail = [!w && n.kind !== 'message_new' && who, lesson, day, n.data.gone && t('Niet meer beschikbaar')].filter(Boolean).join(' · ');
   const cls = 'bell-row n-' + n.kind + (w || n.kind === 'homework_new' ? ' k-' + (w || 'homework') : '') + (fresh ? ' fresh' : '');
   const body = <><span className="bell-ic"><I size={17} aria-hidden/></span><span className="grow"><strong>{t(k, ...v)}</strong>{detail && <small>{detail}</small>}<small className="bell-ago"><time dateTime={n.created_at} title={at(n.created_at)}>{agoText(n.created_at, now, locale()) || t('zojuist')}</time></small></span>{fresh && <i className="bell-dot" role="img" aria-label={t('Ongelezen')} title={t('Ongelezen')}/>}</>;
   if (n.data.gone) return <div className={cls + ' gone'}>{body}</div>;

@@ -9,12 +9,12 @@ import {itemLabel,loadLibrary,type LibraryItem} from '../lib/library';
 import {LibraryViewer} from './LibraryViewer';
 import {Sel} from './Dropdown';
 
-/** null = loading */
-export function useLessonShare(studentId:string,lessonKey:string){
- const [share,setShare]=useState<LessonShare|null>(null);
- const load=useCallback(async()=>setShare(await loadShare(supabase()!,studentId,lessonKey)),[studentId,lessonKey]);
- useEffect(()=>{let off=false;setShare(null);void loadShare(supabase()!,studentId,lessonKey).then(r=>{if(!off)setShare(r)});return()=>{off=true}},[studentId,lessonKey]);
- return {share,load}
+/** null = loading. ask changes with a clicked notification: then the newest text is loaded, also when the lesson was already open. */
+export function useLessonShare(studentId:string,lessonKey:string,ask=''){
+ const [got,setGot]=useState<{of:string;share:LessonShare}|null>(null);const of=[studentId,lessonKey,ask].join('|');
+ const load=useCallback(async()=>{const share=await loadShare(supabase()!,studentId,lessonKey);setGot({of,share})},[studentId,lessonKey,of]);
+ useEffect(()=>{let off=false;void loadShare(supabase()!,studentId,lessonKey).then(share=>{if(!off)setGot({of,share})});return()=>{off=true}},[studentId,lessonKey,of]);
+ return {share:got?.of===of?got.share:null,load}
 }
 export function Materials({items,onRemove}:{items:LibraryItem[];onRemove?:(i:LibraryItem)=>void}){
  const [open,setOpen]=useState<LibraryItem|null>(null);
