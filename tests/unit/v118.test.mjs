@@ -16,7 +16,7 @@ test('one total in euro or dollar (ECB rates per 1 EUR); a missing rate gives no
 });
 test('amounts in the agenda, earnings and payments can be clicked to convert; rates from a cached server route', () => {
   assert.match(read('components/Agenda.tsx'), /<MoneyAmount className=\{'ag-money'/);
-  assert.match(read('components/Payments.tsx'), /<MoneyAmount m=\{s\.received \}\/>/);
+  assert.match(read('components/Payments.tsx'), /<Amount lines=\{s\.received\}\/>[\s\S]*<CurrencySwitch\/>/);   // v168: one button changes all amounts
   assert.match(read('components/MoneyAmount.tsx'), /e\.stopPropagation\(\)/);
   const r = read('app/api/fx/route.ts'); assert.match(r, /revalidate = 21600/); assert.ok(!/supabase|student/i.test(r), 'no user data involved');
 });

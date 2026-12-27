@@ -27,9 +27,9 @@ test('homework: multiple choice needs four separate, different options and exact
 test('homework editors: four fields + radio, publish only after a valid, successful save, input kept on errors', () => {
   const ed = read('components/McEditor.tsx');
   assert.match(ed, /type="radio" name=\{'mc-'\+gid\}/); assert.match(ed, /answer:i===right\?v:answer/, 'the correct answer follows its option');
-  const hw = read('app/huiswerk-client.tsx');
+  const hw = read('components/HomeworkEditor.tsx');
   assert.ok(!/Keuzes, gescheiden door/.test(hw), 'no more options in one text field');
-  assert.match(hw, /if\(bad\.length\)\{onSaved\(/); assert.match(hw, /if\(dirty&&!\(await save\(\)\)\)return;onPublish\(\)/);
+  assert.match(hw, /if \(bad\.length\) \{ setErr\(/); assert.match(hw, /if \(error\) \{ setErr\([^\n]*return; \}\n    onDone\(/);
   assert.match(read('components/HomeworkDraft.tsx'), /<McEditor options=\{it\.options\}/);
   assert.match(read('lib/homework/templates.ts'), /if \(o\.length !== 4 \|\| o\.some\(x => !x\)\) return 'niet precies vier opties';/);
 });

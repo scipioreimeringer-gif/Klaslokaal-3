@@ -15,7 +15,7 @@ test('authFetch: fresh token before the request, one renewal + retry on 401, no 
   assert.equal((a.match(/await go\(/g) || []).length, 1, 'exactly one first try; the retry happens once');
 });
 test('every token-carrying call uses it (app, classroom bridge, classroom page)', () => {
-  for (const f of ['lib/learning.ts', 'lib/classroomBridge.ts', 'components/GoogleCalendar.tsx', 'app/huiswerk-client.tsx']) {
+  for (const f of ['lib/learning.ts', 'lib/classroomBridge.ts', 'components/GoogleCalendar.tsx', 'components/HomeworkFeedback.tsx']) {
     const s = read(f);
     assert.ok(!/session\?\.access_token/.test(s), f + ': no stale token read directly');
     assert.match(s, /authFetch|freshToken/, f);

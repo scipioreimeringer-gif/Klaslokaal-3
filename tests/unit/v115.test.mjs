@@ -31,5 +31,5 @@ test('classroom: opened from the top-right button; students are chosen in the cl
 });
 test('agenda and payments count with the standard price; the price is asked for at the top', () => {
   assert.match(read('components/Agenda.tsx'), /withTariff\(\(a\.data\|\|\[\]\) as Lesson\[\],tariffs\)/);
-  const p = read('components/Payments.tsx'); assert.match(p, /summary\(lessons\.filter/); assert.match(p, /Wat kost een les\?/);
+  const p = read('components/Payments.tsx'); assert.match(p, /withTariff\(fin\.raw,saved\)/); assert.match(p, /Wat kost een les\?/);
 });

@@ -5,7 +5,7 @@
 import 'server-only';
 import {createClient, type SupabaseClient, type User} from '@supabase/supabase-js';
 import type {z} from 'zod';
-import {AiError, chatJson, modelFast, modelStrong, pricePerMTok} from './openai';
+import {AiError, chatJson, modelCheck, modelFast, modelStrong, pricePerMTok} from './openai';
 import {TRANSCRIBE_PROMPT, unclearMark} from '../transcript';
 import {pseudonymizer} from '../pseudonym';
 
@@ -44,6 +44,8 @@ async function ask<S extends z.ZodType>(model: string, schema: S, system: string
 export const askFast = <S extends z.ZodType>(schema: S, system: string, user: string, opts: AskOpts = {}) => ask(modelFast(), schema, system, user, {effort: 'low', ...opts});
 /** Quality-critical tasks: lesson analysis, canvas restructuring (OPENAI_MODEL_STRONG, falls back to OPENAI_MODEL). */
 export const askStrong = <S extends z.ZodType>(schema: S, system: string, user: string, opts: AskOpts = {}) => ask(modelStrong(), schema, system, user, {effort: 'medium', maxTokens: 16000, ...opts});
+/** v165: only the independent check of the word exercises (OPENAI_MODEL_CHECK, default gpt-5.4). */
+export const askCheck = <S extends z.ZodType>(schema: S, system: string, user: string, opts: AskOpts & {model?: string} = {}) => ask(opts.model || modelCheck(), schema, system, user, {effort: 'low', maxTokens: 16000, ...opts});
 /** Speech-to-text via OpenAI, with timestamped segments (used to merge per-speaker tracks). */
 export async function transcribe(audio: Blob, filename: string, languageHint?: string, log?: UsageCtx): Promise<{text: string | null; segments: {start: number; end: number; text: string}[]; duration: number; reason?: string}> {
   const none = (reason: string) => ({text: null, segments: [], duration: 0, reason});
@@ -82,13 +84,18 @@ async function logUsage(ctx: UsageCtx, model: string, input: number, output: num
 }
 /** Daily limits per user (non-cached calls). Configurable via env AI_DAILY_LIMITS='{"translate":400}'. */
 const DEFAULT_LIMITS: Record<UsageKind, number> = {translate: 400, tidy: 30, analysis: 15, transcription: 40, exercises: 200 /* v66: counts AI calls; one homework = 4–6 small calls (blocks + review), so ≈ 40 homework sets */, prepare: 30, assistant: 60, vocab: 250, games: 60};
-export async function enforceLimit(db: SupabaseClient, userId: string, kind: UsageKind) {
-  let limits = DEFAULT_LIMITS;
-  try { limits = {...DEFAULT_LIMITS, ...JSON.parse(process.env.AI_DAILY_LIMITS || '{}')}; } catch { /* keep defaults */ }
+/** v167: the limit and what is used of it, so that a big job can see beforehand whether it fits. */
+export async function usageToday(db: SupabaseClient, userId: string, kind: UsageKind): Promise<{used: number | null; limit: number}> {
+  // the test environment has more room for test rounds of exercises (owner, 26 December 2026); production keeps 200
+  const base = process.env.VERCEL_ENV === 'preview' ? {...DEFAULT_LIMITS, exercises: 400} : DEFAULT_LIMITS; let limits = base;
+  try { limits = {...base, ...JSON.parse(process.env.AI_DAILY_LIMITS || '{}')}; } catch { /* keep defaults */ }
   const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
   const {count, error} = await db.from('ai_usage').select('id', {count: 'exact', head: true}).eq('user_id', userId).eq('kind', kind).eq('cached', false).gte('created_at', since);
-  if (error) return; // v28 not installed yet: no limit bookkeeping possible
-  if ((count || 0) >= limits[kind]) throw new HttpError(429, `Daglimiet bereikt voor deze AI-functie (${limits[kind]} per 24 uur). Probeer het later opnieuw.`);
+  return {used: error ? null : count || 0, limit: limits[kind]}; // null: v28 not installed yet, no limit bookkeeping possible
+}
+export async function enforceLimit(db: SupabaseClient, userId: string, kind: UsageKind) {
+  const {used, limit} = await usageToday(db, userId, kind);
+  if (used !== null && used >= limit) throw new HttpError(429, `Daglimiet bereikt voor deze AI-functie (${limit} per 24 uur). Probeer het later opnieuw.`);
 }
 export const LANG_NAMES: Record<string, string> = {nl: 'Dutch', pt: 'Brazilian Portuguese', en: 'English', es: 'Spanish', fr: 'French', de: 'German'};
 export const langName = (code: string | null | undefined) => LANG_NAMES[code || ''] || 'Dutch';

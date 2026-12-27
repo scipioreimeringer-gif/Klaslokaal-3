@@ -20,6 +20,7 @@ import {errorsOf} from '../lib/analysis/core';
 import {practiceDays} from '../lib/motivation';
 import {streaks} from '../lib/progressStats';
 import {logPractice} from '../lib/practiceLog';
+import {nearAnswer} from '../lib/nearly';
 import {practisable} from '../lib/vocab/unit';
 import {PrepLoader} from './PrepLoader';
 import {buildDaily,checkAnswer,streakOf,summaryOf,type DailySet,type HwItem,type ItemState,type Mistake,type Question,type Word} from '../lib/daily';
@@ -85,14 +86,14 @@ export function DailyCard({studentId, level, label}: {studentId: string; level?:
   const {d} = useDaily(studentId, level);
   if (!d) return <section className="dp-card"><div className="loader small"/></section>;
   const href = '/oefenen/dagelijks?student=' + encodeURIComponent(studentId);
-  return <section className="dp-card" aria-label={t('Dagelijkse oefening')}>
-    <div className="dp-head"><span className="dp-ico" aria-hidden><Sparkles size={18}/></span><div><h3>{t('Dagelijkse oefening')}</h3>{label && <small className="muted">{label}</small>}</div>
+  return <section className="dp-card" aria-label={t('Dagelijkse oefeningen')}>
+    <div className="dp-head"><span className="dp-ico" aria-hidden><Sparkles size={18}/></span><div><h3>{t('Dagelijkse oefeningen')}</h3>{label && <small className="muted">{label}</small>}</div>
       <span className="dp-streak" title={t('Aantal opeenvolgende oefendagen')}><Flame size={15} aria-hidden/> {d.streak}</span></div>
     {!d.hasMaterial ? <p className="muted small">{t('Nog geen lesmateriaal om te oefenen. Na je eerste lessen verschijnen hier je eigen woorden en verbeterpunten.')}</p> : <>
       <div className="dp-facts"><span>{t('{0} vragen', d.set.questions.length)}</span><span><Clock3 size={13} aria-hidden/> {t('± {0} min', d.set.minutes)}</span>
         {d.doneToday && <span className="dp-done"><CheckCircle2 size={13} aria-hidden/> {t('Vandaag: {0}/{1} goed', d.doneToday.score, d.doneToday.total)}</span>}</div>
       <div className="dp-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={d.doneToday ? 100 : 0} aria-label={t('Voortgang van vandaag')}><span style={{width: d.doneToday ? '100%' : '0%'}}/></div>
-      <Link className="button dp-start" href={href}><Play size={15}/> {d.doneToday ? t('Nog een keer oefenen') : t('Start dagelijkse oefening')}</Link></>}
+      <Link className="button dp-start" href={href}><Play size={15}/> {d.doneToday ? t('Nog een keer oefenen') : t('Start dagelijkse oefeningen')}</Link></>}
   </section>;
 }
 
@@ -136,7 +137,7 @@ export function DailyPlayer({studentId, level, lang, userId, autoStart = false, 
   const [run, setRun] = useState<{questions: Question[]; answers: boolean[]; finished: boolean; server: boolean} | null | undefined>(undefined);
   const [extra, setExtra] = useState<Question[] | null>(null); // extra practice after the day (no daily reward)
   const [i, setI] = useState(0); const [res, setRes] = useState<{q: Question; ok: boolean}[]>([]);
-  const [given, setGiven] = useState(''); const [fb, setFb] = useState<{state: 'correct' | 'accent' | 'wrong'; text?: string; corrected?: string} | null>(null);
+  const [given, setGiven] = useState(''); const [fb, setFb] = useState<{state: 'correct' | 'accent' | 'near' | 'wrong'; text?: string; corrected?: string} | null>(null);
   const [flipped, setFlipped] = useState(false); const [busy, setBusy] = useState(false); const [listening, setListening] = useState(false); const [saved, setSaved] = useState(false);
   const [starting, setStarting] = useState(false); const [note, setNote] = useState('');
   // v86: second chance — after a first wrong answer a hint (the rule without the answer) and one more try
@@ -191,13 +192,13 @@ export function DailyPlayer({studentId, level, lang, userId, autoStart = false, 
    *  logged for the teacher's Oefenresultaten and the shared spaced repetition is updated. */
   /** v117: a level word of the built-in bank joins the word bank (label 'level') the first time it is answered; it then
    *  follows the 3-day learning phase like every own word. Before v117.sql it stays a practice item (v116). */
-  function record(qq: Question, practiceOk: boolean, ok: boolean, x: {text?: string; how?: 'unknown' | 'other'}) {
+  function record(qq: Question, practiceOk: boolean, ok: boolean, x: {text?: string; how?: 'unknown' | 'other' | 'near'}) {
     const b = bankWord(qq) ? bankById.get(qq.ref) : undefined, sec = (Date.now() - shownAt.current) / 1000;
     if (!b) return log(qq, practiceOk, ok, x, null, sec);
     void supabase()!.rpc('adopt_level_word', {p_student: studentId, p_term: b.term, p_translation: b.en}).then(r => log(qq, practiceOk, ok, x, r.error || !r.data ? null : String(r.data), sec));
   }
-  function log(qq: Question, practiceOk: boolean, ok: boolean, x: {text?: string; how?: 'unknown' | 'other'}, adopted: string | null, sec: number) {
-    const result = qq.kind === 'flash' ? (ok ? 'self_known' : 'self_again') : x.how === 'unknown' ? 'unknown' : x.how === 'other' ? 'other' : ok ? (tried.length ? 'second' : 'correct') : 'wrong';
+  function log(qq: Question, practiceOk: boolean, ok: boolean, x: {text?: string; how?: 'unknown' | 'other' | 'near'}, adopted: string | null, sec: number) {
+    const result = qq.kind === 'flash' ? (ok ? 'self_known' : 'self_again') : x.how === 'unknown' ? 'unknown' : x.how === 'other' ? 'other' : x.how === 'near' ? 'near' : ok ? (tried.length ? 'second' : 'correct') : 'wrong';
     const prompt = qq.prompt || (qq.tiles || []).join(' / ');
     void logPractice(supabase()!, studentId, {source: 'daily', result, item_kind: qq.source === 'word' ? 'word' : qq.source === 'mistake' ? 'mistake' : qq.source === 'homework' ? 'homework' : 'grammar',
       // v116: a level word of the built-in bank (gr:wb:…) is not in the word list → kept as a practice item
@@ -233,7 +234,7 @@ export function DailyPlayer({studentId, level, lang, userId, autoStart = false, 
     finally { setBusy(false); }
   }
   /** practiceOk: what the spaced repetition records (right only with the hint = comes back later); defaults to ok */
-  function answer(ok: boolean, info?: {state: 'correct' | 'accent' | 'wrong'; text?: string; corrected?: string}, practiceOk: boolean = ok, x: {text?: string; how?: 'unknown' | 'other'} = {}) {
+  function answer(ok: boolean, info?: {state: 'correct' | 'accent' | 'near' | 'wrong'; text?: string; corrected?: string}, practiceOk: boolean = ok, x: {text?: string; how?: 'unknown' | 'other' | 'near'} = {}) {
     if (!q || fb) return;
     setFb(info || {state: ok ? 'correct' : 'wrong'});
     const next = [...res, {q, ok}]; setRes(next);
@@ -254,16 +255,20 @@ export function DailyPlayer({studentId, level, lang, userId, autoStart = false, 
       if (!other) { setOther(true); setHint(what ? tx('Wat je schrijft is correct, maar hier oefenen we iets anders: {0}. Probeer het nog een keer.', what) : tx('Wat je schrijft is correct, maar hier oefenen we een andere constructie. Probeer het nog een keer.')); setTried([text]); return; }
       answer(true, {state: 'correct', text: tx('Ook correct! Hier oefenden we wel deze vorm:') + ' ' + q.answers[0]}, false, {text, how: 'other'}); return;
     }
+    // v170: the practised grammar is right, one word has a spelling slip: almost right, counts as right
+    const near = r === 'wrong' ? nearAnswer(text, q.answers, {type: q.kind, topic: q.source === 'word' ? null : q.label, prompt: q.prompt}) : null;
+    if (near) { answer(true, {state: 'near', corrected: near}, hint === null, {text, how: 'near'}); return; }
     if (r === 'wrong' && firstMiss(text)) return;
     // v102: after "correct, but another construction" the right answer is simply correct (no mistake was made)
     if (r !== 'wrong' && hint !== null && !other) answer(true, withHint(), false, {text}); else answer(r !== 'wrong', {state: r}, r !== 'wrong', {text});
   }
   async function aiCheck(text: string) {
     if (!q || !text.trim()) return; setBusy(true);
-    try { const r = await authedPost<{ok: boolean; corrected: string; feedback: string}>(supabase()!, '/api/practice/check', q.kind === 'answer' ? {studentId, question: q.prompt, grammar: q.topic, sentence: text} : {studentId, word: q.answers[0], grammar: q.topic, sentence: text});
+    try { const r = await authedPost<{ok: boolean; corrected: string; feedback: string; usesWord?: boolean}>(supabase()!, '/api/practice/check', q.kind === 'answer' ? {studentId, question: q.prompt, grammar: q.topic, sentence: text} : {studentId, word: q.answers[0], grammar: q.topic, sentence: text});
+      if (!r.ok && (q.kind === 'answer' || r.usesWord) && nearAnswer(text, [r.corrected], {type: 'fill', topic: q.topic || 'vrije zin'})) { answer(true, {state: 'near', corrected: r.corrected}, true, {text, how: 'near'}); return; }
       answer(r.ok, {state: r.ok ? 'correct' : 'wrong', text: r.feedback, corrected: r.ok ? undefined : r.corrected}, r.ok, {text}); }
     catch (e) { setFb({state: 'wrong', text: e instanceof Error ? e.message : String(e)}); }
-    setBusy(false);
+    finally { setBusy(false); }
   }
   function listen() {
     const Api = speechApi(); if (!Api) return;
@@ -288,7 +293,7 @@ export function DailyPlayer({studentId, level, lang, userId, autoStart = false, 
   if (!run && !extra && starting) return <PrepLoader/>;
   if (!run && !extra) return <div className="dp-intro">
     <span className="dp-intro-ic" aria-hidden><Sparkles size={26}/></span>
-    <h2>{t('Dagelijkse uitdaging')}</h2>
+    <h2>{t('Dagelijkse oefeningen')}</h2>
     <p className="muted">{t('Tien persoonlijke vragen: grammatica uit jouw leerlijn, jouw eigen woorden en de regels achter fouten uit je lessen.')}</p>
     <div className="dp-facts"><span>{t('{0} vragen', 10)}</span><span><Clock3 size={13} aria-hidden/> {t('± {0} min', 6)}</span><span>⚡ {t('+{0} XP', 20)}</span></div>
     <div className="row"><ExplainLangSelect value={ex} onChange={setEx}/><button className="button" disabled={starting} onClick={() => void start()}><Play size={15}/> {starting ? t('Vragen klaarzetten…') : t('Nu beginnen')}</button></div>
@@ -347,10 +352,10 @@ export function DailyPlayer({studentId, level, lang, userId, autoStart = false, 
         {(q.kind === 'speak' || q.kind === 'write' || q.kind === 'answer') && !SpeechOk && <small className="muted">{t('Spraakherkenning is in deze browser niet beschikbaar: typ je antwoord.')}</small>}
       </form>}
       {fb && <div className={'dp-feedback ' + (fb.state === 'wrong' ? 'bad' : 'ok')} role="status">
-        <b>{fb.state === 'correct' ? tx('Goed!') : fb.state === 'accent' ? tx('Bijna goed — let op de accenten.') : tx('Nog niet helemaal.')}</b>
+        <b>{fb.state === 'correct' ? tx('Goed!') : fb.state === 'accent' ? tx('Bijna goed — let op de accenten.') : fb.state === 'near' ? tx('Bijna goed: een kleine spelfout.') : tx('Nog niet helemaal.')}</b>
         {fb.text && <p>{fb.text}</p>}
-        {fb.state !== 'correct' && q.kind !== 'flash' && q.kind !== 'answer' && <p className="dp-right">{tx('Goed is:')} <b>{fb.corrected || (q.kind === 'order' ? q.answers.join(' · ') : q.answers[0])}</b></p>}
-        {q.kind === 'answer' && fb.corrected && <p className="dp-right">{t('Beter:')} <b>{fb.corrected}</b></p>}
+        {fb.state !== 'correct' && q.kind !== 'flash' && (q.kind !== 'answer' || fb.state === 'near') && <p className="dp-right">{fb.state === 'near' ? tx('De juiste spelling is:') : tx('Goed is:')} <b>{fb.corrected || (q.kind === 'order' ? q.answers.join(' · ') : q.answers[0])}</b></p>}
+        {q.kind === 'answer' && fb.corrected && fb.state !== 'near' && <p className="dp-right">{t('Beter:')} <b>{fb.corrected}</b></p>}
         {!!q.notes?.length && <NoteList className="dp-notes" notes={fb.state === 'correct' ? q.notes.slice(0, 1) : q.notes} ex={ex}/>}
         {q.explain && (fb.state !== 'correct' || !!q.bank) && <p className="muted small">{q.explain}</p>}
         {fb.state === 'wrong' && !!q.bank && !rechecked && !!given.trim() && (q.kind === 'fill' || q.kind === 'correct' || q.kind === 'order') &&
@@ -387,10 +392,10 @@ export function TeacherDailyOverview({studentId}: {studentId: string}) {
   // development: share of correct answers per week (last 4 weeks with practice), from stored sessions only
   const weeks = new Map<string, {ok: number; tot: number}>(); for (const x of d.sessions) { const dt = new Date(x.created_at); const wk = new Date(dt.getTime() - ((dt.getDay() + 6) % 7) * 86400e3).toISOString().slice(0, 10); const w = weeks.get(wk) || {ok: 0, tot: 0}; w.ok += x.score; w.tot += x.total; weeks.set(wk, w); }
   const trend = [...weeks.entries()].sort().slice(-4);
-  if (!d.sessions.length && !d.items.length) return <p className="muted small">{t('Je leerling heeft de dagelijkse oefening nog niet gedaan.')}</p>;
+  if (!d.sessions.length && !d.items.length) return <p className="muted small">{t('Je leerling heeft de dagelijkse oefeningen nog niet gedaan.')}</p>;
   return <div className="dp-teacher">
     <div className="dp-days" aria-label={t('Oefendagen, laatste 14 dagen')}>{last14.map(x => <span key={x} className={days.includes(x) ? 'on' : ''} title={new Date(x + 'T12:00:00').toLocaleDateString(locale(), {day: 'numeric', month: 'short'})}/>)}</div>
-    <div className="dp-facts"><span><Flame size={13} aria-hidden/> {t('{0} dagen op rij met de dagelijkse oefening', streakOf(days, day))}</span><span>{t('{0} oefeningen voltooid', d.sessions.length)}</span>{tot > 0 && <span>{t('{0}% goed', Math.round(ok / tot * 100))}</span>}</div>
+    <div className="dp-facts"><span><Flame size={13} aria-hidden/> {t('{0} dagen op rij met de dagelijkse oefeningen', streakOf(days, day))}</span><span>{t('{0} oefeningen voltooid', d.sessions.length)}</span>{tot > 0 && <span>{t('{0}% goed', Math.round(ok / tot * 100))}</span>}</div>
     {!!trend.length && <p className="muted small">{t('Per week:')} {trend.map(([wk, w]) => `${new Date(wk + 'T12:00:00').toLocaleDateString(locale(), {day: 'numeric', month: 'short'})} ${Math.round(w.ok / Math.max(1, w.tot) * 100)}%`).join(' · ')}</p>}
     {!!d.words.length && <div className="dp-list"><h4>{t('Woorden die moeilijk blijven')}</h4><ul className="chips">{d.words.map(w => <li key={w.term}><b>{w.term}</b> <small className="muted">{w.wrong_count}✗ {w.correct_count}✓</small></li>)}</ul></div>}
     {!!grammar.length && <div className="dp-list"><h4>{t('Terugkerende grammaticale fouten')}</h4><ul className="chips">{grammar.map(([l, n]) => <li key={l}>{l} <small className="muted">{n}✗</small></li>)}</ul></div>}

@@ -10,5 +10,5 @@ test('last seven days: done or not, across a month', () => {
   assert.equal(doneDays([s('2027-01-02', {created_at: '2027-01-03T02:00:00Z'})], '2027-01-02')[6].done, true, "the learner's own day counts, not the time it was saved");
 });
 test('no homework draft after a lesson, old drafts hidden and kept, no word about publishing', () => {
-  assert.match(read('lib/server/analysisRunner.ts'), /noHomework: true/); const h = read('app/huiswerk-client.tsx'); assert.match(h, /x\.published_at\|\|x\.origin!=='ai_analysis'/); assert.doesNotMatch(h, /t\(['"][^'"]*(ubliceer|goedkeuren)/); assert.doesNotMatch(h, /from\('assignments'\)\.delete/);
+  assert.match(read('lib/server/analysisRunner.ts'), /noHomework: true/); const h = ['app/huiswerk-client.tsx', 'components/StudentWork.tsx', 'components/HomeworkEditor.tsx', 'components/StudentReady.tsx'].map(read).join('\n'); assert.match(read('lib/work.ts'), /if \(!a\.published_at && a\.origin === 'ai_analysis'\) continue;/); assert.doesNotMatch(h, /t\(['"][^'"]*(ubliceer|goedkeuren)/); assert.doesNotMatch(h, /from\('assignments'\)\.delete/);
 });

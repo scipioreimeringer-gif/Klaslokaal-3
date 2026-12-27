@@ -17,10 +17,9 @@ test('start screen: next lesson as hero first, one header action, students + tas
   assert.match(home, /fold-stats/); // statistics still available
 });
 
-test('figures: no empty zero tiles; month goals become a slim button until set', () => {
+test('figures: always four boxes (v168: hours never disappear); month goals become a slim button until set', () => {
   const o = read('components/TeacherOverview.tsx');
-  assert.match(o, /if\(!hide&&\(!f\|\|f\.minutes\)\)/);
-  assert.match(o, /if\(!f\|\|f\.planned\)/);
+  assert.equal(read('components/Figures.tsx').match(/<Tile spot=/g).length, 5, 'open (or all paid), hours, active, planned');
   assert.match(o, /t-goals-slim/);
 });
 

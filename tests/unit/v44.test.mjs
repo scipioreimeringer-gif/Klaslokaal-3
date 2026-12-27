@@ -6,7 +6,7 @@ import {readFileSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {filterVocab, vocabFacets} from '../../lib/vocab/filter.ts';
-import {hwKind, hwStatusOf, hwProgress, dueIn} from '../../lib/homework.ts';
+import {dueIn} from '../../lib/homework.ts';
 import {lessonCards} from '../../lib/lessonCards.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -50,21 +50,9 @@ test('Woorden: filters on lesson language, word class, level, lesson and status;
   assert.deepEqual(f.pos, ['noun', 'verb', 'conjunction']); assert.deepEqual(f.levels, ['A1', 'A2']); assert.deepEqual(f.lessons, ['2026-11-27', '2026-11-25']);
   assert.match(read('supabase/v44.sql'), /add column if not exists level text/);
 });
-test('Huiswerk: kind colour, status, deadline and progress from stored data only', () => {
-  assert.equal(hwKind({items: [{type: 'fill_in'}, {type: 'conjugate'}, {type: 'translate'}]}), 'grammatica');
-  assert.equal(hwKind({items: [{type: 'translate'}]}), 'woorden');
-  assert.equal(hwKind(null), 'opdracht');
-  const now = Date.parse('2026-11-20T12:00:00Z');
-  assert.equal(hwStatusOf({published_at: null, origin: 'ai'}, [], true), 'review');
-  assert.equal(hwStatusOf({published_at: 'x', due_at: '2026-11-18T22:59:00Z'}, [], false, now), 'late');
-  assert.equal(hwStatusOf({published_at: 'x'}, [{submitted_at: 'y', answer: '', feedback_published_at: 'z'}], false), 'feedback');
-  assert.equal(hwProgress([{submitted_at: 'y', answer: 'Interactief gemaakt: 6/8 automatisch goed.'}]), 75);
-  assert.equal(hwProgress([]), 0);
+test('Huiswerk: days until the optional deadline', () => {   // kinds and statuses: v170.test.mjs
   assert.equal(dueIn(null), null);
-  assert.equal(dueIn('2026-11-23T12:00:00Z', now).days, 3);
-  const h = read('app/huiswerk-client.tsx');
-  assert.match(h, /<article key=\{a\.id\} className=\{'hw-card44 hwk-'\+hwKind\(a\.exercises\)\}>/);
-  assert.match(h, /if\(a\.error&&\/due_at\/\.test\(a\.error\.message\)\)/, 'works before v44.sql is run');
+  assert.equal(dueIn('2026-11-23T12:00:00Z', Date.parse('2026-11-20T12:00:00Z')).days, 3);
 });
 test('Voortgang (student): lessons, words, grammar points, homework — no learning-path planning or private notes', () => {
   const p = read('components/StudentProgress.tsx');

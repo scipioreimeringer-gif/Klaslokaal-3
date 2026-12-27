@@ -13,7 +13,7 @@ import type {PracticeResults as PR,AttemptRow,TopicStat} from '../lib/practiceRe
 
 type View='overzicht'|'grammatica'|'woorden'|'fouten';
 const VIEWS:[View,string][]=[['overzicht','Overzicht'],['grammatica','Grammatica'],['woorden','Woordenschat'],['fouten','Foutdetails']];
-const SOURCE:Record<string,string>={daily:'Dagelijkse uitdaging',flashcards:'Flashcards',quiz:'Meerkeuzequiz',typing:'Vertaalspel',match:'Woorden koppelen',sentence:'Zinnen aanvullen',conjugate:'Werkwoorden vervoegen',errors:'Fouten verbeteren'};
+const SOURCE:Record<string,string>={daily:'Dagelijkse oefeningen',flashcards:'Flashcards',quiz:'Meerkeuzequiz',typing:'Vertaalspel',match:'Woorden koppelen',sentence:'Zinnen aanvullen',conjugate:'Werkwoorden vervoegen',errors:'Fouten verbeteren'};
 const RESULT:Record<string,string>={wrong:'Fout antwoord',unknown:'Weet ik niet',self_again:'Flashcard: nog oefenen',second:'Goed bij 2e poging',other:'Correct, andere constructie'};
 const pctTxt=(v:number|null)=>v===null?'—':v+'%';
 const date=(s:string)=>new Date(s).toLocaleDateString(locale(),{day:'numeric',month:'short'});
@@ -41,7 +41,7 @@ function Overview({d,hw}:{d:PR;hw:(t:string)=>string}){
  return <>
   <div className="statgrid compact pres-tiles">
    <StatTile icon={Dumbbell} value={o.exercises} label={t('Oefenrondes voltooid')} hint={t('{0} vragen beantwoord',o.answered)}/>
-   <StatTile icon={CalendarCheck} tone="sky" value={o.daily} label={t('Dagelijkse uitdagingen')}/>
+   <StatTile icon={CalendarCheck} tone="sky" value={o.daily} label={t('Dagelijkse oefeningen')}/>
    <StatTile icon={Clock3} tone="mint" value={o.minutes?t('{0} u {1} min',Math.floor(o.minutes/60),o.minutes%60):'—'} label={t('Gemeten oefentijd')}/>
    <StatTile icon={CheckCircle2} tone="mint" value={pctTxt(o.first)} label={t('Goed bij 1e poging')}/>
    <StatTile icon={RotateCcw} tone="yellow" value={pctTxt(o.second)} label={t('Goed na 2e poging')} hint={o.unknown?t('{0}× “Weet ik niet”',o.unknown):undefined}/>
@@ -73,7 +73,7 @@ function Grammar({d,hw}:{d:PR;hw:(t:string)=>string}){
  const [all,setAll]=useState(false);const list=all?d.topics:d.topics.filter(x=>x.answered>0).slice(0,14);
  if(!d.topics.length&&!d.legacy.length)return <p className="muted">{t('Nog geen grammatica-oefeningen opgeslagen.')}</p>;
  return <>
-  <p className="muted small">{t('Per onderwerp van de leerlijn: resultaten uit de dagelijkse uitdaging en de spellen. De officiële status zet alleen jij.')}</p>
+  <p className="muted small">{t('Per onderwerp van de leerlijn: resultaten uit de dagelijkse oefeningen en de spellen. De officiële status zet alleen jij.')}</p>
   <div className="pres-topics">{list.map(x=><article key={x.key} className={'pres-topic'+(x.attention?' attn':x.good?' good':'')}>
    <header><b>{x.topic}</b>{x.goal&&<span className="tag">{x.goal.level}</span>}{x.goal?.status&&<span className="tag soft">{GOAL_STATUS_LABEL[x.goal.status as GoalStatus]||x.goal.status}</span>}<Trend t={x.trend}/></header>
    {!x.enough?<p className="muted small">{t('Te weinig gegevens ({0} antwoorden).',x.answered)}</p>:<>

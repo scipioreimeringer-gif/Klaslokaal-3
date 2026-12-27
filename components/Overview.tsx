@@ -48,7 +48,7 @@ export function DailyMini({studentId,level,lang}:{studentId:string;level?:string
  const href='/oefenen/dagelijks?student='+encodeURIComponent(studentId);
  if(d.doneToday)return <p className="daily-done"><CheckCircle2 size={15}/> {t('Vandaag geoefend ({0}/{1} goed)',d.doneToday.score,d.doneToday.total)} · <Flame size={14}/> {t('{0} dagen op rij',d.streak)} · <Link href="/oefenen">{t('Verder oefenen')}</Link></p>;
  return <section className="card daily-mini"><span className="dp-ico" aria-hidden><Sparkles size={18}/></span>
-  <div className="grow"><b>{t('Dagelijkse oefening')}</b> <span className="muted">· {t('ongeveer {0} minuten',Math.max(3,d.set.minutes))}</span>{d.streak>0&&<small className="muted block"><Flame size={12}/> {t('{0} dagen op rij',d.streak)}</small>}</div>
+  <div className="grow"><b>{t('Dagelijkse oefeningen')}</b> <span className="muted">· {t('ongeveer {0} minuten',Math.max(3,d.set.minutes))}</span>{d.streak>0&&<small className="muted block"><Flame size={12}/> {t('{0} dagen op rij',d.streak)}</small>}</div>
   <Link className="button" href={href}><Play size={15}/> {t('Beginnen')}</Link></section>
 }
 

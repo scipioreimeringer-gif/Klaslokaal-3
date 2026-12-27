@@ -1,71 +1,37 @@
 'use client';
 // v74: the teacher's dashboard figures — registered data only (RLS: the teacher's own students). Money stays per currency
-// (never added across currencies), received = confirmed payments + Preply lessons given (v161), planned lessons are counted, never valued as income.
+// (never added across currencies); planned lessons are counted, never valued as income.
 import {useEffect,useState,type ReactNode} from 'react';
 import Link from 'next/link';
-import {Wallet,Hourglass,Clock3,UsersRound,CalendarClock,Target,Sparkles,GraduationCap,ClipboardCheck,Dumbbell,Pencil,Check} from 'lucide-react';
+import {Target,Sparkles,GraduationCap,ClipboardCheck,Dumbbell,Pencil,Check} from 'lucide-react';
 import {supabase} from '../lib/supabase';
 import {t,locale} from '../lib/i18n';
 import {useAuth} from './Auth';
-import {useFinanceSummary} from './Payments';
-import {earnings,fmtMoney,sumMoney,type Money} from '../lib/billing';
-import {givenTime,type AgendaTime} from '../lib/stats';
-import {preplyBill,preplyStudent,type PreplyPrice} from '../lib/preply';
+import {fmtMoney} from '../lib/billing';
+import {localDay,total,within} from '../lib/finance';
+import {useFinance} from './useFinance';
+import {Figures,hoursText} from './Figures';
 import {useHideMoney} from './MoneyFx';
-import {MoneyAmount} from './MoneyAmount';
 
-type Fig={minutes:number;lessons:number;active:number;planned:number;preply?:Money};
-const monthStart=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),1).toISOString()};
-function useFigures(ids:string[]){
- const {user}=useAuth();const [f,setF]=useState<Fig|null>(null);const key=ids.join(',');
- useEffect(()=>{if(!user||!ids.length){setF(ids.length?null:{minutes:0,lessons:0,active:0,planned:0});return}let off=false;const db=supabase()!;const now=Date.now();
-  void Promise.all([
-   db.from('lesson_sessions').select('student_id,started_at,joint_seconds,lesson_id,registered_at').in('student_id',ids).gte('started_at',new Date(now-31*86400e3).toISOString()).limit(3000),
-   db.from('lessons').select('id',{count:'exact',head:true}).eq('teacher_id',user.id).neq('status','cancelled').gte('starts_at',new Date(now).toISOString()).lt('starts_at',new Date(now+14*86400e3).toISOString()),
-   // v139: Preply lessons are lessons too (they are given outside Lingavio: their planned length counts)
-   db.from('personal_events').select('id,title,starts_at,ends_at,external_id').eq('owner_id',user.id).eq('kind','preply').gte('starts_at',new Date(now-31*86400e3).toISOString()).lt('starts_at',new Date(now+14*86400e3).toISOString()).limit(1000),
-   // v151 (owner): lesson hours = the length of the lessons in the agenda, never the measured minutes or the overtime
-   db.from('lessons').select('id,student_id,starts_at,ends_at,status').eq('teacher_id',user.id).gte('starts_at',new Date(now-32*86400e3).toISOString()).lt('starts_at',new Date(now).toISOString()).limit(3000),
-   db.from('preply_prices').select('*').eq('owner_id',user.id)])
-  .then(([s,l,p,g,pp])=>{if(off)return;const rows=(s.error?[]:s.data||[]) as {student_id:string;started_at:string;joint_seconds:number;lesson_id:string|null;registered_at:string|null}[];const ms=monthStart();
-   const ag=(g.error?[]:g.data||[]) as AgendaTime[],month=givenTime(ag,rows,Date.parse(ms),now);
-   const pre=(p.error?[]:p.data||[]) as {id:string;title:string;starts_at:string;ends_at:string;external_id:string|null}[],given=pre.filter(e=>Date.parse(e.ends_at)<=now),inMonth=given.filter(e=>Date.parse(e.starts_at)>=Date.parse(ms));
-   const who=new Set([...givenTime(ag,rows,now-30*86400e3,now).students,...given.filter(e=>Date.parse(e.starts_at)>=now-30*86400e3).map(e=>'preply:'+preplyStudent(e.title).toLowerCase())]);
-   // v161 (owner): Preply pays out itself, so a lesson given there this month counts as received, after commission
-   const preply=earnings(given.map(e=>preplyBill(e,(pp.error?[]:pp.data||[]) as PreplyPrice[])),now).month;
-   setF({preply,minutes:Math.round(month.minutes+inMonth.reduce((n,e)=>n+(Date.parse(e.ends_at)-Date.parse(e.starts_at))/60e3,0)),lessons:month.lessons+inMonth.length,active:who.size,planned:(l.count||0)+pre.filter(e=>Date.parse(e.starts_at)>=now).length})});
-  return()=>{off=true}},[key,user?.id]);// eslint-disable-line react-hooks/exhaustive-deps
- return f;
-}
-const hm=(m:number)=>t('{0} u {1} min',Math.floor(m/60),m%60);
-
-/** Compact figures at the top + private month goals with a progress bar. */
-export function TeacherFigures({ids}:{ids:string[]}){
- const f=useFigures(ids);const fin=useFinanceSummary();const loc=locale();
+/** Compact figures at the top + private month goals with a progress bar. v168: counted in lib/finance.ts and lib/activity.ts, the same as on Betalingen. */
+export function TeacherFigures({children}:{children?:ReactNode}){
+ const {fin}=useFinance();const loc=locale(),hide=useHideMoney();
  const {user}=useAuth();const meta=(user?.user_metadata||{}) as {teacher_goals?:{hours?:number;lessons?:number;revenue?:number;currency?:string}};
  const [goals,setGoals]=useState(meta.teacher_goals||{});const [edit,setEdit]=useState(false);
  const save=(g:typeof goals)=>{setGoals(g);setEdit(false);void supabase()?.auth.updateUser({data:{teacher_goals:g}}).catch(()=>{})};
- const received=sumMoney(fin?.received||{},f?.preply||{}),hide=useHideMoney();
- // v164: what you earned has its own card (components/Earnings); here only what is still to be paid, next to the counts
- const tiles:[typeof Wallet,ReactNode,string,string][]=[];
- if(fin&&!hide)tiles.push([Hourglass,<MoneyAmount key="o" m={fin.outstanding}/>,t('Openstaande betalingen'),'tone-gold']);
- // v83: empty figures (0) are not shown — no big zeros on the start screen; the row disappears when nothing is left
- if(!hide&&(!f||f.minutes))tiles.push([Clock3,f?hm(f.minutes):'…',t('Lesuren deze maand'),'tone-blue']);
- if(!f||f.active)tiles.push([UsersRound,f?String(f.active):'…',t('Actieve leerlingen (30 dagen)'),'tone-teal']);
- if(!f||f.planned)tiles.push([CalendarClock,f?String(f.planned):'…',t('Geplande lessen (14 dagen)'),'tone-violet']);
+ const received=fin?total(within(fin.ledger.received,localDay(fin.now).slice(0,7))):{},a=fin?.activity;
  const cur=goals.currency||Object.keys(received)[0]||'EUR';const rec=received[cur]||0;
  const bars:[string,number,number,string][]=[];
- if(f&&goals.hours)bars.push([t('Lesuren'),f.minutes/60,goals.hours,hm(f.minutes)+' / '+goals.hours+' u']);
- if(f&&goals.lessons)bars.push([t('Gegeven lessen'),f.lessons,goals.lessons,f.lessons+' / '+goals.lessons]);
- if(fin&&goals.revenue&&!hide)bars.push([t('Omzet (bevestigd)'),rec/100,goals.revenue,fmtMoney({[cur]:rec},loc)+' / '+fmtMoney({[cur]:goals.revenue*100},loc)]);
- return <section className="t-figs">
-  {tiles.length>0&&<div className="fig-row">{tiles.map(([I,v,l,tone])=><div key={l} className={'fig '+tone}><i className="fig-ic"><I size={16}/></i><b>{v}</b><span>{l}</span></div>)}</div>}
+ if(a&&goals.hours)bars.push([t('Lesuren'),a.minutes/60,goals.hours,hoursText(a.minutes)+' / '+goals.hours+' u']);
+ if(a&&goals.lessons)bars.push([t('Gegeven lessen'),a.given.length,goals.lessons,a.given.length+' / '+goals.lessons]);
+ if(fin?.on&&goals.revenue&&!hide)bars.push([t('Omzet (bevestigd)'),rec/100,goals.revenue,fmtMoney({[cur]:rec},loc)+' / '+fmtMoney({[cur]:goals.revenue*100},loc)]);
+ return <><Figures fin={fin} hide={hide}/>{children}<section className="t-figs">
   {!edit&&!bars.length?<button className="t-goals-slim" onClick={()=>setEdit(true)}><Target size={15}/> {t('Mijn maanddoelen')} <small className="muted">{t('(alleen voor jou)')}</small> <Pencil size={13}/></button>:
   <div className="card t-goals"><div className="row between"><h3><Target size={15}/> {t('Mijn maanddoelen')} <small className="muted">{t('(alleen voor jou)')}</small></h3><button className="iconbtn" title={t('Doelen instellen')} aria-label={t('Doelen instellen')} onClick={()=>setEdit(e=>!e)}><Pencil size={14}/></button></div>
-   {edit?<GoalForm g={goals} currency={cur} onSave={save}/>:bars.length?<div className="goal-bars">{bars.map(([l,v,goal,txt])=><div key={l} className="gbar"><div className="row between"><span>{l}</span><small className="muted">{txt}</small></div><div className="bar"><span style={{width:Math.min(100,v/goal*100)+'%'}}/></div></div>)}</div>
+   {edit?<GoalForm g={goals} currency={cur} onSave={save}/>:bars.length?<div className="goal-bars">{bars.map(([l,v,goal,txt])=><div key={l} className="gbar"><div className="row between"><span>{l}</span><small className="muted">{txt}</small></div><div className="bar"><span style={{width:Math.max(0,Math.min(100,v/goal*100))+'%'}}/></div></div>)}</div>
    :<p className="muted small">{t('Stel optioneel een doel in voor lesuren, lessen of omzet deze maand.')}</p>}
    {fin&&!hide&&goals.revenue&&Object.keys(received).length>1?<p className="muted small">{t('Omzet in andere valuta telt niet mee voor dit doel.')}</p>:null}</div>}
- </section>
+ </section></>
 }
 function GoalForm({g,currency,onSave}:{g:{hours?:number;lessons?:number;revenue?:number;currency?:string};currency:string;onSave:(g:{hours?:number;lessons?:number;revenue?:number;currency?:string})=>void}){
  const [x,setX]=useState({hours:g.hours||'',lessons:g.lessons||'',revenue:g.revenue||'',currency:g.currency||currency});

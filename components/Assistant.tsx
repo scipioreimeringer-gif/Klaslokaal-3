@@ -31,7 +31,7 @@ export function AssistantPanel({studentId,onClose}:{studentId?:string|null;onClo
     <Link className="assistant-action" href={`${base}&tab=woorden`} onClick={onClose}><Languages size={17}/><span><b>{t("Maak vocabulaire")}</b><small>{t("Woordenlijst van deze leerling beheren")}</small></span><ArrowRight size={14}/></Link>
     <Link className="assistant-action" href={`/klaslokaal/live?student=${sel}`} onClick={onClose}><Wand2 size={17}/><span><b>{t("Orden notities")}</b><small>{t("In het klaslokaal via ✨ → Orden notities (eerst voorbeeld)")}</small></span><ArrowRight size={14}/></Link>
    </>:<>
-    <Link className="assistant-action" href={`/oefenen?student=${sel}`} onClick={onClose}><ClipboardList size={17}/><span><b>{t("Maak mijn huiswerk")}</b><small>{t("Oefeningen op basis van jouw lessen en fouten")}</small></span><ArrowRight size={14}/></Link>
+    <Link className="assistant-action" href={`/oefenen?student=${sel}`} onClick={onClose}><ClipboardList size={17}/><span><b>{t("Zelf extra oefenen")}</b><small>{t("Oefeningen op basis van jouw lessen en fouten")}</small></span><ArrowRight size={14}/></Link>
     <Link className="assistant-action" href={`/oefenen?student=${sel}`} onClick={onClose}><Gamepad2 size={17}/><span><b>{t("Oefen woorden")}</b><small>{t("Spelletjes met je woordenlijst")}</small></span><ArrowRight size={14}/></Link>
     <Link className="assistant-action" href={`${base}&tab=analyses`} onClick={onClose}><FileText size={17}/><span><b>{t("Bekijk lessamenvattingen")}</b><small>{t("Door je docent goedgekeurd")}</small></span><ArrowRight size={14}/></Link>
    </>}
@@ -50,5 +50,7 @@ export function AssistantPanel({studentId,onClose}:{studentId?:string|null;onClo
 
 export function AssistantLauncher(){
  const [open,setOpen]=useState(false);
- return <>{!open&&<button className="assistant-fab" onClick={()=>setOpen(true)} title={t("AI-assistent")} aria-label={t("AI-assistent openen")}><Sparkles size={20}/></button>}{open&&<AssistantPanel onClose={()=>setOpen(false)}/>}</>
+ useEffect(()=>{const f=()=>setOpen(true);window.addEventListener('teachy-assistant',f);return()=>window.removeEventListener('teachy-assistant',f)},[]);
+ // v170: no floating button any more; the button is in the top bar or, on a phone, in the bottom bar (components/Nav.tsx)
+ return open?<AssistantPanel onClose={()=>setOpen(false)}/>:null
 }

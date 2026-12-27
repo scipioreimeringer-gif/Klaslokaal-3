@@ -81,7 +81,7 @@ test('progress per game and per language — Portuguese and Dutch never mixed', 
   assert.deepEqual([p.conjugate.sessions, p.conjugate.answered, p.conjugate.correct, p.conjugate.pct, p.quiz.pct], [1, 10, 8, 80, 50]);
   assert.equal(progressOf(rows, 'nl').conjugate.pct, 20);
   const c = read('components/Learning.tsx');
-  assert.match(c, /details:\{\.\.\.details,lang:ctx\.lang,level:ctx\.level\}/, 'language and level stored with every result');
+  assert.match(c, /details:\{\.\.\.details,lang:ctx\.lang,level:ctx\.level,by:/, 'language and level stored with every result');
   assert.match(c, /item_kind:x\.vocabId\?'word':item!\.startsWith\('err:'\)\?'mistake':'grammar'/, 'grammar answers use the existing spaced repetition');
   assert.equal(levelNum('C2'), 5); assert.equal(asLvl(null), 'A1');
 });

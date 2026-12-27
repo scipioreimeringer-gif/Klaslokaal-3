@@ -85,7 +85,7 @@ test('pipeline: programmatic checks, one batched AI review, only rejected blocks
 test('teacher editor: edit, add, delete questions; delete or regenerate one block, the rest stays', async () => {
   const src = read('components/HomeworkDraft.tsx');
   assert.match(src, /action: 'block', block: spec/);
-  assert.match(read('app/huiswerk-client.tsx'), /<HomeworkDraft set=\{aiSet\} studentId=\{studentId\} onChange=\{setAiSet\}\/>/);
+  assert.match(read('components/HomeworkEditor.tsx'), /<HomeworkDraft set=\{set\} studentId=\{studentId\} onChange=\{setSet\}\/>/);
   // the pure helpers (taken from the component file; no React needed)
   const body = src.slice(src.indexOf('export function dropBlock'), src.indexOf('export function HomeworkDraft')).replace(/export /g, '').replace(/: ExerciseSet|: ExerciseSection|: ExerciseItem\[\]|: number/g, '').replace(/\(it, j\)/g, '(it, j)');
   const {dropBlock, replaceBlock} = new Function(body + '; return {dropBlock, replaceBlock};')();

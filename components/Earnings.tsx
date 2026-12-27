@@ -15,23 +15,21 @@ import {preplyBill,type PreplyEvent,type PreplyPrice} from '../lib/preply';
 import {MoneyAmount,inView,moneyText,useMoneyView} from './MoneyAmount';
 import {CountMoney,Gain,setHideMoney,useGain,useHideMoney,useOnScreen} from './MoneyFx';
 import {EarnChart,type Point} from './EarnChart';
-import {loadTariffs} from './Payments';
+import {valued} from '../lib/finance';
+import {every,loadPackages,loadTariffs} from './useFinance';
 
 const KINDS:[Kind,string][]=[['week','Week'],['month','Maand'],['year','Jaar']],VIEW='teachy-earn-view';
 const main=(m:Money)=>Object.entries(m).sort((a,b)=>b[1]-a[1])[0]?.[0];
-type Page<T>=PromiseLike<{data:T[]|null;error:unknown}>;
-/** All rows, also when there are more than one answer of the database holds. */
-async function every<T>(q:(from:number,to:number)=>Page<T>):Promise<T[]>{const out:T[]=[];for(let i=0;i<8;i++){const r=await q(i*1000,i*1000+999);if(r.error||!r.data)break;out.push(...r.data);if(r.data.length<1000)break}return out}
 /** Lessons of one year, with a month before it (to compare) and the week that runs into the next year. */
 async function loadYear(uid:string,year:number):Promise<EarnLesson[]>{
  const db=supabase()!,from=new Date(year-1,11,1).toISOString(),to=new Date(year+1,0,8).toISOString();
- const [ls,tr,pre]=await Promise.all([
-  every<EarnLesson>((a,b)=>db.from('lessons').select('id,student_id,starts_at,ends_at,status,price_cents,currency,payment_status').eq('teacher_id',uid).gte('starts_at',from).lt('starts_at',to).order('starts_at').order('id').range(a,b) as unknown as Page<EarnLesson>),
+ const [ls,tr,pre,pk]=await Promise.all([
+  every<EarnLesson>((a,b)=>db.from('lessons').select('id,student_id,starts_at,ends_at,status,price_cents,currency,payment_status').eq('teacher_id',uid).gte('starts_at',from).lt('starts_at',to).order('starts_at').order('id').range(a,b)),
   loadTariffs(),
   // v126: Preply lessons count too, after commission (without a price they still count as hours)
-  Promise.all([db.from('preply_prices').select('*').eq('owner_id',uid),every<PreplyEvent&{id:string}>((a,b)=>db.from('personal_events').select('id,title,starts_at,ends_at,external_id').eq('owner_id',uid).eq('kind','preply').gte('starts_at',from).lt('starts_at',to).order('starts_at').order('id').range(a,b) as unknown as Page<PreplyEvent&{id:string}>)])
-   .then(([p,ev])=>ev.map(e=>({...preplyBill(e,(p.error?[]:p.data||[]) as PreplyPrice[]),preply:true})),()=>[] as EarnLesson[])]);
- return [...withTariff(ls,tr),...pre];
+  Promise.all([db.from('preply_prices').select('*').eq('owner_id',uid),every<PreplyEvent&{id:string}>((a,b)=>db.from('personal_events').select('id,title,starts_at,ends_at,external_id').eq('owner_id',uid).eq('kind','preply').gte('starts_at',from).lt('starts_at',to).order('starts_at').order('id').range(a,b))])
+   .then(([p,ev])=>ev.map(e=>({...preplyBill(e,(p.error?[]:p.data||[]) as PreplyPrice[]),preply:true})),()=>[] as EarnLesson[]),loadPackages(()=>true)]);
+ return [...valued(withTariff(ls,tr),pk.uses,pk.packages),...pre];   // v168: a lesson from a package has the same value as under "Lessen gegeven"
 }
 const hours=(m:number)=>m%60?t('{0} u {1} min',Math.floor(m/60),m%60):t('{0} u',m/60);
 export function Earnings(){

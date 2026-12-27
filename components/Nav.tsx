@@ -53,7 +53,7 @@ function Frame({children}:{children:React.ReactNode}){
  const [hwTab,setHwTab]=useState(false);useEffect(()=>{setHwTab(/[?&]tab=huiswerk\b/.test(window.location.search))},[path]);
  const active=(href:string)=>href==='/'?path==='/':href===HW_HREF?path==='/mijn-profiel'&&hwTab:href==='/mijn-profiel'?path.startsWith(href)&&!hwTab:href==='/agenda'?path==='/agenda'||path.startsWith('/agenda/google'):href==='/leerlijnen'?MATERIAL.test(path):href==='/account'?/^\/(account|beheer)/.test(path):path.startsWith(href);
  function switchTo(m:'teacher'|'student'){setMode(m);setOpen(false);router.push('/')}
- return <div className={'shell'+(collapsed?' side-collapsed':'')}>
+ return <div className={'shell'+(collapsed?' side-collapsed':'')+(mode==='teacher'?' is-teacher':'')}>
   <aside className={'side'+(open?' open':'')}>
    <div className="side-head"><Link className="brand" href="/" onClick={()=>setOpen(false)}><Logo size={34}/><span>{tt("Lingavio")}</span></Link><button type="button" className="iconbtn side-fold" onClick={()=>persist(!collapsed)} title={collapsed?tt('Menu uitklappen'):tt('Menu inklappen tot iconen')} aria-label={collapsed?tt('Menu uitklappen'):tt('Menu inklappen tot iconen')}>{collapsed?<PanelLeftOpen size={18}/>:<PanelLeftClose size={18}/>}</button></div>
    <div className="navlabel">{mode==='teacher'?tt('Docent'):tt('Mijn leeromgeving')}</div>
@@ -66,7 +66,7 @@ function Frame({children}:{children:React.ReactNode}){
    <header className="topbar">
     <button className="iconbtn menu-btn" aria-label={tt("Menu openen of sluiten")} title={tt("Menu openen of sluiten")} aria-expanded={open||!collapsed} onClick={toggleSide}><Menu size={20}/></button>
     <span className="topbar-title">{mode==='teacher'?tt('Jouw onderwijsruimte'):tt('Jouw leeromgeving')}</span>
-    <div className="topbar-actions">
+    <div className="topbar-actions">{user&&<button type="button" className="iconbtn top-ai" onClick={()=>window.dispatchEvent(new Event('teachy-assistant'))} title={tt('AI-assistent')} aria-label={tt('AI-assistent openen')}><Sparkles size={19}/></button>}
      {mode==='student'&&<ChildSwitch/>}
      {both&&<div className="mode-switch" role="group" aria-label={tt("Profiel kiezen")}><button aria-pressed={mode==='teacher'} onClick={()=>switchTo('teacher')}><Presentation size={15}/><span>{tt('Docent')}</span></button><button aria-pressed={mode==='student'} onClick={()=>switchTo('student')}><BookOpen size={15}/><span>{tt('Mijn leeromgeving')}</span></button></div>}
      {/* v115: the classroom is a place you go to, not a page: one button top right (the last student's room; choose
@@ -82,7 +82,7 @@ function Frame({children}:{children:React.ReactNode}){
    <div className="page">{mode==='student'&&family.length>1&&!child&&!/^\/(agenda|account|klaslokaal)/.test(path)?<ChildChooser/>:<>{mode==='teacher'&&canTeach&&MATERIAL.test(path)&&<nav className="tabs page-tabs" aria-label={tt('Lesmateriaal')}>{material.map(({href,icon:Icon,label})=><Link key={href} href={href} aria-current={path.startsWith(href)?'page':undefined}><Icon size={15}/> {label}</Link>)}</nav>}{children}</>}</div>
   </main>
   <AssistantLauncher/>
-  <nav className="bottomnav" aria-label={tt("Snelmenu")}>{links.slice(0,mode==='teacher'?3:4).map(({href,icon:Icon,label})=><Link key={href} href={href} className={active(href)?'active':''}><Icon size={20}/><span>{label}</span></Link>)}<button onClick={()=>setOpen(true)}><Menu size={20}/><span>{tt("Meer")}</span></button></nav>
+  <nav className="bottomnav" aria-label={tt("Snelmenu")}>{links.slice(0,mode==='teacher'?3:4).map(({href,icon:Icon,label})=><Link key={href} href={href} className={active(href)?'active':''}><Icon size={20}/><span>{label}</span></Link>)}{/* v168/v170: the AI button is in this bar (phone) or in the top bar, for everybody: it never floats over a text */}{user&&<button type="button" onClick={()=>window.dispatchEvent(new Event('teachy-assistant'))} aria-label={tt('AI-assistent openen')}><Sparkles size={20}/><span>{'AI'}</span></button>}<button onClick={()=>setOpen(true)}><Menu size={20}/><span>{tt("Meer")}</span></button></nav>
  </div>
 }
 const MATERIAL=/^\/(leerlijnen|bibliotheek|tools)/;

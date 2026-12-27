@@ -34,14 +34,14 @@ test('homework multiple choice: four fields, blocked when invalid, published whe
   expect(ins.error, ins.error?.message).toBeNull();
   try {
     await page.goto(`/leerlingen?student=${nl}&tab=huiswerk`);
-    const card = page.locator('.hw-card44', {hasText: title});
+    const card = page.locator('.wk-row', {hasText: title}); await card.locator('.wk-head').click({timeout: 20_000});   // v170: a concept opens in the editor
     await expect(card.locator('.mc-opt')).toHaveCount(4, {timeout: 20_000});
-    await card.getByRole('button', {name: 'Klaarzetten voor je leerling'}).click();
+    await card.getByRole('button', {name: /^Versturen naar /}).click();
     await expect(card.getByText('Vul alle vier de antwoordmogelijkheden in.')).toBeVisible();
     const fields = card.locator('.mc-opt input.field');
     await fields.nth(2).fill('is'); await fields.nth(3).fill('was');
     await card.locator('.mc-opt').nth(0).locator('input[type=radio]').check();
-    await card.getByRole('button', {name: 'Klaarzetten voor je leerling'}).click();
+    await card.getByRole('button', {name: /^Versturen naar /}).click();
     await expect.poll(async () => (await teacher.from('assignments').select('published_at,exercises').eq('title', title).single()).data?.published_at).not.toBeNull();
     const saved = (await teacher.from('assignments').select('exercises').eq('title', title).single()).data!.exercises as {items: {options: string[]; answer: string}[]};
     expect(saved.items[0].options).toEqual(['ben', 'heb', 'is', 'was']); expect(saved.items[0].answer).toBe('ben');
@@ -136,16 +136,10 @@ test('v113: homework review — each exercise with the student\'s answer below i
     const sub = await student.from('homework_submissions').insert({assignment_id: id, student_user_id: uid, answer});
     expect(sub.error, sub.error?.message).toBeNull();
     await page.goto(`/leerlingen?student=${nl}&tab=huiswerk`);
-    const card = page.locator('.hw-card44', {hasText: title});
-    await expect(card.locator('.hw-done')).toContainText('Gemaakt door de leerling', {timeout: 20_000});
-    await expect(card.locator('.hw-done')).toContainText('1 van 2 goed');
-    await expect(card.locator('.hw-item')).toHaveCount(2);
-    await expect(card.locator('.hw-item').nth(0).locator('.hw-given-text')).toHaveText('op');
-    await expect(card.locator('.hw-item').nth(0).locator('.hw-opt.right')).toHaveText('van');
-    await expect(card.locator('.hw-item').nth(1).locator('.hw-given-text')).toHaveText('gaan');
-    await expect(card.locator('.hw-item').nth(0).locator('.hw-verdict')).toHaveText('✗ Fout');
-    await expect(card.locator('.hw-item').nth(1).locator('.hw-verdict')).toHaveText('✓ Goed');
-    expect(await card.locator('.hw-done').evaluate(d => !!(d.compareDocumentPosition(d.parentElement!.querySelector('.hw-items')!) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true); // the done line comes first
+    const card = page.locator('.wk-row', {hasText: title}); await expect(card.locator('.wk-head')).toContainText('1 van 2 goed', {timeout: 20_000});   // v170
+    await card.locator('.wk-head').click(); const item = card.locator('.wk-answers > li'); await expect(item).toHaveCount(2);
+    await expect(item.nth(0)).toHaveClass(/v-wrong/); await expect(item.nth(0).locator('.wk-given')).toHaveText('op'); await expect(item.nth(0).locator('.wk-right b')).toHaveText('van'); // the mistake comes first
+    await expect(item.nth(1).locator('.wk-given')).toHaveText('gaan'); await expect(item.nth(1).locator('.wk-v')).toHaveText('Goed');
     await card.scrollIntoViewIfNeeded(); await page.screenshot({path: 'test-results/v113-homework-review.png', fullPage: false});
   } finally { await teacher.from('assignments').delete().eq('title', title); }
 });

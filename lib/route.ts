@@ -4,7 +4,7 @@
 export type RoundKind = 'daily' | 'flashcards' | 'conjugate' | 'match' | 'sentence' | 'errors' | 'typing' | 'quiz';
 export const ROUTE_DEFAULT: [RoundKind, number][] = [['daily', 10], ['flashcards', 5], ['conjugate', 5], ['match', 5], ['sentence', 3], ['errors', 3]];
 const ALTERNATIVES: RoundKind[] = ['typing', 'quiz', 'flashcards', 'sentence', 'conjugate'];
-export const ROUND_LABEL: Record<RoundKind, string> = {daily: 'Dagelijkse uitdaging', flashcards: 'Flashcards', conjugate: 'Werkwoorden vervoegen', match: 'Woorden koppelen', sentence: 'Zinnen aanvullen', errors: 'Fouten verbeteren', typing: 'Vertaalspel', quiz: 'Meerkeuzequiz'};
+export const ROUND_LABEL: Record<RoundKind, string> = {daily: 'Dagelijkse oefeningen', flashcards: 'Flashcards', conjugate: 'Werkwoorden vervoegen', match: 'Woorden koppelen', sentence: 'Zinnen aanvullen', errors: 'Fouten verbeteren', typing: 'Vertaalspel', quiz: 'Meerkeuzequiz'};
 /** Minimum items for a meaningful round (match needs at least 3 pairs; MC quiz 4 options). */
 const MIN: Record<RoundKind, number> = {daily: 1, flashcards: 3, conjugate: 3, match: 3, sentence: 2, errors: 2, typing: 3, quiz: 4};
 

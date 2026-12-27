@@ -13,8 +13,8 @@ export type VocabR = SrsWord & {translation?: string};
 
 const D = 86400e3;
 export const MIN_DATA = 5; // fewer answers on a topic = "te weinig gegevens"
-const FIRST_OK = new Set(['correct', 'self_known']);
-const SECOND_OK = new Set(['correct', 'self_known', 'second', 'other']);
+const FIRST_OK = new Set(['correct', 'near', 'self_known']);   // v170: near = right, with a small spelling slip
+const SECOND_OK = new Set(['correct', 'near', 'self_known', 'second', 'other']);
 const n = (s: string | null | undefined) => String(s || '').toLowerCase().replace(/[.,!?;:"“”'’¿¡]/g, '').replace(/\s+/g, ' ').trim();
 const pct = (a: number, b: number) => (b ? Math.round(a / b * 100) : null);
 

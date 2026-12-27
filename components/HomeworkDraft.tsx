@@ -7,10 +7,15 @@ import {RefreshCw, Plus, Trash2} from 'lucide-react';
 import {supabase} from '../lib/supabase';
 import {authedPost} from '../lib/learning';
 import {t} from '../lib/i18n';
+import {Sel} from './Dropdown';
 import {McEditor} from './McEditor';
-import {itemIssues} from '../lib/homeworkCheck';
+import {fourOptions, itemIssues} from '../lib/homeworkCheck';
 import type {ExerciseSet, ExerciseItem, ExerciseSection} from './Learning';
 import type {Why} from '../lib/homework/plan';
+
+/** v113: Dutch names of the exercise types (never the internal keys). */
+export const TYPE_LABEL: Record<ExerciseItem['type'], string> = {fill_in: 'Invulzin', correct_error: 'Fout verbeteren', multiple_choice: 'Meerkeuze', make_sentence: 'Zin maken', translate: 'Vertalen', conjugate: 'Vervoegen', order: 'Woordvolgorde', write: 'Schrijfopdracht', reading: 'Begrijpend lezen'};
+const TYPES = Object.keys(TYPE_LABEL) as ExerciseItem['type'][];
 
 type Props = {set: ExerciseSet; studentId: string; onChange: (s: ExerciseSet) => void};
 
@@ -82,6 +87,7 @@ export function HomeworkDraft({set, studentId, onChange}: Props) {
               : <input className="field" value={it.answer} placeholder={t('Juist antwoord')} title={t('Juist antwoord')} onChange={e => edit(i, {answer: e.target.value})}/>}
             {itemIssues(it).map(m => <small key={m} className="danger-text">{t(m)}</small>)}
             <details className="hw-draft-model"><summary>{t('Correctiemodel')}</summary>
+              <Sel className="field small" value={it.type} onChange={e => { const ty = e.target.value as ExerciseItem['type']; edit(i, {type: ty, ...(ty === 'multiple_choice' ? {options: fourOptions(it.options)} : {})}); }} aria-label={t('Soort oefening')}>{TYPES.map(k => <option key={k} value={k}>{t(TYPE_LABEL[k])}</option>)}</Sel>
               <input className="field small" value={it.accept.join(' | ')} placeholder={t('Ook goed (gescheiden door |)')} onChange={e => edit(i, {accept: e.target.value.split('|').map(x => x.trim()).filter(Boolean)})}/>
               <textarea className="field small" rows={2} value={it.explanation} placeholder={t('Uitleg / regel')} onChange={e => edit(i, {explanation: e.target.value})}/>
             </details>

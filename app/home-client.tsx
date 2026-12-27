@@ -14,6 +14,7 @@ import {purgeExpired} from '../lib/learning';
 import {StatusChip} from '../components/Analysis';
 import {NextLessonPanel} from '../components/Agenda';
 import {StudentPayments} from '../components/Payments';
+import {rememberSpot,restoreSpot} from '../lib/backTo';
 import {TeacherFigures,StudentHighlights} from '../components/TeacherOverview';
 import {AiQuality} from '../components/AiQuality';
 import {Earnings} from '../components/Earnings';
@@ -45,11 +46,11 @@ function TeacherStats(){
    <StatTile icon={UsersRound} value={d.students.length} label={t("Leerlingen")} hint={t("{0} met gekoppeld account", d.students.filter(s=>s.user_id).length)}/>
    <StatTile icon={BookOpenCheck} tone="mint" value={d.lessons.length} label={t("Gegeven lessen")} hint={t("{0} deze maand", perMonth[perMonth.length-1].value)}/>
    <StatTile icon={Activity} tone="sky" value={activeStudents(d.lessons,30)} label={t("Actieve leerlingen")} hint={t("les in de laatste 30 dagen")}/>
-   <StatTile icon={ClipboardList} tone="coral" value={hw.open} label={t("Huiswerk open")} hint={t("{0} gepubliceerd", hw.published)}/>
+   <StatTile icon={ClipboardList} tone="coral" value={hw.open} label={t("Huiswerk open")} hint={t("{0} verstuurd", hw.published)}/>
   </div>
   <div className="chart-grid">
    <ChartCard className="span2" title={t("Lesactiviteit")} subtitle={t("Gegeven lessen per maand, afgelopen 6 maanden")} empty={isEmptySeries(perMonth)} emptyText={t("Nog geen lessen. Een les telt automatisch zodra jij en je leerling minstens 2 minuten samen in het klaslokaal zijn.")} table={perMonth}><BarChart data={perMonth} color={CHART.teal}/></ChartCard>
-   <ChartCard title={t("Huiswerkvoortgang")} subtitle={t("Ingeleverd van gepubliceerd")} empty={hw.pct===null} emptyText={t("Nog geen gepubliceerd huiswerk.")}>{hw.pct!==null&&<ProgressRing pct={hw.pct} label={t("ingeleverd")} detail={t("{0} van {1} opdrachten ingeleverd", hw.submitted, hw.published)}/>}</ChartCard>
+   <ChartCard title={t("Huiswerkvoortgang")} subtitle={t("Gemaakt van verstuurd")} empty={hw.pct===null} emptyText={t("Nog geen huiswerk verstuurd.")}>{hw.pct!==null&&<ProgressRing pct={hw.pct} label={t("ingeleverd")} detail={t("{0} van {1} opdrachten ingeleverd", hw.submitted, hw.published)}/>}</ChartCard>
    <ChartCard className="span2" title={t("Nieuwe woorden")} subtitle={t("Woorden toegevoegd per maand, alle leerlingen")} empty={isEmptySeries(words)} emptyText={t("Nog geen woorden vastgelegd.")} table={words}><LineChart data={words} color={CHART.violet}/></ChartCard>
    <ChartCard title={t("Lessen per vak")} subtitle={t("Totaal")} empty={!bySubject.length} emptyText={t("Nog geen lessen.")} table={bySubject}><HBars data={bySubject} color={CHART.teal}/></ChartCard>
    <ChartCard title={t("Leerdoelen per leerling")} subtitle={t("Behandeld of beheerst · docentbeoordeling")} empty={!goalsPerStudent.length} emptyText={t("Nog geen leerdoelen bijgehouden. Zet ze in het leerlingprofiel, tab Leerdoelen.")} table={goalsPerStudent}><HBars data={goalsPerStudent} color={CHART.ochre}/></ChartCard>
@@ -68,14 +69,15 @@ function TeacherHome(){
  const names=useMemo(()=>new Map((students||[]).map(s=>[s.id,s.name])),[students]);const active=(students||[]).filter(s=>!s.archived_at);
  // v83 "Vandaag-cockpit": next lesson as the hero (one primary action), slim figures, students as the main block with a
  // quick start per student (spontaneous lessons), open tasks next to it; statistics stay folded away
- return <div className="home compact-home th-home">
+ useEffect(()=>restoreSpot(),[]);
+ return <div className="home compact-home th-home" onClickCapture={e=>rememberSpot(e.target)}>
   <div className="page-head th-head"><div><p className="eyebrow-dark">{t("DOCENTDASHBOARD")}</p><h1>{t("Welkom terug")}</h1></div>
    <div className="row"><Link className="button secondary" href="/leerlingen?nieuw=1"><Plus size={16}/> {t("Leerling toevoegen")}</Link></div></div>
   <PendingLinks/>
   {role==='admin'&&<div className="hint">{t("Je bent beheerder. Docentaanvragen beoordeel je via")} <Link href="/beheer">{t("Accounts beheren")}</Link>.</div>}
   <div className="th-hero"><NextLessonPanel mode="teacher"/></div>
-  {students&&active.length>0&&<Earnings/>}
-  {students&&<TeacherFigures ids={active.map(s=>s.id)}/>}
+  {/* v168: the figures first (one big "Ontvangen"), then the chart of what was earned, then the goals */}
+  <TeacherFigures>{active.length>0&&<Earnings/>}</TeacherFigures>
   <div className="th-grid">
    <section className="panel th-students"><div className="panelheader"><div><h2>{t("Leerlingen")}</h2></div><Link className="textlink" href="/leerlingen">{t("Alles beheren")} <ChevronRight size={15}/></Link></div>
     {students&&!students.length?<div className="emptystate"><UsersRound size={30}/><strong>{t("Nog geen leerlingen")}</strong><p>{t("Voeg je eerste leerling toe met het e-mailadres van de leerling.")}</p><Link className="button" href="/leerlingen?nieuw=1"><Plus size={16}/> {t("Leerling toevoegen")}</Link></div>:

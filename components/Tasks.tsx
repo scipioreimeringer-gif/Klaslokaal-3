@@ -10,6 +10,7 @@ import {t,locale} from '../lib/i18n';
 import {useAuth} from './Auth';
 import {loadStudents} from '../lib/data';
 import {browserTimeZone,dayKey} from '../lib/lessons';
+import {workTitle} from '../lib/work';
 import {forChild} from '../lib/family';
 import {teacherTasks,studentTasks,manualTasks,combine,sortTasks,filterTasks,isOverdue,type Task,type TaskFilter,type TaskRole,type Priority,type ManualRow,type TeacherInput,type StudentInput} from '../lib/tasks';
 
@@ -27,7 +28,7 @@ async function loadTasks(uid:string,canTeach:boolean,teacherName:(sid:string)=>s
   if(ids.length){
    const [les,subs,fail]=await Promise.all([
     db.from('lessons').select('student_id,starts_at,status').eq('teacher_id',uid).gte('starts_at',new Date(now).toISOString()).lt('starts_at',new Date(now+14*86400e3).toISOString()),
-    db.from('homework_submissions').select('id,assignment_id,submitted_at,feedback_published_at,assignments!inner(title,student_id)').is('feedback_published_at',null).in('assignments.student_id',ids).order('submitted_at').limit(100),
+    db.from('homework_submissions').select('id,assignment_id,submitted_at,feedback_published_at,assignments!inner(title,student_id,sections:exercises->sections)').is('feedback_published_at',null).in('assignments.student_id',ids).order('submitted_at').limit(100),
     db.from('lesson_analyses').select('id,student_id,lesson_date,is_test').eq('status','failed').in('student_id',ids).limit(50)]);
    // v61: payment tasks (only when billing is on; absent before v61.sql)
    const bill=await db.from('profiles').select('billing_enabled').eq('id',uid).maybeSingle().then(r=>!r.error&&!!(r.data as {billing_enabled?:boolean}|null)?.billing_enabled,()=>false);
@@ -35,17 +36,17 @@ async function loadTasks(uid:string,canTeach:boolean,teacherName:(sid:string)=>s
    const modes=bill?await db.from('student_billing').select('student_id,mode').then(r=>new Map(((r.data||[]) as {student_id:string;mode:string}[]).map(x=>[x.student_id,x.mode]))):new Map<string,string>();
    const pkgs=bill?(await Promise.all(ids.map(id=>db.rpc('package_balance',{sid:id}).then(r=>{const l=(r.data||[]) as {id:string;remaining:number}[];return l.map((p,i)=>({id:p.id,student_id:id,remaining:p.remaining,mode:modes.get(id)||null,newest:i===l.length-1}))})))).flat():[];
    const input:TeacherInput={payments:pays,packages:pkgs,students:st,upcomingLessons:(les.data||[]) as TeacherInput['upcomingLessons'],
-    submissions:((subs.data||[]) as unknown as {id:string;assignment_id:string;submitted_at:string;feedback_published_at:string|null;assignments:{title:string;student_id:string}|{title:string;student_id:string}[]}[]).map(s=>{const a=Array.isArray(s.assignments)?s.assignments[0]:s.assignments;return {id:s.id,assignment_id:s.assignment_id,submitted_at:s.submitted_at,feedback_published_at:s.feedback_published_at,title:a?.title||'',student_id:a?.student_id||''}}),
+    submissions:((subs.data||[]) as unknown as {id:string;assignment_id:string;submitted_at:string;feedback_published_at:string|null;assignments:{title:string;student_id:string;sections?:{topic?:string}[]|null}|{title:string;student_id:string;sections?:{topic?:string}[]|null}[]}[]).map(s=>{const a=Array.isArray(s.assignments)?s.assignments[0]:s.assignments;return {id:s.id,assignment_id:s.assignment_id,submitted_at:s.submitted_at,feedback_published_at:s.feedback_published_at,title:workTitle(a?.title,a?.sections),student_id:a?.student_id||''}}),
     failedReports:((fail.data||[]) as {id:string;student_id:string;lesson_date:string;is_test?:boolean}[]).filter(a=>!a.is_test)};
    lists.push(teacherTasks(input,now,tz))}}
  const mine=(await loadStudents(db,{userId:uid})).data.filter(s=>s.user_id===uid&&!notMine.has(s.id));   // v131: not the tasks of a brother or sister
  if(mine.length){roles.push('student');const ids=mine.map(s=>s.id);
   const [as,subs,les,...cons]=await Promise.all([
-   db.from('assignments').select('id,title,student_id,due_at,published_at').in('student_id',ids).not('published_at','is',null).order('created_at',{ascending:false}).limit(200),
+   db.from('assignments').select('id,title,student_id,due_at,published_at,sections:exercises->sections').in('student_id',ids).not('published_at','is',null).order('created_at',{ascending:false}).limit(200),
    db.from('homework_submissions').select('assignment_id').eq('student_user_id',uid).limit(1000),
    db.from('lessons').select('id,student_id,starts_at,ends_at,status').in('student_id',ids).gte('ends_at',new Date(now).toISOString()).lt('starts_at',new Date(now+86400e3).toISOString()),
    ...ids.map(id=>db.rpc('student_analysis_status',{sid:id}).then(r=>({id,rows:(r.data||[]) as {recording_id:string;lesson_date:string|null;state:string;updated_at:string}[]})))]);
-  const input:StudentInput={assignments:(as.data||[]) as StudentInput['assignments'],submittedAssignmentIds:((subs.data||[]) as {assignment_id:string}[]).map(x=>x.assignment_id),
+  const input:StudentInput={assignments:((as.data||[]) as (StudentInput['assignments'][number]&{sections?:{topic?:string}[]|null})[]).map(a=>({...a,title:workTitle(a.title,a.sections)})),submittedAssignmentIds:((subs.data||[]) as {assignment_id:string}[]).map(x=>x.assignment_id),
    nextLessons:((les.data||[]) as StudentInput['nextLessons']).map(l=>({...l,teacher_name:teacherName(l.student_id)||null})),
    pendingConsents:cons.flatMap(c=>c.rows.filter(r=>r.state==='no_consent'&&now-Date.parse(r.updated_at)<30*86400e3).map(r=>({id:r.recording_id,student_id:c.id,lesson_date:r.lesson_date})))};
   lists.push(studentTasks(input,now))}

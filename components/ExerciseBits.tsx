@@ -22,8 +22,10 @@ export function ConjInfo({conj, lang, ex, tr}: {conj: Conj; lang: string; ex: st
   </div>;
 }
 
-export function WordTiles({words, end = '', disabled, onChange}: {words: string[]; end?: string; disabled?: boolean; onChange: (sentence: string, complete: boolean) => void}) {
-  const [placed, setPlaced] = useState<number[]>([]);
+/** v170: the tiles of a saved answer, in that order (homework continued later). */
+function tilesOf(words: string[], sentence = ''): number[] { const left = words.map((_, i) => i), out: number[] = []; for (const w of sentence.split(' ')) { const k = left.findIndex(i => words[i] === w); if (k >= 0) out.push(...left.splice(k, 1)); } return out; }
+export function WordTiles({words, end = '', disabled, initial, onChange}: {words: string[]; end?: string; disabled?: boolean; initial?: string; onChange: (sentence: string, complete: boolean) => void}) {
+  const [placed, setPlaced] = useState<number[]>(() => tilesOf(words, initial));
   const drag = useRef<number | null>(null);
   const placedRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const free = useMemo(() => words.map((_, i) => i).filter(i => !placed.includes(i)), [words, placed]);
@@ -54,9 +56,15 @@ export function WordTiles({words, end = '', disabled, onChange}: {words: string[
 
 /** v109: "find the wrong word, type only its correction" — the sentence as clickable words; onChange gets the whole
  *  corrected sentence (judged like a typed sentence). */
-export function SpotFix({sentence, disabled, onChange}: {sentence: string; disabled?: boolean; onChange: (sentence: string, complete: boolean) => void}) {
+/** v170: which word was changed in a saved answer, and into what. */
+function spotOf(sentence: string, initial = ''): [number | null, string] {
+  const a = sentence.trim().split(/\s+/), b = initial.trim().split(/\s+/); if (!initial.trim() || a.join(' ') === b.join(' ')) return [null, ''];
+  let i = 0; while (i < a.length - 1 && a[i] === b[i]) i++;
+  return [i, b.slice(i, Math.max(i, b.length - (a.length - 1 - i))).join(' ').replace(/[.?!…,;:]+$/, '')];
+}
+export function SpotFix({sentence, disabled, initial, onChange}: {sentence: string; disabled?: boolean; initial?: string; onChange: (sentence: string, complete: boolean) => void}) {
   const words = useMemo(() => String(sentence || '').trim().split(/\s+/), [sentence]);
-  const [pick, setPick] = useState<number | null>(null), [fix, setFix] = useState('');
+  const [start] = useState(() => spotOf(String(sentence || ''), initial)), [pick, setPick] = useState<number | null>(start[0]), [fix, setFix] = useState(start[1]);
   const bare = (w: string) => w.replace(/^[¿¡"“«(]+|[.?!…,;:"”»)]+$/g, '');
   const emit = (k: number | null, v: string) => onChange(k === null ? '' : spotSentence(sentence, k, v), k !== null && !!v.trim());
   return <div className={'spot' + (disabled ? ' off' : '')}>

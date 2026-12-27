@@ -7517,6 +7517,478 @@ select to_regclass('public.word_schedule') is not null and to_regclass('public.w
   and not exists (select 1 from public.word_practice where enabled) as klaar;
 
 
+-- ===================== v165.sql =====================
+-- v165: three steps per word (meaning → first letter → only the sentence) and "good sentence, but …". Additive and safe to
+-- run again; run v160.sql first. Students still see nothing: word_practice.enabled stays false.
+do $$ begin if to_regclass('public.word_schedule') is null then raise exception 'Voer eerst supabase/v160.sql uit.'; end if; end $$;
+
+-- meaning that is meant here, good sentences that are not the asked answer, verbs that mean the same (lib/wordex/check.ts Extra)
+alter table public.word_exercises add column if not exists extra jsonb not null default '{}'::jsonb;
+do $$ begin if not exists (select 1 from pg_constraint where conname = 'word_exercises_extra_check') then
+  alter table public.word_exercises add constraint word_exercises_extra_check check (jsonb_typeof(extra) = 'object' and pg_column_size(extra) < 20000); end if; end $$;
+
+-- a word itself needs a fourth right answer (without help); step = right answers in a row
+do $$ begin if exists (select 1 from pg_constraint where conname = 'word_schedule_step_check' and pg_get_constraintdef(oid) not like '%4%') then
+  alter table public.word_schedule drop constraint word_schedule_step_check; end if;
+  if not exists (select 1 from pg_constraint where conname = 'word_schedule_step_check') then
+  alter table public.word_schedule add constraint word_schedule_step_check check (step between 0 and 4); end if; end $$;
+-- the last answer was wrong, or the learner asked to see the word
+alter table public.word_schedule add column if not exists missed boolean not null default false;
+
+-- p_ok: true = right · false = wrong · null = the word was shown (Hulp): not right, back tomorrow, same step.
+-- Vocabulary (topic ''): right → after 3, 7 and 16 days, the fourth time → finished; wrong → tomorrow, one step back
+--   (only the sentence → first letter → meaning). Grammar: right → after 3 and 7 days, the third time → finished; wrong → from the start.
+-- A word is mastered when the word itself is finished and nothing was missed since. Only the learner, only once per sentence.
+create or replace function public.answer_word_exercise(p_id uuid, p_ok boolean, p_answer text, p_day date) returns date
+language plpgsql security definer set search_path = '' as $$
+declare e record; c record; d date; n int; was int; last int; nxt date; good boolean := coalesce(p_ok, false);
+begin
+  select * into e from public.word_exercises where id = p_id for update;
+  if e.id is null or not public.is_linked_student(e.student_id) or not exists (select 1 from public.word_practice w where w.student_id = e.student_id and w.enabled) then raise exception 'Not found'; end if;
+  if e.used_on is not null then return null; end if;
+  d := case when p_day between current_date - 1 and current_date + 1 then p_day else current_date end;   -- the learner's own day
+  insert into public.word_answers(exercise_id, student_id, vocab_id, topic, form, day, ok, answer)
+    values (e.id, e.student_id, e.vocab_id, coalesce(e.topic, ''), e.form, d, good, left(coalesce(p_answer, ''), 300)) on conflict (exercise_id) do nothing;
+  update public.word_exercises set used_on = d where id = e.id;
+  select * into c from public.word_schedule s where s.student_id = e.student_id and s.vocab_id = e.vocab_id and s.topic = coalesce(e.topic, '') for update;
+  was := coalesce(c.step, 0); last := case when e.topic is null then 4 else 3 end;
+  n := case when good then least(was + 1, last) when p_ok is null then least(was, last - 1) when e.topic is null and was >= 3 then 1 else 0 end;
+  nxt := d + case when not good then 1 when n = 1 then 3 when n = 2 then 7 else 16 end;
+  insert into public.word_schedule(student_id, vocab_id, topic, step, due_on, done_at, missed) values (e.student_id, e.vocab_id, coalesce(e.topic, ''), n, nxt, case when good and n = last then now() end, not good)
+    on conflict (student_id, vocab_id, topic) do update set step = excluded.step, due_on = excluded.due_on, done_at = excluded.done_at, missed = excluded.missed, updated_at = now();
+  if not good then update public.vocab_items set status = 'practicing', updated_at = now() where id = e.vocab_id and status = 'mastered';
+  elsif exists (select 1 from public.word_schedule s where s.student_id = e.student_id and s.vocab_id = e.vocab_id and s.topic = '' and s.done_at is not null)
+    and not exists (select 1 from public.word_schedule s where s.student_id = e.student_id and s.vocab_id = e.vocab_id and s.missed) then
+    update public.vocab_items set status = 'mastered', srs_passive = greatest(srs_passive, 3), due_passive = greatest(due_passive, now() + interval '14 days'), due_at = greatest(due_at, now() + interval '14 days'), updated_at = now() where id = e.vocab_id;
+  end if;
+  return case when good and n = last then null else nxt end;
+end; $$;
+revoke all on function public.answer_word_exercise(uuid, boolean, text, date) from public, anon;
+grant execute on function public.answer_word_exercise(uuid, boolean, text, date) to authenticated;
+
+-- another meaning: every exercise with this word shows the meaning now, so all of them are made again
+create or replace function public.vocab_items_exercises() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if lower(new.term) <> lower(old.term) or new.approved_at is null or (new.grammar - 'checked') is distinct from (old.grammar - 'checked') or new.translation is distinct from old.translation then
+    update public.word_exercises set status = 'removed' where vocab_id = new.id and status <> 'removed';
+  end if;
+  return null;
+end; $$;
+revoke all on function public.vocab_items_exercises() from public, anon, authenticated;
+
+select exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'word_exercises' and column_name = 'extra')
+  and exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'word_schedule' and column_name = 'missed')
+  and exists (select 1 from pg_constraint where conname = 'word_schedule_step_check' and pg_get_constraintdef(oid) like '%4%')
+  and not exists (select 1 from public.word_practice where enabled) as klaar;
+
+
+-- ===================== v166.sql =====================
+-- v166: delete an account. Run ONCE in the Supabase SQL Editor (TEST project first), after v165.sql (or v160.sql when v165 is not there yet).
+-- ADDITIVE and idempotent: running this file deletes NOTHING. It adds functions that delete one account when a person asks for it.
+--   * Everyone can delete the own account; only the admin can delete somebody else's. An admin account itself is protected.
+--   * A learner leaves: everything personal goes, planned lessons are cancelled. The teacher keeps only dates, amounts and payments, without a name.
+--   * A teacher leaves: that teacher's students, lessons and material go with it. The learners keep their own accounts.
+--   * One transaction: it happens completely or not at all. Files are queued here and removed by the server (Storage API).
+
+create table if not exists public.account_files (                      -- files of deleted accounts, until the server has removed them
+  id bigserial primary key,
+  bucket text not null,
+  path text not null,                                                  -- ends with '/' = the whole folder
+  created_at timestamptz not null default now()
+);
+alter table public.account_files enable row level security;            -- no policies: only the server key
+revoke all on public.account_files from anon, authenticated;
+
+/** May the signed-in person delete this account? Raises when not. */
+create or replace function public.account_delete_check(p_target uuid) returns void
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if (select auth.uid()) is null or p_target is null then raise exception 'Not authorized'; end if;
+  if p_target <> (select auth.uid()) and not public.is_admin() then raise exception 'Not authorized'; end if;
+  if exists (select 1 from public.profiles where id = p_target and role = 'admin') then raise exception 'ACCOUNT_IS_ADMIN'; end if;
+  if not exists (select 1 from auth.users where id = p_target) then raise exception 'ACCOUNT_GONE'; end if;
+end; $$;
+
+/** What will disappear: shown before the person confirms. */
+create or replace function public.account_delete_preview(p_target uuid) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform public.account_delete_check(p_target);
+  return jsonb_build_object(
+    'email', (select lower(coalesce(u.email, '')) from auth.users u where u.id = p_target),
+    'students', (select count(*) from public.students where teacher_id = p_target),
+    'taught', (select count(*) from public.lessons where teacher_id = p_target and status <> 'cancelled'),
+    'teachers', (select count(distinct teacher_id) from public.students where user_id = p_target and teacher_id <> p_target),
+    'planned', (select count(*) from public.lessons l join public.students s on s.id = l.student_id
+                 where s.user_id = p_target and s.teacher_id <> p_target and l.status = 'scheduled' and l.starts_at > now()));
+end; $$;
+
+/** Deletes one account, completely or not at all. p_confirm = the e-mail address of that account, typed by the person. */
+create or replace function public.delete_account(p_target uuid, p_confirm text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare mail text; rel uuid[]; own uuid[]; teachers uuid[]; r record;
+begin
+  perform public.account_delete_check(p_target);
+  select lower(coalesce(u.email, '')) into mail from auth.users u where u.id = p_target for update;
+  if mail = '' or lower(btrim(coalesce(p_confirm, ''))) <> mail then raise exception 'ACCOUNT_CONFIRM'; end if;
+  select coalesce(array_agg(id), '{}') into own from public.students where teacher_id = p_target;
+  select coalesce(array_agg(id), '{}'), coalesce(array_agg(distinct teacher_id), '{}') into rel, teachers from public.students where user_id = p_target and teacher_id <> p_target;
+
+  -- 1. files
+  insert into public.account_files(bucket, path) select b, p_target::text || '/' from unnest(array['homework','avatars']) b;
+  insert into public.account_files(bucket, path) select b, s::text || '/' from unnest(own || rel) s, unnest(array['recordings','canvas-images','chat-files']) b;
+  insert into public.account_files(bucket, path) select 'homework', h.file_path from public.homework_submissions h join public.assignments a on a.id = h.assignment_id
+   where a.student_id = any(own) and h.file_path is not null;
+
+  -- 2. as a teacher: the own students with everything that hangs on them
+  delete from public.students where id = any(own);
+
+  -- 3. as a learner: everything in every table that belongs to the relation, except the teacher's lesson and payment administration
+  if cardinality(rel) > 0 then
+    for r in select c.conrelid::regclass::text as tab, a.attname as col from pg_catalog.pg_constraint c
+               join pg_catalog.pg_attribute a on a.attrelid = c.conrelid and a.attnum = c.conkey[1]
+              where c.contype = 'f' and c.confrelid = 'public.students'::regclass and c.confdeltype = 'c'
+                and c.conrelid not in ('public.lessons'::regclass, 'public.lesson_packages'::regclass, 'public.payment_records'::regclass) loop
+      execute format('delete from %s where %I = any($1)', r.tab, r.col) using rel;
+    end loop;
+    delete from public.lesson_teacher_notes n using public.lessons l where l.id = n.lesson_id and l.student_id = any(rel);
+    update public.students set user_id = null, name = 'Verwijderde leerling', email = 'verwijderd-' || id::text || '@deleted.invalid', subject = '', notes = '', goals = '',
+      homework = '', history = '', about = '', level = '', target_level = null, canvas_data = null, room_opened_at = null, archived_at = coalesce(archived_at, now()), updated_at = now(),
+      room_code = substr(replace(gen_random_uuid()::text, '-', ''), 1, 20) where id = any(rel);
+    update public.lessons set status = 'cancelled' where student_id = any(rel) and status = 'scheduled' and starts_at > now();
+    update public.lessons set title = null, description = null where student_id = any(rel) and (title is not null or description is not null);
+    update public.payment_records set note = null where student_id = any(rel) and note is not null;
+    update public.lesson_packages set note = null where student_id = any(rel) and note is not null;
+  end if;
+  delete from public.booking_messages m using public.website_bookings b where b.id = m.booking_id and (b.student_id = any(rel) or lower(b.email) = mail);
+  update public.website_bookings set first_name = 'Verwijderd', last_name = '', email = 'verwijderd@deleted.invalid', goal = '', token_enc = null, token_hash = 'deleted-' || id::text
+   where student_id = any(rel) or lower(email) = mail;
+
+  -- 4. links to the account that would block the deletion; anything unknown stops here and nothing is deleted
+  delete from public.homework_submissions where student_user_id = p_target;
+  delete from public.practice_attempts where user_id = p_target;
+  update public.lessons l set created_by = l.teacher_id where l.created_by = p_target;
+  update public.lesson_recordings x set created_by = s.teacher_id from public.students s where s.id = x.student_id and x.created_by = p_target;
+  update public.lesson_analyses x set created_by = s.teacher_id from public.students s where s.id = x.student_id and x.created_by = p_target;
+  for r in select c.conrelid::regclass::text as tab, a.attname as col from pg_catalog.pg_constraint c
+             join pg_catalog.pg_attribute a on a.attrelid = c.conrelid and a.attnum = c.conkey[1]
+            where c.contype = 'f' and c.confrelid = 'auth.users'::regclass and c.confdeltype in ('a','r') and not a.attnotnull
+              and c.connamespace = 'public'::regnamespace loop
+    execute format('update %s set %I = null where %I = $1', r.tab, r.col, r.col) using p_target;
+  end loop;
+
+  -- 5. the account itself; profile, settings, connections and notifications go with it
+  delete from auth.users where id = p_target;
+  return jsonb_build_object('teachers', to_jsonb(teachers));
+end; $$;
+
+/** The admin's list of accounts (name, e-mail, role): never lesson content. */
+create or replace function public.admin_accounts(p_search text default '') returns table(id uuid, email text, full_name text, role text, created_at timestamptz)
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not public.is_admin() then raise exception 'Not authorized'; end if;
+  return query select p.id, p.email, p.full_name, p.role, p.created_at from public.profiles p
+   where btrim(coalesce(p_search, '')) = '' or position(lower(btrim(p_search)) in lower(p.email || ' ' || coalesce(p.full_name, ''))) > 0
+   order by p.created_at desc limit 50;
+end; $$;
+
+revoke all on function public.account_delete_check(uuid) from public, anon, authenticated;
+revoke all on function public.account_delete_preview(uuid), public.delete_account(uuid, text), public.admin_accounts(text) from public, anon;
+grant execute on function public.account_delete_preview(uuid), public.delete_account(uuid, text), public.admin_accounts(text) to authenticated;
+do $$ begin
+  if exists (select 1 from pg_catalog.pg_roles where rolname = 'service_role') then
+    grant select, delete on public.account_files to service_role;
+  end if;
+end $$;
+
+
+-- ===================== v168.sql =====================
+-- =====================================================================
+-- Lingavio v168 — the day a payment was really made, and refunds.
+--
+-- Run ONCE in the Supabase SQL Editor (TEST project first), after v144.sql. ADDITIVE and idempotent: two new nullable/default
+-- columns and new functions. Running this file changes no existing payment.
+--   * set_paid_on: the teacher corrects the day of a registered payment (and of its package and lessons).
+--   * set_lesson_paid_on: the same for one lesson that was marked paid.
+--   * buy_package_on: a paid package with the day it was paid.
+--   * record_refund: money paid back; it stays in the history and counts minus on its own day.
+-- =====================================================================
+begin;
+alter table public.payment_records add column if not exists refund boolean not null default false;
+alter table public.payment_records add column if not exists refund_of uuid references public.payment_records(id) on delete set null;
+
+create or replace function public.set_paid_on(p_record uuid, p_day date) returns void
+language plpgsql security definer set search_path = '' as $$
+declare r public.payment_records;
+begin
+  select * into r from public.payment_records where id = p_record;
+  if r.id is null or not public.is_student_teacher(r.student_id) then raise exception 'Not authorized'; end if;
+  if p_day is null or p_day > current_date + 1 or p_day < date '2000-01-01' then raise exception 'Invalid date'; end if;
+  update public.payment_records set paid_on = p_day where id = r.id;
+  if r.refund then return; end if;
+  update public.lesson_packages set paid_at = (p_day + time '12:00') at time zone 'UTC' where id = r.package_id;     -- noon: the same day in (almost) every time zone
+  update public.lessons set payment_confirmed_at = (p_day + time '12:00') at time zone 'UTC' where payment_record_id = r.id and payment_status = 'paid';
+end; $$;
+
+create or replace function public.set_lesson_paid_on(p_lesson uuid, p_day date) returns void
+language plpgsql security definer set search_path = '' as $$
+declare l public.lessons;
+begin
+  select * into l from public.lessons where id = p_lesson;
+  if l.id is null or not public.is_student_teacher(l.student_id) then raise exception 'Not authorized'; end if;
+  if l.payment_status is distinct from 'paid' then raise exception 'Not paid'; end if;
+  if l.payment_record_id is not null then perform public.set_paid_on(l.payment_record_id, p_day); return; end if;
+  if p_day is null or p_day > current_date + 1 or p_day < date '2000-01-01' then raise exception 'Invalid date'; end if;
+  update public.lessons set payment_confirmed_at = (p_day + time '12:00') at time zone 'UTC' where id = l.id;
+end; $$;
+
+create or replace function public.buy_package_on(p_student uuid, p_lessons int, p_minutes int, p_total_cents int, p_currency text, p_from timestamptz, p_paid_on date) returns integer
+language plpgsql security definer set search_path = '' as $$
+declare n int; rid uuid;
+begin
+  n := public.buy_package(p_student, p_lessons, p_minutes, p_total_cents, p_currency, p_from);                       -- checks who is asking
+  select r.id into rid from public.payment_records r join public.lesson_packages p on p.id = r.package_id
+   where r.student_id = p_student and r.voided_at is null and not r.refund and p.unit_minutes is not null order by r.created_at desc limit 1;
+  perform public.set_paid_on(rid, p_paid_on);
+  return n;
+end; $$;
+
+create or replace function public.record_refund(p_student uuid, p_amount_cents int, p_currency text, p_day date, p_note text, p_of uuid) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare rid uuid; o public.payment_records;
+begin
+  if not public.is_student_teacher(p_student) then raise exception 'Not authorized'; end if;
+  if p_amount_cents is null or p_amount_cents not between 1 and 100000000 or p_currency is null or p_currency !~ '^[A-Z]{3}$' then raise exception 'Invalid amount'; end if;
+  if p_day is null or p_day > current_date + 1 or p_day < date '2000-01-01' then raise exception 'Invalid date'; end if;
+  if p_of is not null then
+    select * into o from public.payment_records where id = p_of for update;
+    if o.id is null or o.student_id <> p_student or o.voided_at is not null or o.refund then raise exception 'Invalid payment'; end if;
+    if o.amount_cents is not null and (o.currency <> p_currency
+       or p_amount_cents + coalesce((select sum(x.amount_cents) from public.payment_records x where x.refund_of = o.id and x.voided_at is null), 0) > o.amount_cents) then raise exception 'Refund too high'; end if;
+  end if;
+  insert into public.payment_records(student_id, paid_on, amount_cents, currency, note, refund, refund_of)
+  values (p_student, p_day, p_amount_cents, p_currency, nullif(left(coalesce(p_note, ''), 500), ''), true, p_of) returning id into rid;
+  return rid;
+end; $$;
+
+/** v63, plus: refunds of a payment that is corrected are corrected with it. */
+create or replace function public.void_payment(p_record uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare r public.payment_records;
+begin
+  select * into r from public.payment_records where id = p_record;
+  if r.id is null or not public.is_student_teacher(r.student_id) then raise exception 'Not authorized'; end if;
+  if r.voided_at is not null then return; end if;
+  update public.lessons set payment_status = 'open', payment_record_id = null, payment_confirmed_at = null, payment_confirmed_by = null where payment_record_id = r.id;
+  if r.package_id is not null then
+    delete from public.lesson_package_uses where package_id = r.package_id;
+    delete from public.lesson_packages where id = r.package_id;
+  end if;
+  update public.payment_records set voided_at = now(), voided_by = (select auth.uid()) where (id = r.id or refund_of = r.id) and voided_at is null;
+end; $$;
+
+/** v63, same columns: a refund shows as a negative amount. */
+create or replace function public.my_payment_history(sid uuid) returns table(id uuid, paid_on date, amount_cents int, currency text, lessons int, credit_lessons int, voided boolean)
+language sql stable security definer set search_path = '' as $$
+  select r.id, r.paid_on, case when r.refund then -r.amount_cents else r.amount_cents end, r.currency, (select count(*)::int from public.lessons l where l.payment_record_id = r.id), r.credit_lessons, r.voided_at is not null
+  from public.payment_records r where r.student_id = sid and public.can_access_student(sid) order by r.paid_on desc, r.created_at desc limit 100;
+$$;
+
+revoke all on function public.set_paid_on(uuid, date), public.set_lesson_paid_on(uuid, date), public.buy_package_on(uuid, int, int, int, text, timestamptz, date), public.record_refund(uuid, int, text, date, text, uuid),
+  public.void_payment(uuid), public.my_payment_history(uuid) from public, anon;
+grant execute on function public.set_paid_on(uuid, date), public.set_lesson_paid_on(uuid, date), public.buy_package_on(uuid, int, int, int, text, timestamptz, date), public.record_refund(uuid, int, text, date, text, uuid),
+  public.void_payment(uuid), public.my_payment_history(uuid) to authenticated;
+commit;
+
+-- Control: must say klaar = true
+select to_regprocedure('public.record_refund(uuid,integer,text,date,text,uuid)') is not null and to_regprocedure('public.buy_package_on(uuid,integer,integer,integer,text,timestamptz,date)') is not null as klaar;
+
+
+-- ===================== v170.sql =====================
+-- v170: homework and exercises in three kinds. Run ONCE in the Supabase SQL Editor (TEST project first), after v168.sql.
+-- ADDITIVE and idempotent: nothing is deleted and no existing homework or answer is changed.
+--   * assignments.created_by: who started it (new homework only; existing rows stay empty, nothing is guessed)
+--   * homework_progress: answers of homework that is not finished yet (status "Bezig"; continue on another device)
+--   * "Bijna goed" (near) as a result, and the teacher can change a result: the score follows
+--   * notifications for the teacher: daily exercises, homework, own practice; each kind can be switched off
+begin;
+do $$ begin
+  if to_regclass('public.notifications') is null then raise exception 'Voer eerst supabase/v149.sql uit.'; end if;
+  if to_regclass('public.practice_attempts') is null then raise exception 'Voer eerst supabase/v106.sql uit.'; end if;
+end $$;
+
+-- 1. who started it --------------------------------------------------------------------------------------------------
+alter table public.assignments add column if not exists created_by uuid references auth.users(id) on delete set null;
+alter table public.assignments alter column created_by set default auth.uid();   -- set after adding: old rows stay null
+
+-- 2. homework in progress --------------------------------------------------------------------------------------------
+create table if not exists public.homework_progress (
+  assignment_id uuid primary key references public.assignments(id) on delete cascade,
+  student_user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  answers jsonb not null default '[]'::jsonb check (jsonb_typeof(answers) = 'array' and pg_column_size(answers) < 100000),
+  updated_at timestamptz not null default now()
+);
+create index if not exists homework_progress_user_idx on public.homework_progress(student_user_id);
+alter table public.homework_progress enable row level security;
+drop policy if exists "homework progress read" on public.homework_progress;
+create policy "homework progress read" on public.homework_progress for select to authenticated
+  using ((student_user_id = (select auth.uid()) and public.is_assignment_student(assignment_id)) or public.owns_assignment(assignment_id));
+drop policy if exists "homework progress start" on public.homework_progress;
+create policy "homework progress start" on public.homework_progress for insert to authenticated
+  with check (student_user_id = (select auth.uid()) and public.is_assignment_student(assignment_id));
+drop policy if exists "homework progress save" on public.homework_progress;
+create policy "homework progress save" on public.homework_progress for update to authenticated
+  using (student_user_id = (select auth.uid()) and public.is_assignment_student(assignment_id))
+  with check (student_user_id = (select auth.uid()) and public.is_assignment_student(assignment_id));
+revoke all on public.homework_progress from anon, authenticated;
+grant select, insert, update on public.homework_progress to authenticated;
+
+-- 3. "Bijna goed" and a result changed by the teacher ------------------------------------------------------------------
+do $$ begin
+  if exists (select 1 from pg_constraint where conname = 'practice_attempts_result_check' and pg_get_constraintdef(oid) not like '%near%') then
+    alter table public.practice_attempts drop constraint practice_attempts_result_check; end if;
+  if not exists (select 1 from pg_constraint where conname = 'practice_attempts_result_check') then
+    alter table public.practice_attempts add constraint practice_attempts_result_check
+      check (result in ('correct','near','second','wrong','unknown','self_known','self_again','other')); end if;
+end $$;
+alter table public.practice_attempts add column if not exists auto_result text;   -- what the app said, when the teacher changed it
+
+/** The score in the teacher's notification follows a changed result. */
+create or replace function public.work_note_score(p_session uuid, p_score integer, p_total integer) returns void
+language sql security definer set search_path = '' as $$
+  update public.notifications set data = data || jsonb_build_object('score', p_score, 'total', p_total)
+   where kind in ('daily_done','homework_done','practice_done') and data->>'session' = p_session::text and not (data ? 'rounds');
+$$;
+revoke all on function public.work_note_score(uuid, integer, integer) from public, anon, authenticated;
+
+/** One answer of homework or a self-made exercise. p_shown = the result the teacher saw (older rows have none stored). */
+create or replace function public.set_answer_result(p_session uuid, p_index integer, p_result text, p_shown text default null) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare s public.practice_sessions; it jsonb; was text; sc integer; tot integer;
+begin
+  select * into s from public.practice_sessions where id = p_session for update;
+  if s.id is null or not public.is_student_teacher(s.student_id) then raise exception 'Not authorized'; end if;
+  if p_result is null or p_result not in ('correct','near','wrong') then raise exception 'Invalid result'; end if;
+  it := s.details->'items'->p_index;
+  if s.kind not in ('homework','exercise') or p_index < 0 or it is null or jsonb_typeof(it) <> 'object' then raise exception 'Not found'; end if;
+  was := coalesce(it->>'result', case when p_shown in ('correct','accent','near','wrong') then p_shown end);
+  tot := least(jsonb_array_length(s.details->'items'), s.total + case when was is null then 1 else 0 end);
+  sc := s.score + case when p_result <> 'wrong' then 1 else 0 end - case when was is not null and was <> 'wrong' then 1 else 0 end;
+  sc := greatest(0, least(tot, sc));
+  if not it ? 'auto' then it := it || jsonb_build_object('auto', was); end if;
+  it := it || jsonb_build_object('result', p_result);
+  update public.practice_sessions set score = sc, total = tot, details = jsonb_set(details, array['items', p_index::text], it) where id = s.id;
+  perform public.work_note_score(s.id, sc, tot);
+  return jsonb_build_object('score', sc, 'total', tot);
+end; $$;
+revoke all on function public.set_answer_result(uuid, integer, text, text) from public, anon;
+grant execute on function public.set_answer_result(uuid, integer, text, text) to authenticated;
+
+/** One answer of the daily exercises. */
+create or replace function public.set_attempt_result(p_attempt uuid, p_result text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare a public.practice_attempts; s public.practice_sessions; d integer; sc integer;
+begin
+  select * into a from public.practice_attempts where id = p_attempt for update;
+  if a.id is null or not public.is_student_teacher(a.student_id) then raise exception 'Not authorized'; end if;
+  if p_result is null or p_result not in ('correct','near','wrong') then raise exception 'Invalid result'; end if;
+  d := case when p_result <> 'wrong' then 1 else 0 end - case when a.result in ('wrong','unknown','self_again') then 0 else 1 end;
+  update public.practice_attempts set result = p_result, auto_result = coalesce(auto_result, a.result) where id = a.id;
+  if a.source <> 'daily' then return null; end if;
+  select * into s from public.practice_sessions x where x.student_id = a.student_id and x.kind = 'daily' and coalesce(x.details->>'day', x.created_at::date::text) = a.day::text
+   order by x.created_at limit 1 for update;
+  if s.id is null then return null; end if;
+  sc := greatest(0, least(s.total, s.score + d));
+  update public.practice_sessions set score = sc where id = s.id;
+  perform public.work_note_score(s.id, sc, s.total);
+  return jsonb_build_object('score', sc, 'total', s.total);
+end; $$;
+revoke all on function public.set_attempt_result(uuid, text) from public, anon;
+grant execute on function public.set_attempt_result(uuid, text) to authenticated;
+
+-- 4. notifications for the teacher -------------------------------------------------------------------------------------
+do $$ begin
+  if exists (select 1 from pg_constraint where conname = 'notifications_kind_check' and pg_get_constraintdef(oid) not like '%daily_done%') then
+    alter table public.notifications drop constraint notifications_kind_check; end if;
+  if not exists (select 1 from pg_constraint where conname = 'notifications_kind_check') then
+    alter table public.notifications add constraint notifications_kind_check
+      check (kind in ('lesson_planned','lesson_moved','lesson_cancelled','homework_feedback','daily_done','homework_done','practice_done')); end if;
+end $$;
+-- at most one notification per student per day about the daily exercises
+create unique index if not exists notifications_daily_once on public.notifications(user_id, student_id, (data->>'day')) where kind = 'daily_done';
+
+create table if not exists public.notification_prefs (       -- no row = everything on
+  user_id uuid primary key default auth.uid() references auth.users(id) on delete cascade,
+  daily boolean not null default true,
+  homework boolean not null default true,
+  practice boolean not null default true,
+  updated_at timestamptz not null default now()
+);
+alter table public.notification_prefs enable row level security;
+drop policy if exists "notification prefs own" on public.notification_prefs;
+create policy "notification prefs own" on public.notification_prefs for all to authenticated
+  using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+revoke all on public.notification_prefs from anon, authenticated;
+grant select, insert, update on public.notification_prefs to authenticated;
+
+/** Daily set finished (one per day) or the student practised on their own. Rounds of the same game on one day = one line. */
+create or replace function public.practice_notify() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare who uuid; pr public.notification_prefs; d jsonb; old uuid;
+begin
+  select s.teacher_id into who from public.students s where s.id = new.student_id;
+  if who is null or who = new.user_id or new.kind = 'homework' or new.total <= 0 then return null; end if;
+  select * into pr from public.notification_prefs p where p.user_id = who;
+  d := jsonb_build_object('score', new.score, 'total', new.total, 'session', new.id, 'day', coalesce(new.details->>'day', new.created_at::date::text));
+  if new.kind = 'daily' then
+    if coalesce(pr.daily, true) then
+      insert into public.notifications(user_id, student_id, kind, ref_id, data) values (who, new.student_id, 'daily_done', new.id, d) on conflict do nothing;
+    end if;
+  elsif coalesce(pr.practice, true) and (new.kind = 'exercise' or new.details->>'by' = 'student') then
+    d := d || jsonb_build_object('title', left(case when new.kind = 'exercise' then coalesce(new.details->>'title', '') else '' end, 200), 'game', case when new.kind <> 'exercise' then new.kind end);
+    if new.kind <> 'exercise' then
+      select n.id into old from public.notifications n where n.user_id = who and n.student_id = new.student_id and n.kind = 'practice_done' and n.read_at is null
+         and n.data->>'game' = new.kind and n.data->>'day' = d->>'day' limit 1 for update;
+    end if;
+    if old is null then insert into public.notifications(user_id, student_id, kind, ref_id, data) values (who, new.student_id, 'practice_done', new.id, d);
+    else update public.notifications n set created_at = now(), ref_id = new.id, data = d || jsonb_build_object('rounds', coalesce((n.data->>'rounds')::int, 1) + 1,
+        'score', (n.data->>'score')::int + new.score, 'total', (n.data->>'total')::int + new.total) where n.id = old; end if;
+  end if;
+  return null;
+exception when others then return null;                      -- a notification never blocks practising
+end; $$;
+revoke all on function public.practice_notify() from public, anon, authenticated;
+drop trigger if exists practice_notify on public.practice_sessions;
+create trigger practice_notify after insert on public.practice_sessions for each row execute function public.practice_notify();
+
+create or replace function public.submission_notify() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare a public.assignments; who uuid; s public.practice_sessions; d jsonb;
+begin
+  select * into a from public.assignments x where x.id = new.assignment_id;
+  select t.teacher_id into who from public.students t where t.id = a.student_id;
+  if who is null or exists (select 1 from public.notification_prefs p where p.user_id = who and not p.homework) then return null; end if;
+  -- older homework has a made-up title ("Huiswerk op maat"): then the topics are shown
+  d := jsonb_build_object('title', a.title, 'topics', (select jsonb_agg(distinct x->>'topic') filter (where x->>'topic' <> '')
+    from jsonb_array_elements(case when jsonb_typeof(a.exercises->'sections') = 'array' then a.exercises->'sections' else '[]'::jsonb end) x));
+  select * into s from public.practice_sessions x where x.assignment_id = a.id and x.kind = 'homework' order by x.created_at desc limit 1;
+  if s.id is not null and s.total > 0 then d := d || jsonb_build_object('score', s.score, 'total', s.total, 'session', s.id); end if;
+  perform public.notify_person(who, a.student_id, 'homework_done', a.id, d);
+  return null;
+exception when others then return null;
+end; $$;
+revoke all on function public.submission_notify() from public, anon, authenticated;
+drop trigger if exists submission_notify on public.homework_submissions;
+create trigger submission_notify after insert on public.homework_submissions for each row execute function public.submission_notify();
+commit;
+
+-- Control: must say klaar = true
+select to_regclass('public.homework_progress') is not null and to_regclass('public.notification_prefs') is not null
+  and to_regprocedure('public.set_answer_result(uuid,integer,text,text)') is not null and to_regprocedure('public.set_attempt_result(uuid,text)') is not null
+  and exists (select 1 from pg_trigger where tgname = 'practice_notify') and exists (select 1 from pg_trigger where tgname = 'submission_notify') as klaar;
+
+
 -- ===================== standard API privileges (like older Supabase projects) =====================
 do $g$ declare r text; begin
   foreach r in array array['anon','authenticated','service_role'] loop

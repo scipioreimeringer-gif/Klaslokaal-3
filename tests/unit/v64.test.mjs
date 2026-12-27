@@ -50,7 +50,7 @@ test('incomplete AI blocks are rejected (then retried; nothing half is published
   assert.ok(!validBlock({...ok, items: [{type: 'multiple_choice', prompt: 'Kies', options: ['a', 'b'], answer: 'c'}]}, {count: 1, type: 'multiple_choice'}), 'answer not among options');
   assert.ok(!validBlock({passage: 'te kort', items: [{type: 'reading', prompt: 'Waarom?', options: [], answer: 'x'}]}, {count: 1, type: 'reading'}), 'reading text required');
   const r = read('app/api/ai/exercises/route.ts');
-  assert.match(r, /for \(let attempt = 0; attempt < 3; attempt\+\+\)/); assert.match(r, /Er is niets gepubliceerd/);
+  assert.match(r, /for \(let attempt = 0; attempt < 3; attempt\+\+\)/); assert.match(r, /Er is niets verstuurd/);
   assert.ok(!/maxTokens: 8000/.test(r), 'no single huge call any more');
 });
 

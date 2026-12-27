@@ -77,7 +77,7 @@ test('homework: focus "Geselecteerde lesonderwerpen" uses only the lesson topics
   const r = read('app/api/ai/exercises/route.ts');
   assert.match(r, /focus === 'lesson' \? lessonTopics/); assert.match(r, /recent: \[\.\.\.lessonTopics,/);
   assert.match(read('components/Learning.tsx'), /lesson:'Geselecteerde lesonderwerpen'/);
-  assert.match(read('app/huiswerk-client.tsx'), /initialTopic=\{topicParam\|\|undefined\}/);
+  assert.match(read('components/HomeworkEditor.tsx'), /initialTopic=\{topic \|\| undefined\}/);
 });
 
 test('practice: learning-line topics in development and recent lesson topics weigh more in the daily practice', () => {

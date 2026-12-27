@@ -54,3 +54,13 @@ test('v160: schedule and answers can be read, never written; only the teacher se
     await set(t, before?.per_day || 10);
   }
 });
+test('v165: hints and other answers are stored, only the teacher reads them, Hulp counts for nobody while it is off, another translation retires the exercise', async () => {
+  const t = await as('teacher'), lisa = await as('studentNl'), joao = await as('studentPt'), {nl} = await relations(), term = 'proefwoord ' + Date.now(), extra = {meaning: 'test word', alone: true, doubt: ['x']}; let word = '';
+  try {
+    const w = await t.from('vocab_items').insert({student_id: nl, term, translation: 'test word', lang: 'nl', kind: 'word', source: 'teacher'}).select('id').single(); expect(w.error).toBeNull(); word = w.data!.id;
+    const e = await t.from('word_exercises').insert({student_id: nl, vocab_id: word, lang: 'nl', term, form: 'word', variant: 'word', sentence: 'Dit is een ___ voor de test.', instruction: 'Vul het ontbrekende woord in.', answers: [[term]], extra}).select('id,extra').single(); expect(e.error).toBeNull(); expect(e.data!.extra).toEqual(extra); const id = e.data!.id as string;
+    for (const s of [lisa, joao]) { const r = await s.from('word_exercises').select('extra').eq('id', id); expect(r.error).toBeNull(); expect(r.data).toEqual([]); }
+    for (const s of [t, lisa, joao]) { expect((await s.rpc('answer_word_exercise', {p_id: id, p_ok: null, p_answer: '', p_day: '2026-12-26'})).error, 'off').not.toBeNull(); const m = await s.from('word_schedule').select('missed').eq('vocab_id', word); expect(m.error).toBeNull(); expect(m.data).toEqual([]); }
+    expect((await t.from('vocab_items').update({translation: 'another meaning'}).eq('id', word)).error).toBeNull(); expect((await t.from('word_exercises').select('status').eq('id', id).single()).data!.status).toBe('removed');
+  } finally { if (word) await t.from('vocab_items').delete().eq('id', word); }
+});

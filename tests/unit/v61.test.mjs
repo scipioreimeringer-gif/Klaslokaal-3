@@ -6,7 +6,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const read = f => readFileSync(path.join(root, f), 'utf8');
-import {summary} from '../../lib/billing.ts';
+import {figures as summary} from './finance-figures.mjs';
 import {teacherTasks} from '../../lib/tasks.ts';
 
 const NOW = Date.parse('2026-11-24T12:00:00Z');
@@ -38,7 +38,7 @@ test('payment tasks: from data, one per lesson/package, gone once confirmed', ()
 test('wiring: compact icon, details block, finance card, page, nothing to Google', () => {
   const a = read('components/Agenda.tsx');
   assert.match(a, /\(tone\?' pay-'\+tone:''\)/); assert.match(a, /className="done-check" title=\{t\('Les afgerond'\)\}/); // v63: colours by payment + completion check assert.match(a, /<LessonPayment lesson=\{l\} mode=\{mode\}/);
-  assert.match(read('app/home-client.tsx'), /<TeacherFigures ids=/); // v74: received/outstanding as dashboard tiles (same summary as the card)
-  assert.match(read('components/Payments.tsx'), /export function useFinanceSummary\(\)/);
+  assert.match(read('app/home-client.tsx'), /<TeacherFigures>/); // v74: received/outstanding as dashboard tiles (same summary as the card)
+  assert.match(read('components/useFinance.ts'), /export function useFinance\(\)/);
   assert.ok(!/payment|price_cents/.test(read('lib/gcal/map.ts') + read('lib/gcal/items.ts')), 'calendar events never contain payment data');
 });

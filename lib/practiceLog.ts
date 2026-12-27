@@ -6,7 +6,7 @@ import type {SupabaseClient} from '@supabase/supabase-js';
 export type PracticeSource = 'daily' | 'flashcards' | 'quiz' | 'typing' | 'match' | 'sentence' | 'conjugate' | 'errors';
 /** correct · second (right at the second attempt, after a hint) · wrong · unknown ("Weet ik niet") ·
  *  self_known / self_again (flashcard self-assessment) · other (correct, but not the construction practised) */
-export type PracticeResult = 'correct' | 'second' | 'wrong' | 'unknown' | 'self_known' | 'self_again' | 'other';
+export type PracticeResult = 'correct' | 'near' | 'second' | 'wrong' | 'unknown' | 'self_known' | 'self_again' | 'other';
 export type Attempt = {source: PracticeSource; result: PracticeResult; item_kind?: 'word' | 'grammar' | 'mistake' | 'homework'; ref?: string | null; vocab_id?: string | null;
   topic?: string | null; topic_key?: string | null; qtype?: string; direction?: 'passive' | 'active' | null; prompt?: string; answer?: string; answer2?: string;
   correct?: string; accepted?: string[]; hint?: string | null; explanation?: string | null; seconds?: number; day?: string};
@@ -24,7 +24,8 @@ const missing = (e: {code?: string; message: string}) => e.code === 'PGRST202' |
 
 /** srs: true/false = update the repetition with this outcome; null = only log (e.g. a repeated card in the same round). */
 export async function logPractice(db: SupabaseClient, studentId: string, a: Attempt, srs: boolean | null): Promise<void> {
-  const r = await db.rpc('record_practice', {p_student: studentId, p: attemptPayload(a), p_srs: srs});
+  let r = await db.rpc('record_practice', {p_student: studentId, p: attemptPayload(a), p_srs: srs});
+  if (r.error?.code === '23514' && a.result === 'near') r = await db.rpc('record_practice', {p_student: studentId, p: attemptPayload({...a, result: 'correct'}), p_srs: srs});   // before v170.sql: right is right, never lose the answer
   if (!r.error || srs === null || !missing(r.error)) return;
   if (a.vocab_id) await db.rpc('record_vocab_practice', {item: a.vocab_id, correct: srs});
   else if (a.ref && /^(gr|err|hw):/.test(a.ref)) await db.rpc('record_practice_item', {p_student: studentId, p_key: a.ref.slice(0, 200), p_kind: a.ref.startsWith('err:') ? 'error' : a.ref.startsWith('hw:') ? 'homework' : 'grammar', p_label: (a.topic || '').slice(0, 120), p_correct: srs});

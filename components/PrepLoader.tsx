@@ -15,7 +15,7 @@ export function WaitBar({fast=6,done=false,label}:{fast?:number;done?:boolean;la
  return <div className="waitbar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={p} aria-label={label||t('Voortgang')}><span style={{width:p+'%'}}/><b>{p}%</b></div>
 }
 
-export const PREP_TEXTS=['Jouw persoonlijke leerroute voorbereiden…','Grammatica en woordenschat combineren…','Je persoonlijke werkpunten selecteren…','Woorden kiezen die je nodig hebt…'];
+export const PREP_TEXTS=['Jouw persoonlijke oefeningen voorbereiden…','Grammatica en woordenschat combineren…','Je persoonlijke werkpunten selecteren…','Woorden kiezen die je nodig hebt…'];
 
 export function PrepLoader({compact=false}:{compact?:boolean}){
  const [i,setI]=useState(0);

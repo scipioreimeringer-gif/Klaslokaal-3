@@ -37,7 +37,7 @@ test('daily route: starts with the stubbed preparation and resumes at the same q
   const {nl} = await relations();
   await page.route('**/api/daily/prepare', r => r.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify({questions: []})}));
   await page.goto(`/oefenen/dagelijks?student=${nl}&start=1`);
-  await expect(page.locator('.route-head')).toContainText('Dagelijkse leerroute');
+  await expect(page.locator('.route-head')).toContainText('Dagelijkse oefeningen');
   await expect(page.locator('.dp-player, .dp-intro')).toBeVisible();
   const first = (await page.locator('.dp-q .dp-prompt').first().textContent().catch(() => '')) || ''; // textContent: not CSS-uppercased
   await page.reload();

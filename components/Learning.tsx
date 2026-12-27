@@ -6,6 +6,7 @@ import {Plus,Trash2,Search,Check,X,RotateCcw,Shuffle,Eye,Sparkles,Layers,ListChe
 import {niceDate} from '../lib/data';
 import {supabase} from '../lib/supabase';
 import {addVocab,authedPost,loadVocab,loadGlosses,withMeaning,LEVELS,VOCAB_STATUS_LABEL,type VocabItem} from '../lib/learning';
+import {nearAnswer,isFormTopic} from '../lib/nearly';
 import {checkText,mcOptions,practiceOrder} from '../lib/answers';
 import {wordDeck,quizOptions,quizAnswer,grammarQuiz,matchDeck,flashFace,sentenceSet,conjugationSet,correctionSet,progressOf,levelNum,rng,shuffle,DECK,MATCH,type Lvl,type OwnWord,type Card,type TItem,type SessionRow,ownConjugations,bareForm} from '../lib/practice';
 import {answerVariants} from '../lib/quiz';
@@ -146,11 +147,11 @@ export function VocabManager({studentId,viewer,lang}:{studentId:string;viewer:'t
 type GameKind='flashcards'|'quiz'|'typing'|'match'|'sentence'|'conjugate'|'errors';
 const WHOLE=20;
 const GAME_KINDS:GameKind[]=['flashcards','quiz','typing','match','sentence','conjugate','errors'];
-export type Ctx={studentId:string|null;lang:string;level:Lvl;/* v67: explanation language of the feedback */ex:string;/* v76: daily route — called once per answered item (v106: flashcards once per card that leaves the round, with its key) */onStep?:(ok:boolean,key?:string)=>void};
+export type Ctx={studentId:string|null;lang:string;level:Lvl;/* v67: explanation language of the feedback */ex:string;/* v170: who started it: the daily route or (default) the student */by?:'daily'|'student';/* v76: daily route — called once per answered item (v106: flashcards once per card that leaves the round, with its key) */onStep?:(ok:boolean,key?:string)=>void};
 async function saveGameSession(ctx:Ctx,kind:string,score:number,total:number,started:number,details:Record<string,unknown>,assignmentId?:string|null){
  if(!ctx.studentId)return; // self-study without a teacher: nothing to store results with (no student record)
  const db=supabase()!;const {data:{user}}=await db.auth.getUser();if(!user)return;
- await db.from('practice_sessions').insert({student_id:ctx.studentId,user_id:user.id,kind,score,total,duration_seconds:Math.round((Date.now()-started)/1000),details:{...details,lang:ctx.lang,level:ctx.level},assignment_id:assignmentId||null});
+ await db.from('practice_sessions').insert({student_id:ctx.studentId,user_id:user.id,kind,score,total,duration_seconds:Math.round((Date.now()-started)/1000),details:{...details,lang:ctx.lang,level:ctx.level,by:ctx.by||'student',day:new Date().toLocaleDateString('en-CA')},assignment_id:assignmentId||null});
 }
 type Info=Omit<Attempt,'source'|'result'>&{source:Attempt['source'];result?:Attempt['result']};
 /** v106: ONE call per answer — practice log + the shared spaced repetition (own word → word bank, passive or active;
@@ -296,9 +297,9 @@ export function Quiz({deck,pool,extra,ctx,onDone}:{deck:Card[];pool:Card[];extra
  </GameShell>
 }
 
-function Feedback({ok,accent,right,notes,ex}:{ok:boolean;accent?:boolean;right:string;notes?:Note[];ex:string}){
- return <div className={'drill-result '+(ok?accent?'accent':'correct':'wrong')} role="status">
-  <p>{ok?<><Check size={16}/> {accent?<>{tt("Bijna: let op de accenten →")} <b>{right}</b></>:<>{tt("Goed!")} <b>{right}</b></>}</>:<><X size={16}/> {tt("Juist is:")} <b>{right}</b></>}</p>
+function Feedback({ok,accent,near,right,notes,ex}:{ok:boolean;accent?:boolean;/* v170 */near?:string|null;right:string;notes?:Note[];ex:string}){
+ return <div className={'drill-result '+(ok?accent||near?'accent':'correct':'wrong')} role="status">
+  <p>{ok?<><Check size={16}/> {near?<>{tt('Bijna goed. De juiste spelling is:')} <b>{near}</b></>:accent?<>{tt("Bijna: let op de accenten →")} <b>{right}</b></>:<>{tt("Goed!")} <b>{right}</b></>}</>:<><X size={16}/> {tt("Juist is:")} <b>{right}</b></>}</p>
   {!!notes?.length&&<NoteList className="pr-notes" notes={ok?notes.slice(0,1):notes} ex={ex}/>}
  </div>
 }
@@ -316,11 +317,12 @@ export function Typing({deck,ctx,onDone}:{deck:Card[];ctx:Ctx;onDone:(s:string)=
 }
 
 export function TypeGame({title,intro,kind,items,ctx,onDone,long,conj}:{title:string;intro:string;kind:string;items:TItem[];ctx:Ctx;onDone:(s:string)=>void;long?:boolean;conj?:boolean}){
+ const [near,setNear]=useState<string|null>(null); // v170: right grammar, one spelling slip
  const [i,setI]=useState(0);const [val,setVal]=useState('');const [res,setRes]=useState<null|'correct'|'accent'|'wrong'>(null);const score=useRef(0);const started=useRef(Date.now());const wrong=useRef<string[]>([]);const inp=useRef<HTMLInputElement&HTMLTextAreaElement>(null);
  const it=items[i];
  const norm=(s:string)=>conj?bareForm(s):long?s.replace(/[.,!?;:"“”'’¿¡]/g,'').replace(/\s+/g,' ').trim():s;
  async function submit(e:React.FormEvent){e.preventDefault();if(res){setRes(null);setVal('');if(i+1>=items.length){await saveGameSession(ctx,kind,score.current,items.length,started.current,{wrong:wrong.current,own:items.filter(x=>x.source==='own').length,bank:items.filter(x=>x.source==='bank').length});onDone(tt('{0}: {1} van {2} goed',title,score.current,items.length))}else{setI(i+1);setTimeout(()=>inp.current?.focus(),0)}return}
-  if(!val.trim())return;const r=checkText(norm(val),it.answers.map(norm));setRes(r);const ok=r!=='wrong';recordItem(ctx,it,ok,{source:kind as Attempt['source'],qtype:long?'correct':'fill',direction:it.vocabId?'active':null,prompt:it.prompt,answer:val,correct:it.answers[0],accepted:it.answers.slice(1),hint:it.hint,explanation:it.explain});if(ok)score.current++;else wrong.current.push(it.answers[0])}
+  if(!val.trim())return;const r0=checkText(norm(val),it.answers.map(norm)),nr=r0==='wrong'&&!conj?nearAnswer(val,it.answers,{type:long?'correct':'fill',topic:it.vocabId?null:it.label,prompt:it.prompt}):null,r=nr?'correct':r0;setNear(nr);setRes(r);const ok=r!=='wrong';recordItem(ctx,it,ok,{result:nr?'near':undefined,source:kind as Attempt['source'],qtype:long?'correct':'fill',direction:it.vocabId?'active':null,prompt:it.prompt,answer:val,correct:it.answers[0],accepted:it.answers.slice(1),hint:it.hint,explanation:it.explain});if(ok)score.current++;else wrong.current.push(it.answers[0])}
  if(!it)return null;
  const [verb,tense,person]=conj?it.hint.split(' · '):[];const cj=it.conj||(conj&&verb&&tense&&person?{verb,tense,person}:null); // v102: + meaning in the translation language
  return <GameShell title={title} i={i} n={items.length} onQuit={()=>onDone('')} intro={intro}>
@@ -328,7 +330,7 @@ export function TypeGame({title,intro,kind,items,ctx,onDone,long,conj}:{title:st
    {conj&&cj?<ConjInfo conj={cj} lang={ctx.lang} ex={ctx.ex} tr={tIn}/>:it.hint?<small className="muted">{it.hint}</small>:null}
    <strong className={long?'long':''}>{conj&&cj&&it.prompt===cj.verb?<Gapped text={cj.person+' ___'}/>:<Gapped text={it.prompt}/>}</strong><BankTag on={it.source==='bank'}/></div>
    <div className="row">{long?<textarea ref={inp} autoFocus className="field grow" rows={2} spellCheck={false} aria-label={tt('Jouw antwoord')} value={val} readOnly={!!res} onChange={e=>setVal(e.target.value)} placeholder={tt("Schrijf de verbeterde zin…")}/>:<input ref={inp} autoFocus className="field grow" aria-label={tt('Jouw antwoord')} autoComplete="off" autoCapitalize="off" spellCheck={false} value={val} readOnly={!!res} onChange={e=>setVal(e.target.value)}/>}<button className="button" type="submit" disabled={!res&&!val.trim()}>{res?tt("Volgende"):tt("Controleer")}</button></div>
-   {res&&<Feedback ok={res!=='wrong'} accent={res==='accent'} right={it.answers[0]} notes={it.notes} ex={ctx.ex}/>}</form>
+   {res&&<Feedback ok={res!=='wrong'} accent={res==='accent'} near={near} right={it.answers[0]} notes={it.notes} ex={ctx.ex}/>}</form>
  </GameShell>
 }
 
@@ -366,7 +368,7 @@ type ShownFocus='auto'|'last_lesson'|'mix'|'developing'|'lesson'|'choose';
 const FOCUS_LABEL:Record<ShownFocus,string>=translated({auto:'Automatisch gepersonaliseerd',last_lesson:'Laatste les herhalen',mix:'Mix van alles',developing:'Onderwerpen in ontwikkeling',lesson:'Geselecteerde lesonderwerpen',choose:'Zelf onderwerpen kiezen'});
 const DURATIONS=[5,10,15,20,30,45];
 const exCache=new Map<string,ExerciseSet>();
-export function ExerciseForm({studentId,defaultLevel,onReady,teacher,initialTopic}:{studentId:string;defaultLevel?:string|null;onReady:(s:ExerciseSet)=>void;teacher?:boolean;initialTopic?:string}){
+export function ExerciseForm({studentId,defaultLevel,onReady,teacher,initialTopic,auto}:{/** v170: a click elsewhere already asked for this topic: start at once */auto?:boolean;studentId:string;defaultLevel?:string|null;onReady:(s:ExerciseSet)=>void;teacher?:boolean;initialTopic?:string}){
  const [focus,setFocus]=useState<ShownFocus>(initialTopic?'choose':'auto');const [picked,setPicked]=useState<string[]>(initialTopic?[initialTopic]:[]);const [instruction,setInstruction]=useState('');
  const [line,setLine]=useState<{title:string;status:string}[]|null>(null);
  const [level,setLevel]=useState<string>(defaultLevel&&LEVELS.includes(defaultLevel as typeof LEVELS[number])?defaultLevel:'A2');const [topic,setTopic]=useState(initialTopic||'');const [minutes,setMinutes]=useState(10);const [words,setWords]=useState<'canvas'|'all'>('canvas');
@@ -386,9 +388,10 @@ export function ExerciseForm({studentId,defaultLevel,onReady,teacher,initialTopi
  async function go(force=false){if(inFlight.current)return;setErr('');setReused(false);
   if(!force&&exCache.has(key)){setReused(true);onReady(exCache.get(key)!);return}
   inFlight.current=true;setBusy(true);setStarted(Date.now());try{const r=await authedPost<ExerciseSet>(supabase()!,'/api/ai/exercises',{studentId,...params});exCache.set(key,r);onReady(r)}catch(e){setErr(e instanceof Error?e.message:String(e))}inFlight.current=false;setBusy(false)}
+ const began=useRef(false);useEffect(()=>{if(auto&&initialTopic&&!began.current){began.current=true;void go()}},[]);// eslint-disable-line react-hooks/exhaustive-deps
  const secs=busy?Math.round((Date.now()-started)/1000):0;void tick;
  return <div className="hw-card hw64">
-  <div className="hw-head"><b><Sparkles size={16}/> {teacher?tt("Genereer huiswerk"):tt("Maak mijn huiswerk")}</b></div>
+  <div className="hw-head"><b><Sparkles size={16}/> {teacher?tt("Oefeningen voor je leerling"):tt("Zelf extra oefenen")}</b></div>
   <div className="hw-row">
    <Select<ShownFocus> label={tt("Focus")} value={focus} onChange={setFocus} options={(Object.keys(FOCUS_LABEL) as ShownFocus[]).map(k=>({value:k,label:FOCUS_LABEL[k]}))} icon={<ListChecks size={15}/>}/>
    <Select<string> size="sm" label={tt("Niveau")} value={level} onChange={setLevel} options={LEVELS.map(l=>({value:l,label:l}))}/>
@@ -415,13 +418,19 @@ export function ExerciseForm({studentId,defaultLevel,onReady,teacher,initialTopi
 /** Interactive player with feedback; stores the result as a practice session. v64: instruction + example per block,
  *  open answers checked by AI (several correct formulations accepted) with what went well / what to improve / a
  *  correct example / the rule. */
-type Fb={index:number;ok:boolean;good:string;improve:string;example:string;rule:string};
+type Fb={index:number;ok:boolean;/* v170 */near?:boolean;spelling?:string;good:string;improve:string;example:string;rule:string};
 const RECHECK=new Set(['correct_error','translate']);
-export function ExercisePlayer({set,studentId,kind='exercise',assignmentId,onFinish}:{set:ExerciseSet;studentId:string;kind?:'exercise'|'homework';assignmentId?:string|null;onFinish:(score:number,total:number,answers:string[])=>void}){
- const [answers,setAnswers]=useState<string[]>(set.items.map(()=>''));const [checked,setChecked]=useState(false);const started=useRef(Date.now());
+export function ExercisePlayer({set,studentId,kind='exercise',assignmentId,initial,onProgress,onFinish}:{set:ExerciseSet;studentId:string;kind?:'exercise'|'homework';assignmentId?:string|null;/** v170: saved answers of unfinished homework */initial?:string[];onProgress?:(answers:string[])=>void;onFinish:(score:number,total:number,answers:string[])=>void}){
+ const [init]=useState(()=>set.items.map((_,i)=>String(initial?.[i]??'')));const [answers,setAnswers]=useState<string[]>(init);const [checked,setChecked]=useState(false);
+ // v170: unfinished answers are saved while typing (at most once per second) and when the page is left
+ const progress=useRef({answers,saved:init.join('\u0000'),checked,onProgress});progress.current={...progress.current,answers,checked,onProgress};
+ useEffect(()=>{const p=progress,save=()=>{const x=p.current,k=x.answers.join('\u0000');if(x.checked||!x.onProgress||k===x.saved)return;x.saved=k;x.onProgress(x.answers)};const tm=setTimeout(save,1000);return()=>clearTimeout(tm)},[answers]);
+ useEffect(()=>{const p=progress,save=()=>{const x=p.current,k=x.answers.join('\u0000');if(x.checked||!x.onProgress||k===x.saved)return;x.saved=k;x.onProgress(x.answers)};const hide=()=>{if(document.visibilityState==='hidden')save()};document.addEventListener('visibilitychange',hide);return()=>{document.removeEventListener('visibilitychange',hide);save()}},[]);
+const started=useRef(Date.now());
  const [fb,setFb]=useState<Record<number,Fb>>({});const [fbBusy,setFbBusy]=useState(false);
  const isOpen=(it:ExerciseItem)=>!!it.open||it.type==='write'||it.type==='make_sentence'||it.type==='reading';
- const results=set.items.map((it,i)=>!isOpen(it)?checkText(answers[i],[it.answer,...(it.accept||[])]):null);
+ const nears=set.items.map((it,i)=>!isOpen(it)&&checkText(answers[i],[it.answer,...(it.accept||[])])==='wrong'?nearAnswer(answers[i],[it.answer,...(it.accept||[])],it):null); // v170: Bijna goed
+ const results=set.items.map((it,i)=>!isOpen(it)?nears[i]?'near' as const:checkText(answers[i],[it.answer,...(it.accept||[])]):null);
  // v102: word order = clickable tiles (truly shuffled once per item), never retyping the sentence
  const tiles=useMemo(()=>set.items.map(it=>it.type==='order'?orderTiles(it.prompt,it.answer,it.accept||[],'',it.prompt+'|'+set.title):null),[set]);
  // v108: a closed SENTENCE answer (correction, translation) that matches none of the stored answers is not marked wrong
@@ -432,24 +441,24 @@ export function ExercisePlayer({set,studentId,kind='exercise',assignmentId,onFin
  const {sc:score,tot:total}=count(fb);
  async function check(){setChecked(true);
   const open=set.items.map((it,i)=>({it,i})).filter(({it,i})=>(isOpen(it)&&answers[i].trim())||recheck(it,i));const fbs:Record<number,Fb>={};
-  if(open.length){setFbBusy(true);try{const r=await authedPost<{feedback:Fb[]}>(supabase()!,'/api/ai/exercises',{studentId,action:'feedback',items:open.map(({it,i})=>({type:it.type,accept:it.accept||[],prompt:(set.sections?.[it.block??-1]?.passage?'['+tt('leestekst')+'] ':'')+it.prompt,answer:it.answer,given:answers[i]}))});
-   for(const x of r.feedback||[]){const o=open[x.index];if(o)fbs[o.i]=x}setFb(fbs)}catch{/* model answers are still shown */}setFbBusy(false)}
+  if(open.length){setFbBusy(true);try{const r=await authedPost<{feedback:Fb[]}>(supabase()!,'/api/ai/exercises',{studentId,action:'feedback',items:open.map(({it,i})=>({type:it.type,topic:it.topic||'',accept:it.accept||[],prompt:(set.sections?.[it.block??-1]?.passage?'['+tt('leestekst')+'] ':'')+it.prompt,answer:it.answer,given:answers[i]}))});
+   for(const x of r.feedback||[]){const o=open[x.index];if(o)fbs[o.i]=x.near&&isFormTopic(o.it.topic)?{...x,ok:false,near:false}:x.near?{...x,ok:true}:x}setFb(fbs)}catch{/* model answers are still shown */}setFbBusy(false)}
   const {sc,tot}=count(fbs);
-  await saveSession(studentId,kind,sc,tot,started.current,{title:set.title,items:set.items.map((it,i)=>({prompt:it.prompt,given:answers[i],answer:it.answer,topic:it.topic||null,result:results[i]==='wrong'&&fbs[i]?(fbs[i].ok?'correct':'wrong'):results[i]??(fbs[i]?(fbs[i].ok?'correct':'wrong'):null)}))},assignmentId);onFinish(sc,tot,answers)}
+  await saveSession(studentId,kind,sc,tot,started.current,{title:set.title,items:set.items.map((it,i)=>({prompt:it.prompt,given:answers[i],answer:it.answer,topic:it.topic||null,...(nears[i]||fbs[i]?.near?{spelling:nears[i]||fbs[i].spelling}:{}),result:results[i]&&results[i]!=='wrong'?results[i]:fbs[i]?(fbs[i].near?'near':fbs[i].ok?'correct':'wrong'):results[i]}))},assignmentId);onFinish(sc,tot,answers)}
  return <div className="exercise-player"><h3>{set.title}</h3>
   {set.items.map((it,i)=>{const sec=it.block!=null&&set.sections?set.sections[it.block]:null;const first=sec&&set.sections!.findIndex(x=>x===sec)===it.block&&(i===0||set.items[i-1].block!==it.block);const f=fb[i];
    return <div key={i}>{first&&<div className="ex-section"><h4>{sec!.title}</h4><p>{sec!.instruction}</p>{sec!.example&&<p className="ex-example"><b>{tt("Voorbeeld:")}</b> {sec!.example}</p>}{sec!.passage&&<blockquote className="passage">{sec!.passage}</blockquote>}</div>}
-   <div className={'ex-item'+(checked&&results[i]&&!f?' r-'+results[i]:'')+(f?' r-'+(f.ok?'correct':'wrong'):'')}>
+   <div className={'ex-item'+(checked&&results[i]&&!f?' r-'+results[i]:'')+(f?' r-'+(f.near?'near':f.ok?'correct':'wrong'):'')}>
    <div className="ex-num">{i+1}</div><div className="grow">
     {it.passage&&<blockquote className="passage">{it.passage}</blockquote>}
     {it.type!=='order'&&!(it.type==='correct_error'&&!checked&&spotEligible(it.prompt,it.answer))&&<p className="ex-prompt"><Gapped text={it.prompt}/></p>}
-    {it.type==='order'&&tiles[i]?<WordTiles words={tiles[i]!.tiles} end={tiles[i]!.end} disabled={checked} onChange={v=>setAnswers(a=>a.map((x,j)=>j===i?v:x))}/>
+    {it.type==='order'&&tiles[i]?<WordTiles words={tiles[i]!.tiles} end={tiles[i]!.end} disabled={checked} initial={init[i]} onChange={v=>setAnswers(a=>a.map((x,j)=>j===i?v:x))}/>
      :it.type==='multiple_choice'&&it.options.length?<div className="quiz-opts small">{it.options.map(o=><button key={o} disabled={checked} className={'quiz-opt'+(answers[i]===o?' chosen':'')+(checked&&o===it.answer?' right':'')} onClick={()=>setAnswers(a=>a.map((x,j)=>j===i?o:x))}>{o}</button>)}</div>
-     :it.type==='correct_error'&&!checked&&spotEligible(it.prompt,it.answer)?<><small className="muted block">{tt("Klik op het foute woord en typ alleen de verbetering.")}</small><SpotFix sentence={it.prompt} onChange={v=>setAnswers(a=>a.map((x,j)=>j===i?v:x))}/></>
+     :it.type==='correct_error'&&!checked&&spotEligible(it.prompt,it.answer)?<><small className="muted block">{tt("Klik op het foute woord en typ alleen de verbetering.")}</small><SpotFix sentence={it.prompt} initial={init[i]} onChange={v=>setAnswers(a=>a.map((x,j)=>j===i?v:x))}/></>
      :(isOpen(it)||it.type==='correct_error')?<textarea className="field" rows={it.type==='write'?7:it.type==='reading'?3:2} disabled={checked} value={answers[i]} onChange={e=>setAnswers(a=>a.map((x,j)=>j===i?e.target.value:x))}/>
      :<input className="field" disabled={checked} value={answers[i]} onChange={e=>setAnswers(a=>a.map((x,j)=>j===i?e.target.value:x))}/>}
-    {checked&&!isOpen(it)&&!(results[i]==='wrong'&&(f||fbBusy)&&RECHECK.has(it.type))&&<p className="ex-feedback">{results[i]==='correct'?tt("✓ Goed"):results[i]==='accent'?tt("≈ Bijna (accenten)"):<>{tt("✗ Juist:")} <b>{it.answer}</b></>}{it.explanation&&<small className="block">{it.explanation}</small>}</p>}
-    {checked&&(isOpen(it)||(results[i]==='wrong'&&RECHECK.has(it.type)&&(f||fbBusy)))&&(f?<div className="ex-fb">{f.ok?<b className="ok">{tt("✓ Goed")}</b>:<b className="bad">{tt("Nog niet helemaal")}</b>}{f.good&&<p><b>{tt("Wat goed ging:")}</b> {f.good}</p>}{f.improve&&<p><b>{tt("Wat beter kan:")}</b> {f.improve}</p>}{f.example&&<p><b>{tt("Voorbeeld:")}</b> <i>{f.example}</i></p>}{f.rule&&<p className="muted small">{f.rule}</p>}</div>
+    {checked&&!isOpen(it)&&!(results[i]==='wrong'&&(f||fbBusy)&&RECHECK.has(it.type))&&<p className="ex-feedback">{results[i]==='correct'?tt("✓ Goed"):results[i]==='accent'?tt("≈ Bijna (accenten)"):results[i]==='near'?<>{tt('≈ Bijna goed. De juiste spelling is:')} <b>{nears[i]}</b></>:<>{tt("✗ Juist:")} <b>{it.answer}</b></>}{it.explanation&&<small className="block">{it.explanation}</small>}</p>}
+    {checked&&(isOpen(it)||(results[i]==='wrong'&&RECHECK.has(it.type)&&(f||fbBusy)))&&(f?<div className="ex-fb">{f.near?<b className="near">{tt('≈ Bijna goed. De juiste spelling is:')} {f.spelling}</b>:f.ok?<b className="ok">{tt("✓ Goed")}</b>:<b className="bad">{tt("Nog niet helemaal")}</b>}{f.good&&<p><b>{tt("Wat goed ging:")}</b> {f.good}</p>}{f.improve&&<p><b>{tt("Wat beter kan:")}</b> {f.improve}</p>}{f.example&&<p><b>{tt("Voorbeeld:")}</b> <i>{f.example}</i></p>}{f.rule&&<p className="muted small">{f.rule}</p>}</div>
      :<p className="ex-feedback">{fbBusy?tt("Feedback wordt gemaakt…"):<>{tt("Voorbeeldantwoord:")} <i>{it.answer}</i></>}{it.explanation&&<small className="block">{it.explanation}</small>}</p>)}
    </div></div></div>})}
   {!checked?<button className="button" onClick={()=>void check()}><Check size={16}/> {tt("Nakijken")}</button>:<div className="game-result"><Trophy size={18}/> {tt("{0} van {1} goed",score,total)}</div>}

@@ -1,0 +1,81 @@
+'use client';
+// v170: the shared pieces of homework and exercises: one name, colour and icon per kind, the data, and the answers.
+import {useCallback, useEffect, useState} from 'react';
+import {BookOpen, CircleHelp, Flame, Pencil, Sparkles} from 'lucide-react';
+import {supabase} from '../lib/supabase';
+import {t, locale} from '../lib/i18n';
+import {judge} from '../lib/exercise';
+import {hwAnswers} from '../lib/homework';
+import {wrongFirst, type Assignment, type Row, type Session, type Submission, type Verdict, type WorkKind} from '../lib/work';
+import {Gapped} from './ExerciseBits';
+import type {ExerciseItem} from './Learning';
+
+export const KIND_ICON = {daily: Flame, homework: BookOpen, self: Sparkles, unknown: CircleHelp};
+export function KindIcon({kind, size = 20}: {kind: WorkKind; size?: number}) { const I = KIND_ICON[kind]; return <span className={'wk-ic k-' + kind} aria-hidden><I size={size}/></span>; }
+/** teacher = the viewer is the teacher; from = name of the teacher (for the student). */
+export function kindText(kind: WorkKind, teacher: boolean, from = ''): string {
+  return kind === 'daily' ? t('Dagelijkse oefeningen') : kind === 'self' ? t('Zelf geoefend') : kind === 'unknown' ? t('Soort onbekend') : teacher ? t('Huiswerk van jou') : from ? t('Huiswerk van {0}', from) : t('Huiswerk van je docent');
+}
+export const KindChip = ({kind, teacher, from}: {kind: WorkKind; teacher: boolean; from?: string}) => <span className={'wk-chip k-' + kind}>{kindText(kind, teacher, from)}</span>;
+export const Score = ({score, total}: {score: number; total: number}) => total > 0 ? <b className={'wk-score' + (score / total < 0.7 ? ' low' : '')}>{t('{0} van {1} goed', score, total)}</b> : null;
+
+export const dayText = (day: string, o: Intl.DateTimeFormatOptions = {day: 'numeric', month: 'long'}) => new Date(day + 'T12:00:00').toLocaleDateString(locale(), o);
+/** In the time zone of the person who is looking. */
+export function when(at: string, now = new Date()): string {
+  const d = new Date(at), key = (x: Date) => x.toLocaleDateString('en-CA'), y = new Date(now); y.setDate(y.getDate() - 1);
+  const time = d.toLocaleTimeString(locale(), {hour: '2-digit', minute: '2-digit'});
+  if (key(d) === key(now)) return t('vandaag {0}', time); if (key(d) === key(y)) return t('gisteren {0}', time);
+  return d.toLocaleDateString(locale(), {day: 'numeric', month: 'long', ...(d.getFullYear() !== now.getFullYear() ? {year: 'numeric'} : {})}) + ' ' + time;
+}
+export const dueText = (at: string) => new Date(at).toLocaleDateString(locale(), {day: 'numeric', month: 'long'});
+
+export type WorkData = {assignments: Assignment[]; submissions: Submission[]; sessions: Session[]; busy: Map<string, string[]>};
+/** All homework and exercises of one student; RLS decides who may read it. */
+export function useWork(studentId: string) {
+  const [d, setD] = useState<WorkData | null>(null), [err, setErr] = useState('');
+  const load = useCallback(async () => {
+    const db = supabase(); if (!db) return;
+    const [a, s] = await Promise.all([db.from('assignments').select('id,student_id,title,instructions,published_at,created_at,exercises,origin,due_at').eq('student_id', studentId).order('created_at', {ascending: false}).limit(300),
+      db.from('practice_sessions').select('id,kind,score,total,created_at,assignment_id,details').eq('student_id', studentId).order('created_at', {ascending: false}).limit(600)]);
+    if (a.error || s.error) { setErr(t('Er ging iets mis. Probeer het opnieuw.')); return; }
+    const assignments = (a.data || []) as Assignment[], ids = assignments.map(x => x.id);
+    const [h, p] = ids.length ? await Promise.all([db.from('homework_submissions').select('id,assignment_id,answer,file_path,file_name,submitted_at,teacher_feedback,feedback_published_at').in('assignment_id', ids).order('submitted_at', {ascending: false}).limit(600),
+      db.from('homework_progress').select('assignment_id,answers').in('assignment_id', ids)]) : [{data: [], error: null}, {data: [], error: null}];
+    if (h.error) { setErr(t('Er ging iets mis. Probeer het opnieuw.')); return; }
+    setErr(''); setD({assignments, sessions: (s.data || []) as Session[], submissions: (h.data || []) as Submission[], busy: new Map(p.error ? [] /* before v170.sql */ : ((p.data || []) as {assignment_id: string; answers: string[]}[]).map(x => [x.assignment_id, x.answers]))});
+  }, [studentId]);
+  useEffect(() => { setD(null); void load(); }, [load]);
+  return {d, err, load};
+}
+
+/* ------------------------------------------------------------------ answers */
+export type Line = {n: number; verdict: Verdict; prompt: string; passage?: string; options?: string[]; given: string; correct: string; note?: string; id?: string};
+const OPEN = new Set(['write', 'make_sentence', 'reading']);
+/** The answers of homework or a self-made exercise. */
+export function linesOf(row: Row): Line[] {
+  if (row.kind === 'self') return (row.session?.details?.items || []).map((x, i) => ({n: i, verdict: (x.result as Verdict) || null, prompt: x.prompt || '', given: x.given || '', correct: x.result === 'near' && x.spelling || x.answer || ''}));
+  const items = (row.assignment?.exercises?.items || []) as ExerciseItem[]; if (!row.submission || !items.length) return [];
+  return hwAnswers(items, row.session?.details as never, row.submission.answer).map((a, i) => {
+    const it = items[i]; let v: Verdict = a.result;
+    // older submissions have no stored result: closed items are judged here like the player does
+    if (!v && !OPEN.has(it.type) && !it.open && a.given && it.answer) { const j = judge(a.given, [it.answer, ...(it.accept || [])]); v = j === 'correct' || j === 'accent' ? j : it.type === 'correct_error' || it.type === 'translate' ? null : 'wrong'; }
+    return {n: i, verdict: v, prompt: it.prompt, passage: it.passage || undefined, options: it.type === 'multiple_choice' ? it.options : undefined, given: a.given, correct: v === 'near' && row.session?.details?.items?.[i]?.spelling || it.answer, note: it.explanation};
+  });
+}
+const RESULTS = [['correct', 'Goed'], ['near', 'Bijna goed'], ['wrong', 'Fout']] as const;
+const verdictText = (l: Line) => (l.verdict === 'correct' ? t('Goed') : l.verdict === 'near' || l.verdict === 'accent' ? t('Bijna goed') : l.verdict === 'wrong' ? t('Fout') : l.given ? t('Nog niet beoordeeld') : t('Niet ingevuld'));
+/** Mistakes first. With onMark the teacher can change a result; the score follows. */
+export function Answers({lines, onMark}: {lines: Line[]; onMark?: (l: Line, r: 'correct' | 'near' | 'wrong') => Promise<string | null>}) {
+  const [edit, setEdit] = useState<number | null>(null), [busy, setBusy] = useState(false), [err, setErr] = useState('');
+  async function mark(l: Line, r: 'correct' | 'near' | 'wrong') { if (!onMark) return; setBusy(true); const e = await onMark(l, r); setBusy(false); setErr(e || ''); if (!e) setEdit(null); }
+  return <>{err && <p className="notice small" role="alert">{err}</p>}<ol className="wk-answers">{wrongFirst(lines).map(l => <li key={l.id || l.n} className={'v-' + (l.verdict || 'open')}>
+    {l.passage && <blockquote className="passage">{l.passage}</blockquote>}
+    <p className="wk-q"><span className="wk-n">{l.n + 1}.</span> <Gapped text={l.prompt}/></p>
+    {!!l.options?.length && <p className="muted small">{l.options.join(' · ')}</p>}
+    <div className="wk-a"><b className="wk-v">{verdictText(l)}</b><span className="wk-given">{l.given || '—'}</span></div>
+    {l.verdict !== 'correct' && l.correct && <p className="wk-right"><small>{l.verdict === 'near' || l.verdict === 'accent' ? t('De juiste spelling is:') : l.verdict === null ? t('Voorbeeldantwoord:') : t('Juist antwoord')+':'}</small> <b>{l.correct}</b></p>}
+    {l.note && l.verdict !== 'correct' && <p className="muted small">{l.note}</p>}
+    {onMark && (edit === l.n ? <div className="wk-mark" role="group" aria-label={t('Beoordeling aanpassen')}>{RESULTS.map(([k, x]) => <button key={k} type="button" disabled={busy} aria-pressed={k === (l.verdict === 'accent' ? 'near' : l.verdict)} onClick={() => void mark(l, k)}>{t(x)}</button>)}</div>
+      : <button type="button" className="linklike small" onClick={() => { setErr(''); setEdit(l.n); }}><Pencil size={13} aria-hidden/> {t('Beoordeling aanpassen')}</button>)}
+  </li>)}</ol></>;
+}
