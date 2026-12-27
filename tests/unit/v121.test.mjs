@@ -1,5 +1,4 @@
-// v121: the camera can float small in a corner while the Canvas and the Bord (or Slides) are open together.
-// v188 (owner): by default it stays in its column at the right (narrow, v186); floating is one click.
+// v121: the camera floats small in a corner while the Canvas and the Bord (or Slides) are open together.
 import test from 'node:test'; import assert from 'node:assert/strict'; import {readFileSync} from 'node:fs'; import vm from 'node:vm';
 const read = f => readFileSync(f, 'utf8');
 const html = read('public/legacy/index.html');
@@ -36,28 +35,41 @@ function room({narrow = false} = {}) {
   return {E, body, S, log, toggle, btn, mode: () => mode, show: v => w.window.__camSetMode(v ? want() : 'hidden', 'v69'), click: () => btn.listeners.click[0]({stopPropagation() {}})};
 }
 
-test('Canvas + Bord open → the camera stays at the right; one click lets it float; one of them closes → back in its column', () => {
+test('Canvas + Bord open → the camera floats small in a corner; one of them closes → back in its column', () => {
   const r = room();
-  r.toggle('cv', true); assert.equal(r.mode(), 'right'); assert.equal(r.btn.hidden, true);
-  r.toggle('wb', true); assert.equal(r.mode(), 'right', 'v188'); assert.equal(r.btn.hidden, false); assert.ok(!r.log.some(x => x[0] === 'toast'));
-  r.click(); assert.equal(r.mode(), 'float'); assert.ok(r.body.classList.contains('v121f')); assert.equal(r.btn.attrs['aria-pressed'], 'true');
+  r.toggle('cv', true); assert.equal(r.mode(), 'right', 'Canvas alone: the camera keeps its column');
+  r.toggle('wb', true); assert.equal(r.mode(), 'float');
+  assert.ok(r.body.classList.contains('v121f'));
   const p = r.log.filter(x => x[0] === 'place').pop()[1];
   assert.ok(p.w <= 230 && p.h <= 180, 'small'); assert.ok(p.x > 800 && p.y < 200, 'top right (of the Canvas, else of the workspace)');
-  r.toggle('scr', true); assert.equal(r.mode(), 'float', 'keeps floating while the teacher wants that');
-  r.show(false); assert.equal(r.mode(), 'hidden'); assert.equal(r.btn.hidden, true); r.show(true); assert.equal(r.mode(), 'float');
-  r.click(); assert.equal(r.mode(), 'right'); r.click(); assert.equal(r.mode(), 'float');
-  r.toggle('wb', false); r.toggle('scr', false); assert.equal(r.mode(), 'right'); assert.ok(!r.body.classList.contains('v121f'));
-  r.toggle('wb', true); assert.equal(r.mode(), 'right', 'the next time it starts in its column again');
-  r.toggle('wb', false); r.toggle('cv', false); assert.equal(r.mode(), 'full', 'nothing open: the big video again');
+  assert.ok(r.log.some(x => x[0] === 'toast'), 'explained once');
+  r.toggle('wb', false); assert.equal(r.mode(), 'right'); assert.ok(!r.body.classList.contains('v121f'));
+  r.toggle('scr', true); assert.equal(r.mode(), 'float', 'Canvas + Slides counts too');
+  r.toggle('cv', false); assert.equal(r.mode(), 'right');
+  r.toggle('wb', true); assert.equal(r.mode(), 'float', 'v188: Slides + Bord without the Canvas too'); r.toggle('wb', false); assert.equal(r.mode(), 'right');
+  r.toggle('scr', false); assert.equal(r.mode(), 'full', 'nothing open: the big video again');
+});
+
+test('the button puts it back in its column and lets it float again; closing and reopening keeps floating', () => {
+  const r = room();
+  r.toggle('cv', true); r.toggle('wb', true); assert.equal(r.mode(), 'float'); assert.equal(r.btn.hidden, false);
+  assert.equal(r.btn.attrs['aria-pressed'], 'true');
+  r.click(); assert.equal(r.mode(), 'right', 'vastgezet');
+  r.toggle('scr', true); assert.equal(r.mode(), 'right', 'stays in its column while the teacher wants that');
+  r.click(); assert.equal(r.mode(), 'float', 'floats again');
+  r.show(false); assert.equal(r.mode(), 'hidden'); assert.equal(r.btn.hidden, true);
+  r.show(true); assert.equal(r.mode(), 'float');
+  r.click(); r.toggle('wb', false); r.toggle('scr', false); r.toggle('wb', true);
+  assert.equal(r.mode(), 'float', 'the choice to pin it back ends when Canvas + Bord were not open together');
 });
 
 test('a dragged position is remembered on this device; not on a phone', () => {
   const r = room();
-  r.toggle('cv', true); r.toggle('wb', true); r.click();
+  r.toggle('cv', true); r.toggle('wb', true);
   r.E.vwin.getBoundingClientRect = () => ({left: 100, top: 120, width: 300, height: 230});
   r.E.vwin.listeners.pointerup[0]();
   assert.deepEqual({...r.S['klas-v121-t']}, {x: 100, y: 120, w: 300, h: 230});
-  r.toggle('wb', false); r.toggle('wb', true); r.click();
+  r.toggle('wb', false); r.toggle('wb', true);
   assert.deepEqual({...r.log.filter(x => x[0] === 'place').pop()[1]}, {x: 100, y: 120, w: 300, h: 230});
   const ph = room({narrow: true}); ph.toggle('cv', true); ph.toggle('wb', true); assert.equal(ph.mode(), 'right');
 });

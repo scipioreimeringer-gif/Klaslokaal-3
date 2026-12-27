@@ -6584,11 +6584,11 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
 (function(){
   var vwEl = $("vwin"), head = $("vhead"), close = $("vClose"), ws = $("ws");
   if(!vwEl || !head || !close || !ws || !window.__camSetMode || !window.__camMode || !window.__klasOpen) return;
-  var B = document.body, KEY = "klas-v121-" + (isT ? "t" : "s"), pinned = true; /* v188 (owner): in its column at the right by default (the narrow strip of v186); floating only with the button */
+  var B = document.body, KEY = "klas-v121-" + (isT ? "t" : "s"), pinned = false;
   var setMode0 = window.__camSetMode;
   function narrow(){ return mqPhone.matches || mqPortrait.matches || !!(window.__sp && window.__sp()); }
   /* the one condition: Canvas plus Bord (or Slides/Scherm) open, on a wide enough screen, not pinned back by the user */
-  function both(){ var o = window.__klasOpen(); return !!(o.cv && (o.wb || o.scr)) && !narrow(); }
+  function both(){ var o = window.__klasOpen(); return !!o.cv + !!o.wb + !!o.scr > 1 && !narrow(); } /* v188 (owner): any two, so also Slides + Bord without the Canvas */
   function wantFloat(){ return both() && !pinned; }
   /* default: small, top right over the Canvas (below its toolbar); while the panels still move: top right of the workspace */
   function dflt(){
@@ -6624,7 +6624,7 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
     btn.innerHTML = on ? DOCK : FLOAT;
   }
   function check(){
-    if(!both()) pinned = true; /* v188 */
+    if(!both()) pinned = false;
     var m = window.__camMode(); if(m === "hidden") { sync(); return; }
     if(wantFloat() && m === "right") window.__camSetMode("right", "v121");
     else if(m === "float" && !wantFloat() && !(window.__sp && window.__sp())) setMode0("right", "v121");
@@ -7010,7 +7010,7 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
 (function(){
   if(!window.__camMode || !window.__camLayout || !window.__klasOpen) return;
   var KEY = "klas-v186-" + (isT ? "t" : "s"), kept = (store(KEY) || {}).w || 0, was = false;
-  function work(){ var o = window.__klasOpen(); return !!(o.scr || o.wb || o.cv); } /* v188: not for a game alone */
+  function work(){ var o = window.__klasOpen(); return !!(o.scr || o.wb || o.cv); } /* v188: not for a game alone; with two of them open the camera floats (v121) */
   /* the share of the window width, or 0 when there is no strip */
   var strip = window.__camStrip = function(W){
     if(window.__camMode() !== "right" || mqPhone.matches || mqPortrait.matches || (window.__sp && window.__sp()) || !work()) return 0;
