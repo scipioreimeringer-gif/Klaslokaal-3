@@ -39,7 +39,7 @@ test('2 and 4: every exercise with a verb shows the tense, also inversion and su
   const all = Object.values(W).flatMap(w => ['nl-present', 'nl-past', 'nl-participle', 'nl-aux', 'nl-separable', 'nl-modal', 'nl-inversion', 'nl-subclause', null].flatMap(t => plansFor(w, t, ['nl-past'])));
   for (const p of all.filter(p => p.form === 'conjugate' || p.form === 'order')) assert.ok(p.tense, `${p.term} ${p.variant}`);
   const e = settle(S(plan(W.aan, 'nl-past', 'past-pl'), 'Gisteren {kwamen} wij laat {aan}.', 'wij'), [['kwamen', 'aan']]); assert.equal([e.cue, ...e.hints].join(', '), 'aankomen, verleden tijd');
-  const v = settle(S(plan(W.zwem, 'nl-inversion', 'inv-0'), 'Vanavond zwem ik in het zwembad.', 'ik', {start: 'Vanavond', parts: ['in het zwembad']}), ['zwem ik in het zwembad']); assert.deepEqual(v.hints, ['tegenwoordige tijd']); assert.equal(v.cue, 'ik / in het zwembad / zwemmen');
+  const v = settle(S(plan(W.zwem, 'nl-inversion', 'inv-0'), 'Vanavond zwem ik in het zwembad.', 'ik', {start: 'Vanavond', parts: ['in het zwembad']}), ['zwem ik in het zwembad']); assert.deepEqual(v.hints, ['tegenwoordige tijd']); assert.deepEqual(v.cue.split(' / ').sort(), ['ik', 'in het zwembad', 'zwemmen'], 'v192: mixed');
 });
 test('3 and 8: another tense or an extra verb = "Goede zin, maar …", not a mistake; wrong Dutch stays wrong', () => {
   const past = settle(S(plan(W.aan, 'nl-past', 'past-pl'), 'Gisteren {kwamen} wij laat {aan}.', 'wij'), [['kwamen', 'aan']]);
@@ -89,7 +89,7 @@ test('13: in a set of ten the same person and time word at most twice, never the
 test('14: adjectives of the list are used too', () => { const p = planExercises(Object.values(W), [], 8); assert.ok(p.some(x => ['moe', 'duur'].includes(x.wordId))); assert.ok(new Set(p.slice(0, 4).map(x => x.wordId)).size === 4); });
 test('15: a separate check asks for every other right answer: stored, "not wrong", or thrown away', () => {
   assert.match(solveSystem('A2'), /Which correct answers fit in this place\?/); const d = S(plan(W.tandarts, null, 'word'), 'Ik heb kiespijn. Morgen ga ik naar de {tandarts}.', 'ik'); assert.ok(!solveInput([d]).includes('tandarts')); assert.equal(JSON.parse(solveInput([d])).items[0].letter, 't');
-  assert.equal(settle(d, ['tandarts'], ['therapeut']), 'another word with the same first letter fits'); assert.equal(settle(d, ['tandarts'], ['dokter', 'praktijk', 'apotheek', 'buurvrouw']), 'the sentence does not lead to the word'); assert.equal(settle(d, ['dokter']), 'the check gives another answer');
+  assert.equal(settle(d, ['tandarts'], ['therapeut']).extra.meant, true, 'v192: no longer thrown away, the meaning stays on the screen'); assert.equal(settle(d, ['tandarts'], ['dokter', 'praktijk', 'apotheek', 'buurvrouw']), 'the sentence does not lead to the word'); assert.equal(settle(d, ['dokter']), 'the check gives another answer');
   const e = settle(d, ['tandarts'], ['dokter', maybe('apotheek')]); assert.equal(e.extra.alone, false); assert.equal(judge(['dokter'], e), 'near'); assert.deepEqual(e.extra.doubt, ['apotheek']); assert.equal(settle(d, ['tandarts']).extra.alone, true);
 });
 test('16: the check has its own model; prices of the bigger model are known', () => {
@@ -105,12 +105,12 @@ test('18 and 19: vocabulary never shows the word or its base form, also not for 
 test('20: meaning → first letter → only the sentence (when one word fits)', () => {
   const d = S(plan(W.tandarts, null, 'word'), 'Ik heb kiespijn. Morgen ga ik naar de {tandarts}.', 'ik'), one = settle(d, ['tandarts']), more = settle(d, ['tandarts'], ['dokter']);
   assert.deepEqual([0, 1, 2, 3, 4].map(stepOf), ['a', 'b', 'b', 'c', 'c']); const see = (e, r) => { const v = viewOf(e, r); return [v.cue, v.letter]; };
-  assert.deepEqual([see(one, 0), see(one, 1), see(one, 3)], [['dentist', ''], ['', 't'], ['', '']]); assert.deepEqual(see(more, 3), ['', 't'], 'the first letter stays when another word fits too');
+  assert.deepEqual([see(one, 0), see(one, 1), see(one, 3)], [['dentist', 't'], ['', 't'], ['', '']]); assert.deepEqual(see(more, 3), ['', 't'], 'the first letter stays when another word fits too');
   for (const x of ['tandarts', 'andarts', 'Tandarts']) assert.equal(judge([x], {...one, letter: 't'}), 'correct', x); assert.equal(judge(['andrats'], {...one, letter: 't'}), 'typo'); assert.equal(judge(['trap'], {...one, letter: 't'}), 'wrong');
   assert.equal(rightOf([{vocab_id: 'w', topic: '', step: 3, due_on: ''}, {vocab_id: 'w', topic: 'nl-past', step: 1, due_on: ''}]).get('w'), 3); assert.equal(comboKey('w', null), 'w|');
 });
 test('21: Hulp: meaning, first letter, word; what is on the screen already is left out; the word shown is not right', () => {
-  const e = settle(S(plan(W.tandarts, null, 'word'), 'Ik heb kiespijn. Morgen ga ik naar de {tandarts}.', 'ik'), ['tandarts']), k = r => helpFor(e, viewOf(e, r)).map(h => h.k); assert.deepEqual([k(0), k(1), k(3)], [['letter', 'word'], ['meaning', 'word'], ['meaning', 'letter', 'word']]);
+  const e = settle(S(plan(W.tandarts, null, 'word'), 'Ik heb kiespijn. Morgen ga ik naar de {tandarts}.', 'ik'), ['tandarts']), k = r => helpFor(e, viewOf(e, r)).map(h => h.k); assert.deepEqual([k(0), k(1), k(3)], [['word'] /* v192: a new word shows both */, ['meaning', 'word'], ['meaning', 'letter', 'word']]);
   assert.match(read('components/WordDaily.tsx'), /p_ok: mark === 'shown' \? null : ok/); assert.match(read('components/WordDaily.tsx'), /ok = mark === 'correct'/); assert.deepEqual(helpFor({...e, options: ['de', 'het']}, viewOf(e, 0)), []);
 });
 test('22: a verb: infinitive and tense; known well → the meaning; bellen for opbellen is no mistake (v167: but not approved, two gaps ask for two parts)', () => {

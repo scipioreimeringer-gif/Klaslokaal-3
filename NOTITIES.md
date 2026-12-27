@@ -293,6 +293,8 @@ Pas aan voor leerlingen na uitdrukkelijk akkoord.
 - v167 (feedback testronde 1): `lib/wordex/verbs.ts` weet per werkwoord en betekenis wat verplicht is; onbekende werkwoorden worden één keer gevraagd en bewaard in `vocab_items.grammar.use` (geen SQL nodig). De ronde wordt samengesteld door `scripts/testronde-kies.mjs`.
 - De controle gebruikt sinds v165 `gpt-5.4` (`OPENAI_MODEL_CHECK` om te wisselen), het schrijven het gewone model.
 
+- v192 (testronde 2): na de eerste controle volgen een tweede lezer en een zoekactie naar andere antwoorden (`lib/wordex/second.ts`); een betere zin van de redacteur gaat opnieuw door de controle. Een klik kost nu ongeveer 13 tot 15 AI-aanroepen in plaats van 9. Geen SQL. Op de Preview kan `scripts/proef-controle.mjs` de twee controles op vaste zinnen proberen. Voor een andere testversie dan `develop`: `TEST_BASE_URL=https://teachyrooms4u-git-<branch met streepjes>-en-el-mapa.vercel.app` ervoor zetten (branchnaam kort houden, anders kort Vercel het adres in).
+
 **Fase 3, hoe het werkt**
 - Zinsvolgorde (inversie, bijzinnen): het begin van de zin staat vast. De code zet de zin zelf in elkaar, maakt de andere
   mogelijke volgordes en weigert wat fout klinkt (`oddOrder`: "morgen mij"); de controle zegt welke volgordes goed zijn.
@@ -401,3 +403,9 @@ Pas aan voor leerlingen na uitdrukkelijk akkoord.
 - Knoppen: "Deze ken ik al" / "Deze fout ken ik" in de dagelijkse vragen en Fouten verbeteren, "Ken ik" in de woordenlijst van de leerling.
 - Ook A0/A1 krijgt de ronde Fouten verbeteren zodra er minstens twee eigen fouten zijn. Bij Oefenen: tot 8 eigen fouten per ronde.
 - Canvas: "zou moeten" is een woordpaar; een Nederlandse toelichting tussen haakjes is niet meer de betekenis; grammatica wordt ook herkend uit twee of meer voorbeeldzinnen (`exampleKeys`), de zinnen zelf komen niet in de woordenlijst.
+
+## v192 — oefeningen op basis van drie bronnen, grammatica met vaste zinnen
+- Bronnen: aangevinkte grammatica per leerling, goedgekeurde woorden en zekere fouten uit gepubliceerde lesverslagen (`lib/wordex/mistakes.ts`). Een fout over niet-aangevinkte grammatica staat als voorstel bij de docent.
+- Grammatica komt alleen uit vaste zinnen die de eigenaar goedkeurde (`lib/wordex/bank.ts`, `bankGap.ts`, `APPROVED`; 220 goedgekeurd op 27 december 2026). Woordenschat gaat nog via OpenAI. Geen testrondes meer die OpenAI-tegoed kosten.
+- SQL: `supabase/v195.sql` (na v165; het nummer v192 is bij de eigenaar al gebruikt voor v194). Zonder deze stap worden vaste zinnen niet bewaard en komen er alleen woordoefeningen.
+- Leerlingen zien nog niets: `word_practice.enabled` staat uit.

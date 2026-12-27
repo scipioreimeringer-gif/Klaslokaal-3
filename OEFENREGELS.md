@@ -3,13 +3,15 @@
 Alle afspraken over goede oefeningen. **Lees dit bestand voordat je iets aan de oefeningen verandert.** Werk het na elke
 feedbackronde bij: nieuwe regel erbij, met de ronde erachter. De docent beslist; bij twijfel vragen, niet zelf kiezen.
 
-Code: `lib/wordex/` (generator `plan.ts`, controle `check.ts`, stappen `steps.ts`, derde uitkomst `near.ts`, afwisseling
-`variety.ts`, dagelijkse set `daily.ts`, kennis over werkwoorden `verbs.ts`). Tests per regel: `tests/unit/v165.test.mjs`, `v167.test.mjs` (ronde 1). Rondes: `testrondes/`.
+Code: `lib/wordex/` (generator `plan.ts`, controle `check.ts`, stappen `steps.ts`, derde uitkomst `near.ts`, tweede controle `second.ts`, afwisseling
+`variety.ts`, dagelijkse set `daily.ts`, kennis over werkwoorden `verbs.ts`). Tests per regel: `tests/unit/v165.test.mjs`, `v167.test.mjs` (ronde 1), `v192.test.mjs` (ronde 2). Rondes: `testrondes/`.
 
 ## 1. De zin
 
 1. Een oefening is een hele, natuurlijke zin met een goedgekeurd woord uit de woordenlijst van de leerling. Woorden worden nooit verzonnen.
 2. De woordenlijst bepaalt waar de zin over gaat, de gekozen grammatica wat er geoefend wordt.
+   **Drie bronnen (eis van Scipio, 27 december 2026):** de grammatica die de docent bij de leerling aanvinkt, de goedgekeurde woorden (ook uit het canvas) en de fouten uit de lesopname. Van de fouten tellen alleen zekere fouten uit een gepubliceerd lesverslag die de docent niet heeft afgekeurd. Een fout zorgt dat het aangevinkte onderwerp vaker terugkomt, en het woord van de fout gaat voor. De zin van de leerling gaat niet naar de AI. (`lib/wordex/mistakes.ts`)
+   **Vaste zinnen bij alle grammatica (Scipio, 27 december 2026):** grammatica gebruikt alleen zinnen die Scipio heeft goedgekeurd, geen zinnen van de AI van de site. Ze hoeven niet over een woord uit de lijst te gaan; een zin met een woord van een lesfout of uit de eigen lijst gaat wel voor. (`lib/wordex/bank.ts`, `bankGap.ts`, `APPROVED`)
 3. Een Nederlander moet de zin in een gewoon gesprek kunnen zeggen. "Correct maar vreemd" is niet goed genoeg: weggooien.
 4. Oorzaak en gevolg kloppen, vooral bij *omdat*, *als* en *blij zijn*. Fout: "Mijn zus blijft binnen, omdat de buurman thee maakt."
 5. De andere woorden zijn op of onder het niveau van de leerling. Geen namen van personen.
@@ -20,19 +22,21 @@ Code: `lib/wordex/` (generator `plan.ts`, controle `check.ts`, stappen `steps.ts
 10. **Eén keer in het verleden (ronde 1):** "afgelopen maandag", nooit "op maandag".
 11. **Genoeg context (ronde 1):** vanaf A2 vertelt een zin bij een werkwoord ook waar, met wie, waarom of waarvoor, of er staat een korte zin voor. Een tijd alleen is geen context. Fout: "Gisteren gaven we meteen toe."
 12. **Geen vertaald Engels (ronde 1):** *ontmoeten* is vooral voor iemand die je voor het eerst ziet.
+13. **Mensen vertel je niet wat ze zelf weten (ronde 2):** met *jij* en *jullie* een vraag, een verzoek, een plan of een afspraak. Dezelfde mensen in beide delen van de zin; geen plaats of persoon die niets met de handeling te maken heeft. Ook niet wat ze zelf net deden ("Je hebt de tafel opgeruimd"): bij de voltooide tijd en bij niet/geen kiest de code nooit *jij* of *jullie*. (ronde 4)
 
 ## 2. Antwoorden
 
 1. Elk goed antwoord dat op de plek past wordt goedgekeurd, of een hint sluit het uit, of de oefening gaat weg.
 2. In een bijzin staat de persoonsvorm achteraan. Een volgorde met een zinsdeel na het werkwoord wordt nooit goedgekeurd.
-3. Zinsvolgorde heeft altijd een vast begin. Twee goede volgordes worden allebei goedgekeurd.
-4. Woorden met dezelfde betekenis zijn ook goed (*lenen* en *uitlenen* bij "to lend"; *dutje*, *slaapje*, *tukje*).
-5. Hoofdletters en leestekens tellen niet. Een typefout is geen fout: de leerling mag het opnieuw proberen.
-6. **Derde uitkomst:** "Goede zin, maar gebruik hier …" als de zin correct Nederlands is, maar een andere tijd of een extra werkwoord heeft
+3. Bij inversie en bijzinnen kiest de generator een gewoon werkwoord dat iedereen kent (werken, eten, komen) bij een woord uit de lijst van de leerling. Een moeilijk werkwoord uit de lijst komt daar alleen als er niets anders is. (akkoord van de docent, 27 december 2026)
+4. Zinsvolgorde heeft altijd een vast begin. De woorden tussen haakjes staan door elkaar, nooit in de volgorde van het antwoord. (docent bij ronde 4, nr 34) Twee goede volgordes worden allebei goedgekeurd.
+5. Woorden met dezelfde betekenis zijn ook goed (*lenen* en *uitlenen* bij "to lend"; *dutje*, *slaapje*, *tukje*).
+6. Hoofdletters en leestekens tellen niet. Een typefout is geen fout: de leerling mag het opnieuw proberen.
+7. **Derde uitkomst:** "Goede zin, maar gebruik hier …" als de zin correct Nederlands is, maar een andere tijd of een extra werkwoord heeft
    (*zijn aangekomen*, *gaat opbellen*). Telt niet als fout, de leerling mag het opnieuw proberen.
-7. Antwoorden waar de controle over twijfelt worden bewaard en nooit fout gerekend.
-8. **Elk goedgekeurd antwoord past precies bij het aantal lege plekken en bij het onderwerp (ronde 1).** Twee plekken = de twee delen van één scheidbaar werkwoord. *Zwichtten* of *belde* past daar niet: dat krijgt "Goede zin, maar gebruik hier een ander woord", niet fout en niet goed.
-9. *Getroffen* is geen antwoord bij *ontmoeten*. (ronde 1)
+8. Antwoorden waar de controle over twijfelt worden bewaard en nooit fout gerekend.
+9. **Elk goedgekeurd antwoord past precies bij het aantal lege plekken en bij het onderwerp (ronde 1).** Twee plekken = de twee delen van één scheidbaar werkwoord. *Zwichtten* of *belde* past daar niet: dat krijgt "Goede zin, maar gebruik hier een ander woord", niet fout en niet goed.
+10. *Getroffen* is geen antwoord bij *ontmoeten*. (ronde 1)
 
 ## 3. Hints en opdracht
 
@@ -50,12 +54,13 @@ Code: `lib/wordex/` (generator `plan.ts`, controle `check.ts`, stappen `steps.ts
 1. Toon nooit het antwoord of de basisvorm, ook niet bij een meervoud en niet verstopt in een ander woord (*zwembad* bij *zwemmen*).
 2. De zin leidt naar het woord: "Ik heb kiespijn. Morgen ga ik naar de t____."
 3. Drie stappen per woord:
-   - **a, nieuw:** de zin met de betekenis in de eigen taal, bijvoorbeeld (appointment, meervoud).
+   - **a, nieuw:** de zin met de betekenis in de eigen taal én de eerste letter, bijvoorbeeld a____ (appointment, meervoud). (akkoord van de docent, 27 december 2026)
    - **b, één keer goed:** de zin met alleen de eerste letter.
-   - **c, drie keer goed:** alleen de zin, als er maar één woord past. Anders blijft de eerste letter staan.
+   - Past er bij b of c nog een ander woord met dezelfde letter, dan staat er alleen de betekenis, zonder letter: een bekend woord krijgt minder hulp dan een nieuw woord. (akkoord van de docent, 27 december 2026)
+   - **c, drie keer goed:** alleen de zin, als er maar één woord past. Anders blijft de eerste letter staan. Bij een werkwoord blijft de eerste letter altijd staan: er past bijna altijd een ander werkwoord. (ronde 2)
 4. Bij een fout gaat het woord een stap terug en komt het morgen terug.
 5. Knop **Hulp**: eerst de betekenis, dan de eerste letter, dan het woord. Is het woord getoond, dan telt het niet als goed en komt het morgen terug.
-6. Vervoegingen houden de infinitief met de tijd. Kent de leerling het werkwoord goed (stap c), dan staat er de betekenis en zijn gelijkwaardige werkwoorden ook goed, als ze op de lege plekken passen (zie 2.8).
+6. Vervoegingen houden de infinitief met de tijd. Kent de leerling het werkwoord goed (stap c), dan staat er de betekenis en zijn gelijkwaardige werkwoorden ook goed, als ze op de lege plekken passen (zie 2.9).
 7. Bijvoeglijke naamwoorden uit de lijst komen ook aan de beurt.
 
 ## 5. De set
@@ -74,6 +79,9 @@ Code: `lib/wordex/` (generator `plan.ts`, controle `check.ts`, stappen `steps.ts
 3. Wat de code zelf kan controleren (vormen, volgorde, persoon, tijd) laat zij niet aan de AI over.
 4. De controle gebruikt een sterker model (`OPENAI_MODEL_CHECK`, standaard `gpt-5.4`) dan het schrijven.
 5. Elke fout die de docent vindt wordt een automatische test.
+6. **Tweede controle (ronde 2):** wat de eerste controle goedkeurt, gaat langs twee losse controles (`second.ts`): een tweede lezer die alleen vraagt "zou je dit zo zeggen?" en een controle die alleen zoekt naar andere goede antwoorden. Twijfel is weggooien.
+7. **Verbeteren in plaats van weggooien (ronde 2):** heeft de eerste lezer een betere zin, dan gaat die versie nog één keer door de hele controle.
+8. **Vaste proef (ronde 2):** `testrondes/proef.json` met gevonden fouten en goede zinnen; draaien met `scripts/proef-controle.mjs` als er iets aan de controle verandert, vóór een nieuwe testronde.
 
 ## 7. Testrondes
 
@@ -81,7 +89,7 @@ Code: `lib/wordex/` (generator `plan.ts`, controle `check.ts`, stappen `steps.ts
 2. Verdeeld over A1, A2 en B1, alle oefenvormen en alle grammaticaonderwerpen. Elke ronde andere woorden dan in de vorige ronde; eerst woorden die nog nooit gebruikt zijn. (ronde 1)
    - 16 × A1, 17 × A2, 17 × B1. Minstens 40% woordenschat, verdeeld over stap a, b en c en over zelfstandige naamwoorden, werkwoorden en bijvoeglijke naamwoorden.
    - B1 heeft ook inversie, bijzinnen (samen de zinsvolgorde) en uitdrukkingen.
-   - Hetzelfde werkwoord hoogstens 2 keer per ronde.
+   - Hetzelfde werkwoord hoogstens 2 keer per ronde, dezelfde uitdrukking hoogstens 1 keer. (ronde 2)
 3. Eén tabel: nummer, niveau, onderwerp, stap, de oefening zoals de leerling die ziet met hint, alle goedgekeurde antwoorden.
 4. Geen eigen oordeel per oefening. Onder de tabel alleen: hoeveel er gemaakt en weggegooid is en waarom, **per oefenvorm**, en bij welke nummers er twijfel is. De controle wordt nooit soepeler gemaakt om aan 50 te komen. (ronde 1)
    - Het script kijkt eerst of er genoeg AI-aanroepen over zijn en begint anders niet.
@@ -100,3 +108,5 @@ Code: `lib/wordex/` (generator `plan.ts`, controle `check.ts`, stappen `steps.ts
 |---|---|---|
 | Nakijken van de 30 (fase 3) | 26 december 2026 | Alle regels hierboven over tijd in de hint, bijzinnen, derde uitkomst, logische zinnen, drie stappen, Hulp en de aparte controle (v165) |
 | Testronde 1 (26 oefeningen) | 26 december 2026 | Object en voorzetsel per betekenis, antwoorden passen bij de plekken, tijd en context, ontmoeten, verdeling van antwoorden, geen hint die het antwoord is, samenstelling van de ronde (v167) |
+| Testronde 4 (50 oefeningen), nagekeken door Claude, nog niet door de docent | 27 december 2026 | Meeste hulp bij een nieuw woord (akkoord docent), vormen zonder voornaamwoord en regelmatige verleden tijd door de code, betere zin ook bij inversie en bijzin, tweede lezer iets minder streng (v192) |
+| Testronde 2 (34 oefeningen, zonder A1), nagekeken door Claude, nog niet door de docent | 27 december 2026 | Tweede lezer en aparte zoekactie naar andere antwoorden, betere zin opnieuw nakijken, eerste letter blijft staan bij werkwoorden, uitdrukking één keer per ronde, vaste proef, A1 hersteld in het script (v192) |

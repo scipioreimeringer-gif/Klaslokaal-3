@@ -16,6 +16,8 @@ import {HINTS, MAX_TOPICS, readyTopics, TOPICS, topicTitle, type TopicCode} from
 import {ExplainLangSelect, NoteList, useExplainLang} from './ExplainLang';
 import {PER_DAY, PER_DAY_CHOICES, pickDaily, stockDays} from '../lib/wordex/daily';
 import type {Combo} from '../lib/wordex/plan';
+import {bankFor, isFixed} from '../lib/wordex/bank';
+import {loadFocus, type Focus} from '../lib/wordex/mistakes';
 import {Sel} from './Dropdown';
 import {Gapped} from './ExerciseBits';
 import {bankLevel, levelWords, NEW_WORDS} from '../lib/wordex/levelWords';
@@ -71,7 +73,7 @@ export function WordExercises({studentId, lang}: {studentId: string; lang: strin
   return <section className="card"><h3><Sparkles size={16}/> {t('Nieuwe oefeningen (proef)')}</h3><Exercises studentId={studentId} lang={lang} onMissing={() => setOff(true)}/></section>;
 }
 function Exercises({studentId, lang, onMissing}: {studentId: string; lang: string; onMissing: () => void}) {
-  const [words, setWords] = useState<Word[] | null>(null), [topics, setTopics] = useState<string[]>([]), [rows, setRows] = useState<Row[]>([]), [combos, setCombos] = useState<Combo[]>([]), [size, setSize] = useState<number | null>(null);
+  const [words, setWords] = useState<Word[] | null>(null), [topics, setTopics] = useState<string[]>([]), [rows, setRows] = useState<Row[]>([]), [combos, setCombos] = useState<Combo[]>([]), [wrong, setWrong] = useState<Focus[]>([]), [size, setSize] = useState<number | null>(null);
   const [busy, setBusy] = useState(false), [msg, setMsg] = useState(''), [err, setErr] = useState(''), [play, setPlay] = useState<Row[] | null>(null), [all, setAll] = useState(false), [fresh, setFresh] = useState<{level: string; list: BankItem[]}>({level: 'A1', list: []}), [adding, setAdding] = useState(false), [step, setStep] = useState(0);
   const load = useCallback(async () => {
     const db = supabase()!;
@@ -82,14 +84,16 @@ function Exercises({studentId, lang, onMissing}: {studentId: string; lang: strin
     if (v.error || s.error || e.error) { onMissing(); return; }
     setFresh({level: bankLevel(st.data?.level), list: st.error || every.error ? [] : levelWords(bank, st.data?.level, [...(every.data || []), ...(asked.data || [])].map(x => String(x.term)), NEW_WORDS, studentId)});   // also not what the teacher refused before
     setCombos((c.error ? [] : c.data || []) as Combo[]); setSize(c.error || p.error ? null : Number(p.data?.per_day) || PER_DAY);   // null = before v160.sql
-    setWords(practisable((v.data || []) as (Word & {lang: string | null; source: string | null})[], lang).filter(w => !w.lang || w.lang === lang)); setTopics((s.data || []).map(x => String(x.topic))); setRows((e.data || []) as Row[]);
+    const list = practisable((v.data || []) as (Word & {lang: string | null; source: string | null})[], lang).filter(w => !w.lang || w.lang === lang);
+    setWrong(await loadFocus(db, studentId, list, lang, new Date().toLocaleDateString('en-CA')));   // v192: mistakes from the published lesson reports
+    setWords(list); setTopics((s.data || []).map(x => String(x.topic))); setRows((e.data || []) as Row[]);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [studentId, lang]);
   useEffect(() => { if (lang === 'nl') void load(); }, [load, lang]);
-  const count = useMemo(() => new Map(words ? [...TOPICS.map(x => [x.code as string, x.ready ? fits(words, x.code) : 0] as const), ['', fits(words, null)] as const] : []), [words]);
+  const count = useMemo(() => new Map(words ? [...TOPICS.map(x => [x.code as string, !x.ready ? 0 : isFixed(x.code) ? bankFor(x.code, fresh.level).length : fits(words, x.code)] as const), ['', fits(words, null)] as const] : []), [words, fresh.level]);
   if (lang !== 'nl') return null;
   if (!words) return <div className="loader small"/>;
-  const full = topics.length >= MAX_TOPICS, active = rows.filter(r => r.status === 'active' && !r.used_on), day = new Date().toLocaleDateString('en-CA'), perDay = size || PER_DAY, today = pickDaily({items: active, combos, topics, count: perDay, day, seed: studentId, mastered: new Set(words.filter(w => w.status === 'mastered').map(w => w.id))}), reported = rows.filter(r => r.status === 'reported'), chosen = readyTopics(topics, lang), few = chosen.filter(c => !count.get(c));
+  const full = topics.length >= MAX_TOPICS, active = rows.filter(r => r.status === 'active' && !r.used_on), day = new Date().toLocaleDateString('en-CA'), perDay = size || PER_DAY, today = pickDaily({items: active, combos, topics, count: perDay, day, seed: studentId, wrong, mastered: new Set(words.filter(w => w.status === 'mastered').map(w => w.id))}), reported = rows.filter(r => r.status === 'reported'), chosen = readyTopics(topics, lang), few = chosen.filter(c => !count.get(c));
   async function toggle(code: TopicCode) {
     const prev = topics, next = prev.includes(code) ? prev.filter(x => x !== code) : [...prev, code]; setTopics(next); setErr(''); setMsg('');
     const r = await supabase()!.rpc('set_practice_topics', {p_student: studentId, p_topics: next}); if (r.error) { setTopics(prev); setErr(t('Opslaan is niet gelukt. Probeer het opnieuw.')); }
@@ -97,7 +101,7 @@ function Exercises({studentId, lang, onMissing}: {studentId: string; lang: strin
   async function resize(n: number) { const old = size; setSize(n); setErr(''); const r = await supabase()!.rpc('set_word_practice_size', {p_student: studentId, p_per_day: n}); if (r.error) { setSize(old); setErr(t('Opslaan is niet gelukt. Probeer het opnieuw.')); } }
   async function make() {
     setBusy(true); setErr(''); setMsg('');
-    try { const r = await authedPost<{made: number; asked: number; few: boolean; saved: boolean}>(supabase()!, '/api/word-exercises', {studentId, count: 10});
+    try { const r = await authedPost<{made: number; asked: number; few: boolean; saved: boolean; error?: string}>(supabase()!, '/api/word-exercises', {studentId, count: 10, stream: true}); if (r.error) throw new Error(t(r.error));   // v192: stream keeps the connection open
       if (!r.saved) { setErr(t('Voer eerst supabase/v165.sql uit.')); setBusy(false); return; }
       setMsg([t('{0} nieuwe oefeningen gemaakt.', r.made), r.few ? t('Er zijn te weinig goedgekeurde woorden voor meer nieuwe oefeningen. Keur woorden goed of voeg ze toe bij Woorden.') : r.made < r.asked ? t('Oefeningen die niet zeker goed waren, zijn weggegooid.') : ''].filter(Boolean).join(' ')); await load(); }
     catch (e) { setErr(e instanceof Error ? t(e.message) : String(e)); }
@@ -124,14 +128,17 @@ function Exercises({studentId, lang, onMissing}: {studentId: string; lang: strin
     <div className="gram-pick" role="group" aria-labelledby="we-h">{TOPICS.filter(x => x.lang === lang).map(x => { const on = topics.includes(x.code);
       return <button key={x.code} type="button" className={on ? 'on' : ''} aria-pressed={on} disabled={!on && (full || !x.ready)} onClick={() => void toggle(x.code)}>{on && <Check size={14} aria-hidden/>}<span>{t(x.title)}{!x.ready && <small className="muted"> · {t('komt later')}</small>}</span></button>; })}</div>
     {!topics.length && <p className="muted small">{t('Niets gekozen: je leerling oefent alleen de woorden.')}</p>}
-    {few.map(c => <p key={c} className="notice small">{t('Voor “{0}” zijn er nog geen passende goedgekeurde woorden.', t(topicTitle(c)))}</p>)}
+    {wrong.length > 0 && <><h4>{t('Fouten uit de les')}</h4><ul className="gram-errs">{wrong.map(f => { const on = topics.includes(f.topic); return <li key={f.topic}><b>{t(topicTitle(f.topic))}</b> <span className="muted">{f.count}×</span><small>{f.original} → <b>{f.corrected}</b></small>
+      {on ? <small className="muted"><Check size={13} aria-hidden/> {t('Komt vaker terug in de oefeningen')}</small> : full ? <small className="muted">{t('Zet eerst een ander onderwerp uit om dit te oefenen.')}</small>
+        : <button type="button" className="linklike small" onClick={() => void toggle(f.topic)}><Plus size={13} aria-hidden/> {t('Ook laten oefenen')}</button>}</li>; })}</ul></>}
+    {few.map(c => <p key={c} className="notice small">{t(isFixed(c) ? 'Voor “{0}” zijn er nog geen goedgekeurde zinnen.' : 'Voor “{0}” zijn er nog geen passende goedgekeurde woorden.', t(topicTitle(c)))}</p>)}
     <p className="small">{t('{0} goedgekeurde woorden', words.length)} · {t('{0} beheerst', words.filter(w => w.status === 'mastered').length)}</p>
-    <p className="muted small">{t('Een nieuw woord krijgt de betekenis erbij, daarna alleen de eerste letter en na drie keer goed alleen de zin. Kan je leerling het dan nog, dan is het beheerst en komt het niet meer terug.')}</p>
+    <p className="muted small">{t('Een nieuw woord krijgt de betekenis en de eerste letter, daarna één van de twee en na drie keer goed zo min mogelijk hulp. Kan je leerling het dan nog, dan is het beheerst en komt het niet meer terug.')}</p>
     {fresh.list.length > 0 && <div className="notice small we-new"><b>{t('Nieuwe woorden op niveau {0}', fresh.level)}</b><p lang={lang}>{fresh.list.map(w => w.term).join(' · ')}</p>
       <button type="button" className="button small secondary" disabled={adding} onClick={() => void addWords()}><Plus size={14} aria-hidden/> {adding ? t('Toevoegen…') : t('Goedkeuren en toevoegen')}</button></div>}
     <div className="row wrap"><button type="button" className="button small" disabled={busy || !words.length} onClick={() => void make()}><Sparkles size={14}/> {busy ? t('Oefeningen maken…') : t('10 oefeningen maken')}</button>
       {today.length > 0 && <button type="button" className="button small secondary" onClick={() => setPlay(today.map(e => ({...e, right: step})))}><Play size={14}/> {t('Proberen als leerling')}</button>}
-      {today.length > 0 && <Sel value={step} onChange={e => setStep(Number(e.target.value))} aria-label={t('Hoe goed kent de leerling de woorden?')}><option value={0}>{t('Nieuw: met de betekenis')}</option><option value={1}>{t('Eén keer goed: alleen de eerste letter')}</option><option value={3}>{t('Drie keer goed: alleen de zin')}</option></Sel>}</div>
+      {today.length > 0 && <Sel value={step} onChange={e => setStep(Number(e.target.value))} aria-label={t('Hoe goed kent de leerling de woorden?')}><option value={0}>{t('Nieuw: betekenis en eerste letter')}</option><option value={1}>{t('Eén keer goed: alleen de eerste letter')}</option><option value={3}>{t('Drie keer goed: alleen de zin')}</option></Sel>}</div>
     {size === null ? <p className="muted small">{t('Herhaling en aantal per dag: voer eerst supabase/{0}.sql uit.', 'v160')}</p>
       : <div className="row wrap small"><label className="row">{t('Oefeningen per dag')} <Sel value={size} onChange={e => void resize(Number(e.target.value))} aria-label={t('Oefeningen per dag')}>{PER_DAY_CHOICES.map(n => <option key={n} value={n}>{n}</option>)}</Sel></label>
         {active.length > 0 && <span className="muted">{t('Klaar voor vandaag: {0} van {1} · voorraad voor ongeveer {2} dagen', today.length, size, stockDays(active, size))}</span>}</div>}

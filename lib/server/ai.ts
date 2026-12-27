@@ -86,8 +86,8 @@ async function logUsage(ctx: UsageCtx, model: string, input: number, output: num
 const DEFAULT_LIMITS: Record<UsageKind, number> = {translate: 400, tidy: 30, analysis: 15, transcription: 40, exercises: 200 /* v66: counts AI calls; one homework = 4–6 small calls (blocks + review), so ≈ 40 homework sets */, prepare: 30, assistant: 60, vocab: 250, games: 60};
 /** v167: the limit and what is used of it, so that a big job can see beforehand whether it fits. */
 export async function usageToday(db: SupabaseClient, userId: string, kind: UsageKind): Promise<{used: number | null; limit: number}> {
-  // the test environment has more room for test rounds of exercises (owner, 26 December 2026); production keeps 200
-  const base = process.env.VERCEL_ENV === 'preview' ? {...DEFAULT_LIMITS, exercises: 400} : DEFAULT_LIMITS; let limits = base;
+  // the test environment has more room for test rounds of exercises (owner, 26 December 2026; 400 to 800 on 27 December); production keeps 200
+  const base = process.env.VERCEL_ENV === 'preview' ? {...DEFAULT_LIMITS, exercises: 800} : DEFAULT_LIMITS; let limits = base;
   try { limits = {...base, ...JSON.parse(process.env.AI_DAILY_LIMITS || '{}')}; } catch { /* keep defaults */ }
   const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
   const {count, error} = await db.from('ai_usage').select('id', {count: 'exact', head: true}).eq('user_id', userId).eq('kind', kind).eq('cached', false).gte('created_at', since);
