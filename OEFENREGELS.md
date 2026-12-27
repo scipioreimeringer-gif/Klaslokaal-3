@@ -26,14 +26,15 @@ Code: `lib/wordex/` (generator `plan.ts`, controle `check.ts`, stappen `steps.ts
 
 1. Elk goed antwoord dat op de plek past wordt goedgekeurd, of een hint sluit het uit, of de oefening gaat weg.
 2. In een bijzin staat de persoonsvorm achteraan. Een volgorde met een zinsdeel na het werkwoord wordt nooit goedgekeurd.
-3. Zinsvolgorde heeft altijd een vast begin. Twee goede volgordes worden allebei goedgekeurd.
-4. Woorden met dezelfde betekenis zijn ook goed (*lenen* en *uitlenen* bij "to lend"; *dutje*, *slaapje*, *tukje*).
-5. Hoofdletters en leestekens tellen niet. Een typefout is geen fout: de leerling mag het opnieuw proberen.
-6. **Derde uitkomst:** "Goede zin, maar gebruik hier …" als de zin correct Nederlands is, maar een andere tijd of een extra werkwoord heeft
+3. Bij inversie en bijzinnen kiest de generator een gewoon werkwoord dat iedereen kent (werken, eten, komen) bij een woord uit de lijst van de leerling. Een moeilijk werkwoord uit de lijst komt daar alleen als er niets anders is. (akkoord van de docent, 27 december 2026)
+4. Zinsvolgorde heeft altijd een vast begin. Twee goede volgordes worden allebei goedgekeurd.
+5. Woorden met dezelfde betekenis zijn ook goed (*lenen* en *uitlenen* bij "to lend"; *dutje*, *slaapje*, *tukje*).
+6. Hoofdletters en leestekens tellen niet. Een typefout is geen fout: de leerling mag het opnieuw proberen.
+7. **Derde uitkomst:** "Goede zin, maar gebruik hier …" als de zin correct Nederlands is, maar een andere tijd of een extra werkwoord heeft
    (*zijn aangekomen*, *gaat opbellen*). Telt niet als fout, de leerling mag het opnieuw proberen.
-7. Antwoorden waar de controle over twijfelt worden bewaard en nooit fout gerekend.
-8. **Elk goedgekeurd antwoord past precies bij het aantal lege plekken en bij het onderwerp (ronde 1).** Twee plekken = de twee delen van één scheidbaar werkwoord. *Zwichtten* of *belde* past daar niet: dat krijgt "Goede zin, maar gebruik hier een ander woord", niet fout en niet goed.
-9. *Getroffen* is geen antwoord bij *ontmoeten*. (ronde 1)
+8. Antwoorden waar de controle over twijfelt worden bewaard en nooit fout gerekend.
+9. **Elk goedgekeurd antwoord past precies bij het aantal lege plekken en bij het onderwerp (ronde 1).** Twee plekken = de twee delen van één scheidbaar werkwoord. *Zwichtten* of *belde* past daar niet: dat krijgt "Goede zin, maar gebruik hier een ander woord", niet fout en niet goed.
+10. *Getroffen* is geen antwoord bij *ontmoeten*. (ronde 1)
 
 ## 3. Hints en opdracht
 
@@ -57,7 +58,7 @@ Code: `lib/wordex/` (generator `plan.ts`, controle `check.ts`, stappen `steps.ts
    - **c, drie keer goed:** alleen de zin, als er maar één woord past. Anders blijft de eerste letter staan. Bij een werkwoord blijft de eerste letter altijd staan: er past bijna altijd een ander werkwoord. (ronde 2)
 4. Bij een fout gaat het woord een stap terug en komt het morgen terug.
 5. Knop **Hulp**: eerst de betekenis, dan de eerste letter, dan het woord. Is het woord getoond, dan telt het niet als goed en komt het morgen terug.
-6. Vervoegingen houden de infinitief met de tijd. Kent de leerling het werkwoord goed (stap c), dan staat er de betekenis en zijn gelijkwaardige werkwoorden ook goed, als ze op de lege plekken passen (zie 2.8).
+6. Vervoegingen houden de infinitief met de tijd. Kent de leerling het werkwoord goed (stap c), dan staat er de betekenis en zijn gelijkwaardige werkwoorden ook goed, als ze op de lege plekken passen (zie 2.9).
 7. Bijvoeglijke naamwoorden uit de lijst komen ook aan de beurt.
 
 ## 5. De set

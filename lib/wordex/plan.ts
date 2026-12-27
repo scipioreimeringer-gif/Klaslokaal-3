@@ -5,6 +5,7 @@ import {posOf} from '../vocab/forms.ts';
 import {putRight} from '../vocab/nlverb.ts';
 import type {Note} from '../grammar.ts';
 import type {TopicCode} from './topics.ts';
+import {EVERYDAY, EVERYDAY_VERBS, isEveryday} from './everyday.ts';
 import {isLong, isRole, needText, verbTip} from './verbs.ts';
 
 export type Word = {id: string; term: string; translation: string; pos?: string | null; grammar?: Grammar | null; /** v160: 'mastered' = three times right: no more exercises */ status?: string | null};
@@ -52,7 +53,7 @@ const br = (t: string[]) => t.map(x => `{${x}}`).join(' … ');
 
 /** v165: the separate meanings of a translation, without an article: "the turtle; the tortoise" → turtle, tortoise. */
 export const senses = (translation: string) => [...new Set(clean(translation).replace(/\([^)]*\)/g, ' ').split(/\s*[;,/]\s*|\s+or\s+/).map(x => clean(x).replace(/^(the|an?|o|os|as|um|uma|el|la|los|las|un|una|le|les|une|der|die|das|den|ein|eine)\s+(?=\S)/i, '').replace(/^l['’]/i, '')).filter(Boolean))].slice(0, 6);
-function verbFacts(v: Verb): Fact[] {
+export function verbFacts(v: Verb): Fact[] {
   const out: Fact[] = [], add = (t: string[] | null, tense: Tense, k: 'sg' | 'pl') => { if (t) out.push({f: t.join(' '), tense, n: k}); };
   v.present.forEach((t, i) => add(t, 'present', n(i))); add(v.pastSg, 'past', 'sg'); add(v.pastPl, 'past', 'pl');
   return [...out, {f: v.inf}, ...(v.participle ? [{f: v.participle}] : [])];
@@ -62,6 +63,7 @@ export const CONJ = ['omdat', 'als', 'dat', 'terwijl'];
 /** v192: the code hands out the conjunction: left alone the writer always took omdat, with a reason that is none (small proof: 14 of 15 refused). */
 const CONJ_FOR: Record<0 | 2 | 3, 'als' | 'dat'> = {0: 'als', 2: 'dat', 3: 'dat'};
 const CONJ_SAY = {als: ': the condition or the moment for an ordinary plan or habit ("Ik bel je als ik de trein neem")', dat: ': what somebody hears, hopes, thinks, knows or says ("Ik hoor dat de buren hun huis verkopen", "We hopen dat mijn broer die baan krijgt"). It is news or an opinion that people really tell'};
+const KNOWN_CONJ: Record<0 | 2 | 3, [string, string]> = {0: ['omdat', 'an ordinary reason: "Ik kom later, omdat ik op de bus wacht"'], 2: ['dat', 'what somebody hears, hopes, thinks or knows: "Ik denk dat mijn broer in de tuin werkt"'], 3: ['als', 'the condition or the moment: "Het is altijd gezellig als mijn ouders bij ons eten"']};
 const OR_BECAUSE = ' Take "omdat" instead when this verb is the ordinary reason for something ("Ik neem de bus, omdat de treinen staken")';
 const OPEN = new Set(["iemand", "iets", "zich", "je", "m'n", "z'n", "zijn", "jouw", "mijn"]), SMALL = new Set('de het een in op aan van met voor naar uit bij te om over onder door tot als is niet geen er en of maar dat dit wat hoe'.split(' '));
 /** Words that people hardly use in the plural ("alle wateren"): no plural exercise. */
@@ -149,6 +151,13 @@ export function plansFor(w: Word, topic: TopicCode | null, active: TopicCode[] =
     if (/^[\p{L}’'-]+$/u.test(word)) for (const i of [0, 2, 3] as const)
       add(`aux-zijn-${i}`, 'conjugate', [AUX.Z[i]], {cue: 'hebben / zijn', instruction: 'Vul de goede vorm van hebben of zijn in.', tense: 'voltooide tijd', aux: 'Z', person: i, known: list, long: true, must: [word], forms: [...AUX.H, ...AUX.Z].map(f => ({f})), notes: [{k: '“{0}” krijgt in de voltooide tijd {1}.', a: [list[0], 'zijn']}],
         say: `PERFECT tense (voltooide tijd) with ONE of these past participles, the one that is most natural here: ${list.map(x => `"${ZIJN[x]}"`).join(', ')}. Also use ${pos === 'noun' ? `the noun "${word}" (singular). First think of an ordinary event with this noun, then decide where it goes: in this sentence only when people really say it like that, otherwise in one short simple sentence before it ("De melk is op. Mijn broer {is} naar de winkel gegaan.")` : `the adjective "${word}" (unchanged, not before a noun)`}. Subject: ${WHO[i]}. Write the auxiliary as {${AUX.Z[i]}}; the participle is not in braces.`}); }
+  // v192: word order with a word of the list and a verb everybody knows; the writer chooses the pair, the code finds the verb back (check.ts writtenOrder)
+  if ((topic === 'nl-inversion' || topic === 'nl-subclause') && pos === 'noun') { const noun = clean(w.term).replace(/^(de|het|een)\s+/i, ''), inv = topic === 'nl-inversion';
+    if (/^[\p{L}’'-]+$/u.test(noun)) for (const i of (inv ? [0, 2, 3, 1] : [0, 2, 3]) as (0 | 1 | 2 | 3)[])
+      add(`${inv ? 'inv' : 'sub'}-w-${i}`, 'order', ['?'], {cue: '', instruction: ORDER, tense: 'tegenwoordige tijd', person: i, known: EVERYDAY_VERBS, must: [noun], order: {kind: inv ? 'inv' : 'sub', verb: '', part: '', inf: ''}, notes: [],
+        say: `WORD ORDER, PRESENT tense. Choose ONE of these verbs, the one with which people really say something here: ${EVERYDAY_VERBS.map(x => EVERYDAY[x].present[i === 1 ? 0 : i]![0]).join(', ')} (in exactly this form, no separable verb such as "neem … mee"). ${inv
+          ? `Main clause that starts with a time expression, then the verb, then the subject (${WHO_ORDER[i]}), then ONE or TWO other parts. First think of a plan, an agreement or a habit that people really tell each other ("Vanavond eten we bij mijn ouders", "Na het werk haal ik mijn dochter van school"${i === 1 ? '; with "jij" always an agreement about who does what: "Morgen kook jij voor de kinderen"' : ''}). Fill in "start" (everything before the verb), "subject" and "parts" (the parts after the subject, in order; each part is one object, time or place).`
+          : `A short main clause, the conjunction "${KNOWN_CONJ[i as 0 | 2 | 3][0]}" (${KNOWN_CONJ[i as 0 | 2 | 3][1]}), the subject (${WHO_ORDER[i]}), then ONE or TWO other parts, and the verb as the very last word. Fill in "start" (everything up to and including the conjunction), "subject" (of the subordinate clause) and "parts" (the parts between the subject and the verb, in order; each part is one object, time or place).`} Nothing in braces.`}); }
   // v160: an expression, practised as vocabulary: its most telling word is missing, in a situation that fits
   if (!topic && !v && !out.length && clean(w.term).split(' ').length > (pos === 'noun' ? 2 : 1)) { const x = expressionGap(w.term);
     if (x && meaning) add('expression', 'expression', [x.gap], {cue: meaning, instruction: 'Vul het ontbrekende woord van de uitdrukking in.', must: x.rest, forms: [{f: x.gap}], notes: [{k: '{0} = {1}', a: [clean(w.term), meaning]}],
@@ -182,7 +191,7 @@ export function planExercises(words: Word[], topics: TopicCode[], count: number,
   const next = (t: TopicCode | null, word?: string, last = false) => { let best: Plan | null = null, score = Infinity;
     for (const p of pool.get(t) || []) { const k = key(p.wordId, t, p.variant), n = times.get(k) || 0; if (word && p.wordId !== word || mastered.has(p.wordId) && (!last || !t || met.has(comboKey(p.wordId, t))) || taken.has(k) || (left.get(k) || 0) >= PER_COMBINATION) continue;
       const kind = p.variant.split('-')[0], s = (stock.get(comboKey(p.wordId, t)) || 0) * 1500 + (per.get(p.wordId) || 0) * 1000 + n * 400 + out.filter(o => o.topic === t && o.variant === p.variant).length * 300 + out.filter(o => o.topic === t && o.variant.split('-')[0] === kind).length * 60 + hash(k + seed) % 100
-        + lean(p) + (p.known ? 500 : 0) + (p.person === undefined ? 0 : out.filter(o => o.person === p.person).length * 120) + (t ? 0 : out.filter(o => !o.topic && kindOf.get(o.wordId) === kindOf.get(p.wordId)).length * 700);   // v165: persons in turn; nouns, verbs, adjectives and expressions in turn
+        + lean(p) + (p.order ? (p.verb && !isEveryday(p.verb.inf) ? 9000 : 0) /* v192: only when there is nothing else */ : p.known ? 500 : 0) + (p.person === undefined ? 0 : out.filter(o => o.person === p.person).length * 120) + (t ? 0 : out.filter(o => !o.topic && kindOf.get(o.wordId) === kindOf.get(p.wordId)).length * 700);   // v165: persons in turn; nouns, verbs, adjectives and expressions in turn
       if (s < score) { best = p; score = s; } }
     return best; };
   for (const c of combos.filter(c => !c.done_at && !mastered.has(c.vocab_id) && c.due_on <= until && !stock.get(comboKey(c.vocab_id, c.topic))).sort((a, b) => a.due_on.localeCompare(b.due_on))) { if (out.length >= count) break; const p = next((c.topic || null) as TopicCode | null, c.vocab_id); if (p) add(p); }
@@ -194,6 +203,8 @@ export function planExercises(words: Word[], topics: TopicCode[], count: number,
   // v167: "kans" or "schrik" gives no ordinary sentence with gaan: the writer may take another noun of the list
   const nouns = (pool.get('nl-aux') || []).filter(p => p.known?.includes('gaan') && p.person === 0 && !mastered.has(p.wordId)), first = out.filter(p => p.known?.includes('gaan'));
   first.forEach((p, i) => { p.others = nouns.filter(o => o.wordId !== p.wordId).map(o => [hash(o.wordId + seed + i), o] as const).sort((a, b) => a[0] - b[0]).slice(0, 14).map(([, o]) => ({id: o.wordId, term: o.term, word: o.must[0], meaning: o.meaning, senses: o.senses || []})); });
+  // v192: the same for word order: the writer sees the nouns of the list side by side
+  out.forEach((p, i) => { if (!p.order || !p.known) return; p.others = (pool.get(p.topic) || []).filter(o => o.known && o.person === p.person && o.wordId !== p.wordId && !mastered.has(o.wordId)).map(o => [hash(o.wordId + seed + i), o] as const).sort((a, b) => a[0] - b[0]).slice(0, 14).map(([, o]) => ({id: o.wordId, term: o.term, word: o.must[0], meaning: o.meaning, senses: o.senses || []})); });
   return cast(out, seed);
 }
 const PEOPLE = [['ik'], ['jij'], ['hij', 'mijn zus', 'de buurman', 'mijn collega', 'onze docent', 'mijn vader', 'de dokter', 'mijn vriendin', 'mijn broer', 'oma'], ['we', 'mijn ouders', 'de kinderen', 'de buren', 'mijn vrienden', 'mijn collega\'s']];

@@ -5,7 +5,8 @@ import {z} from 'zod';
 import {normAnswer, plainAnswer} from '../answers.ts';
 import type {Note} from '../grammar.ts';
 import {levelStyle} from '../homework/templates.ts';
-import {CONJ, ZIJN, type Fact, type Form, type Plan} from './plan.ts';
+import {CONJ, verbFacts, ZIJN, type Fact, type Form, type Plan} from './plan.ts';
+import {EVERYDAY} from './everyday.ts';
 import {nearFor, type Near} from './near.ts';
 import {COPULA, fitsGaps, hasContext, isRole, looseDay, neverFor, tooLongAgo, verbProblem, verbTip} from './verbs.ts';
 
@@ -50,7 +51,9 @@ export const writeSystem = (level: string) => ['You write Dutch practice sentenc
 const CONTEXT = ' REQUIRED, besides the time: a part with a preposition that tells where, with whom, why or what for ("in de keuken", "met mijn broer", "voor het feest"), or one short sentence before it. Without it the sentence is thrown away.';
 /** v167: zijn with gaan, komen …: the writer sees the nouns of the list side by side, without one that is imposed. */
 const freeNoun = (p: Plan) => `PERFECT tense (voltooide tijd) with ONE of the past participles gegaan, gekomen, gebleven, vertrokken. In the sentence, or in one short simple sentence before it, stands ONE of these nouns: ${[p.must[0], ...(p.others || []).map(o => o.word)].sort().map(x => `"${x}"`).join(', ')}. Choose the noun with which going, coming, staying or leaving is most ordinary (a place, an event, a means of transport, a person, a clear reason to go or stay); the same noun in two items is fine, a noun that does not fit is not. Say what people really tell each other: "Mijn collega is met de fiets naar kantoor gegaan", "Het feest was leuk. We zijn tot twaalf uur gebleven", "Mijn zoon had koorts. Ik ben met hem naar het ziekenhuis gegaan". Subject of the clause with the participle: ${['"ik"', '', 'one person: "hij" or for example "mijn zus"', 'several people: "we" or for example "mijn ouders"'][p.person || 0]}. Write the auxiliary as {${p.target[0]}}; the participle is not in braces.`;
-export const writeInput = (plans: Plan[]) => JSON.stringify({items: plans.map((p, id) => ({id, word: p.others?.length ? '' : p.term, meanings: p.others?.length ? [] : p.senses || [], write: p.others?.length ? freeNoun(p) : p.say + (p.form === 'conjugate' ? CONTEXT : ''), who: p.who || '', when: p.when || ''}))});
+/** v192: word order: the nouns of the list side by side; one of them stands somewhere in the sentence. */
+const orderNoun = (p: Plan) => `${p.say} Somewhere in the sentence stands ONE of these nouns, in exactly this form: ${[p.must[0], ...(p.others || []).map(o => o.word)].sort().map(x => `"${x}"`).join(', ')}. Choose the noun that gives the most ordinary sentence; the same noun in two items is fine, one that does not fit is not.`;
+export const writeInput = (plans: Plan[]) => JSON.stringify({items: plans.map((p, id) => ({id, word: p.others?.length ? '' : p.term, meanings: p.others?.length ? [] : p.senses || [], write: p.known && p.order ? orderNoun(p) : p.others?.length ? freeNoun(p) : p.say + (p.form === 'conjugate' ? CONTEXT : ''), who: p.who || '', when: p.when || ''}))});
 export const solveSystem = (level: string) => ['You are a precise teacher of Dutch and you check gap exercises made by somebody else. You do not get the answer key. For every item answer one question: "Which correct answers fit in this place?" A good answer that you forget is marked wrong for a learner, so look for ALL of them before you go on: try every word, tense, number and word order.',
   '"fills": what is right for a learner who follows the instruction and sees "cue" and "hints". "cue" is the base form of the verb, or the meaning of the missing word; "hints" gives the tense or the number and must be followed. With "options" only those words can be filled in. Give every common word with the meaning of the cue that fits here with the article and the rest of the sentence (to lend: lenen, uitlenen; a nap: dutje, slaapje, tukje), also when it is less usual. Two gaps are the two parts of one separable verb.',
   '"hebben" and "zijn" in the perfect tense, a helping verb (gaan … opbellen) and another tense are not in "fills" when the hint or the instruction excludes them.',
@@ -91,6 +94,12 @@ const oddOrder = (a: string, b: string) => OBJ.test(b) || TIME.test(b) && !OBJ.t
 /** v160: word order. The code puts the sentence together from the parts and the stored verb form; it must be exactly the
  *  written sentence. The other possible orders go along as candidates for the independent check. */
 function writtenOrder(p: Plan, w: Written, level: string, again = false): Draft | string {
+  if (p.known) {   // v192: which everyday verb did the writer take? The one that stands in the place of the verb
+    let why = 'not the stored form'; if (!tokens(String(w.sentence || '')).includes(normAnswer(p.must[0]))) return 'word missing';
+    for (const inf of p.known) { const v = EVERYDAY[inf], i = p.person!, verb = v.present[p.order!.kind === 'inv' && i === 1 ? 0 : i]![0];
+      const d = writtenOrder({...p, known: undefined, others: undefined, must: [], verb: v, forms: verbFacts(v), order: {...p.order!, verb, inf}}, w, level); if (typeof d !== 'string') return d; if (d !== 'not the stored form') why = d; }
+    return why;
+  }
   const o = p.order!, tidy = (s: string) => String(s || '').replace(/[{}]/g, '').replace(/\s+/g, ' ').trim(), start = tidy(w.start), subject = tidy(w.subject), parts = (w.parts || []).map(x => tidy(x).replace(/[.!?]+$/, '')).filter(Boolean), raw = tidy(w.sentence);
   if (!start || !subject || !parts.length || parts.length > 2 || !/\.$/.test(raw) || /https?:|\S@\S|\d{6,}|___/.test(raw)) return 'form of the sentence';
   const join = (list: string[], tail: string[] = []) => (o.kind === 'inv' ? [o.verb, subject, ...list, o.part, ...tail] : [subject, ...list, o.verb, ...tail]).filter(Boolean).join(' ');
@@ -111,7 +120,7 @@ function writtenOrder(p: Plan, w: Written, level: string, again = false): Draft 
 /** The one meaning that is meant: it must be one of the meanings of the word, never something new. */
 const senseOf = (p: Plan, said: string): string | null => { const list = p.senses || []; if (list.length < 2) return list[0] || ''; const k = normAnswer(said).replace(/^(the|an?) /, ''); return list.find(x => normAnswer(x) === k) ?? null; };
 /** v192: the editor's version of a word-order sentence, taken apart again: same subject and verb, one or two parts. null = it became another sentence. */
-export const rework = (d: Draft, w: Written, better: string): Written | null => (d.plan.order ? apart(d.plan.order, {...w, subject: d.subject}, better) : {...w, sentence: better});
+export const rework = (d: Draft, w: Written, better: string): Written | null => (d.plan.order ? /-w-/.test(d.plan.variant) && !tokens(better).includes(normAnswer(d.plan.term.replace(/^(de|het|een)\s+/i, ''))) ? null /* the word of the list is gone */ : apart(d.plan.order, {...w, subject: d.subject}, better) : {...w, sentence: better});
 function apart(o: NonNullable<Plan['order']>, w: Written, better: string): Written | null {
   const text = better.replace(/[{}]/g, '').replace(/\s+/g, ' ').trim().replace(/[.!?]+$/, ''), esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), s = esc(w.subject.trim());
   const m = (o.kind === 'inv' ? new RegExp(`^(.+?) ${esc(o.verb)} ${s} (.+)${o.part ? ' ' + esc(o.part) : ''}$`, 'i') : new RegExp(`^(.*(?:${CONJ.join('|')})) ${s} (.+) ${esc(o.verb)}$`, 'i')).exec(text); if (!m) return null;

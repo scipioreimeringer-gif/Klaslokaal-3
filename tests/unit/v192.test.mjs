@@ -4,8 +4,9 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {cast, plansFor} from '../../lib/wordex/plan.ts';
-import {judge, rework, settle, written} from '../../lib/wordex/check.ts';
+import {cast, planExercises, plansFor} from '../../lib/wordex/plan.ts';
+import {judge, rework, settle, writeInput, written} from '../../lib/wordex/check.ts';
+import {EVERYDAY, EVERYDAY_VERBS} from '../../lib/wordex/everyday.ts';
 import {confirm, ItemSchema, itemOf, othersInput, readerSays, readInput, repairable} from '../../lib/wordex/second.ts';
 import {noPerson, pastLetter, putRight, regularPast} from '../../lib/vocab/nlverb.ts';
 import {viewOf} from '../../lib/wordex/steps.ts';
@@ -91,4 +92,15 @@ test('small proof: the code chooses als or dat, and offers several times', () =>
   const l = plansFor(huur, 'nl-subclause'); for (const c of ['als', 'dat']) assert.ok(l.some(p => p.say.includes(`conjunction "${c}"`)), c); assert.ok(l.every(p => !/undefined/.test(p.say)));
   for (const p of cast(plansFor(huur, 'nl-inversion'), 'x')) { const t = p.when.split(' / '); assert.equal(new Set(t).size, 3); assert.ok(!/undefined/.test(p.when)); }
   assert.ok(plansFor(huur, 'nl-inversion').every(p => p.say.includes('agreement about who') === (p.person === 1)));
+});
+test('word order with a verb everybody knows and a noun of the list', () => {
+  const noun = (t, a) => ({id: t, term: a + ' ' + t, translation: 'the x', pos: 'n.', grammar: {pos: 'noun', base: t, article: a, plural: t + 'en'}}), bus = noun('bus', 'de'), list = [bus, noun('tuin', 'de'), noun('boek', 'het'), verb('ontwikkelen', 'to develop', six('ontwikkel', 'ontwikkelt', 'ontwikkelen'), 'ontwikkelde', 'ontwikkelden', 'ontwikkeld')];
+  const all = planExercises(list, ['nl-subclause'], 6).filter(p => p.topic); assert.ok(all.length && all.every(p => p.known), 'ontwikkelen only when there is nothing else'); assert.ok(planExercises([list[3]], ['nl-subclause'], 3).some(p => p.topic));
+  const p = all.find(x => x.variant === 'sub-w-0'), at = (sentence, start, subject, parts) => written(p, {id: 0, sentence, subject, noun: '', article: '', start, parts, sense: ''}, 'B1');
+  const d = at('Ik kom later, omdat ik op de bus wacht.', 'Ik kom later, omdat', 'ik', ['op de bus']); assert.equal(d.plan.term, 'de bus'); assert.equal(d.plan.verb.inf, 'wachten'); assert.equal(d.plan.cue, 'ik / op de bus / wachten'); assert.deepEqual(d.plan.target, ['ik op de bus wacht']);
+  const e = settle(d, {index: 0, fills: [w('ik op de bus wacht')], open: []}, {index: 0, problem: '', better: d.full, natural: 5, everyday: true, logical: true, level_ok: true, complete: true, time_ok: true}); assert.deepEqual(e.answers, [['ik op de bus wacht']], String(e));
+  assert.equal(at('Ik kom later, omdat ik op de trein wacht.', 'Ik kom later, omdat', 'ik', ['op de trein']), 'word missing'); assert.equal(at('Ik kom later, omdat ik de bus mis.', 'Ik kom later, omdat', 'ik', ['de bus']), 'not the stored form', 'a verb that is not in the list');
+  assert.equal(rework(d, {sentence: '', start: '', parts: ['op de bus'], subject: 'ik'}, 'Ik kom later, omdat ik op de tram wacht.'), null); const say = JSON.parse(writeInput([p])).items[0].write; for (const x of ['"bus"', '"tuin"', '"boek"', 'omdat']) assert.ok(say.includes(x), x);
+  const j = plansFor(bus, 'nl-inversion').find(x => x.variant === 'inv-w-1'), q = written(j, {id: 0, sentence: 'Morgen neem jij de bus naar school.', subject: 'jij', noun: '', article: '', start: 'Morgen', parts: ['de bus', 'naar school'], sense: ''}, 'A2'); assert.equal(q.plan.target[0], 'neem jij de bus naar school');
+  for (const v of EVERYDAY_VERBS) { const x = EVERYDAY[v]; assert.ok([...x.present.flat(), ...x.pastSg, ...x.pastPl, x.participle, x.aux].every(Boolean) && x.present.length === 4 && /^(H|Z|H\/Z)$/.test(x.aux), v); }
 });
