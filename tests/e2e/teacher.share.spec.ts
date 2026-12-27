@@ -14,7 +14,7 @@ test('v186: sharing the screen: cameras narrow and under each other; stopping br
   const page = await ctx.newPage();
   try {
     await page.goto('/klaslokaal/live?student=' + nl); const f = page.frameLocator('iframe.live-frame'), body = f.locator('body'), video = f.locator('#vwin'), width = async () => Math.round((await video.boundingBox())!.width);
-    if (!await f.locator('#preJoin').waitFor({timeout: 10_000}).then(() => true, () => false)) await f.locator('#joinBtn').click(); await expect(f.locator('#preCam option').first()).toBeAttached(); await f.locator('#preJoin').click();
+    if (!await f.locator('#preJoin').waitFor({timeout: 10_000}).then(() => true, () => false)) await f.locator('#joinBtn').click(); await expect(f.locator('#preCam option').first()).toBeAttached(); await f.locator('#preJoin').click(); await expect(f.locator('.v101card')).toContainText('Wachten tot', {timeout: 20_000}); // the lesson has started
     await f.getByRole('button', {name: 'Bord', exact: true}).first().click(); await expect.poll(width, {timeout: 15_000}).toBeGreaterThan(600); await expect(body).toHaveClass(/cv-side/); await f.getByRole('button', {name: 'Bord', exact: true}).first().click();
     await f.locator('#v69Share').click(); await expect(f.locator('#v69Share')).toContainText('Stop delen', {timeout: 15_000}); await expect.poll(width, {timeout: 10_000}).toBeLessThan(370);
     await expect(body).toHaveClass(/cv-stack/); await expect(body).not.toHaveClass(/cv-side/); const v = (await video.boundingBox())!, s = (await f.locator('#pSl').boundingBox())!; expect(v.x).toBeGreaterThan(s.x + s.width - 5); expect(v.height).toBeGreaterThan(v.width);

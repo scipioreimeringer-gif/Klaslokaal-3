@@ -8,7 +8,7 @@ test('v144: add a package, see what is left, and lessons per month from the agen
   await page.route('**/rest/v1/lessons*', r => r.request().method() === 'GET' && /student_id=eq/.test(r.request().url()) ? r.fulfill({json: [L(1), L(1, 'cancelled'), L(-3)]}) : r.continue());
   for (const x of ['lesson_entries', 'lesson_sessions']) await page.route(`**/rest/v1/${x}*`, r => r.request().method() === 'GET' ? r.fulfill({json: []}) : r.continue());
   await page.route('**/rest/v1/rpc/package_overview', r => r.fulfill({json: packs}));
-  await page.route('**/rest/v1/rpc/buy_package', r => { sent.push(r.request().postDataJSON()); packs = [{id: 'p', record_id: 'r', lessons_total: 10, unit_minutes: 50, minutes_left: 325, price_cents: 40000, currency: 'EUR', covers_from: day(0).toISOString(), last_lesson: day(-20).toISOString()}]; return r.fulfill({json: 4}); });
+  await page.route('**/rest/v1/rpc/buy_package*', r => { sent.push(r.request().postDataJSON()); packs = [{id: 'p', record_id: 'r', lessons_total: 10, unit_minutes: 50, minutes_left: 325, price_cents: 40000, currency: 'EUR', covers_from: day(0).toISOString(), last_lesson: day(-20).toISOString()}]; return r.fulfill({json: 4}); });
   await page.route('**/rest/v1/rpc/void_payment', r => { sent.push(r.request().postDataJSON()); packs = []; return r.fulfill({status: 204, body: ''}); });
   const shot = async (n: string) => { if (process.env.ZZ_SHOT) await page.screenshot({path: `${process.env.ZZ_SHOT}-pakket-${n}.png`, fullPage: true}); };
   await page.goto('/leerlingen?student=' + nl); const p = page.locator('.student-packs');
