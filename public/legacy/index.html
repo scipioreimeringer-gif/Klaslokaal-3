@@ -7046,6 +7046,22 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
   h.addEventListener("pointerup", function(){ var pin = on && hit; on = false; show(false); if(pin && window.__camMode() === "float") dock.click(); });
   h.addEventListener("pointercancel", function(){ on = false; show(false); });
 })();
+
+/* === v189b: the smaller Canvas next to the slides: when its toolbar does not fit, the words "AI" and "Vertalen" go first (the icons
+   stay, with their name as tooltip) and what is still too wide moves to a second row, so no button is cut off. Not on a phone. === */
+(function(){
+  var tb = document.querySelector("#pCv .cvtb"); if(!tb || !window.ResizeObserver) return;
+  var css = document.createElement("style"); css.setAttribute("data-v189", "");
+  css.textContent = ".cvtb.v189t .ai-btn .tbtxt,.cvtb.v189t .v189l .tbtxt{display:none}.cvtb.v189w{flex-wrap:wrap!important;overflow:visible!important;row-gap:2px}";
+  document.head.appendChild(css);
+  Array.prototype.forEach.call(tb.querySelectorAll(".tbb"), function(b){ if(b.innerHTML.indexOf("M2 12h20") >= 0) /* the globe of "Vertalen", in every language */ b.classList.add("v189l"); });
+  var last = -1;
+  function fit(){
+    var w = tb.clientWidth; if(!w || w === last) return; last = w; tb.classList.remove("v189t", "v189w"); if(mqPhone.matches) return;
+    if(tb.scrollWidth > tb.clientWidth + 1) tb.classList.add("v189t"); if(tb.scrollWidth > tb.clientWidth + 1) tb.classList.add("v189w");
+  }
+  new ResizeObserver(function(){ requestAnimationFrame(fit); }).observe(tb); fit();
+})();
 })();
 </script>
 </body>
