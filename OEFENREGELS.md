@@ -65,6 +65,8 @@ Code: `lib/wordex/` (generator `plan.ts`, controle `check.ts`, stappen `steps.ts
 3. Grammatica: goed is terug na 3 en 7 dagen, de derde keer goed is klaar. Een woord: na 3, 7 en 16 dagen; de vierde keer goed (zonder hulp) is beheerst.
 4. **Verdeling van antwoorden (ronde 1):** hebben of zijn: minstens 40% *zijn*. Te weinig zulke werkwoorden in de lijst: gaan, komen, blijven, vertrekken of worden, met een ander woord uit de lijst in de zin. Bij elke andere keuze (niet/geen, de/het) is hetzelfde antwoord hoogstens twee van de drie keer goed. Komt er in een set maar één zo'n oefening voor, dan mag het antwoord allebei zijn.
 
+5. **Ken ik (v194, wens docent 27 december 2026):** flashcards, spellen, woordenlijst en eigen fouten: één keer "Ken ik" of goed = morgen terug, twee keer = een maand rust, daarna 2 en 4 maanden. Fout = snel terug en opnieuw tellen. Maakt de leerling een bekende fout weer in een les, dan komt hij terug. Regel 3 geldt alleen nog voor de nieuwe zinnen-oefeningen (`word_schedule`).
+
 ## 6. Controle
 
 1. Nakijken is een aparte stap, los van het maken. De controle ziet het antwoord niet en krijgt de vraag: "Welke andere correcte antwoorden passen op deze plek?"

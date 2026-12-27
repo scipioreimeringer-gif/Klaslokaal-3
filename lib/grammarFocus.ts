@@ -85,6 +85,19 @@ export function howTo(key: string, subject: string): string {
 export type CanvasPage = {title?: string; html?: string; created?: string};
 export type CanvasTopic<G> = {goal: G; text: string};
 const PERSON = /^(ik|jij|je|u|hij|zij|ze|wij|we|jullie|eu|você|ele|ela|nós|vocês|eles)\b/i;
+/** v194: Dutch grammar in example sentences without a heading above them. Only clear signals, and only when a page has at
+ *  least two such lines: the sentences themselves never become words to learn, the grammar in them is practised. */
+const PART = '\\b(ge\\p{L}{2,}|(be|ver|ont|her|er)\\p{L}{2,}|\\p{L}{2,}ge\\p{L}{2,})(d|t|en)\\b';
+const EXAMPLES: [RegExp, string][] = [
+  [/\bzou(den)?\b/i, 'conditional'],
+  [new RegExp('\\b(word|wordt|worden|werd|werden)\\b.*' + PART, 'iu'), 'passive'],
+  [new RegExp('\\b(heb|hebt|heeft|hebben|ben|bent)\\b.*' + PART.replace('(ge\\p{L}{2,}|(be|ver|ont|her|er)\\p{L}{2,}|', '(ge\\p{L}{2,}|'), 'iu'), 'perfect'],
+  [/\b(omdat|hoewel|terwijl|zodat|doordat|voordat|nadat)\b/i, 'subordinate_clause'],
+  [/\bom\b.+\bte\s+\p{L}+(en|n)\b/iu, 'infinitive'],
+  [/\b\p{L}{2,}er\s+dan\b/iu, 'comparison'],
+];
+export const exampleKeys = (lines: string[]) => EXAMPLES.map(([re, key]) => ({key, lines: lines.filter(l => re.test(l))})).filter(x => x.lines.length >= 2);
+
 /** The grammar the teacher typed on the latest canvas pages, newest first, with the lines below it (what was explained). */
 export function canvasTopics<G extends LinkGoal>(pages: CanvasPage[], goals: G[], level: string, max = 4): CanvasTopic<G>[] {
   const L = lv(level), out: CanvasTopic<G>[] = [], open = goals.filter(g => !g.hidden && g.code);
@@ -105,6 +118,10 @@ export function canvasTopics<G extends LinkGoal>(pages: CanvasPage[], goals: G[]
       if (!g || g.status === 'mastered' || hit.some(x => x.goal.id === g.id) || out.some(x => x.goal.id === g.id)) return;
       hit.push({goal: g, text: blocks.slice(i, i + 7).map(x => x.text).filter(Boolean).join(' · ').slice(0, 300)});
     });
+    if (open.some(g => g.code!.startsWith('nt2-'))) for (const x of exampleKeys(blocks.map(b => b.text))) {
+      const g = find([x.key]);
+      if (g && g.status !== 'mastered' && !hit.some(y => y.goal.id === g.id) && !out.some(y => y.goal.id === g.id)) hit.unshift({goal: g, text: x.lines.slice(0, 6).join(' · ').slice(0, 300)});
+    }
     out.push(...hit.reverse());
   }
   return out.slice(0, max);
