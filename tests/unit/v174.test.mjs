@@ -5,6 +5,9 @@ const read = f => readFileSync(f, 'utf8');
 test('level, number, language and title come from the file name', () => {
   assert.deepEqual(parseLessonName('PDF/A1-10 Lidwoorden deel 1.pdf'), {subject: 'nl', level: 'A1', no: 10, title: 'Lidwoorden deel 1', ext: 'pdf'});
   assert.deepEqual(parseLessonName('PT B2-03 Infinitivo pessoal.PPTX'), {subject: 'pt', level: 'B2', no: 3, title: 'Infinitivo pessoal', ext: 'pptx'});
+  for (const [name, subject, title] of [['EN C2-04 Fronting.pdf', 'en', 'Fronting'], ['ES A1-01 Yo soy, tú eres.pdf', 'es', 'Yo soy, tú eres'], ['PDF/FR B2-08 Donne-le-moi.pdf', 'fr', 'Donne-le-moi'], ['DE A1-05 Zwei Bücher.pdf', 'de', 'Zwei Bücher']]) {
+    const f = parseLessonName(name); assert.deepEqual([f?.subject, f?.title], [subject, title], name);
+  }
   for (const x of ['notes.pdf', 'A1-10.pdf', 'A1-00 x.pdf', 'D1-01 x.pdf', 'A1-01 x.exe']) assert.equal(parseLessonName(x), null, x);
 });
 function zip(files) {
