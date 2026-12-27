@@ -170,7 +170,7 @@ const usePhone=()=>useSyncExternalStore(f=>{const q=matchMedia(PHONE);q.addEvent
 function useStoredTz(){const [tz,setTz]=useState(()=>{try{return localStorage.getItem('teachy-agenda-tz')||browserTimeZone()}catch{return browserTimeZone()}});
  return [tz,(z:string)=>{setTz(z);try{if(z===browserTimeZone())localStorage.removeItem('teachy-agenda-tz');else localStorage.setItem('teachy-agenda-tz',z)}catch{}}] as const}
 
-export function AgendaView({openNew,openId,note,openBooking}:{openNew?:boolean;openId?:string|null;/** v173: the notification that was clicked */note?:string|null;openBooking?:boolean}){
+export function AgendaView({openNew,openId,note,openBooking}:{openNew?:boolean;openId?:string|null;/** v175: the notification that was clicked */note?:string|null;openBooking?:boolean}){
  const {user,canTeach,studentLinks}=useAuth();useSyncTimeZone();const now=useNow();const [tz,setTz]=useStoredTz();
  const [view,setView]=useState<View>(()=>{try{return (localStorage.getItem('teachy-agenda-view') as View)||'week'}catch{return 'week'}});
  const [filter,setFilterState]=useState<AgendaFilter>(()=>{try{return readFilter(localStorage.getItem('teachy-agenda-filter'),true)}catch{return 'all'}});
@@ -188,7 +188,7 @@ export function AgendaView({openNew,openId,note,openBooking}:{openNew?:boolean;o
  const [pform,setPform]=useState<{event?:PersonalEvent;day?:string;block?:boolean}|null>(null);
  const [showCancelled,setShowCancelled]=useState(false);
  // v45: /agenda?les=<id> opens the details of that lesson — only when I give or follow it
- // v173: also when the same lesson is clicked again in the bell; a lesson that no longer exists says so
+ // v175: also when the same lesson is clicked again in the bell; a lesson that no longer exists says so
  const [gone,setGone]=useState(false);const [arrived,setArrived]=useState('');useArrived(!!note&&arrived===note);
  useEffect(()=>{setGone(false);if(openId==null||!user||!loaded)return;const miss=()=>{setGone(true);setArrived(note||'')};if(!/^[0-9a-f-]{36}$/i.test(openId)){miss();return}
   let off=false;void supabase()?.from('lessons').select(LESSON_COLUMNS).eq('id',openId).maybeSingle().then(({data,error:e})=>{if(off||e)return;const it=data?mergeAgenda(user.id,[[data as Lesson]],learnerIds)[0]:null;if(!it){miss();return}setOpen(it);setAnchor(dayKey(it.starts_at,tz));setArrived(note||'')});return()=>{off=true}},[openId,note,user?.id,loaded]);// eslint-disable-line react-hooks/exhaustive-deps
@@ -446,7 +446,7 @@ function localToInstant(date:string,time:string,tz:string){try{const guess=Date.
 type Links={recordings:number;analysis:{id:string;status:string}|null;homework:number;notes:boolean;joint?:number;recMin?:number};
 function LessonDetail({lesson:l,rel,mode,teacherName,onClose,onEdit,onChanged}:{lesson:Lesson;rel?:StudentRecord;mode:'teacher'|'student';teacherName:(id:string)=>string;onClose:()=>void;onEdit:()=>void;onChanged:()=>void}){
  const now=useNow();const tz=browserTimeZone();const people=usePeopleTz();const st=lessonState(l,now);const lang=langOf(l,rel);
- // v173: the notifications about this lesson are read; "moved" only for the time that is on the screen, "cancelled" only when it says so
+ // v175: the notifications about this lesson are read; "moved" only for the time that is on the screen, "cancelled" only when it says so
  useSeen({student:l.student_id,kinds:l.status==='cancelled'?['lesson_planned','lesson_moved','lesson_cancelled']:['lesson_planned'],ref:l.id});
  useSeen(l.status==='cancelled'?null:{student:l.student_id,kinds:['lesson_moved'],ref:l.id,match:{starts_at:l.starts_at}});
  const [notes,setNotes]=useState('');const [savedNotes,setSavedNotes]=useState('');const [msg,setMsg]=useState('');const [links,setLinks]=useState<Links|null>(null);const [editTime,setEditTime]=useState(false);

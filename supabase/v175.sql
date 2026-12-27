@@ -1,4 +1,4 @@
--- v173: notifications that open the right thing and disappear once it has been seen.
+-- v175: notifications that open the right thing and disappear once it has been seen.
 -- Run ONCE in the Supabase SQL Editor (TEST project first), after v170.sql.
 -- ADDITIVE and idempotent: nothing is deleted, existing notifications stay as they are (nothing is made up for the past).
 --   * new kinds: homework_new, message_new, words_added
@@ -31,7 +31,7 @@ begin
     update public.notifications set data = data || jsonb_build_object('count', coalesce((data->>'count')::int, 1) + 1)
      where user_id = p_user and student_id = p_student and kind = p_kind and created_at = now();
   else
-    perform pg_advisory_xact_lock(hashtextextended(p_user::text || p_kind || coalesce(p_ref, p_student)::text, 173));   -- two at the same moment: still one
+    perform pg_advisory_xact_lock(hashtextextended(p_user::text || p_kind || coalesce(p_ref, p_student)::text, 175));   -- two at the same moment: still one
     update public.notifications set created_at = now(), data = p_data || case when p_kind in ('message_new','words_added')
         then jsonb_build_object('count', coalesce((data->>'count')::int, 1) + coalesce((p_data->>'count')::int, 1)) else '{}'::jsonb end
      where user_id = p_user and student_id = p_student and kind = p_kind and ref_id is not distinct from p_ref and read_at is null;

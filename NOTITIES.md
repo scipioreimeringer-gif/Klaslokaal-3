@@ -340,8 +340,8 @@ Pas aan voor leerlingen na uitdrukkelijk akkoord.
 
 ---
 
-## Meldingen (v173)
-- Regels in `supabase/v173.sql` (na v170): triggers maken de meldingen, `read_at` is de enige gelezen-status. Eén ongelezen melding per opdracht, gesprek of woordenlijst.
+## Meldingen (v175)
+- Regels in `supabase/v175.sql` (na v170): triggers maken de meldingen, `read_at` is de enige gelezen-status. Eén ongelezen melding per opdracht, gesprek of woordenlijst.
 - Gelezen = de inhoud is geopend, via de melding of een andere weg: `useSeen` in `components/useNotes.ts` (aangeroepen door huiswerk, agenda, chat en woordenlijst). Het belletje openen markeert niets. Gezien is nooit gemaakt of nagekeken.
 - Een nieuwe soort melding: soort toevoegen in de SQL-check, `NOTE_KINDS`, `noteText`/`noteHref`, het icoon in `NoteRow.tsx` en `useSeen` op de pagina die de inhoud toont.
-- Zonder v173.sql toont het belletje de oude meldingen nog wel, maar worden ze niet als gelezen opgeslagen.
+- Zonder v175.sql toont het belletje de oude meldingen nog wel, maar worden ze niet als gelezen opgeslagen.

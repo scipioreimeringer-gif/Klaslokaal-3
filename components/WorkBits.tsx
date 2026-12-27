@@ -50,7 +50,7 @@ export function useWork(studentId: string) {
   return {d, err, load};
 }
 
-/** v173: ?werk=… → the row that must open. A link clicked while the page is already open first loads the newest data.
+/** v175: ?werk=… → the row that must open. A link clicked while the page is already open first loads the newest data.
  *  missing = it was deleted (never said when loading failed). `n` changes with every link, also to the same homework. */
 export function useWorkLink(ready: boolean, rows: Row[], load: () => Promise<void>) {
   const ref = useQueryParam('werk'), note = useQueryParam('melding'), want = ref ? ref + '|' + (note || '') : '';

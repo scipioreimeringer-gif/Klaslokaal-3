@@ -1,11 +1,11 @@
-// v149: text and link of a notification (pure, unit-tested). Rows come from triggers in supabase/v149.sql, v170.sql and v173.sql.
+// v149: text and link of a notification (pure, unit-tested). Rows come from triggers in supabase/v149.sql, v170.sql and v175.sql.
 import {GAME_LABEL, workTitle, type WorkKind} from './work.ts';
 
 export type NoteKind = 'lesson_planned' | 'lesson_moved' | 'lesson_cancelled' | 'homework_new' | 'homework_feedback' | 'message_new' | 'words_added' | 'daily_done' | 'homework_done' | 'practice_done';
-/** v173: a kind this version does not know yet is skipped, never shown as something else. */
+/** v175: a kind this version does not know yet is skipped, never shown as something else. */
 export const NOTE_KINDS: readonly string[] = ['lesson_planned', 'lesson_moved', 'lesson_cancelled', 'homework_new', 'homework_feedback', 'message_new', 'words_added', 'daily_done', 'homework_done', 'practice_done'];
 export type Notification = {id: string; student_id: string | null; kind: NoteKind; ref_id: string | null;
-  data: {starts_at?: string; from?: string; count?: number; title?: string; /* v170 */ topics?: string[] | null; score?: number; total?: number; day?: string; session?: string; game?: string | null; /* v173: the homework was deleted */ gone?: boolean}; created_at: string; read_at: string | null};
+  data: {starts_at?: string; from?: string; count?: number; title?: string; /* v170 */ topics?: string[] | null; score?: number; total?: number; day?: string; session?: string; game?: string | null; /* v175: the homework was deleted */ gone?: boolean}; created_at: string; read_at: string | null};
 
 const ONE = {lesson_planned: 'Nieuwe les gepland', lesson_moved: 'Les verplaatst', lesson_cancelled: 'Les geannuleerd'};
 const MORE = {lesson_planned: '{0} nieuwe lessen gepland', lesson_moved: '{0} lessen verplaatst', lesson_cancelled: '{0} lessen geannuleerd'};
@@ -24,7 +24,7 @@ export function noteText(n: Pick<Notification, 'kind' | 'data'>, who = '', tr: (
   if (n.kind === 'words_added') return c > 1 ? ['{0} nieuwe woorden in je woordenlijst', c] : ['Nieuw woord in je woordenlijst'];
   return [(c > 1 ? MORE : ONE)[n.kind], c];
 }
-/** v173: one homework of the learner; the page opens it at once. */
+/** v175: one homework of the learner; the page opens it at once. */
 export const homeworkHref = (student: string, assignment: string) => `/mijn-profiel?student=${encodeURIComponent(student)}&tab=huiswerk&werk=homework%3A${encodeURIComponent(assignment)}`;
 export function noteHref(n: Pick<Notification, 'kind' | 'ref_id' | 'student_id' | 'data'>) {
   const enc = encodeURIComponent;
@@ -37,7 +37,7 @@ export function noteHref(n: Pick<Notification, 'kind' | 'ref_id' | 'student_id' 
   }
   return '/agenda?les=' + enc(n.ref_id || '');
 }
-/** v173: the link of a notification in the list. The page that opens reads ?melding= and marks it once the content is there. */
+/** v175: the link of a notification in the list. The page that opens reads ?melding= and marks it once the content is there. */
 export const noteLink = (n: Notification) => { const h = noteHref(n); return n.kind === 'message_new' ? h : h + '&melding=' + encodeURIComponent(n.id); };
 /** One account can be teacher and learner: only what belongs to the profile that is open now. */
 export const notesFor = <T extends Pick<Notification, 'student_id' | 'kind'>>(list: T[], mode: string | null, mine: Set<string>): T[] =>

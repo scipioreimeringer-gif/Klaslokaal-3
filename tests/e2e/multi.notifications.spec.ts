@@ -1,4 +1,4 @@
-// v173: notifications with the fictional accounts (test project): each opens its own content and is gone at once, on every
+// v175: notifications with the fictional accounts (test project): each opens its own content and is gone at once, on every
 // device; seeing is never handing in or marking. What a test makes is removed again.
 import {test, expect, devices, type Browser, type Page} from '@playwright/test';
 import type {SupabaseClient} from '@supabase/supabase-js';
@@ -23,10 +23,10 @@ async function open(browser: Browser, role: Role, path = '/', phone = false) { c
 const wipe = async () => { await T.from('assignments').delete().like('title', TAG + '%'); };
 
 test.beforeAll(async () => { T = await as('teacher'); S = await as('studentNl'); P = await as('studentPt'); ({nl, pt} = await relations()); });
-test.beforeEach(async () => { const probe = await T.rpc('notification_read', {p_id: '00000000-0000-4000-8000-000000000000'}); test.skip(probe.error?.code === 'PGRST202', 'v173.sql has not been run in the test project'); await wipe(); await clear(); });
+test.beforeEach(async () => { const probe = await T.rpc('notification_read', {p_id: '00000000-0000-4000-8000-000000000000'}); test.skip(probe.error?.code === 'PGRST202', 'v175.sql has not been run in the test project'); await wipe(); await clear(); });
 test.afterEach(async () => { await wipe(); });
 
-test('v173: new homework: the list marks nothing, a click opens it and it stays read after a refresh', async ({browser}) => {
+test('v175: new homework: the list marks nothing, a click opens it and it stays read after a refresh', async ({browser}) => {
   const a = await give(nl, 'een'), b = await give(nl, 'twee'), p = await open(browser, 'studentNl');
   await expect(badge(p)).toHaveText('2', {timeout: 20_000}); await bell(p).click(); await expect(panel(p).locator('.bell-row.fresh')).toHaveCount(2); await expect(panel(p).getByText('zojuist').first()).toBeVisible(); await shot(p, 'student-bell');
   await p.keyboard.press('Escape'); await p.waitForTimeout(500); await expect(badge(p)).toHaveText('2'); expect((await unread(S)).length).toBe(2);
@@ -40,12 +40,12 @@ test('v173: new homework: the list marks nothing, a click opens it and it stays 
   expect((await S.from('homework_submissions').select('id').in('assignment_id', [a, b])).data).toEqual([]); expect((await S.from('homework_progress').select('assignment_id').in('assignment_id', [a, b])).data).toEqual([]);
   await p.context().close();
 });
-test('v173: homework opened from the dashboard, without the bell', async ({browser}) => {
+test('v175: homework opened from the dashboard, without the bell', async ({browser}) => {
   await give(nl, 'een'); await give(nl, 'twee'); const p = await open(browser, 'studentNl'); await expect(badge(p)).toHaveText('2', {timeout: 20_000});
   await p.locator('.hw-todo').getByRole('link', {name: TAG + 'twee'}).click(); await expect(p.locator('.wk-ready .playing')).toContainText(TAG + 'twee', {timeout: 20_000}); await expect(badge(p)).toHaveText('1');
   await p.locator('.wk-ready > li', {hasText: TAG + 'een'}).getByRole('button', {name: 'Start'}).click(); await expect(badge(p)).toHaveCount(0); await p.context().close();
 });
-test('v173: two students hand in at the same time; the teacher looks through the profile, only that one goes, nothing is marked', async ({browser}) => {
+test('v175: two students hand in at the same time; the teacher looks through the profile, only that one goes, nothing is marked', async ({browser}) => {
   const a = await give(nl, 'nl'), b = await give(pt, 'pt'); await clear(); const [sa] = await Promise.all([handIn(S, a), handIn(P, b)]);
   const p = await open(browser, 'teacher'); await expect(badge(p)).toHaveText('2', {timeout: 20_000}); await bell(p).click(); await expect(panel(p).locator('.fresh', {hasText: 'Lisa Test heeft je huiswerk gemaakt'})).toBeVisible(); await expect(panel(p).locator('.fresh', {hasText: 'João Teste heeft je huiswerk gemaakt'})).toBeVisible(); await shot(p, 'teacher-bell');
   await p.goto(`/leerlingen?student=${nl}&tab=huiswerk`); await expect(p.locator('.wk-list')).toBeVisible({timeout: 20_000}); await expect(badge(p)).toHaveText('2');
@@ -54,14 +54,14 @@ test('v173: two students hand in at the same time; the teacher looks through the
   await p.goto('/taken'); await expect(p.getByText(new RegExp('Huiswerk nakijken.*' + TAG + 'nl')).first()).toBeVisible({timeout: 20_000});   // still to be marked
   await bell(p).click(); await panel(p).locator('.fresh', {hasText: 'João Teste'}).click(); await expect(p.getByRole('heading', {level: 1, name: 'João Teste'})).toBeVisible({timeout: 20_000}); await expect(p.locator('.wk-row.open')).toContainText('wandelde'); await expect(badge(p)).toHaveCount(0); await p.context().close();
 });
-test('v173: feedback opens the corrections; new feedback on seen homework is news again, the same text is not', async ({browser}) => {
+test('v175: feedback opens the corrections; new feedback on seen homework is news again, the same text is not', async ({browser}) => {
   const a = await give(nl, 'fb'), sid = await handIn(S, a); await clear(); await feedback(sid, 'Goed gedaan, let op de inversie.');
   const p = await open(browser, 'studentNl'); await expect(badge(p)).toHaveText('1', {timeout: 20_000}); await bell(p).click(); await panel(p).getByRole('link', {name: /Feedback op je huiswerk/}).click();
   await expect(p.locator('.wk-row.open')).toContainText('let op de inversie', {timeout: 20_000}); await expect(badge(p)).toHaveCount(0); await shot(p, 'student-feedback');
   await feedback(sid, 'Goed gedaan, let op de inversie.'); expect(await unread(S)).toEqual([]);
   await feedback(sid, 'Kijk ook naar zin 3.'); await bell(p).click(); await expect(badge(p)).toHaveText('1'); await panel(p).locator('.bell-row.fresh').click(); await expect(p.locator('.wk-row.open')).toContainText('Kijk ook naar zin 3.'); await expect(badge(p)).toHaveCount(0); await p.context().close();
 });
-test('v173: read on the phone, gone on the laptop; also in another tab', async ({browser}) => {
+test('v175: read on the phone, gone on the laptop; also in another tab', async ({browser}) => {
   await give(nl, 'mobiel'); const laptop = await open(browser, 'studentNl'); await expect(badge(laptop)).toHaveText('1', {timeout: 20_000}); const tab = await laptop.context().newPage(); await tab.goto('/voortgang'); await expect(badge(tab)).toHaveText('1', {timeout: 20_000});
   const phone = await open(browser, 'studentNl', '/', true); await expect(badge(phone)).toHaveText('1', {timeout: 20_000}); await bell(phone).tap(); await expect(panel(phone)).toBeVisible(); const box = (await panel(phone).boundingBox())!, w = phone.viewportSize()!.width; expect(box.x).toBeGreaterThanOrEqual(0); expect(box.x + box.width).toBeLessThanOrEqual(w); expect(await phone.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(w); await shot(phone, 'phone-bell');
   await panel(phone).locator('.bell-row.fresh').tap(); await expect(phone.locator('.wk-ready .playing')).toContainText(TAG + 'mobiel', {timeout: 20_000}); await expect(badge(phone)).toHaveCount(0);
@@ -70,12 +70,12 @@ test('v173: read on the phone, gone on the laptop; also in another tab', async (
   await give(nl, 'tab'); await laptop.waitForTimeout(3100); for (const x of [laptop, tab]) { await x.evaluate(() => window.dispatchEvent(new Event('focus'))); await expect(badge(x)).toHaveText('1'); }
   await laptop.locator('.hw-todo').waitFor(); await laptop.reload(); await laptop.locator('.hw-todo').getByRole('link', {name: TAG + 'tab'}).click(); await expect(badge(laptop)).toHaveCount(0, {timeout: 20_000}); await expect(badge(tab)).toHaveCount(0); await phone.context().close(); await laptop.context().close();
 });
-test('v173: homework that was deleted meanwhile: a calm text, and the notification does not come back', async ({browser}) => {
+test('v175: homework that was deleted meanwhile: a calm text, and the notification does not come back', async ({browser}) => {
   await give(nl, 'weg'); await give(nl, 'blijft'); const p = await open(browser, 'studentNl'); await expect(badge(p)).toHaveText('2', {timeout: 20_000}); await bell(p).click(); await expect(panel(p).locator('.fresh', {hasText: 'melding weg'})).toBeVisible(); await p.waitForTimeout(500);
   await T.from('assignments').delete().eq('title', TAG + 'weg'); await panel(p).locator('.fresh', {hasText: 'melding weg'}).click(); await expect(p.getByText('Dit onderdeel bestaat niet meer.', {exact: false})).toBeVisible({timeout: 20_000}); await expect(badge(p)).toHaveText('1');
   await p.goto('/meldingen'); await expect(p.locator('.bell-row.gone').filter({hasText: 'melding weg'}).first()).toContainText('Niet meer beschikbaar', {timeout: 20_000}); await expect(badge(p)).toHaveText('1'); await shot(p, 'page'); await p.context().close();
 });
-test('v173: a lesson, a message and new words open at the right place; mark all', async ({browser}) => {
+test('v175: a lesson, a message and new words open at the right place; mark all', async ({browser}) => {
   const at = new Date(Date.now() + 47 * 86400e3); at.setUTCHours(3, 20, 0, 0); let lesson = '', msg = ''; const term = 'e2ewoord' + Date.now();
   try {
     expect((await T.from('lessons').insert({student_id: nl, teacher_id: await uid(T), starts_at: at.toISOString(), ends_at: new Date(+at + 1800e3).toISOString(), timezone: 'UTC'})).error).toBeNull(); lesson = (await T.from('lessons').select('id').eq('student_id', nl).eq('starts_at', at.toISOString()).single()).data!.id;

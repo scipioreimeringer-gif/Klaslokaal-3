@@ -31,7 +31,7 @@ function PlainHomework({a, userId, onDone}: {a: Assignment; userId: string; onDo
     <label className="stack small">{t('Bijlage (PDF, afbeelding of TXT, max. 10 MB)')}<input type="file" accept=".pdf,.png,.jpg,.jpeg,.txt" onChange={e => setFile(e.target.files?.[0] || null)}/></label>{err && <p className="notice small" role="alert">{err}</p>}<button type="button" className="button" disabled={busy} onClick={() => void submit()}>{t('Huiswerk inleveren')}</button></div>;
 }
 
-function DoneRow({r, from, studentId, go}: {r: Row; from: string; studentId: string; /** v173: a link to this row */ go?: string}) {
+function DoneRow({r, from, studentId, go}: {r: Row; from: string; studentId: string; /** v175: a link to this row */ go?: string}) {
   const el = useRef<HTMLLIElement>(null), [open, setOpen] = useState(!!go), lines = useMemo(() => (open ? linesOf(r) : []), [open, r]), s = r.submission, fb = s?.feedback_published_at ? s.teacher_feedback : '';
   const title = r.kind === 'daily' ? t('Week van {0}', dayText(r.week!)) : r.kind === 'unknown' ? t('Spelletjes in de week van {0}', dayText(r.week!)) : r.game || r.title === 'Huiswerk' || r.title === 'Eigen oefening' ? t(r.title) : r.title;
   useEffect(() => { if (go) { setOpen(true); el.current?.scrollIntoView?.({block: 'start', behavior: 'smooth'}); } }, [go]);

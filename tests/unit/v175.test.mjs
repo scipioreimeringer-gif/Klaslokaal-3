@@ -1,4 +1,4 @@
-// v173: notifications: text, exact link, relative time, and the rules of when something counts as read.
+// v175: notifications: text, exact link, relative time, and the rules of when something counts as read.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -30,7 +30,7 @@ test('teacher and learner in one account: each profile its own; a kind from a la
   assert.deepEqual(notesFor(l, 'student', new Set(['mine'])), [l[0]]); assert.deepEqual(notesFor(l, 'teacher', new Set(['mine'])), [l[1]]);
 });
 test('the kinds are the same in the database; opening the bell marks nothing; tasks do not keep the red dot', () => {
-  const sql = read('supabase/v173.sql'), bell = read('components/Bell.tsx'); for (const k of NOTE_KINDS) assert.ok(sql.includes(`'${k}'`), k);
+  const sql = read('supabase/v175.sql'), bell = read('components/Bell.tsx'); for (const k of NOTE_KINDS) assert.ok(sql.includes(`'${k}'`), k);
   assert.doesNotMatch(bell, /notifications_read'|badgeCount/); assert.match(bell, /count=unread\.length/);
   const seen = sql.slice(sql.indexOf('function public.notifications_seen'), sql.indexOf('function public.notification_read(')); assert.doesNotMatch(seen, /homework_|assignments|chat_messages/, 'seeing never touches the work');
 });

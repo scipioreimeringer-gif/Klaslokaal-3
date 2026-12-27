@@ -29,7 +29,7 @@ test('conversations: newest first; unread only of the visible ones', () => {
 });
 test('notifications: one lesson or a series, and where it leads', () => {
   assert.deepEqual(noteText({kind: 'lesson_cancelled', data: {}}), ['Les geannuleerd', 1]); assert.deepEqual(noteText({kind: 'lesson_cancelled', data: {count: 4}}), ['{0} lessen geannuleerd', 4]);
-  assert.equal(noteHref({data: {}, kind: 'lesson_moved', ref_id: 'l1', student_id: 's'}), '/agenda?les=l1'); assert.match(noteHref({data: {}, kind: 'homework_feedback', ref_id: 'a', student_id: 's'}), /^\/mijn-profiel\?student=s&tab=huiswerk&werk=homework%3Aa$/);   // v173: the homework itself
+  assert.equal(noteHref({data: {}, kind: 'lesson_moved', ref_id: 'l1', student_id: 's'}), '/agenda?les=l1'); assert.match(noteHref({data: {}, kind: 'homework_feedback', ref_id: 'a', student_id: 's'}), /^\/mijn-profiel\?student=s&tab=huiswerk&werk=homework%3Aa$/);   // v175: the homework itself
 });
 test('menu: Agenda above Leerlingen, tasks under the bell', () => {
   const nav = read('components/Nav.tsx');

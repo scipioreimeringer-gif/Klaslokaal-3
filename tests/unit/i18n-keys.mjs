@@ -12,7 +12,7 @@ const TFN = new Set(['t', 'tt', 'tx', 'T']);
 
 /** Texts passed to t() through a variable (tab labels, field labels, server messages). */
 export const DYNAMIC = [
-  // v173 notifications (lib/notifications.ts)
+  // v175 notifications (lib/notifications.ts)
   'Nieuw huiswerk: {0}', 'Feedback op je huiswerk: {0}', 'Nieuw bericht van {0}', '{0} nieuwe berichten van {1}', 'Nieuw woord in je woordenlijst', '{0} nieuwe woorden in je woordenlijst', 'Onbekend',
   // v170 three kinds (lib/work.ts, lib/notifications.ts, components/WorkBits.tsx)
   'Eigen oefening', 'Dagelijks', 'Zelf geoefend', 'Concept', 'Verstuurd', 'Bezig', 'Gemaakt', 'Goed', 'Bijna goed', 'Fout', 'Je leerling', '{0} heeft de dagelijkse oefeningen gemaakt: {1} van {2} goed.', '{0} heeft de dagelijkse oefeningen gemaakt.', '{0} heeft je huiswerk gemaakt: {1}, {2} van {3} goed.', '{0} heeft je huiswerk gemaakt: {1}.', '{0} heeft zelf extra geoefend: {1}, {2} van {3} goed.', '{0} heeft zelf extra geoefend: {1}.',

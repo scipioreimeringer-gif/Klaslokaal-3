@@ -1,5 +1,5 @@
 'use client';
-// v173: all notifications, also the ones that were read: unread first, then earlier ones. 40 at a time.
+// v175: all notifications, also the ones that were read: unread first, then earlier ones. 40 at a time.
 import {useCallback, useEffect, useState} from 'react';
 import {CheckCheck, CheckCircle2} from 'lucide-react';
 import {supabase} from '../lib/supabase';

@@ -38,7 +38,7 @@ function Days({studentId, days, open, onChanged}: {studentId: string; days: Day[
     {day === d.day && <div className="wk-body"><DayAnswers studentId={studentId} day={d.day} onChanged={onChanged}/>{d.games.length > 0 && <p className="muted small">{t('Daarna geoefend:')} {d.games.map(g => t(GAME_LABEL[g.kind] || g.kind) + ' ' + g.score + '/' + g.total).join(' · ')}</p>}</div>}</li>)}</ul>;
 }
 
-/** v173: which notification belongs to the row that is open (the days of a week each have their own). */
+/** v175: which notification belongs to the row that is open (the days of a week each have their own). */
 function seenOf(r: Row, student: string): Seen | null {
   if (r.kind === 'homework') return r.submission ? {student, kinds: ['homework_done'], ref: r.submission.assignment_id, until: r.submission.submitted_at} : null;
   if (r.kind !== 'self') return null;

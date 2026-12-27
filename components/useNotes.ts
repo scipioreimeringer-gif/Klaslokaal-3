@@ -1,5 +1,5 @@
 'use client';
-// v173: one list of notifications for the whole app. Every page renders its own <Nav>, so the bell, the page with all
+// v175: one list of notifications for the whole app. Every page renders its own <Nav>, so the bell, the page with all
 // notifications and the pages that show the content share this store: what is marked as read is gone everywhere at once,
 // also in other tabs. Another device sees it when it opens or comes back, and otherwise within a minute.
 import {useCallback, useEffect, useSyncExternalStore} from 'react';

@@ -1,5 +1,5 @@
 'use client';
-// v149: the bell — what happened and what is to do (the task list). v173: opening the bell marks nothing; a notification is
+// v149: the bell — what happened and what is to do (the task list). v175: opening the bell marks nothing; a notification is
 // read when its content was opened, in whatever way (components/useNotes.ts). The number counts unread notifications only.
 import {useEffect,useRef,useState} from 'react';
 import Link from 'next/link';

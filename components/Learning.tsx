@@ -83,7 +83,7 @@ export function VocabManager({studentId,viewer,lang}:{studentId:string;viewer:'t
   // v46: every lesson a word appeared in (v47 table; without it: the word's own lesson date)
   const l=await db.from('vocab_lessons').select('vocab_id,lesson_date').eq('student_id',studentId);const m=new Map<string,string[]>();if(!l.error)for(const x of (l.data||[]) as {vocab_id:string;lesson_date:string}[])m.set(x.vocab_id,[...(m.get(x.vocab_id)||[]),x.lesson_date]);setLinks(m)},[studentId]);
  useEffect(()=>{void load()},[load]);
- // v173: the learner looks at the list: the notification about these words is read (words that come later stay news)
+ // v175: the learner looks at the list: the notification about these words is read (words that come later stay news)
  useSeen(viewer==='student'&&items?.length&&!err?{student:studentId,kinds:['words_added'],ref:studentId,until:items[0].created_at}:null);useArrived(viewer==='student'&&!!items&&!err);
  // v65: Dutch verbs imported earlier get their forms (past tense, participle, H/Z) once — only the missing ones, in
  // batches of 40, in the background; nothing is overwritten (no-op for other languages)

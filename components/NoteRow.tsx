@@ -1,5 +1,5 @@
 'use client';
-// v173: one notification: who, what and when, with the icon of its kind. Used in the bell and on /meldingen.
+// v175: one notification: who, what and when, with the icon of its kind. Used in the bell and on /meldingen.
 import {useEffect, useState, type MouseEvent} from 'react';
 import Link from 'next/link';
 import {BookOpenCheck, CalendarClock, CalendarPlus, CalendarX2, Languages, MessageCircle, MessageSquareText} from 'lucide-react';

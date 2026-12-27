@@ -1,4 +1,4 @@
-// v173: a notification for every new thing, never two for the same thing, read only when its own content was opened,
+// v175: a notification for every new thing, never two for the same thing, read only when its own content was opened,
 // and reading never changes the work itself.
 import {PGlite} from '@electric-sql/pglite';
 import {pgcrypto} from '@electric-sql/pglite/contrib/pgcrypto';
@@ -10,8 +10,8 @@ const fails = async (f, re) => { try { await f(); return false; } catch (e) { if
 const pg = new PGlite({extensions: {pgcrypto}});
 await pg.exec(SUPABASE_EMULATION); await pg.exec('create role service_role');
 const versions = readdirSync(root + '/supabase').filter(f => /^v\d+\.sql$/.test(f)).sort((a, b) => parseInt(a.slice(1)) - parseInt(b.slice(1)));
-for (const f of [...MIGRATIONS, ...versions.filter(f => parseInt(f.slice(1)) < 173)]) await pg.exec(sql(f));
-const [T, T2, U, U2, A] = ['a1', 'a2', 'b1', 'b2', 'c1'].map(x => '00000000-0000-0000-0000-0000000173' + x);
+for (const f of [...MIGRATIONS, ...versions.filter(f => parseInt(f.slice(1)) < 175)]) await pg.exec(sql(f));
+const [T, T2, U, U2, A] = ['a1', 'a2', 'b1', 'b2', 'c1'].map(x => '00000000-0000-0000-0000-0000000175' + x);
 for (const [id, n, role] of [[T, 't', 'teacher'], [T2, 't2', 'teacher'], [U, 's', 'student'], [U2, 's2', 'student'], [A, 'adm', 'admin']]) {
   await pg.query(`insert into auth.users(id,email,email_confirmed_at) values ($1,$2,now())`, [id, n + '@x.test']);
   await pg.query(`insert into public.profiles(id,email,role) values ($1,$2,$3) on conflict (id) do update set role=excluded.role`, [id, n + '@x.test', role]);
@@ -22,7 +22,7 @@ const student = (t, n, u) => one(`insert into public.students(teacher_id,name,em
 const s = await student(T, 'S', U), s2 = await student(T, 'S2', U2);
 await pg.query(`insert into public.assignments(student_id,title,instructions,published_at) values ($1,'Oud','x',now())`, [s]);
 const snap = async () => JSON.stringify([await rows(`select * from public.notifications`), await rows(`select * from public.assignments`), await rows(`select * from public.vocab_items`)]), before = await snap();
-for (let i = 0; i < 2; i++) { const r = await pg.exec(sql('v173.sql')); ok(r.at(-1).rows[0].klaar === true, 'migration says klaar' + (i ? ' (twice = safe)' : '')); }
+for (let i = 0; i < 2; i++) { const r = await pg.exec(sql('v175.sql')); ok(r.at(-1).rows[0].klaar === true, 'migration says klaar' + (i ? ' (twice = safe)' : '')); }
 ok(await snap() === before, 'nothing that exists changes; no notifications about the past');
 
 const notes = (u, k, unread = false) => q(u, `select *, created_at::text as at from public.notifications where kind = $1 ${unread ? 'and read_at is null' : ''} order by created_at`, [k]);
@@ -104,4 +104,4 @@ await q(T, `select public.notifications_read_all(false, now())`); l = await un(T
 await q(T, `select public.notifications_read_all(true, $1::timestamptz - interval '1 second')`, [l[0].at]); ok((await un(T)).length === 1, 'what arrived after the list was shown stays unread');
 await q(T, `select public.notifications_read_all(true, $1)`, [l[0].at]); ok(!(await un(T)).length && (await un(U)).length > 0, 'all read: only mine');
 for (const f of [`public.notify_person($1,$1,'homework_new',null,'{}')`, `public.homework_note_data(null)`]) ok(await fails(() => q(U, `select ${f}`, f.includes('$1') ? [U2] : []), /denied/), 'not callable by a user: ' + f.slice(7, 26));
-console.log(`v173: ${passes} passed, ${failures} failed`); process.exit(failures ? 1 : 0);
+console.log(`v175: ${passes} passed, ${failures} failed`); process.exit(failures ? 1 : 0);

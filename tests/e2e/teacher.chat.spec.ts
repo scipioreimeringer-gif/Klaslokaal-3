@@ -30,7 +30,7 @@ for (const [size, viewport] of [['phone', {width: 393, height: 852}], ['desktop'
   await bell.click(); const panel = page.locator('.bell-panel');
   await expect(panel.getByText('Les geannuleerd')).toBeVisible(); await expect(panel.getByText('Les verplaatst')).toBeVisible(); await expect(panel.getByText('Lisa Test').first()).toBeVisible();
   await expect(panel.getByRole('link', {name: 'Alle taken'})).toHaveAttribute('href', '/taken'); await inside('.bell-panel'); await shot(page, size + '-bell');
-  // v173: looking at the list marks nothing; the button does, at once
+  // v175: looking at the list marks nothing; the button does, at once
   expect(calls).toEqual([]); await expect(bell.locator('.top-count')).toHaveText('1'); await expect(panel.locator('.bell-row.fresh')).toHaveCount(1); await expect(panel.getByText('5 minuten geleden')).toBeVisible();
   await panel.getByRole('button', {name: 'Alles als gelezen markeren'}).click(); await expect(bell.locator('.top-count')).toHaveCount(0); await expect(panel.getByText('Je bent helemaal bij!')).toBeVisible(); expect(calls).toEqual(['notifications_read_all']);
   await expect(panel.getByRole('link', {name: 'Alle meldingen bekijken'})).toHaveAttribute('href', '/meldingen');

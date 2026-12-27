@@ -19,7 +19,7 @@ import {homeworkHref} from '../lib/notifications';
 const COLS='id,student_id,sender_id,from_teacher,body,file_path,file_name,file_size,assignment_id,created_at,read_at,assignments(title,due_at)';
 async function loadOverview():Promise<ChatOverview[]>{const {data,error}=await supabase()!.rpc('chat_overview');if(error)throw error;return (data||[]) as ChatOverview[]}
 
-/** v173: open one conversation from anywhere (a notification). */
+/** v175: open one conversation from anywhere (a notification). */
 export const openChat=(student:string)=>window.dispatchEvent(new CustomEvent('lingavio-chat',{detail:student}));
 
 export function ChatButton(){
@@ -30,7 +30,7 @@ export function ChatButton(){
  const threads:ChatThread[]=mode==='teacher'?students||[]:forChild(studentLinks,child).map(l=>({id:l.id,name:linkName(l)||t('Docent'),sub:l.subject||'',userId:null}));
  const close=useCallback(()=>{setOpen(false);setStart('');btn.current?.focus()},[]);
  const fresh=useRef(()=>{});fresh.current=()=>{reload();if(mode==='teacher')reloadStudents()};
- // v173: a notification opens its own conversation (?chat= when it was opened in a new tab)
+ // v175: a notification opens its own conversation (?chat= when it was opened in a new tab)
  useEffect(()=>{const go=(id:string)=>{setStart(id);setOpen(true);fresh.current()};const on=(e:Event)=>go(String((e as CustomEvent).detail||''));window.addEventListener('lingavio-chat',on);
   const u=new URL(window.location.href),id=u.searchParams.get('chat');if(id){u.searchParams.delete('chat');window.history.replaceState(window.history.state,'',u);go(id)}return()=>window.removeEventListener('lingavio-chat',on)},[]);
  if(failed&&!over)return null;                                                  // before v149.sql: no button that does nothing
@@ -63,7 +63,7 @@ function Conversation({thread,teacher,uid,onRead}:{thread:ChatThread;teacher:boo
   // links to private files are made beforehand: a phone blocks a tab that opens only after waiting for the server
   const need=list.map(m=>m.file_path).filter((p):p is string=>!!p&&!asked.current.has(p));
   if(need.length){need.forEach(p=>asked.current.add(p));const r=await db.storage.from('chat-files').createSignedUrls(need,6*3600);if(alive.current)setUrls(u=>({...u,...Object.fromEntries((r.data||[]).filter(x=>x.path&&x.signedUrl).map(x=>[x.path!,x.signedUrl!]))}));if(r.error)need.forEach(p=>asked.current.delete(p))}
-  // v173: the notification goes with the messages that are on the screen
+  // v175: the notification goes with the messages that are on the screen
   const got=list.filter(m=>m.from_teacher!==teacher).pop();if(got&&got.id!==seen.current){seen.current=got.id;void noteSeen({student:sid,kinds:['message_new'],ref:sid,until:got.created_at})}
   if(list.some(m=>!m.read_at&&m.from_teacher!==teacher)){await db.rpc('chat_read',{sid});onRead()}
  },[sid,limit,teacher,onRead]);
