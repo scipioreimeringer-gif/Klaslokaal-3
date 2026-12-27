@@ -1,6 +1,7 @@
 'use client';
 // v175: "Mijn lessen" of the learner: planned, done and cancelled in three tabs, with the topic as the title. v177: an opened
 // lesson (openKey, from ?les=) is components/StudentLesson.tsx. Topics come from the plan of the teacher or the published report; notes are never read.
+import {useArrived} from './useNotes';
 import {useEffect,useMemo,useState} from 'react';
 import Link from 'next/link';
 import {BookOpen,CalendarDays,ChevronRight,Clock3,Languages,Mic,RefreshCw,Sparkles} from 'lucide-react';
@@ -39,6 +40,8 @@ export function StudentLessons({studentId,cards,lang,level,teacherName,onOpen,on
  const [d,setD]=useState<Data|null|undefined>(undefined);const [picked,setTab]=useState<Tab|null>(null);const [max,setMax]=useState(8);const [again,setAgain]=useState(0);const tz=browserTimeZone();
  useEffect(()=>{let off=false;setD(undefined);void loadBook(studentId).then(x=>{if(!off)setD(x)},()=>{if(!off)setD(null)});return()=>{off=true}},[studentId,again]);
  const book=useMemo(()=>d&&cards?lessonBook({...d,cards,now:Date.now(),dayOf:iso=>dayKey(iso,tz)}):null,[d,cards,tz]);
+ // v181: a notification about a lesson that no longer exists is read once the page says so
+ useArrived(!!book&&!!openKey&&!book.done.some(x=>x.card&&x.key===openKey));
  if(d===null)return <div role="alert"><p>{t('Er ging iets mis. Probeer het opnieuw.')}</p><button type="button" className="button" onClick={()=>setAgain(n=>n+1)}>{t('Opnieuw proberen')}</button></div>;
  if(!book)return <div className="loader small"/>;
  const tabs:[Tab,string,number][]=[['up','Aankomend',book.upcoming.length],['done','Afgerond',book.done.length]];if(book.cancelled.length)tabs.push(['off','Geannuleerd',book.cancelled.length]);

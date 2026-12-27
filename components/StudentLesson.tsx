@@ -20,7 +20,8 @@ import {ErrorList,visibleErrors} from './ErrorReview';
 import {Materials,useLessonShare} from './LessonShare';
 import {LessonWordGames} from './Learning';
 import {dueLabel,homeworkTitle} from './OpenHomework';
-import {useSeen} from './useNotes';
+import {useArrived,useSeen} from './useNotes';
+import {useQueryParam} from '../lib/useQuery';
 
 const FEW=8;
 const practiseHref=(student:string,topic:string)=>`/oefenen?student=${encodeURIComponent(student)}&onderwerp=${encodeURIComponent(topic)}#zelf`;
@@ -29,7 +30,9 @@ function Part({icon:Icon,title,children,tone='teal'}:{icon:typeof Clock3;title:s
 }
 export function StudentLesson({x,homework,next,shared,studentId,entries,lang,level,teacherName,onBack,onRecordings}:{x:DoneLesson<CardX>&{card:CardX};homework:BookHw[];next:(Planned&{title:string})|null;/** another lesson on the same day */shared:boolean;studentId:string;entries:LessonEntry[];lang:string;level?:string|null;teacherName:string;onBack:()=>void;onRecordings:()=>void}){
  const c=x.card,L=c.language||lang,tz=browserTimeZone(),entry=entries.find(e=>e.lesson_date===c.date);
- const own=useLessonWords(studentId,c,entry,shared);const {share}=useLessonShare(studentId,c.key);const [all,setAll]=useState(false),[game,setGame]=useState(false);
+ const own=useLessonWords(studentId,c,entry,shared);const {share}=useLessonShare(studentId,c.key,useQueryParam('melding')||'');const [all,setAll]=useState(false),[game,setGame]=useState(false);
+ // v181: the feedback is on the screen: its notification is read, up to this version
+ useSeen(share?.updatedAt&&(share.feedback||share.pronunciation)?{student:studentId,kinds:['feedback_lesson'],match:{key:c.key},until:share.updatedAt}:null);useArrived(!!share&&!share.error);
  const f=c.analysis?.final as {version?:number}|null|undefined,doc=c.status==='approved'&&f?.version===2?f as AnalysisV2:null;
  const cats=useMemo(()=>doc?reportCats(doc):[],[doc]),well=useMemo(()=>doc?reportWell(doc):[],[doc]);
  const words=own?.length?own:(doc?.vocabulary||[]).filter(v=>v.term),ids=(own||[]).filter(w=>w.id&&w.translation).map(w=>w.id!);

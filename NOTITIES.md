@@ -389,3 +389,8 @@ Pas aan voor leerlingen na uitdrukkelijk akkoord.
 - `TeacherTabs` (`components/Languages.tsx`): twee docenten voor één taal, ook op Oefenen en Voortgang (`?student=`).
 - Docent: de lege pagina `/tools` is weg. Ongebruikte schermdelen verwijderd (`ReadyForYou`, `StudentProgress`, `lib/ready`, `lib/conjugation` en losse onderdelen). Geen SQL, geen gegevens gewist.
 - Bewust gebleven: `/portugees`, `/lesruimte` (oude lesteksten), Bord, Opnames, Taken en Meldingen.
+
+## v181 — melding bij feedback op een les
+- SQL: `supabase/v181.sql` (na v175 en v178). Nieuwe soort `feedback_lesson`; de melding bevat alleen welke les en de datum, nooit de tekst zelf.
+- Hoogstens één ongelezen melding per les. Zelfde tekst opnieuw opslaan of alleen lesmateriaal toevoegen geeft geen melding; feedback weghalen haalt de ongelezen melding weg.
+- Gelezen zodra de leerling de les met de feedback opent (`StudentLesson`), of als de les niet meer bestaat. `updated_at` van `lesson_shares` komt van de server.
