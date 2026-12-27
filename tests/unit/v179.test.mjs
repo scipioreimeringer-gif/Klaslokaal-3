@@ -11,3 +11,6 @@ test('two teachers for one language: the learner chooses, on the language page, 
   for (const p of ['oefenen', 'voortgang']) assert.match(read(`app/${p}/page.tsx`), new RegExp(`<TeacherTabs card=\\{card\\} current=\\{rel\\}[^>]*id=>router\\.push\\('/${p}\\?student='`));
   assert.match(read('app/voortgang/page.tsx'), /pickRelation\(card,wanted\)/); assert.match(read('components/Languages.tsx'), /<TeacherTabs card=\{card\} current=\{current\}/);
 });
+test('"Meer" is reachable on every screen width and is not cut off', () => {
+  const css = read('app/style.css'); assert.match(css, /\.compact-ws \.tabs\.tabs44 \.tabs-more\{display:inline-flex\}/); assert.match(css, /@media\(min-width:641px\)\{\.compact-ws \.tabs\.tabs44\{overflow:visible/);
+});

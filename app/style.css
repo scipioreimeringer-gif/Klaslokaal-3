@@ -2747,3 +2747,6 @@ a.hw-todo-t:hover{text-decoration:underline}
 /* v179: choose the teacher above Oefenen and Voortgang; the level table fits a phone in every language */
 .page>.teacher-tabs{margin:0 0 12px}
 @media(max-width:560px){.lp-levels{table-layout:fixed;width:100%}html body .lp-levels th,html body .lp-levels td{padding-left:3px;padding-right:3px;overflow-wrap:anywhere;hyphens:auto}html body .lp-levels th{font-size:12px;letter-spacing:0}}
+/* v179: "Meer" was only shown on a phone, so its tabs could not be opened on a computer; the menu must not be cut off */
+.compact-ws .tabs.tabs44 .tabs-more{display:inline-flex}
+@media(min-width:641px){.compact-ws .tabs.tabs44{overflow:visible;flex-wrap:wrap}}
