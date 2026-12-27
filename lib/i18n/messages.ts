@@ -3052,6 +3052,7 @@ export const M: Record<string, [string, string, string, string, string]> = {
  "Financieel overzicht": ["Financial overview","Visão financeira","Resumen financiero","Aperçu financier","Finanzübersicht"],
  "Nieuw huiswerk: {0}": ["New homework: {0}","Nova tarefa: {0}","Deberes nuevos: {0}","Nouveau devoir : {0}","Neue Hausaufgabe: {0}"],
  "Feedback op je huiswerk: {0}": ["Feedback on your homework: {0}","Feedback da sua tarefa: {0}","Comentarios sobre tus deberes: {0}","Commentaires sur votre devoir : {0}","Feedback zu deiner Hausaufgabe: {0}"],
+ "Feedback op je les": ["Feedback on your lesson","Feedback da sua aula","Comentarios sobre tu clase","Commentaires sur votre cours","Feedback zu deiner Stunde"],
  "Nieuw bericht van {0}": ["New message from {0}","Nova mensagem de {0}","Mensaje nuevo de {0}","Nouveau message de {0}","Neue Nachricht von {0}"],
  "{0} nieuwe berichten van {1}": ["{0} new messages from {1}","{0} novas mensagens de {1}","{0} mensajes nuevos de {1}","{0} nouveaux messages de {1}","{0} neue Nachrichten von {1}"],
  "Nieuw woord in je woordenlijst": ["New word in your word list","Nova palavra na sua lista","Palabra nueva en tu lista","Nouveau mot dans votre liste","Neues Wort in deiner Wortliste"],

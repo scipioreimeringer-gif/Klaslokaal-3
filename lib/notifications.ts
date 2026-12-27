@@ -1,11 +1,11 @@
-// v149: text and link of a notification (pure, unit-tested). Rows come from triggers in supabase/v149.sql, v170.sql and v175.sql.
+// v149: text and link of a notification (pure, unit-tested). Rows come from triggers in supabase/v149.sql, v170.sql, v175.sql and v181.sql.
 import {GAME_LABEL, workTitle, type WorkKind} from './work.ts';
 
-export type NoteKind = 'lesson_planned' | 'lesson_moved' | 'lesson_cancelled' | 'homework_new' | 'homework_feedback' | 'message_new' | 'words_added' | 'daily_done' | 'homework_done' | 'practice_done';
+export type NoteKind = 'lesson_planned' | 'lesson_moved' | 'lesson_cancelled' | 'homework_new' | 'homework_feedback' | 'feedback_lesson' | 'message_new' | 'words_added' | 'daily_done' | 'homework_done' | 'practice_done';
 /** v175: a kind this version does not know yet is skipped, never shown as something else. */
-export const NOTE_KINDS: readonly string[] = ['lesson_planned', 'lesson_moved', 'lesson_cancelled', 'homework_new', 'homework_feedback', 'message_new', 'words_added', 'daily_done', 'homework_done', 'practice_done'];
+export const NOTE_KINDS: readonly string[] = ['lesson_planned', 'lesson_moved', 'lesson_cancelled', 'homework_new', 'homework_feedback', 'feedback_lesson', 'message_new', 'words_added', 'daily_done', 'homework_done', 'practice_done'];
 export type Notification = {id: string; student_id: string | null; kind: NoteKind; ref_id: string | null;
-  data: {starts_at?: string; from?: string; count?: number; title?: string; /* v170 */ topics?: string[] | null; score?: number; total?: number; day?: string; session?: string; game?: string | null; /* v175: the homework was deleted */ gone?: boolean}; created_at: string; read_at: string | null};
+  data: {starts_at?: string; from?: string; count?: number; title?: string; /* v170 */ topics?: string[] | null; score?: number; total?: number; day?: string; session?: string; game?: string | null; /* v181: the lesson in "Mijn lessen" */ key?: string; /* v175: the homework was deleted */ gone?: boolean}; created_at: string; read_at: string | null};
 
 const ONE = {lesson_planned: 'Nieuwe les gepland', lesson_moved: 'Les verplaatst', lesson_cancelled: 'Les geannuleerd'};
 const MORE = {lesson_planned: '{0} nieuwe lessen gepland', lesson_moved: '{0} lessen verplaatst', lesson_cancelled: '{0} lessen geannuleerd'};
@@ -20,6 +20,7 @@ export function noteText(n: Pick<Notification, 'kind' | 'data'>, who = '', tr: (
   const c = count || 1, work = () => workTitle(title, topics?.map(topic => ({topic})), tr('Huiswerk'));
   if (n.kind === 'homework_new') return ['Nieuw huiswerk: {0}', work()];
   if (n.kind === 'homework_feedback') return ['Feedback op je huiswerk: {0}', work()];
+  if (n.kind === 'feedback_lesson') return ['Feedback op je les'];
   if (n.kind === 'message_new') return c > 1 ? ['{0} nieuwe berichten van {1}', c, who || tr('Onbekend')] : ['Nieuw bericht van {0}', who || tr('Onbekend')];
   if (n.kind === 'words_added') return c > 1 ? ['{0} nieuwe woorden in je woordenlijst', c] : ['Nieuw woord in je woordenlijst'];
   return [(c > 1 ? MORE : ONE)[n.kind], c];
@@ -29,6 +30,7 @@ export const homeworkHref = (student: string, assignment: string) => `/mijn-prof
 export function noteHref(n: Pick<Notification, 'kind' | 'ref_id' | 'student_id' | 'data'>) {
   const enc = encodeURIComponent;
   if (n.kind === 'homework_new' || n.kind === 'homework_feedback') return homeworkHref(n.student_id || '', n.ref_id || '');
+  if (n.kind === 'feedback_lesson') return `/mijn-profiel?student=${enc(n.student_id || '')}&tab=lessen&les=${enc(n.data.key || '')}`;
   if (n.kind === 'words_added') return `/mijn-profiel?student=${enc(n.student_id || '')}&tab=woorden`;
   if (n.kind === 'message_new') return '/?chat=' + enc(n.student_id || '');
   if (workKindOf(n.kind)) {

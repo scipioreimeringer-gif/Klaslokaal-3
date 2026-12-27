@@ -286,6 +286,8 @@ with expected(v, kind, a, b) as (values
   (175,'function','notifications_read_all',''),
   (178,'table','lesson_shares',''),
   (178,'table','lesson_materials',''),
+  (181,'function','lesson_share_time',''),
+  (181,'function','lesson_share_notify',''),
   (183,'column','lessons','only_student'),
   (183,'function','lessons_only_student','')
 ), found as (
