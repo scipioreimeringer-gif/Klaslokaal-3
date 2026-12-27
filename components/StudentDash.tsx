@@ -92,7 +92,7 @@ function Figures({studentId,lang,level}:{studentId:string;lang:string;level?:str
      <Sel className="cell" aria-label={t('Weekdoel')} value={goal} onChange={e=>setGoal(Number(e.target.value))}>{[3,5,7].map(n=><option key={n} value={n}>{n===7?t('Elke dag'):t('{0} dagen per week',n)}</option>)}</Sel></div>
    </section>}
    {d&&<WordsCard studentId={studentId} vocab={d.vocab}/>}
-   {ms.length>0&&<section className="sd-card sd-ach"><h3><Trophy size={16}/> {t('Recente prestaties')}</h3><ul>{ms.slice(0,3).map(x=><Ach key={x.key} m={x}/>)}</ul><Link className="textlink" href="/voortgang">{t('Alle prestaties')} →</Link></section>}
+   {ms.length>0&&<section className="sd-card sd-ach"><h3><Trophy size={16}/> {t('Recente prestaties')}</h3><ul>{ms.slice(0,3).map(x=><Ach key={x.key} m={x}/>)}</ul><Link className="textlink" href={'/voortgang?student='+studentId}>{t('Alle prestaties')} →</Link></section>}
   </div>
  </div>
 }
@@ -130,6 +130,6 @@ function LineCards({studentId,lang,level}:{studentId:string;lang:string;level:st
  return <section className="sd-card tone-violet sd-gram">
   {recs.length>0&&<><h3><Target size={16}/> {t('Extra aandacht')}</h3><ul className="gram-recs">{recs.map(r=><li key={r.id}><span>{r.title}</span><Link className="button small secondary" href={`/oefenen?student=${studentId}&onderwerp=${encodeURIComponent(r.title)}#zelf`}><Dumbbell size={13}/> {t('Oefenen')}</Link></li>)}</ul></>}
   {x.atLevel>0&&<><h3><Route size={16}/> {t('Leerdoelen')} {level}</h3><div className="bar"><span style={{width:(x.doneAtLevel/x.atLevel*100)+'%'}}/></div><small className="muted">{t('Niveau {0}: {1} van {2} onderwerpen beheerst',level,x.doneAtLevel,x.atLevel)}</small></>}
-  <Link className="textlink" href="/voortgang?tab=leerlijn">{t('Mijn leerlijn')} →</Link>
+  <Link className="textlink" href={'/voortgang?student='+studentId+'&tab=leerlijn'}>{t('Mijn leerlijn')} →</Link>
  </section>
 }

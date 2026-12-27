@@ -1,26 +1,16 @@
-// v180: one click on a link button copies the link, also when the link still has to be made
-import test from 'node:test';
-import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
-import {copySoon} from '../../lib/copySoon.ts';
-
-const read = f => readFileSync(new URL('../../' + f, import.meta.url), 'utf8');
-const board = clipboard => Object.defineProperty(globalThis, 'navigator', {value: {clipboard}, configurable: true});
-const later = v => new Promise(r => setTimeout(() => r(v), 20));
-
-test('the clipboard is asked at once, inside the click, and gets the link when it is ready', async () => {
-  let asked = false, got = ''; globalThis.ClipboardItem = class { constructor(d) { this.d = d; } };
-  board({write: async ([i]) => { asked = true; got = await (await i.d['text/plain']).text(); }, writeText: async () => assert.fail('not needed')});
-  const p = copySoon(later('https://x/1')); assert.equal(asked, true); assert.equal(await p, true); assert.equal(got, 'https://x/1');
+// v180: every practice and progress screen exists once; old links still lead somewhere.
+import test from 'node:test'; import assert from 'node:assert/strict'; import {existsSync, readFileSync} from 'node:fs';
+import config from '../../next.config.mjs';
+const url = f => new URL('../../' + f, import.meta.url), read = f => readFileSync(url(f), 'utf8');
+test('old links to the removed tabs and page are sent on', async () => {
+  const r = await config.redirects(), to = tab => r.find(x => x.source === '/mijn-profiel' && x.has[0].value === tab)?.destination;
+  assert.equal(to('voortgang'), '/voortgang'); assert.equal(to('oefenen'), '/oefenen'); assert.equal(to('doelen'), '/voortgang?tab=leerlijn'); assert.ok(r.every(x => !x.permanent));
+  assert.equal(r.find(x => x.source === '/tools').destination, '/leerlijnen'); assert.ok(!existsSync(url('app/tools/page.tsx'))); assert.doesNotMatch(read('components/Nav.tsx'), /\/tools/);
 });
-test('an older browser copies afterwards; no link or no permission: says no and copies nothing', async () => {
-  delete globalThis.ClipboardItem; const texts = []; board({write: async () => { throw new Error('no'); }, writeText: async x => { texts.push(x); }});
-  assert.equal(await copySoon(later('https://x/2')), true); assert.equal(await copySoon(later('')), false); assert.equal(await copySoon(Promise.reject(new Error('offline'))), false);
-  assert.deepEqual(texts, ['https://x/2']);
-  board({write: async () => { throw new Error('no'); }, writeText: async () => { throw new Error('no'); }}); assert.equal(await copySoon(later('https://x/3')), false);
-  board(undefined); assert.equal(await copySoon(later('https://x/4')), false);
+test('two teachers for one language: the learner chooses, on the language page, Oefenen and Voortgang', () => {
+  for (const p of ['oefenen', 'voortgang']) assert.match(read(`app/${p}/page.tsx`), new RegExp(`<TeacherTabs card=\\{card\\} current=\\{rel\\}[^>]*id=>router\\.push\\('/${p}\\?student='`));
+  assert.match(read('app/voortgang/page.tsx'), /pickRelation\(card,wanted\)/); assert.match(read('components/Languages.tsx'), /<TeacherTabs card=\{card\} current=\{current\}/);
 });
-test('all three link buttons copy in the click itself', () => {
-  assert.match(read('app/leerlingen/page.tsx'), /onClick=\{\(\)=>void copySoon\(invite\(\)\)/); assert.match(read('components/TrialLink.tsx'), /void copySoon\(make\(\)\)/);
-  assert.match(read('public/legacy/index.html'), /btn\.setAttribute\("aria-expanded", "true"\);\n\s+copyNow\(\);/);
+test('"Meer" is reachable on every screen width and is not cut off', () => {
+  const css = read('app/style.css'); assert.match(css, /\.compact-ws \.tabs\.tabs44 \.tabs-more\{display:inline-flex\}/); assert.match(css, /@media\(min-width:641px\)\{\.compact-ws \.tabs\.tabs44\{overflow:visible/);
 });

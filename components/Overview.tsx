@@ -3,12 +3,11 @@
 // daily practice (useDaily: completion stored as a 'daily' practice session per day) and existing tables — no second system.
 import {useEffect,useState} from 'react';
 import Link from 'next/link';
-import {ListTodo,CheckCircle2,Play,Flame,Sparkles,AlertTriangle,CalendarClock,Hand,ChevronRight} from 'lucide-react';
+import {ListTodo,CheckCircle2,AlertTriangle,CalendarClock,Hand,ChevronRight} from 'lucide-react';
 import {supabase} from '../lib/supabase';
 import {t,locale} from '../lib/i18n';
 import {useAuth} from './Auth';
 import {useTasks,tasksChanged} from './Tasks';
-import {useDaily} from './DailyPractice';
 import {browserTimeZone,dayKey} from '../lib/lessons';
 import {isOverdue,type Task,type TaskRole} from '../lib/tasks';
 
@@ -40,18 +39,6 @@ export function TasksMini({role,max=4,title,skip}:{role:TaskRole;max?:number;tit
  </section>
 }
 
-/** Daily practice on the dashboard: a compact card while today's practice is open; once done only a small confirmation.
- *  Completion is the stored 'daily' practice session of today (local day of the student), so a refresh or a new login
- *  never shows it as open again, and the next day a new one appears by itself. */
-export function DailyMini({studentId,level,lang}:{studentId:string;level?:string|null;lang?:string}){
- const {d}=useDaily(studentId,level,lang);
- if(!d||!d.hasMaterial)return null;
- const href='/oefenen/dagelijks?student='+encodeURIComponent(studentId);
- if(d.doneToday)return <p className="daily-done"><CheckCircle2 size={15}/> {t('Vandaag geoefend ({0}/{1} goed)',d.doneToday.score,d.doneToday.total)} · <Flame size={14}/> {t('{0} dagen op rij',d.streak)} · <Link href="/oefenen">{t('Verder oefenen')}</Link></p>;
- return <section className="card daily-mini"><span className="dp-ico" aria-hidden><Sparkles size={18}/></span>
-  <div className="grow"><b>{t('Dagelijkse oefeningen')}</b> <span className="muted">· {t('ongeveer {0} minuten',Math.max(3,d.set.minutes))}</span>{d.streak>0&&<small className="muted block"><Flame size={12}/> {t('{0} dagen op rij',d.streak)}</small>}</div>
-  <Link className="button" href={href}><Play size={15}/> {t('Beginnen')}</Link></section>
-}
 
 /** Teacher: open "Graag behandelen" requests of all own students (RLS: only the teacher's own students). */
 export function TopicRequestsMini({names}:{names:Map<string,string>}){

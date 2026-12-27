@@ -87,7 +87,7 @@ function Frame({children}:{children:React.ReactNode}){
   <nav className="bottomnav" aria-label={tt("Snelmenu")}>{links.slice(0,mode==='teacher'?3:4).map(({href,icon:Icon,label})=><Link key={href} href={href} className={active(href)?'active':''}><Icon size={20}/><span>{label}</span></Link>)}{/* v168/v170: the AI button is in this bar (phone) or in the top bar, for everybody: it never floats over a text */}{user&&<button type="button" onClick={()=>window.dispatchEvent(new Event('teachy-assistant'))} aria-label={tt('AI-assistent openen')}><Sparkles size={20}/><span>{'AI'}</span></button>}<button onClick={()=>setOpen(true)}><Menu size={20}/><span>{tt("Meer")}</span></button></nav>
  </div>
 }
-const MATERIAL=/^\/(leerlijnen|bibliotheek|tools)/;
+const MATERIAL=/^\/(leerlijnen|bibliotheek)/;
 const LESSONS_HREF='/mijn-profiel?tab=lessen';
 /** The tab in the address (also when only the tab changes); in <Suspense>, because reading the address needs it. */
 function TabWatch({onTab}:{onTab:(t:string|null)=>void}){const tab=useQueryParam('tab');useEffect(()=>{onTab(tab)},[tab,onTab]);return null}

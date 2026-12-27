@@ -1,8 +1,8 @@
-// v180: in the classroom one click on "Leerlinglink" copies the link; the popover only confirms it and goes away by itself.
+// v185: in the classroom one click on "Leerlinglink" copies the link; the popover only confirms it and goes away by itself.
 import {test, expect} from '@playwright/test';
 import {relations} from './db';
 
-test('v180: classroom: one click copies the student link', async ({page}) => {
+test('v185: classroom: one click copies the student link', async ({page}) => {
   const {nl} = await relations(); await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.goto('/klaslokaal/live?student=' + nl); const f = page.frameLocator('iframe.live-frame'), pop = f.locator('.v51-link');
   await expect(f.locator('.dock')).toBeVisible({timeout: 40_000}); await f.locator('#v51Link').click();

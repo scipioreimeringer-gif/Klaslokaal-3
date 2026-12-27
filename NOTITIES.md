@@ -383,3 +383,9 @@ Pas aan voor leerlingen na uitdrukkelijk akkoord.
 - pt, en, es, fr, de: lesnummer = onderwerpnummer. Nederlands heeft een eigen koppellijst (143 lessen); verandert de nummering van de lessen, pas dan die lijst aan.
 - Leerlijnen en het leertraject van een leerling: knop "Open les" (`components/TopicLessons.tsx`), alleen voor docenten. De pagina Leerlijnen toont nu dezelfde onderwerpen als het leertraject (`visibleGoals`).
 - Klaslokaal: "Bestand openen" (knop in de onderbalk, menu van Slides en het lege paneel; op telefoon via ⋯) opent op taal en niveau van de leerling.
+
+## v180 — opruimen (fase 6 leerlingomgeving)
+- Leerling: de tabbladen Oefenen en Voortgang bij een taal zijn weg; `/oefenen` en `/voortgang` zijn de enige plek. Oude links gaan via `redirects()` in `next.config.mjs`.
+- `TeacherTabs` (`components/Languages.tsx`): twee docenten voor één taal, ook op Oefenen en Voortgang (`?student=`).
+- Docent: de lege pagina `/tools` is weg. Ongebruikte schermdelen verwijderd (`ReadyForYou`, `StudentProgress`, `lib/ready`, `lib/conjugation` en losse onderdelen). Geen SQL, geen gegevens gewist.
+- Bewust gebleven: `/portugees`, `/lesruimte` (oude lesteksten), Bord, Opnames, Taken en Meldingen.

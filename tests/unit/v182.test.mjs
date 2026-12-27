@@ -2,7 +2,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import {readFileSync} from 'node:fs';
 const read = f => readFileSync(f, 'utf8');
 test('one page, old addresses lead to it, no more plans that are not there yet', () => {
-  assert.match(read('app/leerlijnen/page.tsx'), /<TeachingMaterial\/>/); assert.match(read('app/tools/page.tsx'), /redirect\('\/leerlijnen'\)/);
+  assert.match(read('app/leerlijnen/page.tsx'), /<TeachingMaterial\/>/); assert.match(read('next.config.mjs'), /source: '\/tools', destination: '\/leerlijnen'/);
   assert.match(read('app/bibliotheek/page.tsx'), /router\.replace\('\/leerlijnen'\)/); assert.match(read('app/bibliotheek/page.tsx'), /<StudentLibrary\/>/);
   assert.doesNotMatch(read('components/Nav.tsx'), /page-tabs/); assert.match(read('components/Nav.tsx'), /MATERIAL=/);
 });

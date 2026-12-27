@@ -58,23 +58,6 @@ function CategoryCard({c,teacher,onChange,onDelete}:{c:Category;teacher:boolean;
  </div>
 }
 
-/** Read-only result (student, and teacher for older analyses). "Later" items are never presented as weaknesses. */
-export function AnalysisV2View({doc,teacher=false}:{doc:AnalysisV2;teacher?:boolean}){
- const r=doc.report;const cats=doc.categories.filter(c=>c.count>0&&c.relevance!=='later');const self=doc.categories.reduce((n,c)=>n+c.self_corrections,0);
- return <div className="analysis-view v2">
-  {r?.summary&&<p className="analysis-summary">{r.summary}</p>}
-  <div className="grid2">
-   {!!r?.covered?.length&&<div><h4>{tt("Behandeld")}</h4><ul>{r.covered.map((x,i)=><li key={i}>{x}</li>)}</ul></div>}
-   {!!r?.went_well?.length&&<div><h4>{tt("Dit ging goed")}</h4><ul>{r.went_well.map((x,i)=><li key={i}>{x}</li>)}</ul></div>}
-   {!!r?.focus?.length&&<div><h4>{tt("Aandachtspunten")}</h4><ul>{r.focus.map((x,i)=><li key={i}>{x}</li>)}</ul></div>}
-   {r?.next_lesson&&teacher&&<div><h4>{tt("Volgende les")}</h4><p>{r.next_lesson}</p></div>}
-  </div>
-  {!!cats.length&&<><h4>{tt("Foutenanalyse")}</h4>{cats.map(c=><CategoryCard key={c.key} c={c} teacher={false}/>)}</>}
-  {self>0&&<p className="muted">{tt("Je hebt jezelf {0}× verbeterd tijdens de les. Goed opgelet!",self)}</p>}
-  {teacher&&doc.later_note&&<p className="muted"><b>{tt("Voor later:")}</b> {doc.later_note}</p>}
-  {!!doc.vocabulary?.length&&<><h4>{tt("Woordenschat")}</h4><table className="vocab"><tbody>{doc.vocabulary.map((v,i)=><tr key={i}><td><b>{v.term}</b></td><td>{v.translation}</td></tr>)}</tbody></table></>}
- </div>
-}
 
 /** v40 "Lesonderwerpen": the AI proposes (from this analysis, no extra AI call), the teacher adjusts and confirms.
  *  Confirmed topics are the first source for homework "Vanuit mijn les". Stored in the analysis itself (no new table). */

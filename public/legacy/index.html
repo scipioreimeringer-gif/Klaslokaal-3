@@ -4414,7 +4414,7 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
     layer.appendChild(box);
     var input = box.querySelector("input"), copyB = box.querySelector(".v51-copy"), shareB = box.querySelector(".v51-share");
     function url(){ return SB ? (bridge() && bridge().liveUrl) || location.href : location.origin + location.pathname + "?rol=leerling&kamer=" + ROOM; }
-    /* v180: the button itself copies; the popover only says so (and shares). It goes away by itself, unless it is used. */
+    /* v185: the button itself copies; the popover only says so (and shares). It goes away by itself, unless it is used. */
     function label(done){ copyB.innerHTML = SVG(IC.copy) + '<span></span>'; copyB.querySelector("span").textContent = done ? "Kopieer opnieuw" : "Kopieer link"; copyB.classList.toggle("done", !!done);
       box.querySelector(".v51-t").innerHTML = (done ? SVG(IC.check) + " " : "") + '<span></span>'; box.querySelector(".v51-t span").textContent = done ? "Link gekopieerd" : "Link voor je leerling";
       box.querySelector(".v51-d").textContent = done ? "Plak hem in een bericht. Je leerling komt direct in deze les." : SB ? "Je leerling logt in en komt direct in deze les." : "Stuur deze link naar je leerling."; }

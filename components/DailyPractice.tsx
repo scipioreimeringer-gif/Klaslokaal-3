@@ -5,7 +5,7 @@
 // (kind 'daily'). Only real stored data is shown; nothing is invented. AI only for feedback on a free sentence.
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import Link from 'next/link';
-import {Flame,Play,CheckCircle2,XCircle,ArrowRight,Mic,MicOff,RotateCcw,Sparkles,Clock3,PartyPopper,Eye} from 'lucide-react';
+import {Flame,Play,CheckCircle2,ArrowRight,Mic,MicOff,RotateCcw,Sparkles,Clock3,PartyPopper,Eye} from 'lucide-react';
 import {supabase} from '../lib/supabase';
 import {t,tIn,locale} from '../lib/i18n';
 import {Gapped,WordTiles,ConjInfo,SpotFix,GlossLine} from './ExerciseBits';
@@ -81,21 +81,6 @@ export function useDaily(studentId: string, level?: string | null, lang?: string
   return {d, reload: load};
 }
 
-/** Dashboard card (student). */
-export function DailyCard({studentId, level, label}: {studentId: string; level?: string | null; label?: string}) {
-  const {d} = useDaily(studentId, level);
-  if (!d) return <section className="dp-card"><div className="loader small"/></section>;
-  const href = '/oefenen/dagelijks?student=' + encodeURIComponent(studentId);
-  return <section className="dp-card" aria-label={t('Dagelijkse oefeningen')}>
-    <div className="dp-head"><span className="dp-ico" aria-hidden><Sparkles size={18}/></span><div><h3>{t('Dagelijkse oefeningen')}</h3>{label && <small className="muted">{label}</small>}</div>
-      <span className="dp-streak" title={t('Aantal opeenvolgende oefendagen')}><Flame size={15} aria-hidden/> {d.streak}</span></div>
-    {!d.hasMaterial ? <p className="muted small">{t('Nog geen lesmateriaal om te oefenen. Na je eerste lessen verschijnen hier je eigen woorden en verbeterpunten.')}</p> : <>
-      <div className="dp-facts"><span>{t('{0} vragen', d.set.questions.length)}</span><span><Clock3 size={13} aria-hidden/> {t('± {0} min', d.set.minutes)}</span>
-        {d.doneToday && <span className="dp-done"><CheckCircle2 size={13} aria-hidden/> {t('Vandaag: {0}/{1} goed', d.doneToday.score, d.doneToday.total)}</span>}</div>
-      <div className="dp-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={d.doneToday ? 100 : 0} aria-label={t('Voortgang van vandaag')}><span style={{width: d.doneToday ? '100%' : '0%'}}/></div>
-      <Link className="button dp-start" href={href}><Play size={15}/> {d.doneToday ? t('Nog een keer oefenen') : t('Start dagelijkse oefeningen')}</Link></>}
-  </section>;
-}
 
 /* v106: the personal questions of the day are prepared ONCE per relation and local day (server lease, v106.sql) and
    stored; every tab, refresh, re-login or device reuses them. */

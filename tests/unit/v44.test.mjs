@@ -13,14 +13,13 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 const read = f => readFileSync(path.join(root, f), 'utf8');
 const ws = read('components/StudentData.tsx');
 
-test('old deep links keep working: analyses → Lessen, doelen → Voortgang for a student, unknown → Home', () => {
+test('old deep links keep working: analyses → Lessen, unknown → Home', () => {
   assert.match(ws, /const x=t==='analyses'\?'lessen':t==='taken'\?'huiswerk':t\|\|'overzicht';/);
-  assert.match(ws, /if\(viewer==='student'&&x==='doelen'\)return 'voortgang';/);
   assert.match(ws, /if\(viewer==='student'&&\(x==='prive'\|\|x==='geheugen'\|\|x==='resultaten'\)\)return 'overzicht';/, 'private notes and the AI memory never for a student');
   assert.match(ws, /setManage\(initialTab==='analyses'\)/, 'the teacher dashboard link "AI-analyses" opens the report overview');
   assert.match(ws, /\{tab==='doelen'&&viewer==='teacher'&&/, 'Leerpad only for the teacher');
   assert.match(ws, /<a className="tabs-live" href=\{'\/klaslokaal\/live\?student='\+encodeURIComponent\(studentId\)\}/, 'live classroom always visible');
-  for (const k of ["'bord'", "'opnames'", "'prive'", "'oefenen'"]) assert.ok(ws.includes(`{tab===${k}`), k + ' still reachable');
+  for (const k of ["'bord'", "'opnames'", "'prive'"]) assert.ok(ws.includes(`{tab===${k}`), k + ' still reachable');
 });
 test('a lesson page: errors → grammar → this lesson\'s words → deeper look → summary and assignments; notes and homework of the lesson', () => {
   const r = read('components/LessonReport.tsx');
@@ -53,10 +52,4 @@ test('Woorden: filters on lesson language, word class, level, lesson and status;
 test('Huiswerk: days until the optional deadline', () => {   // kinds and statuses: v170.test.mjs
   assert.equal(dueIn(null), null);
   assert.equal(dueIn('2026-11-23T12:00:00Z', Date.parse('2026-11-20T12:00:00Z')).days, 3);
-});
-test('Voortgang (student): lessons, words, grammar points, homework — no learning-path planning or private notes', () => {
-  const p = read('components/StudentProgress.tsx');
-  assert.match(p, /rpc\('student_lesson_summaries',\{sid:studentId\}\)/, 'approved reports only');
-  assert.ok(!/teacher_private_notes|student_goal_progress|curriculum_goals/.test(p));
-  assert.match(ws, /\{tab==='voortgang'&&viewer==='student'&&/);
 });

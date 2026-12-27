@@ -8,8 +8,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 const read = f => readFileSync(path.join(root, f), 'utf8');
 
 test('Mijn leerlijn in Voortgang uses the same LearningPath (no copy); statuses read-only for the student', () => {
-  const sd = read('components/StudentData.tsx');
-  assert.match(sd, /tab==='voortgang'&&viewer==='student'&&<ProgressHub student=\{ws\}\/>/); // v73: Voortgang → Mijn leerlijn
+  assert.match(read('app/voortgang/page.tsx'), /<ProgressHub key=\{full\.id\} student=\{full\}/); // v180: only the page
   assert.match(read('components/Progress.tsx'), /<LearningPath student=\{student\} viewer="student"\/>/);
   const lp = read('components/LearningPath.tsx');
   assert.match(lp, /\{teacher\?<Sel className=\{'cell gsel gs-'\+status\}/, 'only the teacher gets a status control');

@@ -44,7 +44,7 @@ test('key facts above the tabs: 4 small stat cards + focus points from the lates
   assert.match(css, /@media\(max-width:1000px\)\{\.facts-grid\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}\}/);
 });
 test('all tabs kept; compact tab bar scrolls horizontally on small screens', () => {
-  for (const k of ['overzicht', 'lessen', 'analyses', 'woorden', 'doelen', 'huiswerk', 'oefenen', 'bord', 'opnames', 'prive']) assert.ok(ws.includes(`'${k}'`), k);
+  for (const k of ['overzicht', 'lessen', 'analyses', 'woorden', 'doelen', 'huiswerk', 'bord', 'opnames', 'prive']) assert.ok(ws.includes(`'${k}'`), k);
   assert.match(css, /\.compact-ws \.tabs\{[^}]*flex-wrap:nowrap;overflow-x:auto/);
 });
 test('long explanations behind an info icon that also works on touch and keyboard', () => {

@@ -55,17 +55,6 @@ export function summarize(d:Raw,p:Period){
  return {les:lessonStats(d.lessons as never,p),pr:practiceStats(d.practice,p),st:streaks(days,today()),voc:vocabStats(d.vocab,p),hw:homeworkStats(d.assignments,d.submitted),gr:grammarStats(d.progress,d.focus)};
 }
 
-/** Dashboard: one small line of real numbers (same source as Voortgang). Nothing when there is nothing yet. */
-export function ProgressSummary({ids}:{ids:string[]}){
- const {d}=useStats(ids);if(!d)return null;const s=summarize(d,'all');
- if(!s.les.count&&!s.voc.total&&!s.pr.sessions)return null;
- return <section className="mini-summary" aria-label={t('Mijn voortgang')}>
-  <span><BookOpenCheck size={15}/> <b>{s.les.count}</b> {t('lessen')}</span>
-  <span><Languages size={15}/> <b>{s.voc.total}</b> {t('woorden')} <small className="muted">({t('{0} beheerst',s.voc.mastered)})</small></span>
-  <span><Flame size={15}/> <b>{s.st.current}</b> {t('dagen op rij')}</span>
-  <Link className="textlink" href="/voortgang">{t('Alle voortgang')} →</Link>
- </section>
-}
 
 const PER:[Period,string][]=[['week','Deze week'],['month','Deze maand'],['all','Alles']];
 export function StatsView({ids}:{ids:string[]}){
@@ -110,7 +99,7 @@ export function StatsView({ids}:{ids:string[]}){
    <ChartCard className="span2" title={t('Oefenactiviteit')} subtitle={t('Oefensessies per week · gemeten')} empty={charts.practice.every(x=>none(x.value))} emptyText={t('Nog geen oefensessies opgeslagen.')} table={charts.practice}><BarChart data={charts.practice} color={CHART.coral}/></ChartCard>
    <ChartCard title={t('Correcte antwoorden')} subtitle={t('% per week · gemeten')} empty={charts.correct.every(x=>none(x.value))} emptyText={t('Nog geen beantwoorde vragen.')} table={charts.correct}><BarChart data={charts.correct} color={CHART.teal} unit="%"/></ChartCard>
    <ChartCard className="span2" title={t('Groei van je woordenbank')} subtitle={t('Aantal woorden aan het eind van de maand')} empty={!d.vocab.length} emptyText={t('Nog geen woorden in je woordenbank.')} table={charts.words}><LineChart data={charts.words} color={CHART.violet}/></ChartCard>
-   <ChartCard title={t('Lestijd per maand')} subtitle={t('Minuten · volgens de agenda')} empty={charts.minutes.every(x=>none(x.value))} emptyText={t('Nog geen lestijd.')} table={charts.minutes}><BarChart data={charts.minutes} color={CHART.teal} unit=" min"/></ChartCard>
+   <ChartCard title={t('Lestijd per maand')} subtitle={t('Minuten · volgens de agenda')} empty={charts.minutes.every(x=>none(x.value))} emptyText={t('Nog geen lestijd.')} table={charts.minutes}><BarChart data={charts.minutes} color={CHART.teal} unit={' '+t('min')}/></ChartCard>
    <ChartCard title={t('Grammatica beheerst')} subtitle={t('Onderwerpen op “beheerst” gezet per maand · docentbeoordeling')} empty={charts.mastered.every(x=>none(x.value))} emptyText={t('Nog geen onderwerpen als beheerst gemarkeerd.')} table={charts.mastered}><BarChart data={charts.mastered} color={CHART.ochre}/></ChartCard>
   </div>
  </div>

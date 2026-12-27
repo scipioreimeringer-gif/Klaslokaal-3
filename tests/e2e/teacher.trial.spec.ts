@@ -21,7 +21,7 @@ test('v136: name + one click = a link for one student; nothing is made without t
   await server(page, false); await box.getByRole('button', {name: 'Maak link'}).click(); await expect(box.getByRole('status')).toContainText('herkent de sleutel niet'); expect(made).toHaveLength(0);
   await page.unroute('**/api/invitation'); await server(page, true); await box.getByRole('button', {name: 'Maak link'}).click();
   await expect(box.getByLabel('Proefleslink')).toHaveValue(new RegExp('/uitnodiging\\?proef=1&token=b{64}$')); await expect(box).toContainText('24 uur'); await expect(box).toContainText('Link gekopieerd');
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/proef=1&token=b{64}$/);   // v180: made and copied in one click
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/proef=1&token=b{64}$/);   // v185: made and copied in one click
   await shot(page, 'made');
   expect(made).toHaveLength(1); expect(made[0].name).toBe('Anna'); expect(made[0].email).toMatch(/^proefles-[0-9a-f]{32}@proefles\.invalid$/);
   await expect(page.locator('.trial-tag')).toHaveCount(1);
