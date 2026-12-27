@@ -3,6 +3,7 @@ import type {SupabaseClient} from '@supabase/supabase-js';
 import {isMissingMigration} from './data';
 import {lessonCards} from './lessonCards';
 import {t, getLang} from './i18n';
+import {loadLibrary} from './library';
 import {authFetch, freshToken} from './authFetch';
 /** Calendar date on this device (a lesson at 21:00 in Brazil belongs to that day, not to the next UTC day). */
 const localDate = () => new Date().toLocaleDateString('en-CA');
@@ -20,6 +21,9 @@ export type TeachyBridge = {
   /** v46: images in the shared Canvas (private Storage bucket; the Canvas only stores the path). Teacher and linked student. */
   uploadCanvasImage?(file: Blob): Promise<{path?: string; error?: string}>;
   canvasImageUrl?(path: string): Promise<string | null>;
+  /** v174 teacher only: lessons from the library, shown in the Slides panel (the student only receives the shown slide). */
+  library?(): Promise<{id: string; subject: string; level: string; no: number; title: string; path: string}[]>;
+  libraryPdf?(path: string): Promise<Blob | null>;
   /** v43 teacher only: heartbeat with the joint presence (seconds) of this classroom session; the server registers the lesson. */
   presence?(p: {key: string; joint: number}): Promise<{registered?: boolean; threshold?: number; expired?: boolean; error?: string}>;
   version: 1;
@@ -274,6 +278,8 @@ export function createTeacherBridge(db: SupabaseClient, opts: {teacherId: string
     },
     translate: translator(db),
     ...canvasImages(db, opts.studentId),
+    library: async () => { const r = await loadLibrary(db); if (r.error && !r.missing) throw new Error(r.error); return r.rows.filter(i => i.pdf_path).map(i => ({id: i.id, subject: i.subject, level: i.level, no: i.lesson_no, title: i.title, path: i.pdf_path!})); },
+    libraryPdf: async path => { const r = await db.storage.from('library').download(path); return r.error ? null : r.data; },
     tidy: blocks => postJson(db, '/api/ai/tidy', {studentId: opts.studentId, blocks}),
     // v62: canvas → central word bank (one page or all pages; list = grammar word list of that page)
     vocab: (o: {page?: number | null; list?: boolean; listOnly?: boolean; action?: string}) => postJson(db, '/api/vocab/detect', {studentId: opts.studentId, lessonId: opts.lessonId || null, page: o.page ?? null, list: !!o.list, listOnly: !!o.listOnly, action: o.action || null}),

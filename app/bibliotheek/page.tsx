@@ -1,3 +1,5 @@
 'use client';
-import {t} from '../../lib/i18n';
-import Nav from '../../components/Nav';export default function Bibliotheek(){return <Nav><h1>{t("Materialenbibliotheek")}</h1><div className="card"><h3>{t("Jouw lesmateriaal")}</h3><p className="muted">{t("Bestanden, presentaties en gedeelde oefeningen komen hier. De uploadfunctie is nog niet actief.")}</p></div></Nav>}
+import Nav from '../../components/Nav';
+import {useAuth} from '../../components/Auth';
+import {StudentLibrary,TeacherLibrary} from '../../components/Library';
+export default function Bibliotheek(){const {user,canTeach,mode}=useAuth();return <Nav>{user&&(canTeach&&mode==='teacher'?<TeacherLibrary/>:<StudentLibrary/>)}</Nav>}

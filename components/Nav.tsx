@@ -45,7 +45,7 @@ function Frame({children}:{children:React.ReactNode}){
  const material=[{href:'/leerlijnen',icon:Route,label:tt('Leerlijnen')},{href:'/bibliotheek',icon:Library,label:tt('Bibliotheek')},{href:'/tools',icon:Sparkles,label:tt('AI & tools')}];
  // v173 (owner): one place per question. Homework is not a separate item any more: it is in the language (number of open
  // assignments behind the language), on Overzicht and under the bell. Mijn lessen opens the lessons, not the same page as a language.
- const studentNav=[{href:'/',icon:Home,label:tt('Overzicht')},{href:'/oefenen',icon:Gamepad2,label:tt('Oefenen')},{href:LESSONS_HREF,icon:BookOpen,label:tt('Mijn lessen')},{href:'/voortgang',icon:TrendingUp,label:tt('Voortgang')},{href:'/agenda',icon:CalendarDays,label:tt('Agenda')},{href:'/klaslokaal/live',icon:Video,label:tt('Klaslokaal')}];
+ const studentNav=[{href:'/',icon:Home,label:tt('Overzicht')},{href:'/oefenen',icon:Gamepad2,label:tt('Oefenen')},{href:LESSONS_HREF,icon:BookOpen,label:tt('Mijn lessen')},{href:'/voortgang',icon:TrendingUp,label:tt('Voortgang')},{href:'/agenda',icon:CalendarDays,label:tt('Agenda')},{href:'/klaslokaal/live',icon:Video,label:tt('Klaslokaal')},{href:'/bibliotheek',icon:Library,label:tt('Lesmateriaal')}];
  const studentAccount=[{href:'/docenten',icon:UsersRound,label:tt('Mijn docenten')},{href:'/betalingen',icon:Wallet,label:tt('Betalingen')},{href:'/account',icon:Settings,label:tt('Instellingen')}];
  const links=mode==='teacher'?work:studentNav;
  const item=({href,icon:Icon,label}:(typeof work)[number])=><Link className={active(href)?'active':''} href={href} key={href} title={collapsed?label:undefined} aria-label={label} onClick={()=>setOpen(false)}><Icon size={18}/><span className="nl">{label}</span></Link>;
