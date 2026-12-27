@@ -54,7 +54,7 @@ export function DailyRoute({studentId,lang,level,userId,mode='daily',autoStart=f
  const [ex]=useExplainLang(lang,studentId);const wp=useWordPractice(studentId,lang); // v160: the new exercises replace the ten questions once they are switched on
  const [between,setBetween]=useState<{kind:RoundKind;score:number;total:number;xp:number}|null>(null);
  // plan once: today's route is stored and reused; a mixed practice gets a fresh plan (new seed) every time
- useEffect(()=>{if(!sets)return;if(mode==='daily'&&daily.route===null)save(planRoute(day,available(sets),{level:lvl}));if(mode==='mixed'&&!mixed)setMixed(planRoute(day,available(sets),{level:lvl,mixed:true}))},[sets,daily.route,mixed]);// eslint-disable-line react-hooks/exhaustive-deps
+ useEffect(()=>{if(!sets)return;if(mode==='daily'&&daily.route===null)save(planRoute(day,available(sets),{level:lvl,ownErrors:sets.errors.filter(x=>x.source==='own').length}));if(mode==='mixed'&&!mixed)setMixed(planRoute(day,available(sets),{level:lvl,mixed:true}))},[sets,daily.route,mixed]);// eslint-disable-line react-hooks/exhaustive-deps
  const startPos=useRef<{cur:number;pos:number;dk?:string[]}|null>(null);
  if(r&&(!startPos.current||startPos.current.cur!==r.cur))startPos.current={cur:r.cur,pos:r.pos,dk:r.dk};
  const live=useRef(r);live.current=r;

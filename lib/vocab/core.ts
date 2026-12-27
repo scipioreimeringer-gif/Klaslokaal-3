@@ -29,9 +29,10 @@ export const words = (s: string) => (String(s).match(/[\p{L}\p{N}'’-]+/gu) || 
 export const normTerm = (s: string) => String(s || '').toLowerCase().replace(/[“”"‘’`]/g, "'").replace(/[.,;:!?()[\]]+/g, ' ').replace(/\s+/g, ' ').trim();
 
 const ARTICLE = /^(de|het|een|the|a|an|o|os|as|um|uma|el|la|los|las|un|una|le|les|l'|der|die|das|ein|eine|to)$/i;
-export type Candidate = {term: string; translation: string; example: string; page: string; kind: 'word' | 'expression'; reason: 'pair' | 'list' | 'short'};
+export type Candidate = {term: string; translation: string; example: string; page: string; kind: 'word' | 'expression'; reason: 'pair' | 'list' | 'short'; /** v194: the "meaning" stood in brackets, so it may also be a clarification: gescheiden (uit elkaar) */ note?: boolean};
 const PAIR = /^\s*(.{1,80}?)\s*(?:\s(?:=|–|—|->|→|:|-)\s|\t+|\s\|\s)\s*(.{1,160})$/u;   // v62: also tab / table cell separators
 const PAREN = /^\s*([^()]{1,60}?)\s*\(([^()]{1,100})\)\s*$/u;
+const VERB_NOTE = /^([\p{L}]+)\s*\((hebben|krijgen|houden|maken|doen|nemen|geven)\)$/iu;
 /** Sentence-like text (grammar explanations, example sentences): never a word card on its own. */
 export function isSentence(s: string) {
   const w = words(s).length;
@@ -49,9 +50,10 @@ export function candidatesFrom(blocks: Block[], page: string): Candidate[] {
   const out: Candidate[] = [];
   blocks.forEach((b, i) => {
     if (b.type === 'h' || markedWrong(b.text) || hasContact(b.text)) return;
-    const text = b.text.replace(/^[•·*\-–]\s+|^\d+[.)]\s+/, '').trim();
+    const text = b.text.replace(/^[•·*\-–]\s+|^\d+[.)]\s+/, '').replace(/\s*(->|→|=)\s*$/, '')   // v194: "autie ->" (meaning not typed yet)
+      .replace(VERB_NOTE, (all, a: string, v: string) => /(d|t|en)$/i.test(a) ? all : a + ' ' + v).trim();   // "gelijk (hebben)" = gelijk hebben; "gewerkt (hebben)" is grammar
     if (!text || /^https?:\/\//.test(text)) return;
-    const pm = PAIR.exec(text) || PAREN.exec(text);
+    const pair = PAIR.exec(text), pm = pair || PAREN.exec(text);
     let term = '', translation = '', reason: Candidate['reason'] = 'short';
     if (pm && (words(pm[1]).length <= 5 && !isSentence(pm[1]) || longExpression(pm[1]))) { term = pm[1].trim(); translation = pm[2].trim(); reason = 'pair'; }
     else if (!isSentence(text) && words(text).length <= 5 && !/[.!?]$/.test(text) || (b.type === 'li' && words(text).length <= 5)) { term = text.replace(/[.,;:]$/, '').trim(); reason = b.type === 'li' ? 'list' : 'short'; }
@@ -60,7 +62,7 @@ export function candidatesFrom(blocks: Block[], page: string): Candidate[] {
     const next = blocks[i + 1];
     const example = next && next.type !== 'h' && !markedWrong(next.text) && !hasContact(next.text) && isSentence(next.text) && normTerm(next.text).includes(normTerm(term).replace(/^(de|het|een|the|a|an|o|a|os|as|el|la|los|las|le|la|les|der|die|das)\s+/, '')) ? next.text.slice(0, 300) : '';
     const wc = words(term).length, article = ARTICLE.test(words(term)[0] || '');
-    out.push({term: term.slice(0, 120), translation: translation.slice(0, 300), example, page, kind: wc > 2 || (wc === 2 && !article) ? 'expression' : 'word', reason});
+    out.push({term: term.slice(0, 120), translation: translation.slice(0, 300), example, page, kind: wc > 2 || (wc === 2 && !article) ? 'expression' : 'word', reason, ...(translation && !pair ? {note: true} : {})});
   });
   return out;
 }

@@ -50,6 +50,6 @@ test('all tabs kept; compact tab bar scrolls horizontally on small screens', () 
 test('long explanations behind an info icon that also works on touch and keyboard', () => {
   const tip = read('components/InfoTip.tsx');
   assert.match(tip, /aria-expanded=\{open\}/); assert.match(tip, /onClick=\{\(\)=>setOpen\(o=>!o\)\}/);
-  assert.match(read('components/Learning.tsx'), /<InfoTip text=\{tt\("Moeilijke woorden komen vaker terug/);
+  assert.match(read('components/Learning.tsx'), /<InfoTip text=\{tt\("Twee keer “Ken ik”/);
   assert.match(read('components/LearningPath.tsx'), /<InfoTip text=\{tt\("Standaardleerlijn op basis van het ERK/);
 });

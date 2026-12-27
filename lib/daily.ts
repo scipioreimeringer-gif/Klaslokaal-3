@@ -41,6 +41,8 @@ function shuffle<T>(a: T[], r: () => number) { const x = a.slice(); for (let i =
 const lvl = (l: string | null | undefined) => Math.max(0, ['A0', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'].indexOf(String(l || 'A1').toUpperCase()));
 const H = 3600e3;
 
+/** v194: an own mistake known twice in a row rests (a month, then longer). Made again in a later lesson = a new key, so it returns. */
+export const mistakeRests = (s: {streak: number; due_at: string} | null | undefined, now = Date.now()) => !!s && s.streak >= 2 && Date.parse(s.due_at) > now;
 /** Higher = more urgent. Due items, difficult words and repeated mistakes come first; something practised in the
  *  last ~20 hours waits (unless it went wrong), so the same question does not come back every day. */
 export function priority(o: {due_at: string; wrong_count: number; difficult?: boolean; repeats?: number; last?: string | null; streak: number}, now: number) {
@@ -133,7 +135,7 @@ export function buildDaily(input: {studentId: string; day: string; level?: strin
   const now = input.now ?? Date.now(), r = rng(seedOf(input.studentId + '|' + input.day)), L = lvl(input.level), max = input.max ?? 10;
   const st = new Map(input.state.map(s => [s.item_key, s]));
   const words = input.words.filter(w => w.term && w.translation);
-  const mistakes = uniqueMistakes(input.mistakes);
+  const mistakes = uniqueMistakes(input.mistakes).filter(m => !mistakeRests(st.get(m.key), now));
   const lang = input.lang || '';
   // grammar of the bank: never above the level; A0/A1 only A1 material
   const bank = grammarBank(lang).filter(g => g.level <= Math.max(1, L));

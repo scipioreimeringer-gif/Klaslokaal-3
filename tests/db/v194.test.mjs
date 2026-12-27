@@ -1,0 +1,38 @@
+// v194: "Ken ik" twice = a month of rest, for words (both directions together) and own mistakes (PGlite, real RLS).
+import {PGlite} from '@electric-sql/pglite';
+import {pgcrypto} from '@electric-sql/pglite/contrib/pgcrypto';
+import {sql, SUPABASE_EMULATION, MIGRATIONS, as} from './emulation.mjs';
+let passes = 0, failures = 0;
+const ok = (c, m) => { c ? passes++ : failures++; console.log(`  ${c ? '✓' : '✗'} ${m}`); };
+const pg = new PGlite({extensions: {pgcrypto}});
+await pg.exec(SUPABASE_EMULATION);
+for (const f of [...MIGRATIONS, ...[26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 38, 40, 43, 44, 45, 47, 48, 64, 68, 75, 76, 106, 117].map(n => `v${n}.sql`)]) await pg.exec(sql(f));
+const T = '00000000-0000-0000-0000-0000000001d1', U = '00000000-0000-0000-0000-0000000001d2', X = '00000000-0000-0000-0000-0000000001d3';
+for (const [u, r] of [[T, 'teacher'], [U, 'student'], [X, 'student']]) await pg.exec(`insert into auth.users(id,email,email_confirmed_at) values ('${u}','${u}@x.nl',now()); insert into public.profiles(id,email,role) values ('${u}','${u}@x.nl','${r}') on conflict (id) do update set role=excluded.role`);
+const sid = (await pg.query(`insert into public.students(teacher_id,user_id,email,name,curriculum_subject) values ($1,$2,'u@x.nl','S','nl') returning id`, [T, U])).rows[0].id;
+const word = async t => (await pg.query(`insert into public.vocab_items(student_id,term,translation) values ($1,$2,'x') returning id`, [sid, t])).rows[0].id;
+const legacy = await word('de loop'), w = await word('wagenziek'), v = await word('het criterium');
+await pg.query(`update public.vocab_items set status='mastered', srs_passive=3, streak=9 where id=$1`, [legacy]);
+await pg.exec(sql('v194.sql')); await pg.query('update public.vocab_items set known_times=3 where id=$1', [legacy]); await pg.exec(sql('v194.sql'));
+const row = async id => (await pg.query(`select *, round(extract(epoch from due_at-now())/86400)::int d, round(extract(epoch from due_passive-now())/86400)::int dp, round(extract(epoch from due_active-now())/86400)::int da from public.vocab_items where id=$1`, [id])).rows[0];
+ok((await row(legacy)).known_times === 3 && (await row(w)).known_times === 0, 'runs twice; the carry-over happens once');
+const rec = (u, p, srs) => as(pg, u, () => pg.query('select public.record_practice($1,$2::jsonb,$3)', [sid, JSON.stringify(p), srs]));
+const press = (id, good = true, dir = 'passive') => rec(U, {source: 'flashcards', vocab_id: id, direction: dir, result: good ? 'self_known' : 'self_again'}, good);
+const later = (id, t = '1 hour') => pg.query(`update public.vocab_items set last_practiced_at = last_practiced_at - $2::interval, last_wrong_at = last_wrong_at - $2::interval where id=$1`, [id, t]);
+await press(w); let r = await row(w); ok(r.known_times === 1 && r.d === 1 && r.status === 'practicing', 'once → tomorrow');
+await press(w); ok((await row(w)).known_times === 1, 'a double click counts once');
+await later(w); await press(w, true, 'active'); r = await row(w);
+ok(r.known_times === 2 && r.d === 30 && r.dp === 30 && r.da === 30 && r.status === 'mastered', 'the second time, also in the other direction → 30 days in both directions');
+for (const d of [60, 120, 120]) { await later(w); await press(w); ok((await row(w)).d === d, `after that ${d} days`); }
+await later(w); await press(w, false); r = await row(w); ok(r.known_times === 0 && r.status === 'practicing' && r.d === 0, 'wrong → back soon, count from zero');
+await later(w); await press(w); ok((await row(w)).d === 1, 'and it is known once again');
+await press(v, false); await press(v); await later(v, '2 minutes'); await press(v); ok((await row(v)).known_times === 1, 'right just after a miss stays the first time');
+const err = async good => { await rec(U, {source: 'errors', item_kind: 'mistake', ref: 'err:a1:e1', result: good ? 'self_known' : 'wrong'}, good); return (await pg.query(`select streak, round(extract(epoch from due_at-now())/86400)::int d from public.practice_items where item_key='err:a1:e1'`)).rows[0]; };
+const wait = () => pg.query(`update public.practice_items set last_practiced_at = now() - interval '1 hour'`);
+ok((await err(true)).d === 1 && (await err(true)).streak === 1, 'mistake: once → tomorrow, double click counts once');
+await wait(); ok((await err(true)).d === 30, 'mistake: twice → 30 days'); await wait(); ok((await err(true)).d === 60, 'then 60 days');
+await wait(); const bad = await err(false); ok(bad.streak === 0 && bad.d === 0, 'mistake made again → back soon');
+for (let i = 0; i < 2; i++) await rec(U, {source: 'daily', item_kind: 'grammar', ref: 'gr:tp:nt2-a1-01', result: 'correct'}, true);
+ok((await pg.query(`select streak, round(extract(epoch from due_at-now())/86400)::int d from public.practice_items where item_key like 'gr:%'`)).rows[0].d === 2, 'grammar keeps its own rhythm');
+let denied = false; try { await rec(X, {source: 'flashcards', vocab_id: w, result: 'self_known'}, true); } catch { denied = true; } ok(denied, 'another learner cannot press for this learner');
+console.log(`v194: ${passes} passed, ${failures} failed`); if (failures) process.exit(1);

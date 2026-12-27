@@ -12,10 +12,10 @@ export type Round = {kind: RoundKind; n: number; items: unknown[] | null};
 export type RouteState = {v: 1; day: string; rounds: Round[]; cur: number; pos: number; res: {score: number; total: number; xp: number}[]; done: boolean};
 
 /** Plan today's rounds from the items that are really available (frozen copies of the decks are stored with the route). */
-export function planRoute(day: string, avail: Partial<Record<RoundKind, unknown[]>>, o: {level?: string; mixed?: boolean} = {}): RouteState {
+export function planRoute(day: string, avail: Partial<Record<RoundKind, unknown[]>>, o: {level?: string; mixed?: boolean; /** v194: own mistakes from the lessons that are not known yet */ ownErrors?: number} = {}): RouteState {
   const L = Math.max(0, ['A0', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'].indexOf(String(o.level || 'A1').toUpperCase()));
   const base: [RoundKind, number][] = o.mixed ? [['quiz', 5], ['conjugate', 4], ['sentence', 3], ['errors', 3], ['typing', 4]]
-    : L <= 1 ? ROUTE_DEFAULT.map(([k, n]) => (k === 'errors' ? ['typing', 4] : [k, n]) as [RoundKind, number]) : ROUTE_DEFAULT;
+    : L <= 1 && (o.ownErrors || 0) < MIN.errors ? ROUTE_DEFAULT.map(([k, n]) => (k === 'errors' ? ['typing', 4] : [k, n]) as [RoundKind, number]) : ROUTE_DEFAULT;
   const used = new Set<RoundKind>(), rounds: Round[] = [];
   for (const [k, n] of base) {
     if (k === 'daily') { rounds.push({kind: 'daily', n, items: null}); used.add(k); continue; }

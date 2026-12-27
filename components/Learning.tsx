@@ -19,7 +19,8 @@ import {grammarBank,type GItem,type Note} from '../lib/grammar';
 import {loadBank,type BankItem} from '../lib/wordbank';
 import {errorsOf} from '../lib/analysis/core';
 import {logPractice,type Attempt} from '../lib/practiceLog';
-import {flashStart,flashAnswer} from '../lib/wordSelect';
+import {flashStart,flashAnswer,resting} from '../lib/wordSelect';
+import {mistakeRests} from '../lib/daily';
 const hasGrammar=(lang:string)=>grammarBank(lang).length>0;
 import {PenLine,Repeat,Wrench,CalendarDays,Clock3,Languages} from 'lucide-react';
 import {WaitBar} from './PrepLoader';
@@ -100,6 +101,9 @@ export function VocabManager({studentId,viewer,lang}:{studentId:string;viewer:'t
  async function patch(v:VocabItem,p:Partial<VocabItem>){setItems(x=>x?.map(i=>i.id===v.id?{...i,...p}:i)||null);const r=await supabase()!.from('vocab_items').update({...p,updated_at:new Date().toISOString()}).eq('id',v.id);if(r.error)setErr(r.error.message)}
  // v148: another word → the old forms and word class no longer fit
  const rename=(v:VocabItem,term:string)=>{if(!term.trim()||term===before.current)return term.trim()?undefined:void load();const other=viewer==='teacher'&&otherWord(term,before.current);if(other)refill();void patch(v,{term:term.trim(),...(other?{pos:null,...('grammar' in v?{grammar:null}:{}),...('gloss' in v?{gloss:{}}:{})}:{})} as Partial<VocabItem>)};
+ // v194: "Ken ik" in the word list counts like the button on a flashcard (twice = a month of rest)
+ const [pressed,setPressed]=useState<Set<string>>(new Set());
+ async function know(v:VocabItem){setPressed(x=>new Set(x).add(v.id));await logPractice(supabase()!,studentId,{source:'flashcards',result:'self_known',item_kind:'word',vocab_id:v.id,qtype:'list',direction:'passive',prompt:v.term,correct:v.translation},true);await load()}
  async function del(v:VocabItem){if(!confirm(viewer==='teacher'?tt('"{0}" verwijderen? Het wordt niet opnieuw voorgesteld.',v.term):tt("\"{0}\" verwijderen?", v.term)))return;await supabase()!.from('vocab_items').delete().eq('id',v.id);await load()}
  if(!items)return <div className="loader small"/>;
  // v113: words, fixed expressions and (apart) sentences that still have to be checked
@@ -136,7 +140,7 @@ export function VocabManager({studentId,viewer,lang}:{studentId:string;viewer:'t
    <td>{canEdit(v)?<input className="cell" value={v.term} onChange={e=>setItems(x=>x?.map(i=>i.id===v.id?{...i,term:e.target.value}:i)||null)} onFocus={e=>{before.current=e.target.value}} onBlur={e=>rename(v,e.target.value)}/>:<b>{v.term}</b>}<GrammarInfo g={(v as {grammar?:Gram|null}).grammar}/>{viewer==='teacher'&&'grammar' in v&&<WordForms term={v.term} grammar={v.grammar as never} pos={v.pos} lang={(v.lang||lang).slice(0,2)} onSave={x=>patch(v,x as Partial<VocabItem>)}/>}{waits(v)&&<div><button type="button" className="button small" onClick={()=>void patch(v,{approved_at:new Date().toISOString()})}><Check size={13}/> {tt('Goedkeuren')}</button></div>}</td>
    <td>{isNlVerb(v as {grammar?:unknown})?<details className="tr-hidden"><summary className="muted small">{tt('vertaling')}</summary>{canEdit(v)?<input className="cell" value={v.translation} onChange={e=>setItems(x=>x?.map(i=>i.id===v.id?{...i,translation:e.target.value}:i)||null)} onBlur={e=>void patch(v,{translation:e.target.value})}/>:v.translation}</details>:canEdit(v)?<input className="cell" value={v.translation} onChange={e=>setItems(x=>x?.map(i=>i.id===v.id?{...i,translation:e.target.value}:i)||null)} onBlur={e=>void patch(v,{translation:e.target.value})}/>:v.translation}</td>
    <td className="muted">{canEdit(v)?<input className="cell" value={v.example} onChange={e=>setItems(x=>x?.map(i=>i.id===v.id?{...i,example:e.target.value}:i)||null)} onBlur={e=>void patch(v,{example:e.target.value})}/>:v.example}</td>
-   <td>{viewer==='teacher'?<Sel className="cell" value={v.status} onChange={e=>void patch(v,{status:e.target.value as VocabItem['status']})}>{(['new','practicing','mastered'] as const).map(s=><option key={s} value={s}>{VOCAB_STATUS_LABEL[s]}</option>)}</Sel>:<span className={'vstat vs-'+v.status}>{VOCAB_STATUS_LABEL[v.status]}</span>}<small className="muted block">{v.correct_count}✓ {v.wrong_count}✗</small></td>
+   <td>{viewer==='teacher'?<Sel className="cell" value={v.status} onChange={e=>void patch(v,{status:e.target.value as VocabItem['status']})}>{(['new','practicing','mastered'] as const).map(s=><option key={s} value={s}>{VOCAB_STATUS_LABEL[s]}</option>)}</Sel>:<span className={'vstat vs-'+v.status}>{VOCAB_STATUS_LABEL[v.status]}</span>}<small className="muted block">{v.correct_count}✓ {v.wrong_count}✗</small>{viewer==='student'&&(resting(v)?<small className="muted block">{tt('Terug op {0}',niceDate(v.due_at.slice(0,10)))}</small>:pressed.has(v.id)?<small className="muted block">{tt('Nog één keer “Ken ik” op een later moment')}</small>:<button type="button" className="button small secondary" onClick={()=>void know(v)}><Check size={13}/> {tt('Ken ik')}</button>)}</td>
    <td className="muted small-print">{v.lesson_date?niceDate(v.lesson_date):niceDate(v.created_at)}{v.lesson_dates.length>1&&<small className="block">{tt('in {0} lessen',v.lesson_dates.length)}</small>}{v.pos?<small className="block">{(posIcon(v.pos)+' '+v.pos).trim()}</small>:null}</td>
    <td><span className="tag">{v.source==='lesson'?tt("les"):v.source==='ai'?tt("lesverslag"):v.source==='canvas'?tt("canvas"):v.source==='level'?tt("nieuw van het niveau"):v.source==='student'?tt("zelf"):tt("docent")}</span>{v.difficult&&<span className="tag uncertain">{tt('moeilijk')}</span>}{viewer==='teacher'&&v.approved_at&&<small className="block muted"><Check size={11} aria-hidden/> {tt('goedgekeurd')}</small>}{viewer==='teacher'&&<button className="iconbtn" title={v.difficult?tt('Niet meer als moeilijk markeren'):tt('Markeren als moeilijk')} onClick={()=>void patch(v,{difficult:!v.difficult})}><Flag size={13}/></button>}</td>
    <td>{canEdit(v)&&<button className="iconbtn danger" title={tt("Verwijderen")} onClick={()=>void del(v)}><Trash2 size={14}/></button>}</td></tr>)}</tbody>)}</table>}
@@ -173,7 +177,7 @@ const BankTag=({on}:{on:boolean})=>on?<span className="tag pr-bank" title={tt('N
 export function useGameSets(studentId:string|null,lang:string,level:Lvl,seed:number,exIn?:string){
  const [exDef]=useExplainLang(lang,studentId||undefined);const ex=exIn||exDef; // v95: translation language of word meanings
  const [focusKeys,setFocusKeys]=useState<string[]>([]);
- const [own,setOwn]=useState<OwnWord[]|null>(null);const [bank,setBank]=useState<BankItem[]>([]);const [errs,setErrs]=useState<{key:string;original:string;corrected:string;why?:string}[]>([]);
+ const [own,setOwn]=useState<OwnWord[]|null>(null);const [bank,setBank]=useState<BankItem[]>([]);const [errs,setErrs]=useState<{key:string;original:string;corrected:string;why?:string;later?:boolean}[]>([]);
  const [sessions,setSessions]=useState<SessionRow[]>([]);const [due,setDue]=useState(0);
  const load=useCallback(async()=>{const db=supabase()!;
   setBank(await loadBank(lang));
@@ -182,9 +186,11 @@ export function useGameSets(studentId:string|null,lang:string,level:Lvl,seed:num
   const gl=await loadGlosses(db,studentId,ex);const shown=withMeaning(r.items.filter(i=>i.translation||gl.glosses[i.id]),gl,level); // v95: A1 translation, from A2 meaning + translation as help
   setOwn(practiceOrder(shown).map(i=>({...i,grammar:(i as {grammar?:unknown}).grammar as never}))); // v106: + spaced-repetition fields for the shared word selector
   // own mistakes: only those the teacher approved (never "for later" material), each unique mistake once
-  const s=await db.rpc('student_lesson_summaries',{sid:studentId});const seen=new Set<string>();
+  const [s,ps]=await Promise.all([db.rpc('student_lesson_summaries',{sid:studentId}),db.from('practice_items').select('item_key,streak,due_at').eq('student_id',studentId).like('item_key','err:%').limit(3000)]);const seen=new Set<string>();
+  const st=new Map(((ps.data||[]) as {item_key:string;streak:number;due_at:string}[]).map(x=>[x.item_key,x])); // v194: known twice = rests a month
   setErrs(((s.data||[]) as {id:string;final:unknown}[]).flatMap(x=>errorsOf(x.final as never).filter(e=>e.status!=='rejected'&&!e.later&&e.original&&e.corrected).map(e=>({key:`err:${x.id}:${e.id}`.slice(0,200),original:e.original,corrected:e.corrected,why:e.why})))
-   .filter(e=>{const k=(e.original+'|'+e.corrected).toLowerCase();if(seen.has(k))return false;seen.add(k);return true}));
+   .filter(e=>{const k=(e.original+'|'+e.corrected).toLowerCase();if(seen.has(k))return false;seen.add(k);return true})
+   .filter(e=>!mistakeRests(st.get(e.key))).map(e=>({...e,later:(st.get(e.key)?.streak||0)>0&&new Date(st.get(e.key)!.due_at).getTime()>Date.now()})));
   setFocusKeys((await focusKeysOf(db,studentId)).focus); // v68: learning-line topics in development / recent lesson topics first
   const p=await db.from('practice_sessions').select('kind,score,total,created_at,details').eq('student_id',studentId).in('kind',GAME_KINDS).order('created_at',{ascending:false}).limit(300);
   setSessions(p.error?[]:(p.data||[]) as SessionRow[])},[studentId,lang,ex,level]);
@@ -196,7 +202,7 @@ export function useGameSets(studentId:string|null,lang:string,level:Lvl,seed:num
   // v67: match = unique, unambiguous pairs of one coherent group; quiz = vocabulary + grammar of the level (~40%)
   const pairs={...pairsRaw,cards:matchDeck(pairsRaw.cards,MATCH[level],seed+1)};
   return {words,pairs,quizPool:[...own.map(w=>({key:'v:'+w.id,term:w.term,meaning:w.translation,pos:w.pos||undefined,source:'own' as const})),...wordDeck([],bank,level,60,seed+2).cards],gquiz:grammarQuiz(lang,level,Math.round(n*0.4),seed,focusKeys),
-   sentence:sentenceSet(own,lang,level,10,seed),conjugate:(()=>{const mine=ownConjugations(own as Parameters<typeof ownConjugations>[0],lang,level,4,seed);return [...mine,...conjugationSet(lang,level,10-mine.length,seed)]})(),errors:correctionSet(errs,lang,level,8,seed)}},[own,bank,errs,lang,level,seed,focusKeys]);
+   sentence:sentenceSet(own.filter(w=>!resting(w)),lang,level,10,seed),conjugate:(()=>{const mine=ownConjugations(own as Parameters<typeof ownConjugations>[0],lang,level,4,seed);return [...mine,...conjugationSet(lang,level,10-mine.length,seed)]})(),errors:correctionSet(errs,lang,level,8,seed)}},[own,bank,errs,lang,level,seed,focusKeys]);
  return {sets,own,errs,sessions,due,load};
 }
 export type GameSets=NonNullable<ReturnType<typeof useGameSets>['sets']>;
@@ -229,7 +235,7 @@ export function VocabGames({studentId,lang,level,start}:{studentId:string|null;l
  const supported=hasGrammar(lang);
  return <div>
   {result&&<div className="game-result"><Trophy size={18}/> {result}</div>}
-  {studentId&&own!.length>0&&<p className="muted">{tt("{0} woorden staan klaar om te herhalen.", due)} <InfoTip text={tt("Moeilijke woorden komen vaker terug (gespreide herhaling); na 5 keer achter elkaar goed is een woord “beheerst”.")}/></p>}
+  {studentId&&own!.length>0&&<p className="muted">{tt("{0} woorden staan klaar om te herhalen.", due)} <InfoTip text={tt("Twee keer “Ken ik” (of goed) en een woord rust een maand. Fout? Dan komt het snel terug.")}/></p>}
   {fromBank>0&&<p className="muted small pr-note"><Sparkles size={14}/> {own!.length?tt('Je woordenlijst heeft op dit niveau te weinig woorden; {0} woorden komen uit de oefenbank.',fromBank):tt('Nog geen eigen woorden: je oefent met woorden uit de oefenbank.')}</p>}
   {!studentId&&<p className="muted small pr-note">{tt('Zelfstudie: je oefent met de oefenbank. Resultaten worden bewaard zodra je een docent hebt voor deze taal.')}</p>}
   <div className="row end"><ExplainLangSelect value={ex} onChange={setEx}/></div>
@@ -271,7 +277,7 @@ function GameShell({title,i,n,onQuit,children,intro}:{title:string;i:number;n:nu
 
 /* v42: both directions — lesson language → meaning (passive) and meaning → lesson language (active); from B1 the harder
    direction by default. v106: spaced repetition per direction — "Ken ik" takes the card out of the round and lengthens
-   its interval (1 · 3 · 7 · 14 · 30 days …); "Nog oefenen" brings it back a few cards later (at most twice, so a round
+   its interval (v194: tomorrow, then 30 · 60 · 120 days); "Nog oefenen" brings it back a few cards later (at most twice, so a round
    always ends) and shortens the interval. The score counts cards known at first sight (no reward for retries). */
 export function Flashcards({deck,ctx,onDone}:{deck:Card[];ctx:Ctx;onDone:(s:string)=>void}){
  const [round,setRound]=useState(()=>flashStart(deck.map(c=>c.key)));const [flip,setFlip]=useState(false);
@@ -343,6 +349,9 @@ export function TypeGame({title,intro,kind,items,ctx,onDone,long,conj}:{title:st
  const norm=(s:string)=>conj?bareForm(s):long?s.replace(/[.,!?;:"“”'’¿¡]/g,'').replace(/\s+/g,' ').trim():s;
  async function submit(e:React.FormEvent){e.preventDefault();if(res){setRes(null);setVal('');if(i+1>=items.length){await saveGameSession(ctx,kind,score.current,items.length,started.current,{wrong:wrong.current,own:items.filter(x=>x.source==='own').length,bank:items.filter(x=>x.source==='bank').length});onDone(tt('{0}: {1} van {2} goed',title,score.current,items.length))}else{setI(i+1);setTimeout(()=>inp.current?.focus(),0)}return}
   if(!val.trim())return;const r0=checkText(norm(val),it.answers.map(norm)),nr=r0==='wrong'&&!conj?nearAnswer(val,it.answers,{type:long?'correct':'fill',topic:it.vocabId?null:it.label,prompt:it.prompt}):null,r=nr?'correct':r0;setNear(nr);setRes(r);const ok=r!=='wrong';recordItem(ctx,it,ok,{result:nr?'near':undefined,source:kind as Attempt['source'],qtype:long?'correct':'fill',direction:it.vocabId?'active':null,prompt:it.prompt,answer:val,correct:it.answers[0],accepted:it.answers.slice(1),hint:it.hint,explanation:it.explain});if(ok)score.current++;else wrong.current.push(it.answers[0])}
+ // v194: "Deze fout ken ik": counts like a right answer; the right sentence is shown, so the learner can check
+ const mine=!!it?.itemKey?.startsWith('err:');
+ function known(){if(!it||res)return;setNear(null);setRes('correct');score.current++;recordItem(ctx,it,true,{result:'self_known',source:kind as Attempt['source'],qtype:long?'correct':'fill',prompt:it.prompt,correct:it.answers[0]})}
  if(!it)return null;
  const [verb,tense,person]=conj?it.hint.split(' · '):[];const cj=it.conj||(conj&&verb&&tense&&person?{verb,tense,person}:null); // v102: + meaning in the translation language
  return <GameShell title={title} i={i} n={items.length} onQuit={()=>onDone('')} intro={intro}>
@@ -350,6 +359,7 @@ export function TypeGame({title,intro,kind,items,ctx,onDone,long,conj}:{title:st
    {conj&&cj?<ConjInfo conj={cj} lang={ctx.lang} ex={ctx.ex} tr={tIn}/>:it.hint?<small className="muted">{it.hint}</small>:null}
    <strong className={long?'long':''}>{conj&&cj&&it.prompt===cj.verb?<Gapped text={cj.person+' ___'}/>:<Gapped text={it.prompt}/>}</strong><BankTag on={it.source==='bank'}/></div>
    <div className="row">{long?<textarea ref={inp} autoFocus className="field grow" rows={2} spellCheck={false} aria-label={tt('Jouw antwoord')} value={val} readOnly={!!res} onChange={e=>setVal(e.target.value)} placeholder={tt("Schrijf de verbeterde zin…")}/>:<input ref={inp} autoFocus className="field grow" aria-label={tt('Jouw antwoord')} autoComplete="off" autoCapitalize="off" spellCheck={false} value={val} readOnly={!!res} onChange={e=>setVal(e.target.value)}/>}<button className="button" type="submit" disabled={!res&&!val.trim()}>{res?tt("Volgende"):tt("Controleer")}</button></div>
+   {mine&&!res&&<button type="button" className="linklike" onClick={known}><Check size={14}/> {tt('Deze fout ken ik')}</button>}
    {res&&<Feedback ok={res!=='wrong'} accent={res==='accent'} near={near} right={it.answers[0]} notes={it.notes} ex={ctx.ex}/>}</form>
  </GameShell>
 }

@@ -12,9 +12,9 @@ export const DAY_MIX: Mix = {personal: 0.5, difficult: 0.3, fresh: 0.2};
 /** v116 daily challenge: what went wrong comes back, a word answered right only when its interval is over (now and
  *  then), the rest is NEW (own words not practised yet, then level words of the built-in bank — see lib/daily.ts). */
 export const DAILY_MIX: Mix = {personal: 0.2, difficult: 0.4, fresh: 0.4};
-/** v117 (supabase/v117.sql): learning phase — right on three different days in a row (steps 1–3) = known; then flash after 14 · 30 · 60 · 120 days */
-export const STEP_DAYS = [0, 1, 1, 14, 30, 60, 120];
-export const KNOWN_STEP = 3;
+/** v194 (supabase/v194.sql): known once → tomorrow again; known twice → rests 30, then 60 and 120 days. Before: three days (v117). */
+export const STEP_DAYS = [0, 1, 30, 60, 120];
+export const KNOWN_STEP = 2;
 
 const D = 86400e3;
 const ms = (s: string | null | undefined) => (s ? Date.parse(s) : NaN);
@@ -27,11 +27,13 @@ export function inLearning(w: SrsWord, day: string): boolean {
   return s >= 1 && s < KNOWN_STEP && w.status !== 'mastered' && !!w.last_practiced_at && localDay(w.last_practiced_at) < day;
 }
 
+/** v194: known twice and its month is not over: it stays away from the daily practice and the games (only "Hele woordenbank" shows it). */
+export const resting = (w: SrsWord, now = Date.now()) => w.status === 'mastered' && ms(w.due_at) > now;
 export function practised(w: SrsWord) { return !!w.last_practiced_at || (w.correct_count || 0) + (w.wrong_count || 0) > 0; }
 /** Four states, measured only: new (never practised) · known (on its way) · difficult (errors, lapses or flagged) · mastered. */
 export function wordState(w: SrsWord, now = Date.now()): WordState {
   const wrongRecently = Number.isFinite(ms(w.last_wrong_at)) && now - ms(w.last_wrong_at) < 14 * D;
-  if (w.status === 'mastered' && !wrongRecently) return 'mastered';
+  if (w.status === 'mastered' && (!wrongRecently || resting(w, now))) return 'mastered';
   if (!practised(w)) return w.difficult ? 'difficult' : 'new';
   if (w.difficult || (w.lapses || 0) >= 2 || wrongRecently || ((w.wrong_count || 0) >= 2 && (w.wrong_count || 0) >= (w.correct_count || 0))) return 'difficult';
   return 'known';
@@ -71,7 +73,7 @@ export function selectWords<T extends SrsWord>(words: T[], o: SelectOpts): {list
   const seenToday = (w: T) => !!seenAt(w) && localDay(seenAt(w)!) === day;
   const wrongToday = (w: T) => !!w.last_wrong_at && localDay(w.last_wrong_at) === day;
   const jitter = () => r() * 0.5;
-  const all = words.filter(w => w.term && !ex.has(w.id)).map(w => ({w, s: wordState(w, now), due: dueAt(w, dir)}));
+  const all = words.filter(w => w.term && !ex.has(w.id) && !resting(w, now)).map(w => ({w, s: wordState(w, now), due: dueAt(w, dir)}));
   // shown today and answered right → wait until tomorrow (unless nothing else is left); wrong today → comes back first
   const rest = (x: {w: T}) => seenToday(x.w) && !wrongToday(x.w);
   const score = (x: {w: T; due: number}) => (x.due <= now ? 3 : 0) + (wrongToday(x.w) ? 4 : 0) + Math.min(3, x.w.wrong_count || 0) * 0.5 + (x.w.difficult ? 1 : 0) - (rest(x) ? 10 : 0) + jitter();
@@ -83,7 +85,7 @@ export function selectWords<T extends SrsWord>(words: T[], o: SelectOpts): {list
   // v117: words in their learning phase come back the next day (three days in a row), right after the difficult ones
   const learnIds = new Set(all.filter(x => x.s === 'known' && dir === 'passive' && inLearning(x.w, day) && !rest(x)).map(x => x.w.id));
   const learn = all.filter(x => learnIds.has(x.w.id)).map(x => ({...x, j: jitter()})).sort((a, b) => a.j - b.j);
-  const personal = all.filter(x => !learnIds.has(x.w.id)).filter(x => o.strict ? (x.s === 'known' || x.s === 'mastered') && x.due <= now : x.s === 'known' || (x.s === 'mastered' && (x.due <= now || r() < 0.15)))
+  const personal = all.filter(x => !learnIds.has(x.w.id)).filter(x => o.strict ? (x.s === 'known' || x.s === 'mastered') && x.due <= now : x.s === 'known' || (x.s === 'mastered' && x.due <= now))
     .map(x => ({...x, j: jitter()}))
     .sort((a, b) => Number(b.due <= now) - Number(a.due <= now) || Number(rest(a)) - Number(rest(b)) || (ms(a.w.last_seen_at) || 0) - (ms(b.w.last_seen_at) || 0) || a.j - b.j);
   const usable = (xs: typeof all) => xs.filter(x => !rest(x));

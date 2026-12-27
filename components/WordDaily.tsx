@@ -31,7 +31,7 @@ export function WordDaily({studentId, lang, userId, perDay, autoStart, old, onRo
     const db = supabase()!;
     const [r, e, s, c, p, m] = await Promise.all([db.from('daily_runs').select('questions,answers').eq('student_id', studentId).eq('day', day).maybeSingle(),
       db.from('word_exercises').select('*').eq('student_id', studentId).eq('status', 'active').is('used_on', null).limit(1000), db.from('student_topics').select('topic').eq('student_id', studentId),
-      db.from('word_schedule').select('vocab_id,topic,step,due_on,done_at').eq('student_id', studentId).limit(3000), db.from('practice_sessions').select('created_at,details').eq('student_id', studentId).eq('kind', 'daily').order('created_at', {ascending: false}).limit(3), db.from('vocab_items').select('id').eq('student_id', studentId).eq('status', 'mastered').limit(3000)]);
+      db.from('word_schedule').select('vocab_id,topic,step,due_on,done_at').eq('student_id', studentId).limit(3000), db.from('practice_sessions').select('created_at,details').eq('student_id', studentId).eq('kind', 'daily').order('created_at', {ascending: false}).limit(3), db.from('vocab_items').select('id').eq('student_id', studentId).eq('status', 'mastered').gt('due_at', new Date().toISOString()/* v194: after its month a known word may come back */).limit(3000)]);
     const bad = r.error || e.error || s.error || c.error; if (bad) { setErr(bad.message); setRun(null); return; }
     setErr(''); setDoneToday(((p.data || []) as {created_at: string; details: {day?: string} | null}[]).some(x => (x.details?.day || x.created_at.slice(0, 10)) === day));
     const right = rightOf((c.data || []) as Combo[]);   // v165: frozen with the set, so a refresh shows the same help
