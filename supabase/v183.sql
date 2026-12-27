@@ -1,4 +1,4 @@
--- v180: brothers and sisters: a lesson is for both, or for one of them.
+-- v183: brothers and sisters: a lesson is for both, or for one of them.
 -- Run ONCE in the Supabase SQL Editor, after v131.sql. ADDITIVE and idempotent: one new, empty column and one check.
 -- Nothing is changed or deleted: lesson, student, price, package and payment stay exactly as they are.
 -- only_student empty = for all brothers/sisters on this account (the normal case); filled = only for that child.

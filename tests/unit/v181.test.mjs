@@ -1,4 +1,4 @@
-// v178: one fixed colour per level on the student cards, in the classroom chooser and on the profile
+// v181: one fixed colour per level on the student cards, in the classroom chooser and on the profile
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';

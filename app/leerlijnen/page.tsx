@@ -1,5 +1,5 @@
 'use client';
-// v179: the one page of Lesmateriaal (learning line + lessons)
+// v182: the one page of Lesmateriaal (learning line + lessons)
 import Nav from '../../components/Nav';
 import {useAuth} from '../../components/Auth';
 import {TeachingMaterial} from '../../components/TeachingMaterial';

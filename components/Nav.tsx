@@ -39,7 +39,7 @@ function Frame({children}:{children:React.ReactNode}){
  /** The menu button is the only toggle: desktop collapses fully (no reserved space), mobile opens/closes the drawer (also closes on outside click / Esc). */
  function toggleSide(){if(isMobile())setOpen(o=>!o);else persist(!collapsed)}
  useEffect(()=>{if(!open)return;const k=(e:KeyboardEvent)=>{if(e.key==='Escape')setOpen(false)};window.addEventListener('keydown',k);return()=>window.removeEventListener('keydown',k)},[open]);
- // v162 (owner): one flat list for the teacher, nothing folds open. What belongs together is ONE item: v179: the material is
+ // v162 (owner): one flat list for the teacher, nothing folds open. What belongs together is ONE item: v182: the material is
  // one page; connections and the account are under Instellingen. v176: the admin has Accounts beheren here too.
  const work=[{href:'/',icon:LayoutDashboard,label:tt('Dashboard')},{href:'/agenda',icon:CalendarDays,label:tt('Agenda')},{href:'/leerlingen',icon:UsersRound,label:tt('Leerlingen')},{href:'/leerlijnen',icon:Library,label:tt('Lesmateriaal')},{href:'/agenda/proeflessen',icon:Globe,label:tt('Proeflessen')},{href:'/betalingen',icon:Wallet,label:tt('Betalingen')},...(role==='admin'?[{href:'/beheer',icon:ShieldCheck,label:tt('Accounts beheren')}]:[]),{href:'/account',icon:Settings,label:tt('Instellingen')}];
  // v173 (owner): one place per question. Homework is not a separate item any more: it is in the language (number of open

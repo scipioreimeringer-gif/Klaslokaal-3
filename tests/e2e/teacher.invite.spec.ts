@@ -22,7 +22,7 @@ test('v135: "Ben jij dit?", an own account still logs in, a dead link says so, n
   await play(page, () => ask); await page.goto(url); await expect(page.getByRole('status')).toContainText('Je bent hier ingelogd als', {timeout: 20_000}); // the teacher opens the link
   await page.goto('/leerlingen?student=' + nl); await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.getByRole('button', {name: 'Uitnodigingslink'}).click(); await expect(page.locator('.card.invite')).toContainText('zonder account te maken');
-  await expect(page.locator('.card.invite')).toContainText('Link gekopieerd');   // v177: one click, the link is on the clipboard
+  await expect(page.locator('.card.invite')).toContainText('Link gekopieerd');   // v180: one click, the link is on the clipboard
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(await page.getByLabel('Persoonlijke uitnodigingslink').inputValue()); await shot(page, 'card');
 });
 

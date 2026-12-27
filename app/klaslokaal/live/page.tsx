@@ -70,7 +70,7 @@ import {relationLanguage} from '../../../lib/languages';
 type Room={student:StudentRecord;as:'teacher'|'student'};
 type Found={id:string|null;starts_at:string|null;ends_at?:string|null};
 /** The planned lesson this classroom belongs to: the one in the link, else one happening now (15 min margin). Without one the classroom still works.
- *  v180: also a lesson for both brothers/sisters, planned with the other child: the same timer, but no lesson id, so a recording
+ *  v183: also a lesson for both brothers/sisters, planned with the other child: the same timer, but no lesson id, so a recording
  *  or report never lands with the wrong child. */
 async function findLesson(db:ReturnType<typeof supabase>&{},sid:string,param:string|null):Promise<Found|null>{
  const rows=await family(db,sid),ids=rows.length?lessonKids({student_id:sid},rows).map(r=>r.id):[sid];

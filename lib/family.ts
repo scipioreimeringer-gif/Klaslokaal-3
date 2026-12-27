@@ -32,7 +32,7 @@ export function relatives<R extends FamilyRow & {email: string; archived_at?: st
   };
 }
 
-/* ---------- v180: one lesson for brothers/sisters together (the normal case), or for one of them ---------- */
+/* ---------- v183: one lesson for brothers/sisters together (the normal case), or for one of them ---------- */
 type LessonOf = {student_id: string; only_student?: string | null};
 type Child = FamilyRow & {email: string; archived_at?: string | null};
 /** The children this lesson can be for: the child it was planned with first. One entry = no brother or sister. */

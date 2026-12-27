@@ -1,5 +1,5 @@
 'use client';
-// The student's lessons. v179: for the teacher everything is on /leerlijnen; an old link or bookmark goes there.
+// The student's lessons. v182: for the teacher everything is on /leerlijnen; an old link or bookmark goes there.
 import {useEffect} from 'react';
 import {useRouter} from 'next/navigation';
 import Nav from '../../components/Nav';

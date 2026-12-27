@@ -1,5 +1,5 @@
 'use client';
-// v177: one click on a link button and the link is copied. The row below it shows the link and copies it again when wanted.
+// v180: one click on a link button and the link is copied. The row below it shows the link and copies it again when wanted.
 import {useState} from 'react';
 import {Check,Copy} from 'lucide-react';
 import {copySoon} from '../lib/copySoon';

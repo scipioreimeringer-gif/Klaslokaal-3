@@ -7,6 +7,6 @@ export function toneOf(key: string): Tone {
   return TONES[h % TONES.length];
 }
 
-/** v178: a student's colour is the level (A0–C2), the same on every card, chip and header; no level = neutral grey. */
+/** v181: a student's colour is the level (A0–C2), the same on every card, chip and header; no level = neutral grey. */
 export const levelOf = (level?: string | null) => { const l = String(level || '').trim().toUpperCase(); return /^(A[0-2]|B[12]|C[12])$/.test(l) ? l : ''; };
 export const levelClass = (level?: string | null) => 'lvl-' + (levelOf(level).toLowerCase() || 'none');

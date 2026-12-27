@@ -1,4 +1,4 @@
-// v180: a lesson for both brothers/sisters or for one of them: only an own child on the same account, nothing else changes.
+// v183: a lesson for both brothers/sisters or for one of them: only an own child on the same account, nothing else changes.
 import {PGlite} from '@electric-sql/pglite';
 import {pgcrypto} from '@electric-sql/pglite/contrib/pgcrypto';
 import {sql, SUPABASE_EMULATION, MIGRATIONS, as} from './emulation.mjs';
@@ -16,7 +16,7 @@ const fails = async (p, re) => { try { await p; return false; } catch (e) { retu
 await q(T, `select * from public.schedule_lessons($1, (now() + interval '3 days')::timestamp, 'UTC', 60, 2)`, [val]);
 const all = async () => (await pg.query('select * from public.lessons order by starts_at')).rows;
 const before = await all();
-await pg.exec(sql('v180.sql')); await pg.exec(sql('v180.sql'));
+await pg.exec(sql('v183.sql')); await pg.exec(sql('v183.sql'));
 const now = await all();
 ok(now.length === 2 && now.every(l => l.only_student === null) && JSON.stringify(now.map(({only_student, ...l}) => l)) === JSON.stringify(before), 'runs twice; existing lessons unchanged and for both');
 const [a, b] = now, set = (u, id, v) => q(u, 'update public.lessons set only_student=$2 where id=$1 returning *', [id, v]).then(r => r.rows[0]);
@@ -29,4 +29,4 @@ ok(await tried(M) && await tried(O) && await tried(T2) && (await all())[0].only_
 ok((await q(M, 'select only_student from public.lessons')).rows.length === 2 && (await q(O, 'select id from public.lessons')).rows.length === 0, 'the family sees it, others do not');
 await pg.query('update public.lessons set only_student=$2 where id=$1', [a.id, lars]); await pg.query('delete from public.students where id=$1', [lars]);
 ok((await all()).length === 2 && (await all())[0].only_student === null, 'when a profile goes, the lesson stays and is for both again');
-console.log(`v180: ${passes} passed, ${failures} failed`); if (failures) process.exit(1);
+console.log(`v183: ${passes} passed, ${failures} failed`); if (failures) process.exit(1);

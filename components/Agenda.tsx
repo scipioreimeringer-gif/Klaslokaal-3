@@ -58,7 +58,7 @@ function useNow(ms=30000){const [n,setN]=useState(()=>Date.now());useEffect(()=>
 
 /* ---------------- small pieces ---------------- */
 export function StatusChip({state}:{state:LessonState}){return <span className={'lstate '+state}>{stateLabel(state)}</span>}
-/** v180: the student of a lesson, with the name(s) it is for: "Valerie & Lars" */
+/** v183: the student of a lesson, with the name(s) it is for: "Valerie & Lars" */
 const relOf=(l:Lesson,all:Map<string,StudentRecord>):StudentRecord|undefined=>{const r=all.get(l.student_id);return r&&{...r,name:lessonName(l,all.values())}};
 const langOf=(l:Lesson,rel?:StudentRecord)=>l.language||(rel?relationLanguage(rel):'');
 type TeacherOf=(sid:string,l?:Lesson)=>string;
@@ -466,7 +466,7 @@ function LessonDetail({lesson:l,rel,kids,mode,teacherName,onClose,onEdit,onChang
  async function saveNotes(){const {error}=await supabase()!.from('lesson_teacher_notes').upsert({lesson_id:l.id,notes,updated_at:new Date().toISOString()},{onConflict:'lesson_id'});setMsg(error?error.message:t('Opgeslagen ✓'));if(!error)setSavedNotes(notes)}
  async function cancel(all:boolean){if(!confirm(all?t('Deze en alle volgende lessen van deze reeks annuleren?'):t('Deze les annuleren? Je leerling ziet de les als geannuleerd.')))return;
   let q=supabase()!.from('lessons').update({status:'cancelled'});q=all&&l.series_id?q.eq('series_id',l.series_id).gte('starts_at',l.starts_at):q.eq('id',l.id);const {error}=await q;if(error){setMsg(planningError(error.message));return}onChanged()}
- /* v180: only who the lesson is for; student, price and payment stay */
+ /* v183: only who the lesson is for; student, price and payment stay */
  async function forWhom(v:string,all:boolean){const q=supabase()!.from('lessons').update({only_student:v||null});const {error}=await(all&&l.series_id?q.eq('series_id',l.series_id).gte('starts_at',l.starts_at):q.eq('id',l.id));if(error){setMsg(error.message);return}onChanged()}
  async function restore(){const {error}=await supabase()!.from('lessons').update({status:'scheduled',cancelled_at:null}).eq('id',l.id);if(error){setMsg(planningError(error.message));return}onChanged()}
  const base='/'+(mode==='teacher'?'leerlingen?student=':'mijn-profiel?student=')+l.student_id+'&tab=';
@@ -519,7 +519,7 @@ function LessonTime({lesson:l,onClose,onSaved}:{lesson:Lesson;onClose:()=>void;o
  </form>
 }
 
-/* ---------------- v180: brothers/sisters: for both or for one of them ---------------- */
+/* ---------------- v183: brothers/sisters: for both or for one of them ---------------- */
 function ForWhom({kids,value,onChange,series=false}:{kids:StudentRecord[];value:string;onChange:(v:string,all:boolean)=>void;series?:boolean}){
  const [all,setAll]=useState(false);
  return <div className="stack forwhom"><span className="label">{t('Voor wie is deze les?')}</span><div className="seg" role="group" aria-label={t('Voor wie is deze les?')}><button type="button" aria-pressed={!value} onClick={()=>onChange('',all)}>{kids.map(k=>k.name).join(' & ')}</button>{kids.map(k=><button type="button" key={k.id} aria-pressed={value===k.id} onClick={()=>onChange(k.id,all)}>{t('Alleen {0}',k.name)}</button>)}</div>
@@ -553,7 +553,7 @@ function LessonForm({initial,day,relations,busy=[],onClose,onSaved}:{initial?:Le
    if(!r.error&&(language||null)!==(initial.language||null)){const u=await db.from('lessons').update({language:language||null}).eq('id',initial.id);if(u.error){setBusy(false);setMsg(planningError(u.error.message));return}}
    setBusy(false);if(r.error){setMsg(planningError(r.error.message));return}rememberDuration(minutes,seed);onSaved();return}
   const r=await db.rpc('schedule_lessons',{p_student:student,p_local_start:local,p_tz:tz,p_minutes:minutes,p_weeks:weekly?weeks:1,p_language:language||null,p_notes:notes});
-  if(!r.error&&oneOk){const u=await db.from('lessons').update({only_student:oneOk}).in('id',((r.data||[]) as Lesson[]).map(x=>x.id));if(u.error){setBusy(false);setMsg(/only_student/.test(u.error.message)?t('De les is ingepland. Voer eerst supabase/v180.sql uit om voor één kind te kiezen.'):u.error.message);return}}
+  if(!r.error&&oneOk){const u=await db.from('lessons').update({only_student:oneOk}).in('id',((r.data||[]) as Lesson[]).map(x=>x.id));if(u.error){setBusy(false);setMsg(/only_student/.test(u.error.message)?t('De les is ingepland. Voer eerst supabase/v183.sql uit om voor één kind te kiezen.'):u.error.message);return}}
   setBusy(false);if(r.error){setMsg(planningError(r.error.message));return}rememberDuration(minutes,seed);onSaved()}
  const zones=useMemo(()=>timeZones(),[]);
  return <div className="modal-scrim" onClick={onClose}><div className="modal card lesson-form" role="dialog" aria-modal="true" aria-label={initial?t('Les wijzigen'):t('Les inplannen')} onClick={e=>e.stopPropagation()}>

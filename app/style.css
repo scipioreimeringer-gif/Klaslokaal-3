@@ -2730,10 +2730,10 @@ a.hw-todo-t:hover{text-decoration:underline}
  .fin-part.figs{row-gap:4px}.fin-part .figs-head,.fin-part .cur-switch,.fin-part .figs-head .textlink{min-height:28px}.fin-part .fin-eye{height:28px}.th-home .ft{padding-block:5px}
 }
 
-/* v177: a link button copies at once; this line says so */
+/* v180: a link button copies at once; this line says so */
 .link-ok{display:flex;align-items:center;gap:6px;margin:0 0 8px;font-weight:600}.link-ok svg{color:var(--tone-green)}
 
-/* === v178: student cards: compact, one colour per level === */
+/* === v181: student cards: compact, one colour per level === */
 .lvl-a0{--tc:var(--tone-teal);--tb:var(--tone-teal-bg)}.lvl-a1{--tc:var(--tone-green);--tb:var(--tone-green-bg)}.lvl-a2{--tc:var(--tone-blue);--tb:var(--tone-blue-bg)}.lvl-b1{--tc:var(--tone-violet);--tb:var(--tone-violet-bg)}
 .lvl-b2{--tc:var(--tone-gold);--tb:var(--tone-gold-bg)}.lvl-c1{--tc:var(--tone-coral);--tb:var(--tone-coral-bg)}.lvl-c2{--tc:#b0307c;--tb:#fbe8f3}.lvl-none{--tc:#8a9a9d;--tb:#f1f5f5}
 .profile-student[class*=' lvl-']{border-left:4px solid var(--tc);background:linear-gradient(90deg,var(--tb),#fff 45%)}
@@ -2751,7 +2751,7 @@ a.hw-todo-t:hover{text-decoration:underline}
 .list-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;margin:4px 0 12px}.list-tools .chipbar{margin:0}.list-tools .field{width:200px;height:36px;margin-left:auto}
 @media(max-width:640px){.list-tools .field{width:100%;margin:0}.sc-quick .sc-q{height:38px;flex:1;justify-content:center}.lvl-pick .trs-btn{min-height:36px;height:36px}}
 
-/* === v179: Lesmateriaal: one page, learning line + lessons, one colour per level; headings in the rounder text font === */
+/* === v182: Lesmateriaal: one page, learning line + lessons, one colour per level; headings in the rounder text font === */
 html body .mat h1{font-family:var(--font-sans),sans-serif;font-weight:600;font-size:clamp(26px,3vw,34px);letter-spacing:-.02em}
 .mat-langs{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 16px}.mat-langs button{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 15px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--ink-2);font:inherit;font-size:14px;font-weight:500;cursor:pointer}
 .mat-langs button[aria-pressed=true]{background:var(--petrol-800);border-color:var(--petrol-800);color:#fff;font-weight:600}

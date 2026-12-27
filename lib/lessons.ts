@@ -7,7 +7,7 @@ export type Lesson = {
   id: string; student_id: string; teacher_id: string; starts_at: string; ends_at: string; timezone: string;
   language: string | null; status: 'scheduled' | 'completed' | 'cancelled' | 'no_show_student' | 'no_show_teacher'; series_id: string | null; cancelled_at: string | null;
   /* v61 (optional: absent before v61.sql) */ payment_status?: 'open' | 'reported' | 'paid' | 'na' | null; price_cents?: number | null; currency?: string | null; payment_confirmed_at?: string | null;
-  /* v180 (absent before v180.sql) */ only_student?: string | null;
+  /* v183 (absent before v183.sql) */ only_student?: string | null;
 };
 export type LessonState = 'scheduled' | 'live' | 'completed' | 'cancelled' | 'no_show';
 export const LESSON_COLUMNS = '*'; // v61: payment fields when present; '*' keeps working before v61.sql

@@ -12,7 +12,7 @@ test('teacher dashboard and grouped navigation', async ({page}) => {
   // v162: one flat list; the rest of the admin is under Instellingen
   await expect(page.locator('.side .navlinks a')).toHaveText(['Dashboard', 'Agenda', 'Leerlingen', 'Lesmateriaal', 'Proeflessen', 'Betalingen', 'Instellingen']);
   if (process.env.ZZ_SHOT) await page.screenshot({path: process.env.ZZ_SHOT + '-menu.png'});
-  await page.locator('.side .navlinks a', {hasText: 'Lesmateriaal'}).click(); await expect(page).toHaveURL(/leerlijnen/); await expect(page.locator('.mat-levels button').first()).toBeVisible(); await expect(page.locator('.page-tabs')).toHaveCount(0); // v179: one page
+  await page.locator('.side .navlinks a', {hasText: 'Lesmateriaal'}).click(); await expect(page).toHaveURL(/leerlijnen/); await expect(page.locator('.mat-levels button').first()).toBeVisible(); await expect(page.locator('.page-tabs')).toHaveCount(0); // v182: one page
   await page.goto('/bibliotheek'); await expect(page).toHaveURL(/leerlijnen/); await expect(page.locator('.side .navlinks a.active')).toHaveText('Lesmateriaal');
   await page.locator('.side .navlinks a', {hasText: 'Instellingen'}).click(); await expect(page.getByRole('heading', {name: 'Instellingen'})).toBeVisible();
   await expect(page.locator('.set-links a', {hasText: 'Accounts beheren'})).toHaveCount(0); // not an admin
