@@ -53,7 +53,7 @@ Code: `lib/wordex/` (generator `plan.ts`, controle `check.ts`, stappen `steps.ts
 3. Drie stappen per woord:
    - **a, nieuw:** de zin met de betekenis in de eigen taal, bijvoorbeeld (appointment, meervoud).
    - **b, één keer goed:** de zin met alleen de eerste letter.
-   - Past er bij b of c nog een ander woord met dezelfde letter, dan blijft de betekenis erbij staan. **Voorstel, wacht op akkoord van de docent.** (ronde 3)
+   - Past er bij b of c nog een ander woord met dezelfde letter, dan blijft de betekenis erbij staan. (akkoord van de docent, 27 december 2026)
    - **c, drie keer goed:** alleen de zin, als er maar één woord past. Anders blijft de eerste letter staan. Bij een werkwoord blijft de eerste letter altijd staan: er past bijna altijd een ander werkwoord. (ronde 2)
 4. Bij een fout gaat het woord een stap terug en komt het morgen terug.
 5. Knop **Hulp**: eerst de betekenis, dan de eerste letter, dan het woord. Is het woord getoond, dan telt het niet als goed en komt het morgen terug.
