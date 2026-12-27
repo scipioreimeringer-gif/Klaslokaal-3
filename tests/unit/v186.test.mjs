@@ -1,6 +1,6 @@
 // v186: a shared screen or slides open → the cameras are a narrow strip at the right, under each other.
 import test from 'node:test'; import assert from 'node:assert/strict'; import {readFileSync} from 'node:fs'; import vm from 'node:vm';
-const h = readFileSync('public/legacy/index.html', 'utf8'), start = h.indexOf('/* === v186 (owner)'), block = h.slice(start, h.indexOf('\n})();\n</script>', start));
+const h = readFileSync('public/legacy/index.html', 'utf8'), start = h.indexOf('/* === v186 (owner)'), block = h.slice(start, h.indexOf('\n})();\n', start) + 6);
 function room(narrow = false, saved) {
   const S = saved ? {'klas-v186-t': {w: saved}} : {}, log = [], open = {scr: false}; let mode = 'full'; const cls = new Set();
   const g = {isT: true, store: (k, v) => v === undefined ? S[k] : (S[k] = v), mqPhone: {matches: narrow}, mqPortrait: {matches: false}, setTimeout() {}, $: () => null, document: {body: {classList: {toggle: (c, on) => on ? cls.add(c) : cls.delete(c)}}}, layout() {},

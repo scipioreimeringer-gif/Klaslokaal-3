@@ -1,6 +1,6 @@
 // v190: the floating camera dragged to the right edge is pinned there.
 import test from 'node:test'; import assert from 'node:assert/strict'; import {readFileSync} from 'node:fs'; import vm from 'node:vm';
-const h = readFileSync('public/legacy/index.html', 'utf8'), at = h.indexOf('/* === v190 (owner)'), block = h.slice(at, h.indexOf('\n})();\n</script>', at));
+const h = readFileSync('public/legacy/index.html', 'utf8'), at = h.indexOf('/* === v190 (owner)'), block = h.slice(at, h.indexOf('\n})();\n', at) + 6);
 function room(floating = true) {
   const on = {}, zone = {style: {}, setAttribute() {}}; let pins = 0, mode = floating ? 'float' : 'right';
   const E = {vhead: {addEventListener: (t, f) => { on[t] = f; }}, v121Dock: {click: () => { pins++; mode = 'right'; }}, ws: {getBoundingClientRect: () => ({top: 60, height: 700})}};
