@@ -29,5 +29,9 @@ test('v188: a library lesson opens in the classroom; one thing open: cameras und
     await f.getByRole('button', {name: 'Bord', exact: true}).first().click(); await expect(slides).toBeVisible(); await expect(f.locator('#pWb')).toBeVisible();
     await expect(body).toHaveClass(/cam-float/); await expect.poll(width, {timeout: 10_000}).toBeLessThan(260); await shot('slides-bord');
     await f.getByRole('button', {name: 'Bord', exact: true}).first().click(); await expect(body).not.toHaveClass(/cam-float/); await expect.poll(width, {timeout: 10_000}).toBeLessThan(370); await expect(body).toHaveClass(/cv-stack/);
+    // v189: Canvas and slides: the slides are clearly larger, also with an own (stored) layout
+    await f.getByRole('button', {name: 'Canvas', exact: true}).first().click(); const w = async (x: string) => (await f.locator(x).boundingBox())!.width; const larger = async () => { await expect.poll(async () => await w('#pSl') / await w('#pCv'), {timeout: 10_000}).toBeGreaterThan(1.4); expect(await w('#pCv')).toBeGreaterThan(300); }; await larger(); await expect(body).toHaveClass(/cam-float/); await shot('canvas-slides');
+    const bar = (await f.locator('.v72bar.col:visible').first().boundingBox())!; await page.mouse.move(bar.x + 5, bar.y + 300); await page.mouse.down(); await page.mouse.move(bar.x + 250, bar.y + 300, {steps: 5}); await page.mouse.up(); await expect(f.locator('.v72reset')).toBeVisible(); await expect.poll(async () => await w('#pSl') / await w('#pCv')).toBeLessThan(1.2);
+    await f.getByRole('button', {name: 'Canvas', exact: true}).first().click(); await expect(f.locator('#pCv')).toBeHidden(); await f.getByRole('button', {name: 'Canvas', exact: true}).first().click(); await larger();
   } finally { await ctx.close(); }
 });

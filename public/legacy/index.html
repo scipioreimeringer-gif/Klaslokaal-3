@@ -4767,6 +4767,11 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
   function even(n){ var a = []; for(var i = 0; i < n; i++) a.push(1 / n); return a; }
   function norm(a){ var s = a.reduce(function(x, y){ return x + (y > 0 ? y : 0); }, 0) || 1; return a.map(function(x){ return (x > 0 ? x : 0) / s; }); }
   function W(){ return ws.clientWidth || 1000; } function H(){ return ws.clientHeight || 600; }
+  /* v189 (owner): Canvas next to slides or a shared screen: the slides get the larger share (the Canvas keeps a usable width) */
+  function share(r){
+    var i = r.indexOf("scr"); if(i < 0 || r.indexOf("cv") < 0 || r.indexOf("games") >= 0) return even(r.length);
+    var o = Math.min(1 / r.length, Math.max(MINW / W(), r.length === 2 ? 0.38 : 0.27)), w = r.map(function(){ return o; }); w[i] = 1 - o * (r.length - 1); return w;
+  }
   /* automatic: side by side while every panel keeps a usable width; otherwise two rows; otherwise stacked.
      A game next to other material gets the larger share; a game alone gets the whole workspace. */
   function auto(v){
@@ -4775,7 +4780,7 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
     else if(n <= 1 || W() / n >= MINW + 80) rows = [v.slice()];
     else if(W() / Math.ceil(n / 2) >= MINW && H() / 2 >= MINH){ var h = Math.ceil(n / 2); rows = [v.slice(0, h), v.slice(h)]; }
     else rows = v.map(function(k){ return [k]; });
-    var cw = rows.map(function(r){ var g = r.indexOf("games"); if(g < 0 || r.length < 2) return even(r.length);
+    var cw = rows.map(function(r){ var g = r.indexOf("games"); if(g < 0 || r.length < 2) return share(r);
       var w = r.map(function(){ return 0.42 / (r.length - 1); }); w[g] = 0.58; return w; });
     var rh = rows.length === 2 && rows.some(function(r){ return r.length === 1 && r[0] === "games"; }) ? rows.map(function(r){ return r[0] === "games" && r.length === 1 ? 0.6 : 0.4; }) : even(rows.length);
     return {rows:rows, rh:rh, cw:cw};
@@ -4787,7 +4792,7 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
       if(keep.length){ rows.push(keep); rh.push(L.rh[i] || 1 / L.rows.length); cw.push(norm(w)); } });
     v.forEach(function(k){ if(rows.some(function(r){ return r.indexOf(k) >= 0; })) return;
       var last = rows[rows.length - 1];
-      if(last && W() / (last.length + 1) >= MINW){ last.push(k); cw[cw.length - 1] = even(last.length); }
+      if(last && W() / (last.length + 1) >= MINW){ last.push(k); cw[cw.length - 1] = share(last); }
       else { rows.push([k]); cw.push([1]); rh = even(rows.length); } });
     return {rows:rows, rh:norm(rh), cw:cw};
   }
