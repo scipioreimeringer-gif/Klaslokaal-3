@@ -2976,4 +2976,13 @@ export const M: Record<string, [string, string, string, string, string]> = {
  "{0} heeft zelf extra geoefend: {1}.": ["{0} did extra practice: {1}.","{0} praticou por conta própria: {1}.","{0} ha practicado por su cuenta: {1}.","{0} s’est entraîné en plus : {1}.","{0} hat selbst extra geübt: {1}."],
  "Opgeslagen. Dit geldt vanaf de volgende dagelijkse oefeningen.": ["Saved. This applies from the next daily exercises.","Salvo. Vale a partir dos próximos exercícios diários.","Guardado. Vale desde los próximos ejercicios diarios.","Enregistré. Valable dès les prochains exercices quotidiens.","Gespeichert. Gilt ab den nächsten täglichen Übungen."],
  "Jouw persoonlijke oefeningen voorbereiden…": ["Preparing your personal exercises…","Preparando seus exercícios pessoais…","Preparando tus ejercicios personales…","Préparation de vos exercices personnels…","Deine persönlichen Übungen werden vorbereitet…"],
+ "Morgen": ["Tomorrow","Amanhã","Mañana","Demain","Morgen"],
+ "Toon alle lessen": ["Show all lessons","Mostrar todas as aulas","Mostrar todas las clases","Afficher tous les cours","Alle Stunden anzeigen"],
+ "Alles inklappen": ["Collapse all","Recolher tudo","Contraer todo","Tout replier","Alles einklappen"],
+ "Volledige agenda": ["Full calendar","Agenda completa","Agenda completa","Agenda complet","Ganzer Kalender"],
+ "Je lessen van de komende {0} dagen.": ["Your lessons for the next {0} days.","Suas aulas dos próximos {0} dias.","Tus clases de los próximos {0} días.","Vos cours des {0} prochains jours.","Deine Stunden der nächsten {0} Tage."],
+ "Laatste lesnotities": ["Latest lesson notes","Últimas anotações da aula","Últimas notas de clase","Dernières notes de cours","Letzte Stundennotizen"],
+ "Verplaatsen of beheren": ["Reschedule or manage","Remarcar ou gerenciar","Reprogramar o gestionar","Déplacer ou gérer","Verschieben oder verwalten"],
+ "Deze les geef je op Preply. Verplaatsen doe je daar.": ["You give this lesson on Preply. Reschedule it there.","Você dá esta aula no Preply. Remarque por lá.","Das esta clase en Preply. Reprográmala allí.","Vous donnez ce cours sur Preply. Déplacez-le là-bas.","Diese Stunde gibst du auf Preply. Verschieben kannst du sie dort."],
+ "Financieel overzicht": ["Financial overview","Visão financeira","Resumen financiero","Aperçu financier","Finanzübersicht"],
 };

@@ -114,9 +114,10 @@ test('classroom: X on Canvas/Bord/Scherm uses the same OPEN state as the dock; b
 });
 test('next lessons: "DAARNA" with the next three, clickable to the classroom', () => {
   const a = read('components/Agenda.tsx');
-  assert.match(a, /const after=ups\.slice\(1,4\);/);
-  assert.match(a, /<h4>\{t\('DAARNA'\)\}<\/h4>/);
-  assert.match(a, /<Link className="iconbtn ar-open" href=\{classroomHref\(l,mode\)\}/, 'v45: classroom via its own button (v57: with the role); name → profile, row → details');
+  const u = read('components/UpcomingList.tsx');   // v172: a vertical list of its own
+  assert.match(a, /const after=ups\.slice\(1\)/); assert.match(u, /const SHOWN = 3;/);
+  assert.match(u, /<h4>\{t\('DAARNA'\)\}<\/h4>/);
+  assert.match(a, /links:\{classroom:classroomHref\(l,mode\),profile/, 'v45: classroom via its own button (v57: with the role)'); assert.match(u, /href=\{l\.classroom\}/);
 });
 test('unlinking: teacher and student, checked on the server, nothing deleted', () => {
   assert.match(read('app/leerlingen/page.tsx'), /t\("Weet je zeker dat je deze leerling wilt ontkoppelen\?"\)/);

@@ -5,7 +5,7 @@
 // Database only, no AI. RLS limits the queries to the teacher's own lessons.
 import {useEffect,useMemo,useState} from 'react';
 import Link from 'next/link';
-import {ChevronLeft,ChevronRight,Coins,Eye,EyeOff,TrendingUp} from 'lucide-react';
+import {ChevronLeft,ChevronRight,Coins,TrendingUp} from 'lucide-react';
 import {supabase} from '../lib/supabase';
 import {t,locale} from '../lib/i18n';
 import {useAuth} from './Auth';
@@ -13,7 +13,7 @@ import {convert,fmtTiny,normCur,sumMoney,withTariff,type Money} from '../lib/bil
 import {before,earnSeries,startOf,type EarnLesson,type Kind} from '../lib/earnChart';
 import {preplyBill,type PreplyEvent,type PreplyPrice} from '../lib/preply';
 import {MoneyAmount,inView,moneyText,useMoneyView} from './MoneyAmount';
-import {CountMoney,Gain,setHideMoney,useGain,useHideMoney,useOnScreen} from './MoneyFx';
+import {CountMoney,Gain,useGain,useHideMoney,useOnScreen} from './MoneyFx';
 import {EarnChart,type Point} from './EarnChart';
 import {valued} from '../lib/finance';
 import {every,loadPackages,loadTariffs} from './useFinance';
@@ -78,7 +78,6 @@ export function Earnings(){
    <div className="eg-head">
     <div className="page-tabs eg-kinds" role="group" aria-label={t('Periode')}>{KINDS.map(([k,l])=><button key={k} type="button" aria-pressed={kind===k} onClick={()=>choose(k)}>{t(l)}</button>)}</div>
     <div className="eg-nav"><button type="button" className="iconbtn" aria-label={t('Vorige periode')} title={t('Vorige periode')} disabled={!canBack} onClick={()=>go(-1)}><ChevronLeft size={18}/></button><b aria-live="polite">{name}</b><button type="button" className="iconbtn" aria-label={t('Volgende periode')} title={t('Volgende periode')} disabled={!canNext} onClick={()=>go(1)}><ChevronRight size={18}/></button></div>
-    {priced&&<button type="button" className="iconbtn eg-eye" aria-pressed={hidden} aria-label={hidden?t('Bedragen tonen'):t('Bedragen verbergen')} title={hidden?t('Bedragen tonen'):t('Bedragen verbergen')} onClick={()=>setHideMoney(!hidden)}>{hidden?<EyeOff size={18}/>:<Eye size={18}/>}</button>}
    </div>
    {!s?<div className="ec-none"><div className="loader small"/></div>:empty?<p className="ec-none muted">{t('Geen lessen in deze periode.')}</p>:<EarnChart key={kind+from.getTime()+money} points={points} climb={kind==='month'} unit={money?100:60} fmt={fmt} title={(money?t('Verdiend'):t('Lesuren'))+' · '+name}/>}
    <div className="eg-foot"><span><i className="done" aria-hidden/>{money?t('Verdiend'):t('Gegeven')}</span><span><i className="todo" aria-hidden/>{t('Nog gepland')}</span>

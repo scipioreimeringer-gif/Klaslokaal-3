@@ -19,10 +19,9 @@ test('"Volgende les" and "Daarna": name/avatar → profile, date/row → lesson 
   assert.match(a, /export const lessonHref=\(l:Pick<Lesson,'id'>\)=>'\/agenda\?les='\+encodeURIComponent\(l\.id\)/);
   assert.match(a, /<Link className="next-who who-link" href=\{profileHref\(next,mode\)\}/);
   assert.match(a, /<Link className="next-when when-link" href=\{lessonHref\(next\)\}/);
-  assert.match(a, /<Link className="ar-who who-link" href=\{profileHref\(l,mode\)\}/);
-  assert.match(a, /<Link className="ar-lesson" href=\{lessonHref\(l\)\}/);
+  assert.match(a, /profile=profileHref\(l,mode\);/); assert.match(a, /manage:lessonHref\(l\)/);   // v172: buttons in the opened row
   assert.match(a, /<Link className="button next-open" href=\{classroomHref\(next,mode\)\}>/); // v57: with the role
-  assert.match(a, /<Link className="iconbtn ar-open" href=\{classroomHref\(l,mode\)\}/);
+  assert.match(a, /links:\{classroom:classroomHref\(l,mode\)/);
   assert.match(a, /from\('lessons'\)\.select\(LESSON_COLUMNS\)\.eq\('id',openId\)\.maybeSingle\(\)/, '/agenda?les=… opens the existing details (RLS applies)');
   assert.match(read('app/agenda/page.tsx'), /const openId=useQueryParam\('les'\);/);
 });

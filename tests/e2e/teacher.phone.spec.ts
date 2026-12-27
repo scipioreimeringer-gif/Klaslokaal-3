@@ -37,7 +37,7 @@ test('v161: dashboard on a phone: Preply is the next lesson, received includes P
   await page.route(/\/rest\/v1\/profiles\?select=billing_enabled/, r => r.fulfill({json: {billing_enabled: true}}));
   await page.addInitScript(() => { const get = Storage.prototype.getItem; Storage.prototype.getItem = function (k) { const d = new Date(); return k.startsWith('teachy-earn-seen-') ? JSON.stringify({month: d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'), money: {USD: 1000}}) : k === 'teachy-money-view' ? '0' : get.call(this, k); }; });
   await page.goto('/');
-  await expect(page.locator('.next-main.is-preply .who-name')).toHaveText('Testpersoon', {timeout: 20_000}); await expect(page.locator('.next-main a[href*="klaslokaal"]')).toHaveCount(0); await expect(page.locator('.after-row.is-preply .who-name')).toHaveText('Ander');
+  await expect(page.locator('.next-main.is-preply .who-name')).toHaveText('Testpersoon', {timeout: 20_000}); await expect(page.locator('.next-main a[href*="klaslokaal"]')).toHaveCount(0); await expect(page.locator('.up-item:has(.up-src.pre) .up-name')).toHaveText('Ander');
   await expect(page.locator('.et-big')).toHaveText(/US\$\s?49,20/); await expect(page.locator('.et-list')).toContainText(/Preply\s*US\$\s?49,20/);
   expect(await page.locator('.et-list li').first().evaluate(e => getComputedStyle(e).color), 'readable on green').toBe('rgb(255, 255, 255)');
   await expect(page.locator('.gain')).toContainText(/US\$\s?39,20/); expect(await page.locator('.gain .money-toggle').evaluate(e => getComputedStyle(e).color), 'readable on the light pill').toBe('rgb(20, 83, 45)');

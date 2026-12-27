@@ -19,7 +19,7 @@ test('start screen: next lesson as hero first, one header action, students + tas
 
 test('figures: always four boxes (v168: hours never disappear); month goals become a slim button until set', () => {
   const o = read('components/TeacherOverview.tsx');
-  assert.equal(read('components/Figures.tsx').match(/<Tile spot=/g).length, 5, 'open (or all paid), hours, active, planned');
+  assert.equal(read('components/Figures.tsx').match(/<Tile spot=/g).length, 4, 'v172: hours, active, given, planned; open payments moved to the money part');
   assert.match(o, /t-goals-slim/);
 });
 
