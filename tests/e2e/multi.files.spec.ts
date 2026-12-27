@@ -29,6 +29,7 @@ test('chat files: teacher ↔ student, the same bytes, an image on a phone; remo
   await expect.poll(async () => !!(await S.storage.from('chat-files').download(path)).error).toBe(true); await t.p.context().close(); await s.p.context().close();
 });
 test('chat files: another student and a visitor cannot read, add or remove; wrong kinds and too large are refused', async ({browser}) => {
+  test.setTimeout(100_000); // sends a file of 20 MB
   const T = await as('teacher'), S = await as('studentNl'), O = await as('studentPt'), {nl} = await relations(), id = async (d: typeof T) => (await d.auth.getUser()).data.user!.id;
   const t = await chat(browser, 'teacher', 'Lisa Test'); await t.pick(mark + '-2.pdf', 'application/pdf', PDF); await expect(t.box.locator('.bubble.mine a.chat-file', {hasText: mark})).toHaveAttribute('href', /token=/);
   const path = (await T.from('chat_messages').select('file_path').eq('file_name', mark + '-2.pdf').single()).data!.file_path as string, anon = createClient(env.TEST_SUPABASE_URL, env.TEST_SUPABASE_PUBLISHABLE_KEY, {auth: {persistSession: false}});
