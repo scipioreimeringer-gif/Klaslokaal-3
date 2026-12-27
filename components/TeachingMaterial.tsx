@@ -53,7 +53,7 @@ export function TeachingMaterial(){
  async function delGoal(g:Goal){if(!confirm(t('Eigen leerdoel "{0}" verwijderen? De voortgang van leerlingen op dit doel wordt ook verwijderd.',g.title)))return;const r=await supabase()!.from('curriculum_goals').delete().eq('id',g.id);if(r.error)setMsg(r.error.message);await loadGoals()}
  async function rename(g:Goal,title:string){if(!title.trim()||title===g.title)return;const r=await supabase()!.from('curriculum_goals').update({title:title.trim()}).eq('id',g.id);if(r.error)setMsg(r.error.message);await loadGoals()}
  const who=students.find(s=>s.id===sid),on=lessons.filter(i=>given.has(i.id)).length;
- const index=useMemo(()=>lessonIndex(items||[]),[items]);const rest=index.rest(subject,cur);
+ const index=useMemo(()=>lessonIndex(items||[]),[items]);/* every lesson of this level is on the page: at a topic, or below under "Andere lessen" */const shown=new Set(topics.flatMap(g=>index.of(g.code)).map(i=>i.id));const rest=term?[]:lessons.filter(i=>!shown.has(i.id));
  const tile=(i:LibraryItem)=><li key={i.id} className={levelClass(i.level)}>
    <button type="button" className="mat-open" disabled={!i.pdf_path} onClick={()=>setOpen(i)}><span className="mat-no">{i.lesson_no}</span><span className="grow">{i.title}{(term||i.level!==cur)&&<small>{i.level}</small>}</span><Presentation size={18} aria-hidden/></button>
    {sid&&<button type="button" className={'button small '+(given.has(i.id)?'':'secondary')} aria-pressed={given.has(i.id)} onClick={()=>void give([i.id],!given.has(i.id))}>{given.has(i.id)?<><Check size={14}/> {t('Klaargezet')}</>:<><Plus size={14}/> {t('Klaarzetten')}</>}</button>}
