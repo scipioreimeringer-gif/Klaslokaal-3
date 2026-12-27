@@ -28,14 +28,16 @@ async function post(url, body) {
     catch (e) { if (e.cause === 'api' || t) throw e; }
   }
 }
-/* enough AI calls left? A round takes about 100 to 200; half a round is of no use (round 1 stopped at 26) */
+/* enough AI calls left? A round takes about 140 to 250 (v192: with the second check); half a round is of no use (round 1 stopped at 26) */
 const PLAN = trial ? [['A2', [only || ['nl-past', 'nl-aux', 'nl-separable']]]] : [
   ['A1', [[], ['nl-present', 'nl-article', 'nl-negation'], ['nl-modal', 'nl-adjective', 'nl-inversion']]],
   ['A2', [[], ['nl-participle', 'nl-aux', 'nl-adjective'], ['nl-past', 'nl-separable', 'nl-inversion']]],
   ['B1', [[], ['nl-subclause', 'nl-inversion', 'nl-negation'], ['nl-past', 'nl-separable', 'nl-modal']]]];
-const TRIES = trial ? 1 : 3, NEED = trial ? 12 : 110, PER_CALL = 11, made = [], refused = [], words = [], ids = [], short = [], tried = {}; let budget = 0;
+const TRIES = trial ? 1 : 3, NEED = trial ? 16 : 140, PER_CALL = 15, made = [], refused = [], words = [], ids = [], short = [], tried = {}; let budget = 0;
+const kids = {};   // v192: one learner per level: a second one with the same address is refused, so round 2 had no A1
 async function student(name) {
-  const s = await db.from('students').insert({teacher_id: login.data.user.id, name: 'Zzproef', email: `testronde-${name.toLowerCase()}@teachyrooms.test`, curriculum_subject: 'nl', lesson_language: 'nl', level: name}).select('id').single(); if (s.error) throw s.error; ids.push(s.data.id); return s.data.id;
+  if (kids[name]) return kids[name];
+  const s = await db.from('students').insert({teacher_id: login.data.user.id, name: 'Zzproef', email: `testronde-${name.toLowerCase()}@teachyrooms.test`, curriculum_subject: 'nl', lesson_language: 'nl', level: name}).select('id').single(); if (s.error) throw s.error; ids.push(s.data.id); return kids[name] = s.data.id;
 }
 const cleanUp = async () => { for (const id of ids) { const r = await db.from('students').delete().eq('id', id).eq('name', 'Zzproef'); if (r.error) console.log('opruimen mislukt', r.error.message); } };
 
@@ -73,14 +75,15 @@ const list = trial ? made : choose(made), SUM = Object.values(SIZE).reduce((a, b
 
 /* the table: what the learner sees */
 const cell = s => String(s).replace(/\|/g, '/').replace(/_/g, '\\_'), gap = '____', RIGHT = [0, 1, 3];
+const shown = v => v.answers.filter(a => !v.letter || a[0].toLowerCase().startsWith(v.letter.toLowerCase()));   // v192: only what is right with the letter on the screen
 const stepped = e => !e.topic || e.form === 'conjugate' && e.extra?.known, right = new Map(); let turn = 0;
 for (const k of ['', ...KINDS]) for (const e of list) if (stepped(e) && (e.topic ? '' : e.kind) === k) right.set(e, RIGHT[turn++ % 3]);   // the steps in turn, per kind of word
 const rows = list.map((e, i) => {
   const v = viewOf(e, right.get(e) || 0), hint = [v.cue, ...v.hints].filter(Boolean).join(', '), parts = e.sentence.split('___');
   const text = e.form === 'order' ? `${parts[0]}${gap}. (${hint})` : parts.map((p, n) => p + (n < parts.length - 1 ? (n === 0 ? v.letter : '') + gap + (n === 0 && hint ? ` (${hint})` : '') + (n === 0 && e.options.length ? ` [${e.options.join(' / ')}]` : '') : '')).join('');
-  return {n: i + 1, e, line: `| ${i + 1} | ${e.level} | ${topicTitle(e.topic)}${e.form === 'expression' ? ' (uitdrukking)' : ''} | ${stepped(e) ? v.step : '–'} | ${cell(text)} | ${v.answers.map(a => cell(a.filter(Boolean).join(' … '))).join('<br>')} |`};
+  return {n: i + 1, e, line: `| ${i + 1} | ${e.level} | ${topicTitle(e.topic)}${e.form === 'expression' ? ' (uitdrukking)' : ''} | ${stepped(e) ? v.step : '–'} | ${cell(text)} | ${shown(v).map(a => cell(a.filter(Boolean).join(' … '))).join('<br>')} |`};
 });
-const WHY = [[/first letter/, 'een ander woord met dezelfde eerste letter past ook'], [/does not lead/, 'de zin leidt niet naar het woord (te veel andere woorden passen)'], [/not logical/, 'oorzaak en gevolg kloppen niet'], [/say it differently/, 'een Nederlander zou het anders zeggen'], [/not natural/, 'niet natuurlijk of niet goed'], [/above the level/, 'te moeilijk voor het niveau'], [/both words fit/, 'beide keuzes passen'],
+const WHY = [[/first letter/, 'een ander woord met dezelfde eerste letter past ook'], [/does not lead/, 'de zin leidt niet naar het woord (te veel andere woorden passen)'], [/second reader/, 'de tweede lezer zou dit niet zo zeggen'], [/not logical/, 'oorzaak en gevolg kloppen niet'], [/say it differently/, 'een Nederlander zou het anders zeggen'], [/not natural/, 'niet natuurlijk of niet goed'], [/above the level/, 'te moeilijk voor het niveau'], [/both words fit/, 'beide keuzes passen'],
   [/role/, 'niet en geen passen allebei bij een beroep of rol'], [/needs an object|needs its preposition/, 'het werkwoord mist een object of vast voorzetsel'], [/not used like this/, 'zo gebruik je dit werkwoord niet'], [/time does not fit|in the past: afgelopen/, 'de tijd past niet bij de handeling'], [/too little context/, 'te weinig context'],
   [/more answers|too many/, 'meer goede antwoorden, niet zeker welke'], [/another answer/, 'de controle vond het bedoelde antwoord niet passen'], [/elsewhere/, 'het woord staat al in de zin'], [/meaning not clear/, 'niet duidelijk welke betekenis bedoeld is'], [/second grammar/, 'tweede grammaticaonderwerp in de zin'], [/same person/, 'zelfde persoon, tijdwoord, opbouw of antwoord te vaak in de set'], [/not checked|not written/, 'geen (tijdig) antwoord van de AI'], [/./, 'vorm of bouw van de zin klopt niet (code)']];
 const why = d => WHY.find(([r]) => r.test(d.why))[1], real = refused.filter(d => d.why !== 'not needed'), label = (topic, form) => topicTitle(topic) + (form === 'expression' ? ' (uitdrukking)' : ''), tally = l => [...l.reduce((m, x) => m.set(x, (m.get(x) || 0) + 1), new Map())].sort((a, b) => b[1] - a[1]);
@@ -109,3 +112,4 @@ ${per.join('\n')}
 ${short.length ? `\n**Niet gelukt:** ${[...new Set(short)].join('; ')}\n` : ''}`;
 console.log(md); if (trial || process.argv.includes('--details')) console.log(real.map(d => `${d.why} | ${d.term} ${d.variant} | ${d.sentence || ''}`).join('\n'));
 if (!trial && rows.length) { mkdirSync(dir, {recursive: true}); writeFileSync(path.join(dir, `ronde-${nr}.md`), md); history[nr] = words; writeFileSync(file, JSON.stringify(history, null, 1) + '\n'); }
+if (!trial && short.length) process.exitCode = 1;   // v192: an incomplete round is not a success

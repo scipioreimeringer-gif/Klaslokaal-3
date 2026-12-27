@@ -293,6 +293,8 @@ Pas aan voor leerlingen na uitdrukkelijk akkoord.
 - v167 (feedback testronde 1): `lib/wordex/verbs.ts` weet per werkwoord en betekenis wat verplicht is; onbekende werkwoorden worden één keer gevraagd en bewaard in `vocab_items.grammar.use` (geen SQL nodig). De ronde wordt samengesteld door `scripts/testronde-kies.mjs`.
 - De controle gebruikt sinds v165 `gpt-5.4` (`OPENAI_MODEL_CHECK` om te wisselen), het schrijven het gewone model.
 
+- v192 (testronde 2): na de eerste controle volgen een tweede lezer en een zoekactie naar andere antwoorden (`lib/wordex/second.ts`); een betere zin van de redacteur gaat opnieuw door de controle. Een klik kost nu ongeveer 13 tot 15 AI-aanroepen in plaats van 9. Geen SQL. Op de Preview kan `scripts/proef-controle.mjs` de twee controles op vaste zinnen proberen.
+
 **Fase 3, hoe het werkt**
 - Zinsvolgorde (inversie, bijzinnen): het begin van de zin staat vast. De code zet de zin zelf in elkaar, maakt de andere
   mogelijke volgordes en weigert wat fout klinkt (`oddOrder`: "morgen mij"); de controle zegt welke volgordes goed zijn.
