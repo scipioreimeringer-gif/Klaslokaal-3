@@ -6998,6 +6998,9 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
     return toggle1.apply(this, arguments);
   };
 })();
+
+/* === v184 (owner): no red dot on "Stop delen": the button is already marked and says what it does. Sharing itself is unchanged. === */
+(function(){ var st = document.createElement("style"); st.textContent = ".dock #v69Share.live:before{content:none}"; document.head.appendChild(st); })();
 })();
 </script>
 </body>
