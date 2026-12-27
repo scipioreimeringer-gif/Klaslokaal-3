@@ -8664,9 +8664,17 @@ end; $$;
 revoke all on function public.answer_word_exercise(uuid, boolean, text, date) from public, anon;
 grant execute on function public.answer_word_exercise(uuid, boolean, text, date) to authenticated;
 
+-- the other grammar of Dutch, so that sentences for it can follow without another step here; the app shows a topic only when it has them
+insert into public.practice_topics (code, lang, title, sort) values
+  ('nl-plural', 'nl', 'Meervoud', 12), ('nl-preposition', 'nl', 'Voorzetsels', 13), ('nl-comparison', 'nl', 'Vergelijken (groter, grootst)', 14), ('nl-demonstrative', 'nl', 'Deze, dit, die of dat', 15),
+  ('nl-pronoun', 'nl', 'Voornaamwoorden', 16), ('nl-reflexive', 'nl', 'Wederkerende werkwoorden', 17), ('nl-conjunction', 'nl', 'Voegwoorden', 18), ('nl-relative', 'nl', 'Betrekkelijke bijzinnen', 19),
+  ('nl-infinitive', 'nl', 'Te en om te', 20), ('nl-question', 'nl', 'Vraagwoorden', 21), ('nl-imperative', 'nl', 'Gebiedende wijs', 22), ('nl-conditional', 'nl', 'Zullen en zouden', 23),
+  ('nl-pluperfect', 'nl', 'Voltooid verleden tijd', 24), ('nl-passive', 'nl', 'Lijdende vorm', 25), ('nl-er', 'nl', 'Er', 26)
+on conflict (code) do nothing;
+
 select exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'word_exercises' and column_name = 'vocab_id' and is_nullable = 'YES')
   and exists (select 1 from pg_constraint where conname = 'word_exercises_fixed_check')
-  and not exists (select 1 from public.word_practice where enabled) as klaar;
+  and (select count(*) from public.practice_topics where lang = 'nl') >= 26 as klaar;
 
 
 -- ===================== standard API privileges (like older Supabase projects) =====================
