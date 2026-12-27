@@ -331,3 +331,9 @@ Pas aan voor leerlingen na uitdrukkelijk akkoord.
 - Iedereen: Instellingen → Account verwijderen. Beheerder: Accounts beheren (`/beheer`) → zoeken → Verwijderen. Het beheerdersaccount is beschermd.
 - Database: `supabase/v166.sql` (`delete_account`, alles of niets). Leerling weg: de docent houdt alleen lesdatums en betalingen zonder naam. Docent weg: diens leerlingen/lessen gaan mee, de accounts van de leerlingen blijven.
 - Bestanden: wachtrij `account_files`, opgeruimd door `/api/account` en opnieuw geprobeerd door de dagelijkse opruimtaak. Vereist `SUPABASE_SECRET_KEY`; zonder sleutel wordt er niets verwijderd.
+
+## v172 — dashboard: lessen eerst, geld als laatste (wens eigenaar 27 december 2026)
+- Volgorde: volgende les, lijst "Daarna" (`components/UpcomingList.tsx`), lescijfers, leerlingen en taken, statistieken, Financieel overzicht.
+- De lijst gebruikt wat `NextLessonPanel` al laadt (60 dagen). Dubbele lessen (twee keer uit Preply, of ook in Lingavio gepland) vallen
+  weg in `upcoming()` in `lib/lessons.ts`; alleen in deze lijst, de tellingen en bedragen zijn niet veranderd.
+- `Figures` = lescijfers, `FinanceOverview` = geld (met Openstaand in de strook en het oogje voor alle bedragen, `teachy-money-hide`).

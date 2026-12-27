@@ -18,6 +18,9 @@ import {rememberSpot,restoreSpot} from '../lib/backTo';
 import {TeacherFigures,StudentHighlights} from '../components/TeacherOverview';
 import {AiQuality} from '../components/AiQuality';
 import {Earnings} from '../components/Earnings';
+import {FinanceOverview} from '../components/Figures';
+import {useFinance} from '../components/useFinance';
+import {useHideMoney} from '../components/MoneyFx';
 import {Avatar} from '../components/Avatar';
 import {Flag} from '../components/Flag';
 import {useDashboard} from '../components/DashData';
@@ -61,7 +64,7 @@ function TeacherStats(){
 }
 
 function TeacherHome(){
- const {user,role}=useAuth();const [students,setStudents]=useState<StudentRecord[]|null>(null);const [review,setReview]=useState<{id:string;student_id:string;lesson_date:string;status:string;is_test?:boolean}[]>([]);const [stats,setStats]=useState(false);
+ const {user,role}=useAuth();const [students,setStudents]=useState<StudentRecord[]|null>(null);const [review,setReview]=useState<{id:string;student_id:string;lesson_date:string;status:string;is_test?:boolean}[]>([]);const [stats,setStats]=useState(false);const {fin}=useFinance(),hide=useHideMoney();
  useEffect(()=>{if(!user)return;let off=false;const db=supabase()!;void loadStudents(db,{teacherId:user.id}).then(async r=>{if(off)return;setStudents(r.data);const ids=r.data.map(s=>s.id);
   if(ids.length){const a=await db.from('lesson_analyses').select('id,student_id,lesson_date,status,is_test').in('student_id',ids).in('status',['ready','processing']).order('created_at',{ascending:false}).limit(10);if(!off)setReview((a.data||[]) as typeof review)}})
   return()=>{off=true}},[user?.id]);// eslint-disable-line react-hooks/exhaustive-deps
@@ -76,8 +79,8 @@ function TeacherHome(){
   <PendingLinks/>
   {role==='admin'&&<div className="hint">{t("Je bent beheerder. Docentaanvragen beoordeel je via")} <Link href="/beheer">{t("Accounts beheren")}</Link>.</div>}
   <div className="th-hero"><NextLessonPanel mode="teacher"/></div>
-  {/* v168: the figures first (one big "Ontvangen"), then the chart of what was earned, then the goals */}
-  <TeacherFigures>{active.length>0&&<Earnings/>}</TeacherFigures>
+  {/* v172 (owner): lessons and students first; the money comes last, in one compact part */}
+  <TeacherFigures fin={fin}/>
   <div className="th-grid">
    <section className="panel th-students"><div className="panelheader"><div><h2>{t("Leerlingen")}</h2></div><Link className="textlink" href="/leerlingen">{t("Alles beheren")} <ChevronRight size={15}/></Link></div>
     {students&&!students.length?<div className="emptystate"><UsersRound size={30}/><strong>{t("Nog geen leerlingen")}</strong><p>{t("Voeg je eerste leerling toe met het e-mailadres van de leerling.")}</p><Link className="button" href="/leerlingen?nieuw=1"><Plus size={16}/> {t("Leerling toevoegen")}</Link></div>:
@@ -93,6 +96,7 @@ function TeacherHome(){
    </div>
   </div>
   <details className="fold-stats" onToggle={e=>setStats((e.currentTarget as HTMLDetailsElement).open)}><summary><BarChart3 size={16}/> {t("Statistieken van al je lessen")}</summary>{stats&&<TeacherStats/>}</details>
+  <FinanceOverview fin={fin} hide={hide}>{active.length>0&&<Earnings/>}</FinanceOverview>
  </div>
 }
 
