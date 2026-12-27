@@ -4,12 +4,14 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {cast, planExercises, plansFor} from '../../lib/wordex/plan.ts';
+import {cast, planExercises, plansFor, turnsOf} from '../../lib/wordex/plan.ts';
 import {judge, mixed, pair, rework, settle, writeInput, written} from '../../lib/wordex/check.ts';
 import {EVERYDAY, EVERYDAY_VERBS} from '../../lib/wordex/everyday.ts';
 import {confirm, ItemSchema, itemOf, othersInput, readerSays, readInput, repairable} from '../../lib/wordex/second.ts';
 import {noPerson, pastLetter, putRight, regularPast} from '../../lib/vocab/nlverb.ts';
 import {viewOf} from '../../lib/wordex/steps.ts';
+import {pickDaily} from '../../lib/wordex/daily.ts';
+import {keptMistakes, lessonFocus, topicOf} from '../../lib/wordex/mistakes.ts';
 import {objectOf, verbProblem} from '../../lib/wordex/verbs.ts';
 import {choose} from '../../scripts/testronde-kies.mjs';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..'), read = f => readFileSync(path.join(root, f), 'utf8');
@@ -113,4 +115,29 @@ test('round 4, the owner on nr 34: the words to choose from are mixed', () => {
   for (const [a, b, c] of [['ik', ['de prijzen'], 'vergelijken'], ['we', ['pizza', 'voor de lunch'], 'bestellen'], ["mijn collega's", ['een busje', 'voor de beurs'], 'huren'], ['jij', ['je moeder'], 'bellen']]) {
     const m = mixed(a, b, c); assert.deepEqual([...m].sort(), [a, ...b, c].sort()); assert.deepEqual(m, mixed(a, b, c), 'always the same for one sentence'); assert.notEqual(m[0], a);
     for (const p of [b, [...b].reverse()]) for (const x of [[a, ...p, c], [c, a, ...p]]) assert.notDeepEqual(m, x); }
+});
+/* mistakes from the recorded lesson (27 December 2026, the owner: "Zo moet het zijn") */
+const err = (original, corrected, category_key, category, o = {}) => ({id: original, original, corrected, category_key, category, repeats: 1, status: 'approved', certainty: 'certain', kind: 'error', later: false, lesson_date: '2026-12-20', ...o});
+const noun_ = (t, a) => ({id: t, term: a + ' ' + t, translation: 'the x', pos: 'n.', grammar: {pos: 'noun', base: t, article: a, plural: t + 'en'}});
+test('lesson mistakes: every mistake finds the topic that practises it, or none', () => {
+  for (const [o, c, k, cat, topic] of [['de huis', 'het huis', 'articles', 'Lidwoorden', 'nl-article'], ['morgen ik ga', 'morgen ga ik', 'word_order', 'Woordvolgorde', 'nl-inversion'], ['omdat ik ben ziek', 'omdat ik ziek ben', 'word_order', 'Woordvolgorde', 'nl-subclause'],
+    ['ik ga morgen niet naar huis toe', 'ik ga niet morgen naar huis toe', 'word_order', 'Woordvolgorde', null], ['ik heb gewerk', 'ik heb gewerkt', 'past_tense', 'Voltooide tijd', 'nl-participle'], ['ik werkde', 'ik werkte', 'past_tense', 'Onvoltooid verleden tijd', 'nl-past'],
+    ['ik heb geen gezien', 'ik heb niet gezien', 'x_ontkenning', 'Ontkenning', 'nl-negation'], ['ik kan te gaan', 'ik kan gaan', 'auxiliary', 'Modale hulpwerkwoorden', 'nl-modal'], ['op de school', 'naar school', 'prepositions', 'Voorzetsels', null], ['huus', 'huis', 'pronunciation', 'Uitspraak', null],
+    ['meer groot', 'groter', 'adjectives', 'Bijvoeglijke naamwoorden: vergrotende trap', null]]) assert.equal(topicOf({original: o, corrected: c, category_key: k, category: cat}), topic, o);
+});
+test('lesson mistakes: only certain ones the teacher kept, the word of the list, old ones fade', () => {
+  const list = [noun_('huis', 'het'), noun_('tuin', 'de'), W.onthoud], final = {errors: [err('ik ga naar de huis met een tuin', 'ik ga naar het huis met een tuin', 'articles', 'Lidwoorden'), err('de tuinn', 'het tuin', 'articles', 'Lidwoorden', {status: 'rejected'}), err('ik onthield morgen', 'ik onthoud morgen', 'present_tense', 'Tegenwoordige tijd', {certainty: 'uncertain'}), err('ik onthoudde', 'ik onthield', 'past_tense', 'Verleden tijd')]};
+  const kept = keptMistakes([{lesson_date: '2026-12-20', final}], 'nl'); assert.equal(kept.length, 2);
+  const f = lessonFocus(kept, list, '2026-12-27'); assert.deepEqual(f.map(x => [x.topic, x.words]).sort(), [['nl-article', ['huis']], ['nl-past', ['onthouden']]]);
+  assert.equal(lessonFocus(kept, list, '2027-06-01').length, 0, 'one mistake of half a year ago'); assert.equal(lessonFocus(kept, list, '2026-12-27', new Map([['articles', 'mastered']])).length, 1);
+});
+test('lesson mistakes: a chosen topic comes back more often and with its own word first; never grammar that was not chosen', () => {
+  assert.deepEqual(turnsOf(['a', 'b', 'c'], [{topic: 'b', words: []}]), ['b', 'a', 'b', 'c']); assert.deepEqual(turnsOf(['a', 'b'], [{topic: 'z', words: []}]), ['a', 'b']); assert.deepEqual(turnsOf(['a'], [{topic: 'a', words: []}]), ['a']);
+  const names = ['bus', 'tuin', 'boek', 'huis', 'stoel', 'raam', 'deur', 'tas', 'fiets', 'kast', 'lamp', 'muur'], list = names.map(x => noun_(x, 'de')), topics = ['nl-article', 'nl-negation'], wrong = [{topic: 'nl-article', words: ['muur']}, {topic: 'nl-past', words: ['bus']}], n = (l, t) => l.filter(x => x.topic === t).length;
+  const p = planExercises(list, topics, 12, [], 's', [], '', wrong), q = planExercises(list, topics, 12, [], 's'); assert.ok(n(p, 'nl-article') > n(q, 'nl-article')); assert.equal(p.find(x => x.topic === 'nl-article').wordId, 'muur'); assert.equal(n(p, 'nl-past'), 0); assert.ok(n(p, 'nl-negation') && n(p, null));
+  const items = names.flatMap(x => topics.concat(null).map(t => ({id: x + t, vocab_id: x, topic: t, form: t || 'word'}))), day = {items, combos: [], topics, count: 10, day: '2026-12-27', seed: 's'}, a = pickDaily({...day, wrong}), b = pickDaily(day);
+  assert.equal(a.length, 10); assert.ok(n(a, 'nl-article') > n(b, 'nl-article')); assert.ok(a.some(x => x.topic === 'nl-article' && x.vocab_id === 'muur')); assert.deepEqual(pickDaily({...day, wrong: []}), b);
+});
+test('lesson mistakes: the sentence of the learner never goes to the writer; the teacher sees what is not chosen', () => {
+  const route = read('app/api/word-exercises/route.ts'); assert.match(route, /loadFocus/); assert.doesNotMatch(route, /wrong\.(map|flatMap|filter)|\.original/); assert.match(read('components/WordExercises.tsx'), /Fouten uit de les/); assert.match(read('components/WordDaily.tsx'), /loadFocus/);
 });

@@ -174,11 +174,18 @@ export const comboKey = (vocab: string, topic: string | null | undefined) => voc
 /** Same word, grammar and form: at most this many sentences in stock (sentences already used do not count). */
 export const PER_COMBINATION = 3;
 export const hash = (s: string) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
+/** v192: grammar the learner made mistakes with in the lesson has a second turn; only grammar the teacher chose. */
+export type Wrong = {topic: string; words: string[]};
+export function turnsOf<T extends string>(topics: T[], wrong: Wrong[] = []): T[] {
+  const first = wrong.map(f => f.topic as T).filter((x, i, l) => topics.includes(x) && l.indexOf(x) === i), rest = topics.filter(x => !first.includes(x)), half = Math.ceil(rest.length / 2);
+  return !first.length || !rest.length ? [...first, ...rest] : [...first, ...rest.slice(0, half), ...first, ...rest.slice(half)];
+}
 /** The next exercises. v160: first a new sentence for every repetition that is due before `until` and has none in stock; then
  *  the chosen topics in turn, every fourth one vocabulary (without a topic only vocabulary), the least practised word and
  *  form first. Finished combinations and mastered words are left out; only when nothing else fits a chosen topic, a mastered word
  *  helps with grammar it was never practised with. Fewer combinations than asked → fewer exercises, never invented words. */
-export function planExercises(words: Word[], topics: TopicCode[], count: number, used: Used[] = [], seed = '', combos: Combo[] = [], until = ''): Plan[] {
+export function planExercises(words: Word[], topics: TopicCode[], count: number, used: Used[] = [], seed = '', combos: Combo[] = [], until = '', wrong: Wrong[] = []): Plan[] {
+  const turns = turnsOf(topics, wrong), slips = new Set(wrong.flatMap(f => f.words.map(w => comboKey(w, f.topic))));   // v192: the word of the mistake goes first
   const out: Plan[] = [], times = new Map<string, number>(), left = new Map<string, number>(), per = new Map<string, number>(), stock = new Map<string, number>(), inc = (m: Map<string, number>, k: string) => m.set(k, (m.get(k) || 0) + 1);
   const key = (w: string, t: string | null, v: string) => `${w}|${t || ''}|${v}`;
   for (const u of used) { inc(times, key(u.vocab_id, u.topic, u.variant)); inc(per, u.vocab_id); if (!u.used_on) { inc(left, key(u.vocab_id, u.topic, u.variant)); inc(stock, comboKey(u.vocab_id, u.topic)); } }
@@ -190,13 +197,13 @@ export function planExercises(words: Word[], topics: TopicCode[], count: number,
   const kindOf = new Map(words.map(w => [w.id, posOf(w.grammar, w.pos) || ''])), taken = new Set<string>(), add = (p: Plan) => { out.push(p); taken.add(key(p.wordId, p.topic, p.variant)); inc(per, p.wordId); inc(stock, comboKey(p.wordId, p.topic)); };
   const next = (t: TopicCode | null, word?: string, last = false) => { let best: Plan | null = null, score = Infinity;
     for (const p of pool.get(t) || []) { const k = key(p.wordId, t, p.variant), n = times.get(k) || 0; if (word && p.wordId !== word || mastered.has(p.wordId) && (!last || !t || met.has(comboKey(p.wordId, t))) || taken.has(k) || (left.get(k) || 0) >= PER_COMBINATION) continue;
-      const kind = p.variant.split('-')[0], s = (stock.get(comboKey(p.wordId, t)) || 0) * 1500 + (per.get(p.wordId) || 0) * 1000 + n * 400 + out.filter(o => o.topic === t && o.variant === p.variant).length * 300 + out.filter(o => o.topic === t && o.variant.split('-')[0] === kind).length * 60 + hash(k + seed) % 100
+      const kind = p.variant.split('-')[0], s = (stock.get(comboKey(p.wordId, t)) || 0) * 1500 + (per.get(p.wordId) || 0) * 1000 + n * 400 + out.filter(o => o.topic === t && o.variant === p.variant).length * 300 + out.filter(o => o.topic === t && o.variant.split('-')[0] === kind).length * 60 + hash(k + seed) % 100 - (slips.has(comboKey(p.wordId, t)) ? 1200 : 0)
         + lean(p) + (p.order ? (p.verb && !isEveryday(p.verb.inf) ? 9000 : 0) /* v192: only when there is nothing else */ : p.known ? 500 : 0) + (p.person === undefined ? 0 : out.filter(o => o.person === p.person).length * 120) + (t ? 0 : out.filter(o => !o.topic && kindOf.get(o.wordId) === kindOf.get(p.wordId)).length * 700);   // v165: persons in turn; nouns, verbs, adjectives and expressions in turn
       if (s < score) { best = p; score = s; } }
     return best; };
   for (const c of combos.filter(c => !c.done_at && !mastered.has(c.vocab_id) && c.due_on <= until && !stock.get(comboKey(c.vocab_id, c.topic))).sort((a, b) => a.due_on.localeCompare(b.due_on))) { if (out.length >= count) break; const p = next((c.topic || null) as TopicCode | null, c.vocab_id); if (p) add(p); }
   for (let i = 0, turn = 0; out.length < count && i < count * 6; i++) {
-    const vocab = !topics.length || i % 4 === 3, order = vocab ? [null] : [...topics.slice(turn % topics.length), ...topics.slice(0, turn % topics.length)]; if (!vocab) turn++;
+    const vocab = !topics.length || i % 4 === 3, order = vocab ? [null] : [...turns.slice(turn % turns.length), ...turns.slice(0, turn % turns.length)]; if (!vocab) turn++;
     const p = order.map(t => next(t)).find(Boolean) || next(null) || topics.map(t => next(t)).find(Boolean) || topics.map(t => next(t, undefined, true)).find(Boolean); if (!p) break;
     add(p);
   }

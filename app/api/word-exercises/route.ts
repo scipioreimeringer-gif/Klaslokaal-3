@@ -13,6 +13,7 @@ import {posOf} from '../../../lib/vocab/forms';
 import {varied} from '../../../lib/wordex/variety';
 import {cleanUse, knownVerb, USE_SYSTEM, UseSchema} from '../../../lib/wordex/verbs';
 import {planExercises, senses, verbOf, type Combo, type Used, type Word} from '../../../lib/wordex/plan';
+import {loadFocus} from '../../../lib/wordex/mistakes';
 import {readyTopics} from '../../../lib/wordex/topics';
 import {confirm, ItemSchema, itemOf, othersInput, OthersSchema, othersSystem, readInput, ReadSchema, readSystem, repairable, type Item, type Others, type Read} from '../../../lib/wordex/second';
 import {pair, reviewInput, ReviewSchema, reviewSystem, settle, solveInput, SolveSchema, solveSystem, writeInput, writeSystem, WriteSchema, rework, written, type Draft, type Exercise} from '../../../lib/wordex/check';
@@ -71,7 +72,9 @@ async function make(req: Request, body: Body): Promise<Response> {
     const words = practisable((v.data || []) as (Word & {lang: string | null; source: string | null})[], lang).filter(w => !w.lang || w.lang === lang);
     const old = (u.error ? [] : u.data || []) as unknown as (Used & {sentence: string})[];
     const combos = (sc.error ? [] : sc.data || []) as Combo[], until = new Date(Date.now() + 4 * 864e5).toISOString().slice(0, 10);   // repetitions of the next days get a new sentence first
-    const plan = (list: Word[]) => planExercises(list, topics, Math.ceil(count * 2.4) + 2, old, sid + old.length, combos, until); let plans = plan(words);
+    // v192: mistakes from the published lesson reports; they only decide the choice of grammar and word, and do not go to the AI
+    const wrong = topics.length ? await loadFocus(db, sid, words, lang, new Date().toISOString().slice(0, 10)) : [];
+    const plan = (list: Word[]) => planExercises(list, topics, Math.ceil(count * 2.4) + 2, old, sid + old.length, combos, until, wrong); let plans = plan(words);
     if (!plans.length) return Response.json({made: 0, asked: count, saved: stored, exercises: [], dropped: [], few: true});
     await enforceLimit(db, user.id, 'exercises');
     const log = {db, userId: user.id, kind: 'exercises' as const, studentId: sid}, nouns = new Map(words.filter(w => posOf(w.grammar, w.pos) === 'noun' && w.grammar?.article).map(w => [normAnswer(w.term).replace(/^(de|het|een) /, ''), w.grammar!.article!]));

@@ -1,0 +1,76 @@
+// v192 (owner): the word exercises are also built on the mistakes the learner made in the recorded lesson. Only certain
+// mistakes from a report the teacher published, without the ones the teacher rejected. No AI: the mistakes only decide which
+// chosen grammar comes back more often and which word goes first; the sentence of the learner never goes to the writer.
+// Grammar the teacher did not choose is shown to the teacher, never practised by itself.
+import type {SupabaseClient} from '@supabase/supabase-js';
+import {errorsOf, type ErrorItem} from '../analysis/core.ts';
+import {normAnswer} from '../answers.ts';
+import {diffSpan, notAnError} from '../exercise.ts';
+import {mistakeFocus, NOT_GRAMMAR, termKeys} from '../grammarFocus.ts';
+import {posOf} from '../vocab/forms.ts';
+import {verbOf, type Word} from './plan.ts';
+import type {TopicCode} from './topics.ts';
+
+type Err = Pick<ErrorItem, 'id' | 'original' | 'corrected' | 'category' | 'category_key' | 'repeats'>;
+export type LessonMistake = Err & {lesson_date: string};
+export type Focus = {topic: TopicCode; /** how often it was said */ count: number; last: string; original: string; corrected: string; /** words of the learner's list the mistake was made with */ words: string[]};
+
+const BY_KEY: Record<string, TopicCode> = {articles: 'nl-article', gender: 'nl-article', inversion: 'nl-inversion', subordinate_clause: 'nl-subclause', auxiliary: 'nl-aux', participle: 'nl-participle', perfect: 'nl-participle', past_tense: 'nl-past',
+  present_tense: 'nl-present', conjugation: 'nl-present', separable_verbs: 'nl-separable', modal_verbs: 'nl-modal', negation: 'nl-negation', adjectives: 'nl-adjective'};
+/** Conjunctions that send the verb to the end; "als", "of" and "toen" too, but only after the beginning of the sentence. */
+const SUB = /(^| )(omdat|dat|terwijl|hoewel|zodat|voordat|nadat|totdat|doordat|wanneer|als|of|toen) /;
+const SUBJECT = /^(ik|jij|je|u|hij|zij|ze|wij|we|jullie|het|dit|dat|de|een|mijn|jouw|zijn|haar|ons|onze|hun|en|maar|want|dus|of|wie|wat|waar|wanneer|hoe|waarom|welke?)$/;
+/** The topic of the exercises that practises this mistake; null = not one of them (prepositions, pronunciation …). */
+export function topicOf(e: Pick<Err, 'original' | 'corrected' | 'category' | 'category_key'>): TopicCode | null {
+  if (NOT_GRAMMAR.has(e.category_key)) return null;
+  const c = String(e.category || '').toLowerCase(), terms = termKeys(c);
+  if (/moda(al|le)/.test(c)) return 'nl-modal';
+  if (/scheidba/.test(c)) return 'nl-separable';
+  if (terms.includes('comparison') || /(^|[^n])voltooid verleden|plusquamperfectum/.test(c)) return null;   // "onvoltooid verleden tijd" is the ordinary past
+  if (e.category_key === 'past_tense' && /voltooid|perfect/.test(c) && !/onvoltooid|imperfect/.test(c)) return 'nl-participle';
+  // "word order" is a wide name: the right sentence tells which rule it was, and otherwise it is left out
+  if (e.category_key === 'word_order' || e.category_key === 'sentence_structure') {
+    const s = normAnswer(e.corrected), bag = (x: string) => normAnswer(x).split(' ').sort().join(' ');
+    if (bag(e.original) !== bag(e.corrected)) return null;
+    return SUB.test(s) ? 'nl-subclause' : SUBJECT.test(s.split(' ')[0]) ? null : 'nl-inversion';
+  }
+  for (const k of [e.category_key, ...terms]) if (BY_KEY[k]) return BY_KEY[k];
+  return null;
+}
+const bare = (s: string) => normAnswer(s).replace(/^(de|het|een) /, '');
+/** The words of the list the mistake was made with: "de huis" → huis, "ik loopte" → lopen. Word order has no word of its own. */
+export function wordsIn(e: Pick<Err, 'original' | 'corrected'>, topic: TopicCode, words: Word[]): string[] {
+  if (topic === 'nl-inversion' || topic === 'nl-subclause' || topic === 'nl-negation') return [];
+  const d = diffSpan(e.original, e.corrected), all = normAnswer(e.corrected).split(' ').filter(Boolean), changed = d.to.split(' ').filter(Boolean);
+  if (topic === 'nl-article') {
+    const nouns = words.filter(w => posOf(w.grammar, w.pos) === 'noun');
+    for (const x of all.slice(d.at, d.at + 4)) { const hit = nouns.filter(w => bare(w.term) === x); if (hit.length) return hit.map(w => w.id); }   // the first noun after the article
+    return [];
+  }
+  const look = new Set(topic === 'nl-aux' || topic === 'nl-separable' || topic === 'nl-modal' ? all : changed);
+  return words.filter(w => {
+    if (topic === 'nl-adjective') return posOf(w.grammar, w.pos) === 'adjective' && [w.term, w.grammar?.inflected].some(f => f && look.has(normAnswer(f)));
+    const v = verbOf(w); if (!v || topic === 'nl-separable' && !v.part) return false;
+    const has = (f: string[] | null) => !!f?.length && f.every(p => look.has(normAnswer(p)));
+    return topic === 'nl-aux' || topic === 'nl-participle' ? !!v.participle && look.has(normAnswer(v.participle)) : [...v.present, v.pastSg, v.pastPl, [v.inf], [v.participle]].some(f => has(f?.[0] ? f : null));
+  }).map(w => w.id);
+}
+/** One mistake within two months counts; an older one only when it was made more often, a mastered rule hardly. */
+const ENOUGH = 0.25;
+/** The rules the learner makes mistakes with, most important (often and lately) first. `status` = the AI memory per category. */
+export function lessonFocus(errs: LessonMistake[], words: Word[], day: string, status: Map<string, string> = new Map()): Focus[] {
+  const mine = errs.flatMap(e => { const topic = topicOf(e); return topic ? [{...e, was: e.category_key, category_key: topic as string}] : []; }), st = new Map<string, string>();
+  for (const k of new Set(mine.map(e => e.category_key))) { const l = [...new Set(mine.filter(e => e.category_key === k).map(e => status.get(e.was) || ''))]; st.set(k, l.includes('review') ? 'review' : l.every(x => x === 'mastered') ? 'mastered' : ''); }
+  return mistakeFocus(mine, day, st).filter(f => f.score >= ENOUGH).map(f => { const items = f.items.slice().sort((a, b) => b.lesson_date.localeCompare(a.lesson_date) || (b.repeats || 1) - (a.repeats || 1)), topic = f.key as TopicCode;
+    return {topic, count: f.count, last: f.last, original: items[0].original, corrected: items[0].corrected, words: [...new Set(items.flatMap(e => wordsIn(e, topic, words)))]}; });
+}
+/** What may be used of the published reports. */
+export const keptMistakes = (reports: {lesson_date: string; final: unknown}[], lang: string): LessonMistake[] => reports.flatMap(r => errorsOf(r.final as Parameters<typeof errorsOf>[0])
+  .filter(e => e.status !== 'rejected' && !e.later && e.certainty === 'certain' && e.kind === 'error' && e.original && e.corrected && !notAnError(e.original, e.corrected, lang)).map(e => ({...e, lesson_date: r.lesson_date})));
+/** The same for teacher and learner: both may read the published reports. Without them the exercises work as before. */
+export async function loadFocus(db: SupabaseClient, studentId: string, words: Word[], lang: string, day: string): Promise<Focus[]> {
+  try {
+    const [r, m] = await Promise.all([db.rpc('student_lesson_summaries', {sid: studentId}), db.rpc('memory_focus', {sid: studentId})]); if (r.error) return [];
+    return lessonFocus(keptMistakes(((r.data || []) as {lesson_date: string; final: unknown}[]).slice(0, 20), lang), words, day, new Map(((m.error ? [] : m.data || []) as {key: string; status: string}[]).map(x => [x.key, x.status])));
+  } catch { return []; }
+}
