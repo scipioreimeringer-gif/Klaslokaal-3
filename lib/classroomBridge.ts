@@ -4,6 +4,9 @@ import {isMissingMigration} from './data';
 import {lessonCards} from './lessonCards';
 import {t, getLang} from './i18n';
 import {loadLibrary} from './library';
+import {topicOfLesson} from './curriculum/lessons';
+import {subjectOf} from './learning';
+import {topicInfo} from './curriculum/topics';
 import {authFetch, freshToken} from './authFetch';
 /** Calendar date on this device (a lesson at 21:00 in Brazil belongs to that day, not to the next UTC day). */
 const localDate = () => new Date().toLocaleDateString('en-CA');
@@ -22,7 +25,9 @@ export type TeachyBridge = {
   uploadCanvasImage?(file: Blob): Promise<{path?: string; error?: string}>;
   canvasImageUrl?(path: string): Promise<string | null>;
   /** v174 teacher only: lessons from the library, shown in the Slides panel (the student only receives the shown slide). */
-  library?(): Promise<{id: string; subject: string; level: string; no: number; title: string; path: string}[]>;
+  library?(): Promise<{id: string; subject: string; level: string; no: number; title: string; path: string; topic?: string}[]>;
+  /** v178: language and level of this student, so the list opens at the right place */
+  libraryStart?(): Promise<{subject: string; level: string} | null>;
   libraryPdf?(path: string): Promise<Blob | null>;
   /** v43 teacher only: heartbeat with the joint presence (seconds) of this classroom session; the server registers the lesson. */
   presence?(p: {key: string; joint: number}): Promise<{registered?: boolean; threshold?: number; expired?: boolean; error?: string}>;
@@ -278,7 +283,8 @@ export function createTeacherBridge(db: SupabaseClient, opts: {teacherId: string
     },
     translate: translator(db),
     ...canvasImages(db, opts.studentId),
-    library: async () => { const r = await loadLibrary(db); if (r.error && !r.missing) throw new Error(r.error); return r.rows.filter(i => i.pdf_path).map(i => ({id: i.id, subject: i.subject, level: i.level, no: i.lesson_no, title: i.title, path: i.pdf_path!})); },
+    library: async () => { const r = await loadLibrary(db); if (r.error && !r.missing) throw new Error(r.error); return r.rows.filter(i => i.pdf_path).map(i => ({id: i.id, subject: i.subject, level: i.level, no: i.lesson_no, title: i.title, path: i.pdf_path!, topic: i.shared ? topicInfo(topicOfLesson(i.subject, i.level, i.lesson_no))?.titles[getLang()] || '' : ''})); },
+    libraryStart: async () => { const r = await db.from('students').select('*').eq('id', opts.studentId).maybeSingle(); const s = r.data as Parameters<typeof subjectOf>[0] & {level?: string | null} | null; return s ? {subject: subjectOf(s), level: s.level || 'A1'} : null; },
     libraryPdf: async path => { const r = await db.storage.from('library').download(path); return r.error ? null : r.data; },
     tidy: blocks => postJson(db, '/api/ai/tidy', {studentId: opts.studentId, blocks}),
     // v62: canvas → central word bank (one page or all pages; list = grammar word list of that page)

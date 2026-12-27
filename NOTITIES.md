@@ -372,3 +372,9 @@ Pas aan voor leerlingen na uitdrukkelijk akkoord.
 - Eigen adres: `/mijn-profiel?student=…&tab=lessen&les=<sleutel>` (`address` in `StudentData.tsx`); de terugknop werkt per les.
 - Woorden per les: `useLessonWords` + `wordsOfLesson` (twee lessen op één dag lopen niet door elkaar). `LessonWordGames` gebruikt de bestaande spelletjes en herhaling.
 - Geen SQL, geen AI bij openen. Uitspraak, materiaal en docentfeedback per les hebben nog geen veld (fase 5).
+
+## v178 — lessen uit de bibliotheek bij de leerlijn (wens eigenaar 27 december 2026)
+- `lib/curriculum/lessons.ts` koppelt les en onderwerp op taal, niveau en nummer. Geen SQL en geen stap bij het uploaden. Alleen gedeelde lessen; een eigen les van een docent staat onder "Andere lessen".
+- pt, en, es, fr, de: lesnummer = onderwerpnummer. Nederlands heeft een eigen koppellijst (143 lessen); verandert de nummering van de lessen, pas dan die lijst aan.
+- Leerlijnen en het leertraject van een leerling: knop "Open les" (`components/TopicLessons.tsx`), alleen voor docenten. De pagina Leerlijnen toont nu dezelfde onderwerpen als het leertraject (`visibleGoals`).
+- Klaslokaal: "Bestand openen" (menu van Slides en in het lege paneel) opent op taal en niveau van de leerling.

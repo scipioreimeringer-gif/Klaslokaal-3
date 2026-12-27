@@ -6916,7 +6916,7 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
   document.head.appendChild(css); check();
 })();
 /* =================================================================== v174: LESSONS FROM THE LIBRARY IN THE SLIDES PANEL
-   Teacher only. "Les uit de bibliotheek" (menu of Slides, and what opens when Slides is still empty) lists the lessons this
+   Teacher only. "Bestand openen" (menu of Slides, and what opens when Slides is still empty) lists the lessons this
    teacher may use; a click downloads the pdf with the teacher's session and hands it to the existing readPdf. The student
    receives the shown slide as before, never the file. */
 (function(){
@@ -6927,7 +6927,7 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
     ".v174 .bx{display:flex;flex-direction:column;max-height:86vh}.v174 .hd{display:flex;gap:8px;align-items:center;padding:14px 16px 10px}.v174 .hd b{flex:1;font-size:17px}",
     ".v174 button{font:inherit;cursor:pointer}.v174 .x{border:0;background:#eef6f4;width:40px;height:40px;border-radius:11px;font-size:18px;color:inherit}",
     ".v174 .tl{display:flex;gap:8px;flex-wrap:wrap;padding:0 16px 10px}.v174 input{flex:1 1 180px;min-width:0;font:inherit;font-size:16px;border:1px solid #cfe5e0;border-radius:11px;padding:9px 12px}.v174 .own{border:1px solid #bfe5dc;background:#dff4ee;color:#0C4853;border-radius:11px;padding:9px 13px;font-weight:650}",
-    ".v174 .ls{overflow:auto;padding:0 10px 14px}.v174 h4{margin:12px 6px 4px;font-size:13px;color:#4b6a70}.v174 .ls button{display:flex;gap:11px;width:100%;align-items:center;text-align:left;border:0;background:none;color:inherit;border-radius:10px;padding:8px 6px;min-height:44px}.v174 .ls button:hover,.v174 .ls button:focus-visible{background:#e8f6f2}",
+    ".v174 .ls{overflow:auto;padding:0 10px 14px}.v174 h4{margin:12px 6px 4px;font-size:13px;color:#4b6a70}.v174 .ls .it{display:flex;gap:11px;width:100%;align-items:center;text-align:left;border:0;background:none;color:inherit;border-radius:10px;padding:8px 6px;min-height:44px}.v174 .ls .it:hover,.v174 .ls .it:focus-visible{background:#e8f6f2}@media(max-width:600px){#v178File{display:none!important}}.v174 .tx{display:grid;min-width:0}.v174 .tx small{color:#4b6a70;font-size:12.5px}.v174 .tb{display:flex;flex-wrap:wrap;gap:6px;padding:2px 6px 10px}.v174 .tb button{border:1px solid #cfe5e0;background:#fff;color:inherit;border-radius:999px;min-height:40px;padding:6px 14px;font-weight:650;font-size:14px}.v174 .tb button[aria-pressed=true]{background:#0C4853;border-color:#0C4853;color:#fff}",
     ".v174 .n{flex:none;min-width:30px;height:30px;border-radius:8px;background:#cff0eb;display:grid;place-items:center;font-weight:700;font-size:13px}.v174 .mt{padding:14px 8px;color:#4b6a70}"
   ].join("\n");
   document.head.appendChild(css);
@@ -6938,31 +6938,55 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
     Promise.all([bridge().libraryPdf(it.path), ensurePdf()]).then(function(r){ busy = false; if(r[0]) readPdf(r[0]); else toast(T("Deze pdf kan ik niet openen")); },
       function(){ busy = false; toast(T("De pdf-lezer kon niet laden")); });
   }
+  /* v178: first the language and the level (of this student), then the lessons in the order of the learning line */
+  var pick = {lang:"", lvl:"", who:""};
+  function some(list, f){ var out = []; list.forEach(function(it){ var v = f(it); if(v && out.indexOf(v) < 0) out.push(v); }); return out; }
+  function tabs(box, names, cur, label, click){
+    var r = mk("div", "tb"); r.setAttribute("role", "group"); r.setAttribute("aria-label", label);
+    names.forEach(function(n){ var b = mk("button", "", LANG[n] ? T(LANG[n]) : n); b.type = "button"; b.setAttribute("aria-pressed", n === cur); b.addEventListener("click", function(){ click(n); }); r.appendChild(b); }); box.appendChild(r);
+  }
   function draw(list, box, q){
-    box.textContent = ""; q = q.trim().toLowerCase(); var last = "", hits = 0;
+    box.textContent = ""; q = q.trim().toLowerCase(); var last = "", hits = 0, again = function(){ draw(list, box, q); box.scrollTop = 0; };
+    var langs = some(list, function(it){ return it.subject; }); if(langs.length && langs.indexOf(pick.lang) < 0) pick.lang = langs[0];
+    var levels = some(list, function(it){ return it.subject === pick.lang && it.level; }).sort(); if(levels.length && levels.indexOf(pick.lvl) < 0) pick.lvl = levels[0];
+    if(list.length){
+      if(langs.length > 1) tabs(box, langs, pick.lang, T("Taal"), function(n){ pick.lang = n; again(); });
+      if(!q) tabs(box, levels, pick.lvl, T("Niveau"), function(n){ pick.lvl = n; again(); });
+    }
     list.forEach(function(it){
-      if(q && (it.level + "-" + (it.no < 10 ? "0" : "") + it.no + " " + it.title).toLowerCase().indexOf(q) < 0) return;
-      var h = T(LANG[it.subject] || it.subject) + " " + it.level; if(h !== last){ box.appendChild(mk("h4", "", h)); last = h; } hits++;
-      var b = mk("button"); b.type = "button"; b.appendChild(mk("span", "n", it.no)); b.appendChild(mk("span", "", it.title)); b.addEventListener("click", function(){ load(it); }); box.appendChild(b);
+      if(it.subject !== pick.lang || (q ? (it.level + "-" + (it.no < 10 ? "0" : "") + it.no + " " + it.title + " " + (it.topic || "")).toLowerCase().indexOf(q) < 0 : it.level !== pick.lvl)) return;
+      if(q && it.level !== last){ box.appendChild(mk("h4", "", it.level)); last = it.level; } hits++;
+      var b = mk("button", "it"), tx = mk("span", "tx"); b.type = "button"; b.appendChild(mk("span", "n", it.no)); tx.appendChild(mk("span", "", it.title)); if(it.topic && it.topic !== it.title) tx.appendChild(mk("small", "", it.topic));
+      b.appendChild(tx); b.addEventListener("click", function(){ load(it); }); box.appendChild(b);
     });
     if(!hits) box.appendChild(mk("div", "mt", T(list.length ? "Geen les gevonden" : "Er staan nog geen lessen in de bibliotheek.")));
   }
   function open(){
     var b = bridge(); if(!b || !b.library || !window.HTMLDialogElement){ $("pdfIn").click(); return; }
     if(dlg) dlg.remove();
-    dlg = mk("dialog", "v174"); dlg.setAttribute("aria-label", T("Les uit de bibliotheek"));
+    dlg = mk("dialog", "v174"); dlg.setAttribute("aria-label", T("Bestand openen"));
     var bx = mk("div", "bx"), hd = mk("div", "hd"), x = mk("button", "x", "\u2715"), tl = mk("div", "tl"), q = mk("input"), own = mk("button", "own", T("Pdf van dit apparaat")), ls = mk("div", "ls");
     x.type = own.type = "button"; x.setAttribute("aria-label", T("Sluiten")); q.type = "search"; q.placeholder = T("Zoek een les"); q.setAttribute("aria-label", T("Zoek een les"));
-    hd.appendChild(mk("b", "", T("Les uit de bibliotheek"))); hd.appendChild(x); tl.appendChild(q); tl.appendChild(own); [hd, tl, ls].forEach(function(e){ bx.appendChild(e); }); dlg.appendChild(bx);
+    hd.appendChild(mk("b", "", T("Bestand openen"))); hd.appendChild(x); tl.appendChild(q); tl.appendChild(own); [hd, tl, ls].forEach(function(e){ bx.appendChild(e); }); dlg.appendChild(bx);
     x.addEventListener("click", function(){ dlg.remove(); }); own.addEventListener("click", function(){ dlg.remove(); $("pdfIn").click(); });
     dlg.addEventListener("click", function(e){ if(e.target === dlg) dlg.remove(); });
     document.body.appendChild(dlg); dlg.showModal(); ls.appendChild(mk("div", "mt", "\u2026"));
-    b.library().then(function(list){ q.addEventListener("input", function(){ draw(list, ls, q.value); }); draw(list, ls, q.value); }, function(){ ls.textContent = ""; ls.appendChild(mk("div", "mt", T("De bibliotheek kon niet laden"))); });
+    Promise.all([b.library(), pick.who === b.studentId || !b.libraryStart ? null : b.libraryStart().catch(function(){ return null; })]).then(function(r){ var list = r[0];
+      if(r[1]){ pick.lang = r[1].subject; pick.lvl = r[1].level; } pick.who = b.studentId; q.addEventListener("input", function(){ draw(list, ls, q.value); }); draw(list, ls, q.value); }, function(){ ls.textContent = ""; ls.appendChild(mk("div", "mt", T("De bibliotheek kon niet laden"))); });
   }
   window.__klasLibrary = open;
-  var pdf = document.querySelector("#pSl .pdfbtn, #pSl .mi[title^='Pdf openen']"), item = mk("button", "", T("Les uit de bibliotheek")); item.type = "button";
+  var pdf = document.querySelector("#pSl .pdfbtn, #pSl .mi[title^='Pdf openen']"), item = mk("button", "", T("Bestand openen")); item.type = "button";
   item.addEventListener("click", function(){ var d = item.closest("details"); if(d) d.open = false; open(); });
   if(pdf && pdf.parentNode) pdf.parentNode.insertBefore(item, pdf);
+  var empty = document.querySelector("#slMsg [data-teacher]");
+  if(empty){ var go = mk("button", "btn v174go", T("Bestand openen")); go.type = "button"; go.addEventListener("click", open); empty.appendChild(go); }
+  /* v178: always one click away in the bottom bar, also to change to another lesson */
+  var next = $("v69Share") || document.querySelector('.dock [data-open="scr"]');
+  if(next && next.parentNode){
+    var bb = mk("button", "db navtab v40"); bb.type = "button"; bb.id = "v178File"; bb.title = T("Bestand openen");
+    bb.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
+    bb.appendChild(mk("span", "lbl", T("Bestand openen"))); bb.addEventListener("click", open); next.parentNode.insertBefore(bb, next);
+  }
   /* empty Slides (v122 opened the file picker here): first the library, with the own pdf one click away */
   var toggle1 = window.__klasToggle;
   if(toggle1) window.__klasToggle = function(k, on){

@@ -2739,3 +2739,7 @@ a.hw-todo-t:hover{text-decoration:underline}
 .sl-stats>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:650;color:var(--ink-2)}
 @media(max-width:900px){.sl-cols{columns:1}}
 @media(max-width:560px){.sl-steps li{flex-wrap:wrap}.sl-steps .grow{flex:1 1 60%}.sl-steps .button{width:100%}.sl-part{padding:14px}}
+
+/* v178: ready-made lessons at the topics of the learning line */
+.ll-topic{border:0;background:none;padding:6px 0;margin:0;font:inherit;color:inherit;text-align:left;cursor:pointer;min-height:40px}.ll-topic:hover b{text-decoration:underline}
+.ll-level .goal .grow{min-width:min(100%,180px);overflow-wrap:anywhere}.lib-go{white-space:nowrap}
