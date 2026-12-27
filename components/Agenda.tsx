@@ -75,10 +75,11 @@ function useNextPreply(on:boolean,range:{from:string;to:string}):PreplyLesson[]|
 /** How far the start page looks ahead (one request for the next lesson and the whole list). */
 const AHEAD=60;
 const PreplyWho=({e,size}:{e:PreplyLesson;size:number})=>{const name=preplyStudent(e.title);return <><Avatar name={name} size={size}/><span className="who-name">{name}</span></>};
-export function NextLessonPanel({mode,compact=false}:{mode:'teacher'|'student';compact?:boolean}){
+/** v174: only = the relations of one language (the language page); without it the next lesson of all languages. */
+export function NextLessonPanel({mode,compact=false,only}:{mode:'teacher'|'student';compact?:boolean;only?:string[]}){
  const {studentLinks}=useAuth();useSyncTimeZone();const now=useNow();const tz=browserTimeZone();
  const range=useMemo(()=>({from:new Date(Date.now()-12*3600e3).toISOString(),to:new Date(Date.now()+AHEAD*86400e3).toISOString()}),[]);
- const {lessons,relations,ready,loaded,error}=useLessons(range,mode);
+ const {lessons:all,relations,ready,loaded,error}=useLessons(range,mode);const lessons=only?all.filter(l=>only.includes(l.student_id)):all;
  const teacherName=(sid:string)=>linkName(studentLinks.find(x=>x.id===sid));
  const next=nextLesson(lessons,now);
  // v161 (owner): the teacher's Preply lessons count as next lessons too (they are given on Preply: no classroom button)

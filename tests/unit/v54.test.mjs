@@ -90,7 +90,7 @@ test('one active learning language: sidebar, practice page and language page sha
   assert.match(p, /supabase\(\)\?\.auth\.updateUser\(\{data:\{active_language:next\.active,levels:next\.levels\}\}\)/, 'saved with the own account (survives logging in again, other devices)');
   assert.match(p, /const lsKey=\(uid:string\)=>'teachy-learner-'\+uid;/, 'per account on this device: never another student\'s choice');
   const side = read('components/Languages.tsx'); assert.match(side, /onClick=\{\(\)=>\{prefs\.setActive\(c\.code\);onNavigate\(\)\}\}/);
-  assert.match(side, /const current=onLang\?\(taal\|\|cards\.find\(c=>c\.relations\.some\(r=>r\.id===sid\)\)\?\.code\|\|active\):active;/);
+  assert.match(side, /const current=path==='\/'\?''.*?:onLang\?\(taal\|\|cards\.find\(c=>c\.relations\.some\(r=>r\.id===sid\)\)\?\.code\|\|active\):active;/);
   const page = read('app/oefenen/page.tsx');
   assert.match(page, /const switchTo=\(c:string\)=>\{prefs\.setActive\(c\);/, 'top choice = the same active language');
   assert.match(page, /sessionStorage\.setItem\(tmpKey,p\)/, 'temporary level only on this page');

@@ -13,10 +13,11 @@ import {browserTimeZone,dayKey} from '../lib/lessons';
 import {isOverdue,type Task,type TaskRole} from '../lib/tasks';
 
 /** "Mijn taken": the open tasks of ONE role (urgent first, max `max`, more on request) and a compact history. */
-export function TasksMini({role,max=4,title}:{role:TaskRole;max?:number;title?:string}){
+/** v174: skip = kinds of tasks the page already shows elsewhere ('hw', 'lesson'), so nothing is listed twice. */
+export function TasksMini({role,max=4,title,skip}:{role:TaskRole;max?:number;title?:string;skip?:string[]}){
  const {user}=useAuth();const {state,reload}=useTasks();const [more,setMore]=useState(false);const [msg,setMsg]=useState('');
  if(!state)return <section className="card mini-tasks"><div className="loader small"/></section>;
- const now=Date.now(),tz=browserTimeZone();const mine=state.tasks.filter(x=>x.role===role);
+ const now=Date.now(),tz=browserTimeZone();const mine=state.tasks.filter(x=>x.role===role&&!skip?.includes(x.key.split(':')[0]));
  const open=mine.filter(x=>!x.done);const done=mine.filter(x=>x.done).slice(0,8);
  if(!open.length)return null; // v75: only when there is something to do
  const shown=more?open:open.slice(0,max);
