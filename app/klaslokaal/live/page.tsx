@@ -48,7 +48,7 @@ const GAME_STAGE=`
 function fontFaces(){let css='';for(const sh of Array.from(document.styleSheets)){try{css+=Array.from(sh.cssRules).filter(r=>r instanceof CSSFontFaceRule).map(r=>r.cssText).join('\n')}catch{/* cross-origin sheet */}}return css}
 const frameCall=(fn:string,...a:unknown[])=>{try{const w=(document.querySelector('iframe.live-frame') as HTMLIFrameElement|null)?.contentWindow as unknown as Record<string,(...x:unknown[])=>void>|null;w?.[fn]?.(...a)}catch{/* classroom not ready */}};
 import {ArrowLeft,Video,X,CalendarDays} from 'lucide-react';
-import {toneOf} from '../../../lib/tone';
+import {levelClass,toneOf} from '../../../lib/tone';
 import {Avatar} from '../../../components/Avatar';
 import {useAuth} from '../../../components/Auth';
 import Nav from '../../../components/Nav';
@@ -78,13 +78,13 @@ async function findLesson(db:ReturnType<typeof supabase>&{},sid:string,param:str
 function Picker(){
  const {user,mode,studentLinks}=useAuth();const [items,setItems]=useState<StudentRecord[]>([]);
  useEffect(()=>{if(user&&mode==='teacher')void loadStudents(supabase()!,{teacherId:user.id}).then(r=>setItems(r.data))},[user?.id,mode]);
- const list=mode==='teacher'?items.filter(s=>!s.archived_at).map(s=>({id:s.id,title:s.name,sub:[s.subject,s.level].filter(Boolean).join(' · '),uid:s.user_id})):studentLinks.map(s=>({id:s.id,title:s.child||s.subject||t("Les"),sub:(s.child&&s.subject?s.subject+' · ':'')+t("Docent: ")+(s.teacher_name||t("onbekend")),uid:null as string|null}));
+ const list=mode==='teacher'?items.filter(s=>!s.archived_at).map(s=>({id:s.id,title:s.name,sub:[s.subject,s.level].filter(Boolean).join(' · '),uid:s.user_id,look:levelClass(s.level)})):studentLinks.map(s=>({id:s.id,title:s.child||s.subject||t("Les"),sub:(s.child&&s.subject?s.subject+' · ':'')+t("Docent: ")+(s.teacher_name||t("onbekend")),uid:null as string|null,look:'tone-'+toneOf(s.id)}));
  /* v115: the next planned lesson per student, so the one you teach now is easy to find */
  const [next,setNext]=useState<Map<string,string>>(new Map());
  useEffect(()=>{if(!user||mode!=='teacher')return;void supabase()!.from('lessons').select('student_id,starts_at').eq('teacher_id',user.id).neq('status','cancelled').gte('ends_at',new Date().toISOString()).order('starts_at').limit(200).then(r=>{const m=new Map<string,string>();for(const l of (r.data||[]) as {student_id:string;starts_at:string}[])if(!m.has(l.student_id))m.set(l.student_id,l.starts_at);setNext(m)})},[user?.id,mode]);
  const sorted=[...list].sort((a,b)=>(next.get(a.id)||'9').localeCompare(next.get(b.id)||'9')||a.title.localeCompare(b.title));
  return <Nav><div className="page-head"><div><h1>{t("Live klaslokaal")}</h1><p className="muted">{mode==='teacher'?t("Kies de leerling met wie je les hebt. Elke leerling heeft een eigen klaslokaal: bord, canvas, notities, woorden en videoruimte."):t("Kies je les.")}</p></div></div>
-  <div className="profile-grid room-grid">{sorted.map(s=>{const n=next.get(s.id);return <Link className={'profile-student room-card tone-'+toneOf(s.id)} key={s.id} href={'/klaslokaal/live?student='+s.id}><Avatar className="avatar" userId={s.uid} name={s.title} size={42}/><span className="grow"><strong>{s.title}</strong><small>{s.sub}</small>{n&&<small className="room-next"><CalendarDays size={12} aria-hidden/> {new Date(n).toLocaleString(locale(),{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</small>}</span><span className="room-go"><Video size={17}/></span></Link>})}</div>
+  <div className="profile-grid room-grid">{sorted.map(s=>{const n=next.get(s.id);return <Link className={'profile-student room-card '+s.look} key={s.id} href={'/klaslokaal/live?student='+s.id}><Avatar className="avatar" userId={s.uid} name={s.title} size={42}/><span className="grow"><strong>{s.title}</strong><small>{s.sub}</small>{n&&<small className="room-next"><CalendarDays size={12} aria-hidden/> {new Date(n).toLocaleString(locale(),{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</small>}</span><span className="room-go"><Video size={17}/></span></Link>})}</div>
   {!list.length&&<div className="card"><p className="muted">{mode==='teacher'?<>{t("Nog geen leerlingen.")} <Link href="/leerlingen?nieuw=1">{t("Voeg een leerling toe")}</Link>.</>:t("Nog geen les gekoppeld aan je account.")}</p></div>}</Nav>
 }
 

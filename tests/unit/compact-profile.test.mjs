@@ -30,7 +30,7 @@ test('compact header: name, level, link status, quick start button; every action
   assert.match(page, /<header className="student-head">/);
   assert.match(page, /\/klaslokaal\/live\?student=/);
   assert.match(page, /\/lesruimte\?student=/);
-  assert.match(page, /void invite\(\)/);
+  assert.match(page, /void copySoon\(invite\(\)\)/);
   for (const fn of ['setArchived(current,!current.archived_at)', 'unlink(current)', 'hardDelete(current)']) assert.ok(page.includes(fn), fn);
   assert.match(page, /<details className="card danger-zone">/, 'rarely used actions folded away');
 });

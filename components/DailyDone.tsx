@@ -31,4 +31,4 @@ export function useDoneToday(ids: string[]) {
     if (!off && !r.error) setDone(new Set(((r.data || []) as (DailySession & {student_id: string})[]).filter(x => sessionDay(x) === today()).map(x => x.student_id))); }); return () => { off = true; }; }, [key]);
   return done;
 }
-export const DoneTag = ({done}: {done: boolean}) => <span className={'dd-tag' + (done ? ' ok' : '')}>{done ? <CheckCircle2 size={14} aria-hidden/> : <Circle size={14} aria-hidden/>} {done ? t('Vandaag geoefend') : t('Vandaag nog niet geoefend')}</span>;
+export const DoneTag = ({done, short}: {done: boolean; short?: boolean}) => <span title={short && !done ? t('Vandaag nog niet geoefend') : undefined} className={'dd-tag' + (done ? ' ok' : '')}>{done ? <CheckCircle2 size={14} aria-hidden/> : <Circle size={14} aria-hidden/>} {done ? t('Vandaag geoefend') : short ? t('Nog niet geoefend') : t('Vandaag nog niet geoefend')}</span>;
