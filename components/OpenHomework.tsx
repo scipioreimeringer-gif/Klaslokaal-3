@@ -10,6 +10,7 @@ import {dueIn} from '../lib/homework';
 import {workTitle} from '../lib/work';
 import {answered} from '../lib/nextStep';
 import {forChild} from '../lib/family';
+import {homeworkHref} from '../lib/notifications';
 import {t} from '../lib/i18n';
 
 export type OpenHw={id:string;title:string;student_id:string;due_at:string|null};
@@ -48,8 +49,8 @@ export function OpenHomeworkCard({studentId}:{studentId:string}){
  const r=useOpenHomework();const mine=(r||[]).filter(x=>x.student_id===studentId);if(!mine.length)return null;
  return <section className="sd-card hw-todo tone-blue" aria-label={t('Huiswerk te doen')}>
   <h3><BookOpen size={16}/> {t('Huiswerk te doen')} <span className="hw-todo-n">{mine.length}</span></h3>
-  <ul>{mine.slice(0,3).map(h=>{const d=dueIn(h.due_at);return <li key={h.id}><span className="hw-todo-t">{homeworkTitle(h)}</span>
+  <ul>{mine.slice(0,3).map(h=>{const d=dueIn(h.due_at);return <li key={h.id}><Link className="hw-todo-t" href={homeworkHref(studentId,h.id)}>{homeworkTitle(h)}</Link>
    {d&&<small className={d.days<0?'danger-text':d.days<=1?'warn-text':'muted'}>{dueLabel(h.due_at)}</small>}</li>})}</ul>
-  <Link className="button" href={`/mijn-profiel?student=${studentId}&tab=huiswerk`}>{t('Huiswerk maken')} <ArrowRight size={15}/></Link>
+  <Link className="button" href={mine.length===1?homeworkHref(studentId,mine[0].id):`/mijn-profiel?student=${studentId}&tab=huiswerk`}>{t('Huiswerk maken')} <ArrowRight size={15}/></Link>
  </section>;
 }

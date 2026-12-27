@@ -16,6 +16,7 @@ import {StudentPayments} from './Payments';
 import {useStats} from './Progress';
 import {Act} from './StudentDash';
 import {byDue} from '../lib/nextStep';
+import {homeworkHref} from '../lib/notifications';
 import {languageName} from '../lib/languages';
 import {practiceDays,weekProgress} from '../lib/motivation';
 import {streaks} from '../lib/progressStats';
@@ -50,7 +51,7 @@ export function StudentOverview(){
 function Homework({teacherName,handedIn}:{teacherName:(id:string)=>string;handedIn:boolean}){
  const rows=useOpenHomework();if(!rows)return null;
  if(!rows.length)return handedIn?<li className="ld-done"><CheckCircle2 size={16} aria-hidden/> {t('Al je huiswerk is ingeleverd')}</li>:null;
- return <>{byDue(rows).slice(0,4).map(h=>{const n=teacherName(h.student_id);return <Act key={h.id} icon={BookOpen} tone="tone-blue" title={homeworkTitle(h)} info={[n?t('Huiswerk van {0}',n):t('Huiswerk van je docent'),dueLabel(h.due_at)].filter(Boolean).join(' · ')} href={`/mijn-profiel?student=${encodeURIComponent(h.student_id)}&tab=huiswerk`}/>})}</>
+ return <>{byDue(rows).slice(0,4).map(h=>{const n=teacherName(h.student_id);return <Act key={h.id} icon={BookOpen} tone="tone-blue" title={homeworkTitle(h)} info={[n?t('Huiswerk van {0}',n):t('Huiswerk van je docent'),dueLabel(h.due_at)].filter(Boolean).join(' · ')} href={homeworkHref(h.student_id,h.id)}/>})}</>
 }
 /** The daily exercises of one language; questions are only prepared for the active language (as before). */
 function Daily({studentId,code,level,prepare}:{studentId:string;code:string;level:string|null;prepare:boolean}){

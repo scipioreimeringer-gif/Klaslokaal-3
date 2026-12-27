@@ -8,8 +8,8 @@ import {useQueryParam} from '../../lib/useQuery';
 
 function Page(){
  // v57: one central agenda for every role (lessons I give + lessons I follow + personal), independent of the profile switch
- const {user,canTeach}=useAuth();const show=useQueryParam('toon');const openNew=useQueryParam('nieuw')==='1';const openId=useQueryParam('les');const openBooking=useQueryParam('boeken')==='1';
+ const {user,canTeach}=useAuth();const show=useQueryParam('toon');const openNew=useQueryParam('nieuw')==='1';const openId=useQueryParam('les');const openBooking=useQueryParam('boeken')==='1';const note=useQueryParam('melding');
  if(canTeach&&(show==='gegeven'||show==='gepland'))return <AgendaList key={show} view={show}/>;   // v168: from the dashboard
- return <AgendaView key={user?.id||'none'} openNew={openNew} openId={openId} openBooking={openBooking}/>
+ return <AgendaView key={user?.id||'none'} openNew={openNew} openId={openId} note={note} openBooking={openBooking}/>
 }
 export default function Agenda(){return <Nav><Suspense fallback={<div className="loader small"/>}><Page/></Suspense></Nav>}
