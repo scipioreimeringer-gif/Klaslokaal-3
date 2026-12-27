@@ -3,7 +3,7 @@
 // look things up. A part without content is not shown. Everything comes from what the lesson page already used; opening it calls no AI.
 import {useMemo,useState} from 'react';
 import Link from 'next/link';
-import {ArrowLeft,BookOpen,CalendarDays,Clock3,Dumbbell,FileText,Languages,ListTree,Mic,NotebookPen,ThumbsUp,XCircle} from 'lucide-react';
+import {ArrowLeft,AudioLines,BookOpen,CalendarDays,Clock3,Dumbbell,FileText,Languages,LibraryBig,ListTree,MessageSquareText,Mic,NotebookPen,ThumbsUp,XCircle} from 'lucide-react';
 import type {LessonEntry} from '../lib/data';
 import type {AnalysisV2} from '../lib/analysis/pipeline';
 import type {BookHw,DoneLesson,Planned} from '../lib/lessonBook';
@@ -17,6 +17,7 @@ import {lessonHref} from './Agenda';
 import {LessonNotice,statusText,useLessonWords,type CardX} from './LessonCards';
 import {DeepDive,LessonStats,LessonWords,reportCats,reportWell} from './LessonReport';
 import {ErrorList,visibleErrors} from './ErrorReview';
+import {Materials,useLessonShare} from './LessonShare';
 import {LessonWordGames} from './Learning';
 import {dueLabel,homeworkTitle} from './OpenHomework';
 import {useSeen} from './useNotes';
@@ -28,7 +29,7 @@ function Part({icon:Icon,title,children,tone='teal'}:{icon:typeof Clock3;title:s
 }
 export function StudentLesson({x,homework,next,shared,studentId,entries,lang,level,teacherName,onBack,onRecordings}:{x:DoneLesson<CardX>&{card:CardX};homework:BookHw[];next:(Planned&{title:string})|null;/** another lesson on the same day */shared:boolean;studentId:string;entries:LessonEntry[];lang:string;level?:string|null;teacherName:string;onBack:()=>void;onRecordings:()=>void}){
  const c=x.card,L=c.language||lang,tz=browserTimeZone(),entry=entries.find(e=>e.lesson_date===c.date);
- const own=useLessonWords(studentId,c,entry,shared);const [all,setAll]=useState(false),[game,setGame]=useState(false);
+ const own=useLessonWords(studentId,c,entry,shared);const {share}=useLessonShare(studentId,c.key);const [all,setAll]=useState(false),[game,setGame]=useState(false);
  const f=c.analysis?.final as {version?:number}|null|undefined,doc=c.status==='approved'&&f?.version===2?f as AnalysisV2:null;
  const cats=useMemo(()=>doc?reportCats(doc):[],[doc]),well=useMemo(()=>doc?reportWell(doc):[],[doc]);
  const words=own?.length?own:(doc?.vocabulary||[]).filter(v=>v.term),ids=(own||[]).filter(w=>w.id&&w.translation).map(w=>w.id!);
@@ -47,6 +48,7 @@ export function StudentLesson({x,homework,next,shared,studentId,entries,lang,lev
   {(summary||covered.length>0||well.length>0)&&<Part icon={FileText} title={t('Samenvatting')}>
    {summary&&<p>{summary}</p>}{covered.length>0&&<div className="sd-pills" aria-label={t('Behandeld')}>{covered.map(k=><span className="pill" key={k}>{k}</span>)}</div>}
    {well.length>0&&<div className="lr-well"><h5><ThumbsUp size={14} aria-hidden/> {t('Wat ging goed')}</h5><ul>{well.map((w,i)=><li key={i}>{w}</li>)}</ul></div>}</Part>}
+  {share?.feedback&&<Part icon={MessageSquareText} title={t('Feedback van je docent')} tone="blue"><p className="pre">{share.feedback}</p></Part>}
   {steps.length>0&&<section className="sl-steps" aria-label={t('Nu oefenen')}><h4>{t('Nu oefenen')}</h4><ol>{steps.map((s,i)=><li key={s.key}><span className="sl-n" aria-hidden>{i+1}</span><span className="grow"><b>{s.title}</b><small>{s.info}</small></span>{s.act}</li>)}</ol></section>}
   {game&&<section className="card sl-game" aria-label={t('Herhaal de woorden van deze les')}><LessonWordGames studentId={studentId} lang={L} level={asLvl(level)} ids={ids}/></section>}
   <div className="sl-cols">
@@ -55,6 +57,8 @@ export function StudentLesson({x,homework,next,shared,studentId,entries,lang,lev
    {cats.length>0&&<Part icon={ListTree} title={t('Grammatica en voorbeelden')} tone="violet">{cats.map(k=><DeepDive key={k.key} c={k} studentId={studentId} level={level} canPractise/>)}</Part>}
    {doc&&visibleErrors(doc).length>0&&<Part icon={XCircle} title={t('Verbeterpunten')} tone="coral"><ErrorList doc={doc}/></Part>}
    {!!doc?.style?.length&&<Part icon={FileText} title={t('Natuurlijker formuleren ({0}) · geen fouten',doc.style.length)} tone="grey"><ul>{doc.style.map((s,i)=><li key={i}><span className="muted">{s.original}</span> → <b>{s.better}</b>{s.why&&<small className="muted block">{s.why}</small>}</li>)}</ul></Part>}
+   {share?.pronunciation&&<Part icon={AudioLines} title={t('Uitspraak')} tone="mint"><p className="pre">{share.pronunciation}</p></Part>}
+   {!!share?.materials.length&&<Part icon={LibraryBig} title={t('Lesmateriaal')}><Materials items={share.materials}/></Part>}
    {entry?.notes&&<Part icon={NotebookPen} title={t('Lesnotities')}><p className="pre">{entry.notes}</p></Part>}
    {c.recording&&<Part icon={Mic} title={t('Opname')} tone="grey"><button type="button" className="button small secondary" onClick={onRecordings}>{t('Opnames')}</button></Part>}
    {next&&<Part icon={CalendarDays} title={t('Voor de volgende les')}><p><b>{next.title||fmtWhen(next,tz)}</b>{next.title&&<small className="muted block">{fmtWhen(next,tz)}</small>}</p><Link className="button small secondary" href={lessonHref(next)}>{t('Bekijk in de agenda')}</Link></Part>}

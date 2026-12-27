@@ -1,4 +1,4 @@
-// v178: every ready-made lesson stands at the right topic of the learning line, by itself.
+// v179: every ready-made lesson stands at the right topic of the learning line, by itself.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';

@@ -26,7 +26,7 @@ export type TeachyBridge = {
   canvasImageUrl?(path: string): Promise<string | null>;
   /** v174 teacher only: lessons from the library, shown in the Slides panel (the student only receives the shown slide). */
   library?(): Promise<{id: string; subject: string; level: string; no: number; title: string; path: string; topic?: string}[]>;
-  /** v178: language and level of this student, so the list opens at the right place */
+  /** v179: language and level of this student, so the list opens at the right place */
   libraryStart?(): Promise<{subject: string; level: string} | null>;
   libraryPdf?(path: string): Promise<Blob | null>;
   /** v43 teacher only: heartbeat with the joint presence (seconds) of this classroom session; the server registers the lesson. */

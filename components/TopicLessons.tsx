@@ -1,5 +1,5 @@
 'use client';
-// v178: the ready-made lessons at the topics of the learning line (teacher only). One request for the library, the rest is lib/curriculum/lessons.ts.
+// v179: the ready-made lessons at the topics of the learning line (teacher only). One request for the library, the rest is lib/curriculum/lessons.ts.
 import {useEffect,useMemo,useState} from 'react';
 import {Presentation} from 'lucide-react';
 import {supabase} from '../lib/supabase';

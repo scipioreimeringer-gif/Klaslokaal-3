@@ -10,6 +10,7 @@ import {niceDate,type LessonEntry,type Recording} from '../lib/data';
 import {languageName} from '../lib/languages';
 import {Flag} from './Flag';
 import {lessonCards,type CardAnalysis,type LessonCard} from '../lib/lessonCards';
+import {LessonShareEdit} from './LessonShare';
 import {wordsOfLesson} from '../lib/lessonBook';
 import type {SessionLike} from '../lib/stats';
 import type {AnalysisV2} from '../lib/analysis/pipeline';
@@ -116,6 +117,7 @@ export function LessonDetail({title,card,studentId,viewer,entries,lang,level,onB
    <span className={'lc-status'+(card.status==='approved'?' ok':'')}>{card.analysis&&(viewer==='teacher'||card.status==='approved')||rec?statusText(card,viewer,rec):t('AI-verslag nog niet beschikbaar')}</span>
   </div>
   <LessonNotice card={card} viewer={viewer}/>
+  {viewer==='teacher'&&<LessonShareEdit key={card.key} studentId={studentId} lessonKey={card.key} lang={L}/>}
   {words===null?<div className="loader small"/>:doc?<LessonReport doc={doc} studentId={viewer==='student'?studentId:undefined} level={level} lessonLang={L} teacher={viewer==='teacher'} words={words} extra={extra}/>:
    <div className="lesson-report">
     <section className="lr-sec lr-mint"><h4><Languages size={16} aria-hidden/> {t('Woordenlijst van deze les')}</h4><LessonWords words={words}/></section>
