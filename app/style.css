@@ -2659,3 +2659,13 @@ button.fy-row{width:100%;border:0;font:inherit;text-align:left;cursor:pointer}.f
 .ld-done{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0;color:var(--ink-2);font-size:14px}.ld-done svg{color:var(--tone-green)}
 .lang-hero>.grow{min-width:0}.lang-hero .sd-pills{margin-top:8px}.ld-foot{display:block;margin-top:14px}.lang-hero .pill .avatar{border-radius:50%}
 @media(max-width:700px){.ov-hi,.ld-hi{font-size:21px}.ld-big{padding:16px}.ld-big .button{width:100%;justify-content:center}}
+
+/* v175: a library lesson opens on the site itself */
+.lib-view{inset:0;width:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:var(--petrol-800);color:#fff}
+.lib-view[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+.lib-view-top,.lib-view-nav{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px}.lib-view-top strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lib-view-top .iconbtn{flex:none;background:rgba(255,255,255,.14);color:#fff;border-color:transparent}
+.lib-view-stage{display:grid;place-items:center;min-width:0;min-height:0;overflow:hidden;margin:0 12px;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none}
+.lib-view-stage canvas{border-radius:10px;-webkit-touch-callout:none}.lib-view-stage canvas[hidden]{display:none}.lib-view-nav span{font-variant-numeric:tabular-nums}
+@media(max-height:480px){.lib-view-top,.lib-view-nav{padding:4px 12px}}
+@media print{.lib-view{display:none!important}}
