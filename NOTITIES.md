@@ -349,3 +349,9 @@ Pas aan voor leerlingen na uitdrukkelijk akkoord.
   (met "Taal toevoegen"), deze week, laatste twee betalingen, docenten. `components/StudentDash.tsx` = tab Home van één taal: één grote volgende stap.
 - Volgorde van die stap: `lib/nextStep.ts` (huiswerk → dagelijks → woorden herhalen → zelf oefenen). XP, weekdoel en prestaties staan ingeklapt onder "Mijn cijfers".
 - Geen SQL. Zelfde hooks als Voortgang en Oefenen; `useStats` laadt gelijktijdige aanvragen één keer. AI-vragen worden op Overzicht alleen voor de actieve taal klaargezet.
+
+## v175 — Mijn lessen in drie groepen (fase 3 leerlingomgeving)
+- `components/StudentLessons.tsx` + `lib/lessonBook.ts` (getest): tabs Aankomend, Afgerond, Geannuleerd (ook "niet verschenen"). Titel = onderwerpen van de docent
+  (`lesson_goals`), anders die van het gepubliceerde verslag, anders taal en niveau. Huiswerkstatus alleen van gekoppeld, verstuurd huiswerk. Geen SQL, geen AI.
+- Een voorbije agendales zonder klaslokaalregistratie staat er zonder nummer bij; het aantal "lessen" in de kop telt zoals eerder alleen geregistreerde lessen.
+- De docent houdt de bestaande lijst (`LessonCards`). Een geopende les is nog `LessonDetail` (fase 4).

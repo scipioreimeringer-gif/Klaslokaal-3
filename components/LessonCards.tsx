@@ -20,7 +20,7 @@ export type RecState={recording_id:string;lesson_id:string|null;lesson_date:stri
 const PENDING=new Set(['queued','transcribing','analysing']);
 export function stateOf(c:LessonCard,states:RecState[]):RecState|null{return states.find(s=>(c.lessonId&&s.lesson_id===c.lessonId))||states.find(s=>s.lesson_date===c.date)||null}
 const STATE_TEXT:Record<RecState['state'],string>={no_consent:'Geen toestemming voor AI-verslag',queued:'Opname verwerken',transcribing:'Transcriptie maken',analysing:'AI-verslag genereren',available:'Verslag beschikbaar',failed:'Verwerking mislukt',hidden:'Verslag verborgen door je docent'};
-function statusText(c:LessonCard,viewer:'teacher'|'student',st?:RecState|null){
+export function statusText(c:LessonCard,viewer:'teacher'|'student',st?:RecState|null){
  if(c.status==='approved')return t('Verslag beschikbaar');
  if(viewer==='teacher'&&c.status==='ready')return st?.state==='hidden'?t('Verborgen voor de leerling'):t('Concept · wordt automatisch gepubliceerd');
  if(st&&st.state!=='available'&&!(viewer==='student'&&st.state==='hidden'))return t(STATE_TEXT[st.state]);
@@ -73,7 +73,7 @@ export function LessonCards({cards,viewer,lang,level,onOpen,limit}:{cards:Lesson
 
 type Hw={id:string;title:string;published_at:string|null;lesson_id?:string|null;analysis_id?:string|null;due_at?:string|null};
 /** One lesson: its own page inside "Lessen". */
-export function LessonDetail({card,studentId,viewer,entries,lang,level,onBack,onHomework}:{card:LessonCard;studentId:string;viewer:'teacher'|'student';entries:LessonEntry[];lang:string;level?:string|null;onBack:()=>void;onHomework:()=>void}){
+export function LessonDetail({title,card,studentId,viewer,entries,lang,level,onBack,onHomework}:{/** v175: the topic, when known */title?:string;card:LessonCard;studentId:string;viewer:'teacher'|'student';entries:LessonEntry[];lang:string;level?:string|null;onBack:()=>void;onHomework:()=>void}){
  const [words,setWords]=useState<LessonWord[]|null>(null);const [hw,setHw]=useState<Hw[]>([]);
  const entry=entries.find(e=>e.lesson_date===card.date);const L=card.language||lang;
  useEffect(()=>{let off=false;const db=supabase()!;void(async()=>{
@@ -103,7 +103,7 @@ export function LessonDetail({card,studentId,viewer,entries,lang,level,onBack,on
  return <div className="lesson-detail">
   <div className="ld-head">
    <button type="button" className="button small secondary" onClick={onBack}><ArrowLeft size={15}/> {viewer==='teacher'?t('Alle lessen'):t('Mijn lessen')}</button>
-   <div className="ld-title"><span className="lc-num">{t('Les {0}',card.number)}</span><div><h3>{L&&<Flag code={L} size={18}/>} {L?languageName(L):t('Les')}{level?' '+level:''}</h3>
+   <div className="ld-title"><span className="lc-num">{t('Les {0}',card.number)}</span><div><h3>{L&&<Flag code={L} size={18}/>} {title||(L?languageName(L):t('Les'))+(level?' '+level:'')}</h3>
     <p className="muted small">{niceDate(card.date)}{card.minutes!=null?' · '+t('{0} min',card.minutes):''}{card.recording?' · '+t('met opname'):''}</p></div></div>
    <span className={'lc-status'+(card.status==='approved'?' ok':'')}>{card.analysis&&(viewer==='teacher'||card.status==='approved')||rec?statusText(card,viewer,rec):t('AI-verslag nog niet beschikbaar')}</span>
   </div>
@@ -122,7 +122,7 @@ export function LessonDetail({card,studentId,viewer,entries,lang,level,onBack,on
  </div>
 }
 
-type CardX=LessonCard&{rec?:RecState|null};
+export type CardX=LessonCard&{rec?:RecState|null};
 /** v56: AI consent afterwards for an existing recording (the student for itself, the teacher for itself). The report
  *  is then made automatically (the teacher's Lingavio starts it). Consent is never assumed. */
 function ConsentAfterwards({rec,viewer}:{rec:RecState;viewer:'teacher'|'student'}){
