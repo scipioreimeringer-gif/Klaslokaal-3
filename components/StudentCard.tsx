@@ -1,5 +1,5 @@
 'use client';
-// v181 (owner: smaller, easier to scan, a colour per level): one student in the list. The colour is the level, everywhere the same.
+// v187 (owner: smaller, easier to scan, a colour per level): one student in the list. The colour is the level, everywhere the same.
 import Link from 'next/link';
 import {CalendarDays,FileText,UserX,Video} from 'lucide-react';
 import {Avatar} from './Avatar';

@@ -2758,7 +2758,7 @@ a.hw-todo-t:hover{text-decoration:underline}
 /* v185: a link button copies at once; this line says so */
 .link-ok{display:flex;align-items:center;gap:6px;margin:0 0 8px;font-weight:600}.link-ok svg{color:var(--tone-green)}
 
-/* === v181: student cards: compact, one colour per level === */
+/* === v187: student cards: compact, one colour per level === */
 .lvl-a0{--tc:var(--tone-teal);--tb:var(--tone-teal-bg)}.lvl-a1{--tc:var(--tone-green);--tb:var(--tone-green-bg)}.lvl-a2{--tc:var(--tone-blue);--tb:var(--tone-blue-bg)}.lvl-b1{--tc:var(--tone-violet);--tb:var(--tone-violet-bg)}
 .lvl-b2{--tc:var(--tone-gold);--tb:var(--tone-gold-bg)}.lvl-c1{--tc:var(--tone-coral);--tb:var(--tone-coral-bg)}.lvl-c2{--tc:#b0307c;--tb:#fbe8f3}.lvl-none{--tc:#8a9a9d;--tb:#f1f5f5}
 .profile-student[class*=' lvl-']{border-left:4px solid var(--tc);background:linear-gradient(90deg,var(--tb),#fff 45%)}

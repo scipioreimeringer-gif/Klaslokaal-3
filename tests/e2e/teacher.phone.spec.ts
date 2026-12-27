@@ -24,6 +24,7 @@ test('v146: the add menu fits on the screen; the month shows a price per lesson 
   if (process.env.ZZ_SHOT) await page.screenshot({path: process.env.ZZ_SHOT + '-phone-month.png'});
   await day.click(); await expect(price.first()).toHaveText('≈€39'); await fits();
   await page.addStyleTag({content: 'vercel-live-feedback{display:none!important}'}); // the Preview's own round button floats over the Sunday column
+  await price.first().evaluate(e => e.scrollIntoView({block: 'center'})); // not under the menu bar at the bottom
   await price.first().click({force: true}); await expect(page.getByRole('dialog')).toBeVisible(); // force: the price lets the tap through to the lesson
 });
 

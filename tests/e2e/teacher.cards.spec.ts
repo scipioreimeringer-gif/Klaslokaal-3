@@ -11,7 +11,7 @@ test('v143: student card → profile; the classroom button keeps its own link', 
   await card.getByText('Lisa Test').click(); await expect(page).toHaveURL(new RegExp('/leerlingen\\?student=' + nl)); await expect(page.getByRole('heading', {name: 'Lisa Test', level: 1})).toBeVisible({timeout: 20_000});
   await expect(page.locator('.student-price')).toContainText('Lesprijs');
 });
-test('v181: the level is chosen on the card, gives the colour and filters the list; also on a phone', async ({page}) => {
+test('v187: the level is chosen on the card, gives the colour and filters the list; also on a phone', async ({page}) => {
   const {nl} = await relations(); const saved: unknown[] = [];
   await page.route('**/rest/v1/students*', async r => { if (r.request().method() === 'PATCH') { saved.push(r.request().postDataJSON()); return r.fulfill({status: 204, body: ''}); }   // nothing is stored
     if (r.request().method() !== 'GET') return r.abort(); const x = await r.fetch(), rows = await x.json(); if (!Array.isArray(rows) || rows.length < 2) return r.fulfill({response: x, json: rows});
