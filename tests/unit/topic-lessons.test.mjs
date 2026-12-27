@@ -21,5 +21,5 @@ test('own lessons never take the place of the series; lessons without a topic st
 });
 test('only teachers get the lessons at the learning line; the classroom list starts at the level of the student', () => {
   assert.match(read('components/LearningPath.tsx'), /useTopicLessons\(teacher\)/); assert.match(read('components/LearningPath.tsx'), /\{teacher&&<div className="row wrap nt2-acts"><LessonButtons/);
-  assert.match(read('app/leerlijnen/page.tsx'), /useTopicLessons\(canTeach&&mode==='teacher'\)/); assert.match(read('public/legacy/index.html'), /b\.libraryStart\(\)/);
+  assert.match(read('app/leerlijnen/page.tsx'), /canTeach&&mode==='teacher'\?<TeachingMaterial/); assert.match(read('public/legacy/index.html'), /b\.libraryStart\(\)/);
 });

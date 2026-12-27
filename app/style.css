@@ -2754,3 +2754,48 @@ a.hw-todo-t:hover{text-decoration:underline}
 /* v180: "Meer" was only shown on a phone, so its tabs could not be opened on a computer; the menu must not be cut off */
 .compact-ws .tabs.tabs44 .tabs-more{display:inline-flex}
 @media(min-width:641px){.compact-ws .tabs.tabs44{overflow:visible;flex-wrap:wrap}}
+
+/* v185: a link button copies at once; this line says so */
+.link-ok{display:flex;align-items:center;gap:6px;margin:0 0 8px;font-weight:600}.link-ok svg{color:var(--tone-green)}
+
+/* === v187: student cards: compact, one colour per level === */
+.lvl-a0{--tc:var(--tone-teal);--tb:var(--tone-teal-bg)}.lvl-a1{--tc:var(--tone-green);--tb:var(--tone-green-bg)}.lvl-a2{--tc:var(--tone-blue);--tb:var(--tone-blue-bg)}.lvl-b1{--tc:var(--tone-violet);--tb:var(--tone-violet-bg)}
+.lvl-b2{--tc:var(--tone-gold);--tb:var(--tone-gold-bg)}.lvl-c1{--tc:var(--tone-coral);--tb:var(--tone-coral-bg)}.lvl-c2{--tc:#b0307c;--tb:#fbe8f3}.lvl-none{--tc:#8a9a9d;--tb:#f1f5f5}
+.profile-student[class*=' lvl-']{border-left:4px solid var(--tc);background:linear-gradient(90deg,var(--tb),#fff 45%)}
+.profile-student[class*=' lvl-'] .avatar{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--tc)}
+.profile-grid:not(.room-grid){grid-template-columns:repeat(auto-fill,minmax(min(100%,272px),1fr));gap:10px}
+.sc-top{display:flex;align-items:center;gap:6px;padding-right:10px}.sc-top .sc-head{flex:1;min-width:0;gap:11px;min-height:0;padding:11px 0 7px 13px}
+.sc-head .grow{min-width:0}.sc-head strong,.sc-head small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sc-meta{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;min-height:20px;padding:0 13px;font-size:12px;color:var(--ink-2)}.sc-meta>span{display:inline-flex;align-items:center;gap:5px;padding:0;font-size:12px;white-space:nowrap}
+.profile-student.sc .sc-quick{gap:7px;padding:8px 13px 11px}.sc-quick .sc-q{height:30px;padding:0 11px;font-size:12.5px}
+.lvl-none .sc-q{--tc:var(--tone-teal)}.sc .sc-q.room,.room-card[class*=' lvl-'] .room-go{background:color-mix(in srgb,var(--tc) 88%,#000)}
+.lvl-pick{flex:none;width:auto;min-width:0}.lvl-pick .trs-btn{width:auto;min-width:0;min-height:28px;height:28px;padding:0 7px 0 10px;gap:3px;border-radius:999px;border-color:transparent;background:var(--tb);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tc) 35%,#fff);font-size:12.5px;font-weight:700}
+.lvl-pick .trs-val,.lvl-pick .trs-val.placeholder,.lvl-pick .trs-btn .trs-chev,.ph-level[class*=' lvl-']{color:color-mix(in srgb,var(--tc) 68%,#000)}
+.ph-level[class*=' lvl-']{background:var(--tb);border-color:color-mix(in srgb,var(--tc) 35%,#fff)}
+.lvl-bar .dot{background:var(--tc)}
+.list-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;margin:4px 0 12px}.list-tools .chipbar{margin:0}.list-tools .field{width:200px;height:36px;margin-left:auto}
+@media(max-width:640px){.list-tools .field{width:100%;margin:0}.sc-quick .sc-q{height:38px;flex:1;justify-content:center}.lvl-pick .trs-btn{min-height:36px;height:36px}}
+
+/* === v182: Lesmateriaal: one page, learning line + lessons, one colour per level; headings in the rounder text font === */
+html body .mat h1{font-family:var(--font-sans),sans-serif;font-weight:600;font-size:clamp(26px,3vw,34px);letter-spacing:-.02em}
+.mat-langs{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 16px}.mat-langs button{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 15px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--ink-2);font:inherit;font-size:14px;font-weight:500;cursor:pointer}
+.mat-langs button[aria-pressed=true]{background:var(--petrol-800);border-color:var(--petrol-800);color:#fff;font-weight:600}
+.mat-levels{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:10px;margin-bottom:16px}
+.mat-levels button{display:grid;justify-items:start;gap:1px;padding:12px 16px;border:1.5px solid color-mix(in srgb,var(--tc) 28%,#fff);border-radius:16px;background:var(--tb);color:color-mix(in srgb,var(--tc) 62%,#000);font:inherit;text-align:left;cursor:pointer;transition:transform .15s,box-shadow .15s}
+.mat-levels b{font-size:23px;font-weight:600;line-height:1.15;letter-spacing:-.01em}html body .mat .mat-levels small{font-size:12.5px;color:inherit}.mat-levels button:hover{transform:translateY(-2px)}
+.mat-levels button[aria-pressed=true]{background:color-mix(in srgb,var(--tc) 86%,#000);border-color:transparent;color:#fff;box-shadow:0 8px 20px color-mix(in srgb,var(--tc) 30%,transparent)}
+.mat button:focus-visible,.mat summary:focus-visible{outline:2px solid var(--teal-500);outline-offset:2px}
+.mat-tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:14px}.mat-tools input{flex:0 1 280px}
+.mat-lessons{list-style:none;margin:0 0 18px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px}
+.mat-lessons li{display:flex;align-items:center;gap:6px;padding-right:10px;border:1px solid var(--line);border-radius:14px;background:#fff;box-shadow:0 1px 3px rgba(12,72,83,.05);transition:border-color .15s,box-shadow .15s}.mat-lessons li:hover{border-color:var(--tc);box-shadow:0 5px 16px rgba(12,72,83,.09)}
+.mat-open{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:62px;padding:10px 4px 10px 12px;border:0;background:none;color:var(--ink);font:inherit;font-size:15px;font-weight:500;line-height:1.35;text-align:left;cursor:pointer;border-radius:14px}.mat-open:disabled{opacity:.5;cursor:default}
+.mat-open .grow{overflow-wrap:anywhere}.mat-open small{display:block;color:var(--muted);font-size:12.5px}.mat-open>svg{flex:none;color:color-mix(in srgb,var(--tc) 80%,#000)}
+.mat-no{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:var(--tb);color:color-mix(in srgb,var(--tc) 66%,#000);font-weight:600;font-variant-numeric:tabular-nums}
+.mat-none{margin:4px 0 18px}.mat-line{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:14px;margin-bottom:18px}
+.mat-topic{display:grid;gap:8px;align-content:start;padding:14px;border:1px solid var(--line);border-left:4px solid var(--tc);border-radius:16px;background:#fff;box-shadow:0 1px 3px rgba(12,72,83,.05)}html body .mat .mat-topic h3{margin:0;font-family:var(--font-sans),sans-serif;font-size:16.5px;font-weight:600;line-height:1.35;letter-spacing:-.005em;color:var(--ink);overflow-wrap:anywhere}
+.mat-topic .mat-lessons{grid-template-columns:1fr;gap:6px;margin:0}.mat-topic .mat-lessons li{box-shadow:none;background:var(--tb);border-color:transparent}.mat-topic .mat-open{min-height:50px;padding-block:6px;font-size:14.5px}.mat-topic .mat-no{background:#fff}
+.mat-topic details p{margin:4px 0 0;white-space:pre-line;color:var(--ink-2);font-size:13.5px}.mat-topic summary{cursor:pointer;color:var(--muted);font-size:13px;min-height:28px;display:flex;align-items:center}.mat-topic .row{flex-wrap:nowrap}
+html body .mat .mat-sub{margin:6px 0 10px;font-family:var(--font-sans),sans-serif;font-size:18px;font-weight:600;color:var(--ink)}.mat-own>summary{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;color:var(--ink-2);font-weight:600}
+.mat-add{margin-top:14px}
+@media(max-width:640px){.mat-levels{grid-template-columns:repeat(3,1fr);gap:8px}.mat-levels button{padding:10px 12px}.mat-langs button{padding:0 12px;font-size:13.5px}.mat-tools>*,.mat-tools input{flex:1 1 100%}}
+@media(prefers-reduced-motion:reduce){.mat-levels button,.mat-lessons li{transition:none}.mat-levels button:hover{transform:none}}

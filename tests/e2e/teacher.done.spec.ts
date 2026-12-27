@@ -14,6 +14,6 @@ test('v163: homework tab = daily exercises done or not; old AI drafts are gone f
   rows = [{id: '00000000-0000-4000-8000-000000017009', student_id: nl, created_at: new Date().toISOString(), score: 8, total: 10, kind: 'daily', assignment_id: null, details: {day: day(0)}}, ...rows]; await page.setViewportSize({width: 375, height: 812}); await page.reload();
   await expect(box.getByText(/vandaag gemaakt om/)).toBeVisible({timeout: 25_000}); await expect(box.locator('.wk-big')).toHaveText('8/10'); expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'no sideways scrolling').toBe(true);
   if (process.env.ZZ_SHOT) await page.screenshot({path: process.env.ZZ_SHOT + '-huiswerk-telefoon.png'});
-  await page.goto('/leerlingen'); const card = (name: string) => page.locator('.profile-student', {hasText: name}); await expect(card('Lisa Test').getByText('Vandaag geoefend')).toBeVisible({timeout: 25_000}); await expect(card('João Teste').getByText('Vandaag nog niet geoefend')).toBeVisible();
+  await page.goto('/leerlingen'); const card = (name: string) => page.locator('.profile-student', {hasText: name}); await expect(card('Lisa Test').getByText('Vandaag geoefend')).toBeVisible({timeout: 25_000}); await expect(card('João Teste').getByText('Nog niet geoefend')).toBeVisible();
   if (process.env.ZZ_SHOT) await page.screenshot({path: process.env.ZZ_SHOT + '-lijst.png'});
 });

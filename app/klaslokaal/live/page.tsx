@@ -2,7 +2,7 @@
 import {useClassroomPrefs} from '../../../components/ClassroomPrefs';
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
-import {Suspense,useCallback,useEffect,useRef,useState} from 'react';
+import {Suspense,useCallback,useEffect,useMemo,useRef,useState} from 'react';
 
 /** App CSS for the games inside the classroom tab: copied into a shadow root, so it never touches the classroom page's own styles. */
 function appCss(){let css='';for(const sh of Array.from(document.styleSheets)){try{css+=Array.from(sh.cssRules).map(r=>r.cssText).join('\n')}catch{/* cross-origin sheet */}}
@@ -48,7 +48,7 @@ const GAME_STAGE=`
 function fontFaces(){let css='';for(const sh of Array.from(document.styleSheets)){try{css+=Array.from(sh.cssRules).filter(r=>r instanceof CSSFontFaceRule).map(r=>r.cssText).join('\n')}catch{/* cross-origin sheet */}}return css}
 const frameCall=(fn:string,...a:unknown[])=>{try{const w=(document.querySelector('iframe.live-frame') as HTMLIFrameElement|null)?.contentWindow as unknown as Record<string,(...x:unknown[])=>void>|null;w?.[fn]?.(...a)}catch{/* classroom not ready */}};
 import {ArrowLeft,Video,X,CalendarDays} from 'lucide-react';
-import {toneOf} from '../../../lib/tone';
+import {levelClass,toneOf} from '../../../lib/tone';
 import {Avatar} from '../../../components/Avatar';
 import {useAuth} from '../../../components/Auth';
 import Nav from '../../../components/Nav';
@@ -63,28 +63,38 @@ import {createStudentBridge,createTeacherBridge} from '../../../lib/classroomBri
 import {isMissingMigration,loadStudents,MIGRATION_HINT,type StudentRecord} from '../../../lib/data';
 import {t, getLang, isLang, locale} from '../../../lib/i18n';
 import {useLanguage} from '../../../components/I18n';
-import {childOf,type FamilyRow} from '../../../lib/family';
+import {childOf,firstStart,isForKid,lessonKids,perKid,type FamilyRow} from '../../../lib/family';
+import {LESSON_COLUMNS,type Lesson} from '../../../lib/lessons';
 import {relationLanguage} from '../../../lib/languages';
 
 type Room={student:StudentRecord;as:'teacher'|'student'};
-/** The planned lesson this classroom belongs to: the one in the link, else one happening now (15 min margin). Without one the classroom still works. */
-async function findLesson(db:ReturnType<typeof supabase>&{},sid:string,param:string|null):Promise<{id:string;starts_at:string|null;ends_at?:string|null}|null>{
+type Found={id:string|null;starts_at:string|null;ends_at?:string|null};
+/** The planned lesson this classroom belongs to: the one in the link, else one happening now (15 min margin). Without one the classroom still works.
+ *  v183: also a lesson for both brothers/sisters, planned with the other child: the same timer, but no lesson id, so a recording
+ *  or report never lands with the wrong child. */
+async function findLesson(db:ReturnType<typeof supabase>&{},sid:string,param:string|null):Promise<Found|null>{
+ const rows=await family(db,sid),ids=rows.length?lessonKids({student_id:sid},rows).map(r=>r.id):[sid];
+ const own=(l?:Lesson):Found|null=>!l||!(rows.length?isForKid(l,sid,rows):l.student_id===sid)?null:{id:l.student_id===sid?l.id:null,starts_at:l.starts_at,ends_at:l.ends_at};
  // v42: also the planned start (same single query), for the lesson timer
- if(param&&/^[0-9a-f-]{36}$/i.test(param)){const r=await db.from('lessons').select('id,starts_at,ends_at').eq('id',param).eq('student_id',sid).maybeSingle();if(r.data)return r.data as {id:string;starts_at:string|null;ends_at:string|null}}
- const now=Date.now();const r=await db.from('lessons').select('id,starts_at,ends_at').eq('student_id',sid).neq('status','cancelled').lte('starts_at',new Date(now+60*60e3).toISOString()).gte('ends_at',new Date(now-15*60e3).toISOString()).order('starts_at').limit(1);
- return r.error?null:((r.data||[])[0] as {id:string;starts_at:string|null}|undefined)||null;
+ if(param&&/^[0-9a-f-]{36}$/i.test(param)){const r=await db.from('lessons').select(LESSON_COLUMNS).eq('id',param).in('student_id',ids).maybeSingle();const l=own(r.data as Lesson|undefined);if(l)return l}
+ const now=Date.now();const r=await db.from('lessons').select(LESSON_COLUMNS).in('student_id',ids).neq('status','cancelled').lte('starts_at',new Date(now+60*60e3).toISOString()).gte('ends_at',new Date(now-15*60e3).toISOString()).order('starts_at').limit(5);
+ return r.error?null:((r.data||[]) as Lesson[]).map(own).find(Boolean)||null;
 }
+type Kin=FamilyRow&{email:string};
+/** The profiles this account may see, once per classroom (the timer looks every minute). */
+const kin=new Map<string,Promise<Kin[]>>();
+function family(db:ReturnType<typeof supabase>&{},sid:string){let p=kin.get(sid);if(!p){p=(async()=>{const s=await db.from('students').select('email,teacher_id').eq('id',sid).maybeSingle();const me=s.data as {email:string;teacher_id:string}|null;if(!me?.email)return [];const r=await db.from('students').select('id,name,email,teacher_id,curriculum_subject,subject,lesson_language,archived_at').eq('teacher_id',me.teacher_id).ilike('email',me.email.replace(/[%_\\]/g,'\\$&'));return (r.data||[]) as Kin[]})().catch(()=>[]);kin.set(sid,p)}return p}
 
 function Picker(){
  const {user,mode,studentLinks}=useAuth();const [items,setItems]=useState<StudentRecord[]>([]);
  useEffect(()=>{if(user&&mode==='teacher')void loadStudents(supabase()!,{teacherId:user.id}).then(r=>setItems(r.data))},[user?.id,mode]);
- const list=mode==='teacher'?items.filter(s=>!s.archived_at).map(s=>({id:s.id,title:s.name,sub:[s.subject,s.level].filter(Boolean).join(' · '),uid:s.user_id})):studentLinks.map(s=>({id:s.id,title:s.child||s.subject||t("Les"),sub:(s.child&&s.subject?s.subject+' · ':'')+t("Docent: ")+(s.teacher_name||t("onbekend")),uid:null as string|null}));
+ const list=mode==='teacher'?items.filter(s=>!s.archived_at).map(s=>({id:s.id,title:s.name,sub:[s.subject,s.level].filter(Boolean).join(' · '),uid:s.user_id,look:levelClass(s.level)})):studentLinks.map(s=>({id:s.id,title:s.child||s.subject||t("Les"),sub:(s.child&&s.subject?s.subject+' · ':'')+t("Docent: ")+(s.teacher_name||t("onbekend")),uid:null as string|null,look:'tone-'+toneOf(s.id)}));
  /* v115: the next planned lesson per student, so the one you teach now is easy to find */
- const [next,setNext]=useState<Map<string,string>>(new Map());
- useEffect(()=>{if(!user||mode!=='teacher')return;void supabase()!.from('lessons').select('student_id,starts_at').eq('teacher_id',user.id).neq('status','cancelled').gte('ends_at',new Date().toISOString()).order('starts_at').limit(200).then(r=>{const m=new Map<string,string>();for(const l of (r.data||[]) as {student_id:string;starts_at:string}[])if(!m.has(l.student_id))m.set(l.student_id,l.starts_at);setNext(m)})},[user?.id,mode]);
+ const [soon,setSoon]=useState<Lesson[]>([]);const next=useMemo(()=>firstStart(perKid(soon,items)),[soon,items]);
+ useEffect(()=>{if(!user||mode!=='teacher')return;void supabase()!.from('lessons').select(LESSON_COLUMNS).eq('teacher_id',user.id).neq('status','cancelled').gte('ends_at',new Date().toISOString()).order('starts_at').limit(200).then(r=>setSoon((r.data||[]) as Lesson[]))},[user?.id,mode]);
  const sorted=[...list].sort((a,b)=>(next.get(a.id)||'9').localeCompare(next.get(b.id)||'9')||a.title.localeCompare(b.title));
  return <Nav><div className="page-head"><div><h1>{t("Live klaslokaal")}</h1><p className="muted">{mode==='teacher'?t("Kies de leerling met wie je les hebt. Elke leerling heeft een eigen klaslokaal: bord, canvas, notities, woorden en videoruimte."):t("Kies je les.")}</p></div></div>
-  <div className="profile-grid room-grid">{sorted.map(s=>{const n=next.get(s.id);return <Link className={'profile-student room-card tone-'+toneOf(s.id)} key={s.id} href={'/klaslokaal/live?student='+s.id}><Avatar className="avatar" userId={s.uid} name={s.title} size={42}/><span className="grow"><strong>{s.title}</strong><small>{s.sub}</small>{n&&<small className="room-next"><CalendarDays size={12} aria-hidden/> {new Date(n).toLocaleString(locale(),{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</small>}</span><span className="room-go"><Video size={17}/></span></Link>})}</div>
+  <div className="profile-grid room-grid">{sorted.map(s=>{const n=next.get(s.id);return <Link className={'profile-student room-card '+s.look} key={s.id} href={'/klaslokaal/live?student='+s.id}><Avatar className="avatar" userId={s.uid} name={s.title} size={42}/><span className="grow"><strong>{s.title}</strong><small>{s.sub}</small>{n&&<small className="room-next"><CalendarDays size={12} aria-hidden/> {new Date(n).toLocaleString(locale(),{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</small>}</span><span className="room-go"><Video size={17}/></span></Link>})}</div>
   {!list.length&&<div className="card"><p className="muted">{mode==='teacher'?<>{t("Nog geen leerlingen.")} <Link href="/leerlingen?nieuw=1">{t("Voeg een leerling toe")}</Link>.</>:t("Nog geen les gekoppeld aan je account.")}</p></div>}</Nav>
 }
 
@@ -108,7 +118,7 @@ function LiveRoom({studentId,lessonParam,asParam,panel,canvasOnly}:{studentId:st
   if(!s.room_code){setError(t(MIGRATION_HINT));return}
   // v66: teacher AND student know the planned lesson → the same timer (countdown, elapsed, overrun)
   const lesson=await findLesson(db,s.id,lessonParam);const lessonId=lesson?.id||null;if(cancelled)return;
-  setLessonRef(lesson?{id:lesson.id,day:new Date(lesson.starts_at||Date.now()).toLocaleDateString('en-CA')}:null);
+  setLessonRef(lesson?.id?{id:lesson.id,day:new Date(lesson.starts_at||Date.now()).toLocaleDateString('en-CA')}:null);
   window.teachyBridge=as==='teacher'?createTeacherBridge(db,{teacherId:user.id,userId:user.id,studentId:s.id,studentName:s.name,lessonId,lessonStartsAt:lesson?.starts_at||null,onSwitch:id=>router.push('/klaslokaal/live?student='+id)}):createStudentBridge(db,{studentId:s.id,studentName:s.name});
   // One combined top bar: page actions are offered inside the classroom's own ⋯ menu.
   window.teachyBridge.uiLang=getLang();

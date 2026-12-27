@@ -3,7 +3,7 @@ import {Logo} from './Logo';
 import Link from 'next/link';
 import {usePathname,useRouter} from 'next/navigation';
 import {useEffect,useState,useSyncExternalStore} from 'react';
-import {LayoutDashboard,UsersRound,Video,CalendarDays,Sparkles,Library,Settings,BookOpen,Menu,LogOut,Presentation,Home,Route,Gamepad2,Wallet,TrendingUp,PanelLeftClose,PanelLeftOpen,Globe,ShieldCheck} from 'lucide-react';
+import {LayoutDashboard,UsersRound,Video,CalendarDays,Sparkles,Library,Settings,BookOpen,Menu,LogOut,Presentation,Home,Gamepad2,Wallet,TrendingUp,PanelLeftClose,PanelLeftOpen,Globe,ShieldCheck} from 'lucide-react';
 import {Bell} from './Bell';
 import {ChatButton} from './Chat';
 import {ChildChooser,ChildSwitch,FamilyFromUrl} from './Family';
@@ -39,10 +39,9 @@ function Frame({children}:{children:React.ReactNode}){
  /** The menu button is the only toggle: desktop collapses fully (no reserved space), mobile opens/closes the drawer (also closes on outside click / Esc). */
  function toggleSide(){if(isMobile())setOpen(o=>!o);else persist(!collapsed)}
  useEffect(()=>{if(!open)return;const k=(e:KeyboardEvent)=>{if(e.key==='Escape')setOpen(false)};window.addEventListener('keydown',k);return()=>window.removeEventListener('keydown',k)},[open]);
- // v162 (owner): one flat list for the teacher, nothing folds open. What belongs together is ONE item: the material pages
- // share tabs at the top of the page; connections and the account are under Instellingen. v176: the admin has Accounts beheren here too.
+ // v162 (owner): one flat list for the teacher, nothing folds open. What belongs together is ONE item: v182: the material is
+ // one page; connections and the account are under Instellingen. v176: the admin has Accounts beheren here too.
  const work=[{href:'/',icon:LayoutDashboard,label:tt('Dashboard')},{href:'/agenda',icon:CalendarDays,label:tt('Agenda')},{href:'/leerlingen',icon:UsersRound,label:tt('Leerlingen')},{href:'/leerlijnen',icon:Library,label:tt('Lesmateriaal')},{href:'/agenda/proeflessen',icon:Globe,label:tt('Proeflessen')},{href:'/betalingen',icon:Wallet,label:tt('Betalingen')},...(role==='admin'?[{href:'/beheer',icon:ShieldCheck,label:tt('Accounts beheren')}]:[]),{href:'/account',icon:Settings,label:tt('Instellingen')}];
- const material=[{href:'/leerlijnen',icon:Route,label:tt('Leerlijnen')},{href:'/bibliotheek',icon:Library,label:tt('Bibliotheek')}];
  // v173 (owner): one place per question. Homework is not a separate item any more: it is in the language (number of open
  // assignments behind the language), on Overzicht and under the bell. Mijn lessen opens the lessons, not the same page as a language.
  const studentNav=[{href:'/',icon:Home,label:tt('Overzicht')},{href:'/oefenen',icon:Gamepad2,label:tt('Oefenen')},{href:LESSONS_HREF,icon:BookOpen,label:tt('Mijn lessen')},{href:'/voortgang',icon:TrendingUp,label:tt('Voortgang')},{href:'/agenda',icon:CalendarDays,label:tt('Agenda')},{href:'/klaslokaal/live',icon:Video,label:tt('Klaslokaal')},{href:'/bibliotheek',icon:Library,label:tt('Lesmateriaal')}];
@@ -82,7 +81,7 @@ function Frame({children}:{children:React.ReactNode}){
    </header>
    {mode==='student'&&family.length>1&&<FamilyFromUrl/>}
    {/* v131: brothers/sisters on one account: first who is learning; agenda, account and classroom are for the whole family */}
-   <div className="page">{mode==='student'&&family.length>1&&!child&&!/^\/(agenda|account|klaslokaal|betalingen|meldingen)/.test(path)?<ChildChooser/>:<>{mode==='teacher'&&canTeach&&MATERIAL.test(path)&&<nav className="tabs page-tabs" aria-label={tt('Lesmateriaal')}>{material.map(({href,icon:Icon,label})=><Link key={href} href={href} aria-current={path.startsWith(href)?'page':undefined}><Icon size={15}/> {label}</Link>)}</nav>}{children}</>}</div>
+   <div className="page">{mode==='student'&&family.length>1&&!child&&!/^\/(agenda|account|klaslokaal|betalingen|meldingen)/.test(path)?<ChildChooser/>:children}</div>
   </main>
   <AssistantLauncher/>
   <nav className="bottomnav" aria-label={tt("Snelmenu")}>{links.slice(0,mode==='teacher'?3:4).map(({href,icon:Icon,label})=><Link key={href} href={href} className={active(href)?'active':''}><Icon size={20}/><span>{label}</span></Link>)}{/* v168/v170: the AI button is in this bar (phone) or in the top bar, for everybody: it never floats over a text */}{user&&<button type="button" onClick={()=>window.dispatchEvent(new Event('teachy-assistant'))} aria-label={tt('AI-assistent openen')}><Sparkles size={20}/><span>{'AI'}</span></button>}<button onClick={()=>setOpen(true)}><Menu size={20}/><span>{tt("Meer")}</span></button></nav>

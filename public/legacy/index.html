@@ -773,7 +773,7 @@ body.sl-ink .slbar{opacity:1}
 .v51-btns{display:flex;gap:8px;margin-top:10px}
 .v51-btns button{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:10px;border:1px solid #d5e3e1;background:#fff;color:#0b6763;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}
 .v51-btns .v51-copy{background:#14a39a;border-color:#14a39a;color:#fff;flex:1;justify-content:center}
-.v51-btns .v51-copy.done{background:#1f8a55;border-color:#1f8a55}
+.v51-btns .v51-copy.done{background:transparent;border-color:#bfe1dd;color:inherit}.v51-link .v51-t svg{color:#1f8a55;vertical-align:-3px}
 html[data-theme="dark"] .v51-pop{background:#131f1e;color:#e6eeeb;border-color:#24403e}
 html[data-theme="dark"] .v51-row:hover,html[data-theme="dark"] .v51-pop .v51-act:hover{background:#16302d}
 html[data-theme="dark"] .v51-row select,html[data-theme="dark"] .v51-url input{background-color:#0f1a19;color:#e6eeeb;border-color:#24403e}
@@ -3593,7 +3593,7 @@ window.addEventListener("resize", function(){ WB.fit(); SL.fit(); placeVideo(sto
     var gap = mqPhone.matches ? 8 : GAP;
     if(m === "full"){ st.left = gap + "px"; st.top = top + "px"; st.width = (W - 2 * gap) + "px"; st.height = H + "px"; }
     else if(m === "left" || m === "right"){
-      var w = Math.round(Math.max(MINW, Math.min(W * 0.6, W - 360, (P.w || 0.32) * W)));
+      var w = Math.round(Math.max(MINW, Math.min(W * 0.6, W - 360, (window.__camStrip && window.__camStrip(W) || P.w || 0.32) * W))); /* v186: narrow while a screen or slides are open */
       st.top = top + "px"; st.height = H + "px"; st.width = w + "px"; st.left = (m === "left" ? gap : W - gap - w) + "px";
       ws.style.setProperty(m === "left" ? "margin-left" : "margin-right", (w + gap) + "px", "important");
       split.hidden = false; split.className = "camsplit v"; split.style.top = top + "px"; split.style.height = H + "px"; split.style.width = "12px";
@@ -3657,7 +3657,7 @@ window.addEventListener("resize", function(){ WB.fit(); SL.fit(); placeVideo(sto
     split.addEventListener("pointerdown", function(e){ on = true; split.setPointerCapture(e.pointerId); vw.classList.add("dragging"); split.classList.add("on"); });
     split.addEventListener("pointermove", function(e){
       if(!on) return; var m = eff(), W = window.innerWidth;
-      if(m === "left") P.w = (e.clientX - GAP) / W; else if(m === "right") P.w = (W - e.clientX - GAP) / W;
+      if(m === "left") P.w = (e.clientX - GAP) / W; else if(m === "right"){ var pw = (W - e.clientX - GAP) / W; if(window.__camStrip && window.__camStrip(W)){ window.__camStrip.set(pw); position(); return; } P.w = pw; }
       else if(m === "center"){ var r = $("ws").getBoundingClientRect(); P.h = (e.clientY - r.top - 12) / Math.max(1, r.bottom - r.top - 12); }
       P.w = Math.max(0.15, Math.min(0.6, P.w || 0.32)); P.h = Math.max(0.2, Math.min(0.62, P.h || 0.4)); position();
     });
@@ -4411,20 +4411,23 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
     cl.hidden = true; /* kept for its handler; replaced by the button */
     var box = document.createElement("div"); box.className = "v51-pop v51-link"; box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "Link voor je leerling");
     box.innerHTML = '<p class="v51-t"></p><p class="v51-d"></p><div class="v51-url"><input type="text" readonly aria-label="Link voor je leerling"></div><div class="v51-btns"><button type="button" class="v51-copy"></button><button type="button" class="v51-share" hidden></button></div>';
-    box.querySelector(".v51-t").textContent = "Link voor je leerling";
-    box.querySelector(".v51-d").textContent = SB ? "Je leerling logt in en komt direct in deze les." : "Stuur deze link naar je leerling.";
     layer.appendChild(box);
     var input = box.querySelector("input"), copyB = box.querySelector(".v51-copy"), shareB = box.querySelector(".v51-share");
     function url(){ return SB ? (bridge() && bridge().liveUrl) || location.href : location.origin + location.pathname + "?rol=leerling&kamer=" + ROOM; }
-    function label(done){ copyB.innerHTML = SVG(done ? IC.check : IC.copy) + '<span></span>'; copyB.querySelector("span").textContent = done ? "Gekopieerd" : "Kopieer link"; copyB.classList.toggle("done", !!done); }
+    /* v185: the button itself copies; the popover only says so (and shares). It goes away by itself, unless it is used. */
+    function label(done){ copyB.innerHTML = SVG(IC.copy) + '<span></span>'; copyB.querySelector("span").textContent = done ? "Kopieer opnieuw" : "Kopieer link"; copyB.classList.toggle("done", !!done);
+      box.querySelector(".v51-t").innerHTML = (done ? SVG(IC.check) + " " : "") + '<span></span>'; box.querySelector(".v51-t span").textContent = done ? "Link gekopieerd" : "Link voor je leerling";
+      box.querySelector(".v51-d").textContent = done ? "Plak hem in een bericht. Je leerling komt direct in deze les." : SB ? "Je leerling logt in en komt direct in deze les." : "Stuur deze link naar je leerling."; }
     label(false);
     shareB.innerHTML = SVG(IC.share) + '<span></span>'; shareB.querySelector("span").textContent = "Delen";
     var canShare = !!(navigator.share); shareB.hidden = !canShare;
     var tm = null;
-    copyB.addEventListener("click", function(){
-      var u = url(); var done = function(){ label(true); clearTimeout(tm); tm = setTimeout(function(){ label(false); }, 1600); };
+    function away(){ clearTimeout(tm); tm = setTimeout(function(){ if(openBox !== box) return; if(box.matches(":hover") || box.contains(document.activeElement)) away(); else close(); }, 5000); }
+    function copyNow(){
+      var u = url(); var done = function(){ label(true); away(); };
       (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(done, function(){ input.focus(); input.select(); try{ if(document.execCommand("copy")) done(); }catch(e){} });
-    });
+    }
+    copyB.addEventListener("click", copyNow);
     shareB.addEventListener("click", function(){ try{ navigator.share({title:"Lingavio", url:url()}).catch(function(){}); }catch(e){} });
     btn.addEventListener("click", function(e){
       e.stopPropagation();
@@ -4433,7 +4436,7 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
       input.value = url(); label(false);
       open(box, btn, true, function(){ btn.setAttribute("aria-expanded", "false"); });
       btn.setAttribute("aria-expanded", "true");
-      setTimeout(function(){ try{ copyB.focus(); }catch(x){} }, 30);
+      copyNow();
     });
     input.addEventListener("focus", function(){ input.select(); });
   }
@@ -4451,7 +4454,8 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
   var KEY = "klas-camset-" + (isT ? "t" : "s");
   var S = (function(){ var s = store(KEY) || {}; return {view: ["auto", "side", "stack", "other", "pip"].indexOf(s.view) >= 0 ? s.view : "auto", fit: s.fit === "cover" ? "cover" : "contain", mirror: s.mirror !== false}; })();
   var vb = $("vbody");
-  function resolved(){ if(S.view !== "auto") return S.view; var r = vb && vb.getBoundingClientRect(); return r && r.width > r.height * 1.15 ? "side" : "stack"; }
+  window.__camView = function(){ apply(); };
+  function resolved(){ if((S.view === "auto" || S.view === "side") && window.__camStrip && window.__camStrip()) return "stack"; /* v186 */ if(S.view !== "auto") return S.view; var r = vb && vb.getBoundingClientRect(); return r && r.width > r.height * 1.15 ? "side" : "stack"; }
   function apply(){
     var B = document.body, v = resolved();
     ["side", "stack", "other", "pip"].forEach(function(x){ B.classList.toggle("cv-" + x, v === x); });
@@ -6994,6 +6998,29 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
     if(k === "scr" && (on === undefined ? !o.scr : !!on) && !slides.length && !SL.screen && (!SL.key || SL.key === "scr") && b && b.library){ open(); return; }
     return toggle1.apply(this, arguments);
   };
+})();
+
+/* === v184 (owner): no red dot on "Stop delen": the button is already marked and says what it does. Sharing itself is unchanged. === */
+(function(){ var st = document.createElement("style"); st.textContent = ".dock #v69Share.live:before{content:none}"; document.head.appendChild(st); })();
+
+/* === v186 (owner): a shared screen or slides are open → the camera column at the right becomes a narrow strip with the faces under
+   each other, so the material gets the room. Closing it brings back the own width and the own choice (side by side): those are not
+   changed. The strip has its own width: dragging the bar meanwhile changes only the strip (remembered per role on this device). Not
+   on a phone or a portrait tablet. Only position and classes: no <video>, track, call or recording is touched. === */
+(function(){
+  if(!window.__camMode || !window.__camLayout || !window.__klasOpen) return;
+  var KEY = "klas-v186-" + (isT ? "t" : "s"), kept = (store(KEY) || {}).w || 0, was = false;
+  /* the share of the window width, or 0 when there is no strip */
+  var strip = window.__camStrip = function(W){
+    if(window.__camMode() !== "right" || mqPhone.matches || mqPortrait.matches || (window.__sp && window.__sp()) || !window.__klasOpen().scr) return 0;
+    W = W || window.innerWidth; return kept || Math.max(240, Math.min(360, W * 0.19)) / W;
+  };
+  strip.set = function(w){ kept = Math.max(0.12, Math.min(0.6, w)); store(KEY, {w:kept}); };
+  function check(){ var on = !!strip(); if(on === was) return; was = on; document.body.classList.toggle("v186", on);
+    window.__camLayout(); if(window.__camView) window.__camView(); setTimeout(function(){ try{ WB.fit(); SL.fit(); }catch(e){} }, 320); }
+  var _layout = layout; layout = function(){ _layout(); check(); };
+  [mqPhone, mqPortrait].forEach(function(mq){ if(mq.addEventListener) mq.addEventListener("change", check); });
+  check();
 })();
 })();
 </script>

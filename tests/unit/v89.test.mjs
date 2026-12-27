@@ -9,9 +9,9 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 const read = f => readFileSync(path.join(root, f), 'utf8');
 
 test('student cards: a click opens the profile; classroom and Canvas on the card', () => {
-  const p = read('app/leerlingen/page.tsx');
-  assert.match(p, /<Link className="sc-head" href=\{'\/leerlingen\?student='\+encodeURIComponent\(s\.id\)\}>/); assert.doesNotMatch(p, /openId|isOpen/); // v143: straight to the profile, nothing folds open
-  assert.match(p, /href=\{canvasHref\(s\.id\)\}/); // v101: Canvas outside the lesson (?modus=canvas) instead of the classroom with the Canvas panel open
+  const p = read('app/leerlingen/page.tsx'), c = read('components/StudentCard.tsx');   // v187: the card has its own file
+  assert.match(c, /<Link className="sc-head" href=\{'\/leerlingen\?student='\+encodeURIComponent\(s\.id\)\}>/); assert.doesNotMatch(p + c, /openId|isOpen/); // v143: straight to the profile, nothing folds open
+  assert.match(c, /'&modus=canvas'/); // v101: Canvas outside the lesson (?modus=canvas) instead of the classroom with the Canvas panel open
   assert.match(p, /\(adding\|\|wantNew\)&&<section className="card">/, 'add form only when asked (or ?nieuw=1)');
 });
 

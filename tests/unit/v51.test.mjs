@@ -115,7 +115,7 @@ test('settings menu: three sections, same controls, portal on top of the video, 
   assert.match(mod, /if\(h <= below \|\| below >= above\)/, 'flips when there is no room');
   assert.match(mod, /box\.style\.maxHeight = Math\.max\(160, below - 6\) \+ "px"/, 'scrolls on small screens');
   assert.match(mod, /e\.key === "Escape" && openBox/); assert.match(mod, /!openTrig\.contains\(e\.target\)\) close\(\)/);
-  assert.match(mod, /label\(true\); clearTimeout\(tm\); tm = setTimeout\(function\(\)\{ label\(false\); \}, 1600\)/, '"Gekopieerd" briefly');
+  assert.match(mod, /label\(true\); away\(\);/, 'v185: says it is copied, then goes away by itself');
   assert.match(mod, /SB \? \(bridge\(\) && bridge\(\)\.liveUrl\)/, 'the link of THIS lesson');
   assert.ok(!/getUserMedia|new Peer\(|iceServers|peer\.call\(/.test(mod), 'camera, microphone, WebRTC untouched');
 });

@@ -31,3 +31,33 @@ export function relatives<R extends FamilyRow & {email: string; archived_at?: st
     siblings: same.filter(x => !!me && !!kids.get(x.id) && kids.get(x.id) !== me && relationLanguage(x) === lang),
   };
 }
+
+/* ---------- v183: one lesson for brothers/sisters together (the normal case), or for one of them ---------- */
+type LessonOf = {student_id: string; only_student?: string | null};
+type Child = FamilyRow & {email: string; archived_at?: string | null};
+/** The children this lesson can be for: the child it was planned with first. One entry = no brother or sister. */
+export function lessonKids<R extends Child>(l: LessonOf, rows: Iterable<R>): R[] {
+  const all = [...rows], own = all.find(r => r.id === l.student_id);
+  return own ? [own, ...relatives(own, all).siblings] : [];
+}
+/** "Valerie & Lars", or only the child that was chosen. */
+export function lessonName<R extends Child>(l: LessonOf, rows: Iterable<R>): string {
+  const kids = lessonKids(l, rows), one = kids.find(k => k.id === l.only_student);
+  return one ? one.name : kids.map(k => k.name.trim()).join(' & ');
+}
+/** For the parent: "Valerie · Esther" becomes "Valerie & Lars · Esther". */
+export function lessonTeacher<R extends Child>(l: LessonOf, rows: Iterable<R>, label: string): string {
+  const kids = lessonKids(l, rows), p = kids[0]?.name.trim() + ' · ';
+  return kids.length > 1 && label.startsWith(p) ? lessonName(l, rows) + ' · ' + label.slice(p.length) : label;
+}
+/** Is this lesson (also) for this child? */
+export const isForKid = <R extends Child>(l: LessonOf, id: string, rows: Iterable<R>) => l.only_student ? l.only_student === id : l.student_id === id || lessonKids(l, rows).some(k => k.id === id);
+/** A lesson for both counts for each child; the same lesson never twice for one child. Used for "next lesson" and reminders. */
+export function perKid<L extends LessonOf, R extends Child>(lessons: L[], rows: R[]): L[] {
+  return lessons.flatMap(l => { const kids = lessonKids(l, rows).map(k => k.id), one = l.only_student && kids.includes(l.only_student) ? [l.only_student] : kids;
+    return one.length ? one.map(id => id === l.student_id ? l : {...l, student_id: id}) : [l]; });
+}
+/** The first start per student (lessons sorted by start). */
+export function firstStart(lessons: {student_id: string; starts_at: string}[]): Map<string, string> {
+  const m = new Map<string, string>(); for (const l of lessons) if (!m.has(l.student_id)) m.set(l.student_id, l.starts_at); return m;
+}

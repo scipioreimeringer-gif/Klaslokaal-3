@@ -7,6 +7,7 @@ export type Lesson = {
   id: string; student_id: string; teacher_id: string; starts_at: string; ends_at: string; timezone: string;
   language: string | null; status: 'scheduled' | 'completed' | 'cancelled' | 'no_show_student' | 'no_show_teacher'; series_id: string | null; cancelled_at: string | null;
   /* v61 (optional: absent before v61.sql) */ payment_status?: 'open' | 'reported' | 'paid' | 'na' | null; price_cents?: number | null; currency?: string | null; payment_confirmed_at?: string | null;
+  /* v183 (absent before v183.sql) */ only_student?: string | null;
 };
 export type LessonState = 'scheduled' | 'live' | 'completed' | 'cancelled' | 'no_show';
 export const LESSON_COLUMNS = '*'; // v61: payment fields when present; '*' keeps working before v61.sql
@@ -130,8 +131,8 @@ export function planningError(msg: string) {
 
 /** Classroom link; the lesson id links recordings and the analysis to this lesson. */
 /** v57: with the role (als=docent|leerling) the classroom opens with the right access when one account is both. */
-export const classroomHref = (l: Pick<Lesson, 'id' | 'student_id'>, as?: 'teacher' | 'student') =>
-  `/klaslokaal/live?student=${encodeURIComponent(l.student_id)}&lesson=${encodeURIComponent(l.id)}` + (as ? '&als=' + (as === 'teacher' ? 'docent' : 'leerling') : '');
+export const classroomHref = (l: Pick<Lesson, 'id' | 'student_id' | 'only_student'>, as?: 'teacher' | 'student') =>
+  `/klaslokaal/live?student=${encodeURIComponent(l.only_student || l.student_id)}&lesson=${encodeURIComponent(l.id)}` + (as ? '&als=' + (as === 'teacher' ? 'docent' : 'leerling') : '');
 
 /** All IANA time zones the browser knows (fallback: a short list). */
 export function timeZones(): string[] {
