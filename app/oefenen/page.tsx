@@ -23,7 +23,7 @@ import {useAuth} from '../../components/Auth';
 /** v54: practice in the ACTIVE learning language (same choice as "Mijn talen" in the sidebar) at the student's own
  *  level for that language — or, for now, another level (only on this page; the profile level stays the same). */
 function Page(){
- const router=useRouter();const wanted=useQueryParam('student');const spel=useQueryParam('spel');const onderwerp=useQueryParam('onderwerp');const zelf=useQueryParam('zelf')==='1';const {items,loaded,teacherName}=useMyStudentProfiles();
+ const router=useRouter();const wanted=useQueryParam('student');const spel=useQueryParam('spel');const onderwerp=useQueryParam('onderwerp');const {items,loaded,teacherName}=useMyStudentProfiles();
  const mine=useMyLanguageCards();const cards=mine.cards;const prefs=useLearnerPrefs();
  const wantedRel=items.find(s=>s.id===wanted);
  // a link to one lesson relation (?student=) makes that language the active one; otherwise the active language
@@ -56,7 +56,7 @@ function Page(){
    {/* v114: one clear start (open homework, then the daily route); every other choice behind "Zelf een oefening kiezen" */}
    {rel&&<OpenHomeworkCard studentId={rel.id}/>}
    {rel&&<div className="sd-top oef-top"><RouteCard key={rel.id} studentId={rel.id} level={full?.level||level} lang={code}/><ForYouCard key={'fy'+rel.id} studentId={rel.id} lang={code} level={level}/></div>}
-   <details className="card oef-more" open={!!spel||!!onderwerp||zelf||undefined}><summary><SlidersHorizontal size={17} aria-hidden/> <span><b>{t('Zelf een oefening kiezen')}</b><small className="muted">{t('Spelletjes met je woorden of oefeningen over een onderwerp')}</small></span></summary>
+   <details className="card oef-more" open><summary><SlidersHorizontal size={17} aria-hidden/> <span><b>{t('Zelf een oefening kiezen')}</b><small className="muted">{t('Spelletjes met je woorden of oefeningen over een onderwerp')}</small></span></summary>
    <section className="games-card"><h3><Gamepad2 size={17}/> {t("Kies je eigen oefening")} <span className="tag">{languageName(code)} · {level}</span></h3>
     <VocabGames key={code+'|'+level+'|'+(rel?.id||'self')} studentId={rel?.id||null} lang={code} level={level} start={spel}/></section>
    {/* v71: "Oefenen" from Mijn leerlijn opens this existing generator with that grammar topic as focus */}

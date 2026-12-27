@@ -4767,6 +4767,11 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
   function even(n){ var a = []; for(var i = 0; i < n; i++) a.push(1 / n); return a; }
   function norm(a){ var s = a.reduce(function(x, y){ return x + (y > 0 ? y : 0); }, 0) || 1; return a.map(function(x){ return (x > 0 ? x : 0) / s; }); }
   function W(){ return ws.clientWidth || 1000; } function H(){ return ws.clientHeight || 600; }
+  /* v189 (owner): Canvas next to slides or a shared screen: the slides get the larger share (the Canvas keeps a usable width) */
+  function share(r){
+    var i = r.indexOf("scr"); if(i < 0 || r.indexOf("cv") < 0 || r.indexOf("games") >= 0) return even(r.length);
+    var o = Math.min(1 / r.length, Math.max(MINW / W(), r.length === 2 ? 0.38 : 0.27)), w = r.map(function(){ return o; }); w[i] = 1 - o * (r.length - 1); return w;
+  }
   /* automatic: side by side while every panel keeps a usable width; otherwise two rows; otherwise stacked.
      A game next to other material gets the larger share; a game alone gets the whole workspace. */
   function auto(v){
@@ -4775,7 +4780,7 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
     else if(n <= 1 || W() / n >= MINW + 80) rows = [v.slice()];
     else if(W() / Math.ceil(n / 2) >= MINW && H() / 2 >= MINH){ var h = Math.ceil(n / 2); rows = [v.slice(0, h), v.slice(h)]; }
     else rows = v.map(function(k){ return [k]; });
-    var cw = rows.map(function(r){ var g = r.indexOf("games"); if(g < 0 || r.length < 2) return even(r.length);
+    var cw = rows.map(function(r){ var g = r.indexOf("games"); if(g < 0 || r.length < 2) return share(r);
       var w = r.map(function(){ return 0.42 / (r.length - 1); }); w[g] = 0.58; return w; });
     var rh = rows.length === 2 && rows.some(function(r){ return r.length === 1 && r[0] === "games"; }) ? rows.map(function(r){ return r[0] === "games" && r.length === 1 ? 0.6 : 0.4; }) : even(rows.length);
     return {rows:rows, rh:rh, cw:cw};
@@ -4787,7 +4792,7 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
       if(keep.length){ rows.push(keep); rh.push(L.rh[i] || 1 / L.rows.length); cw.push(norm(w)); } });
     v.forEach(function(k){ if(rows.some(function(r){ return r.indexOf(k) >= 0; })) return;
       var last = rows[rows.length - 1];
-      if(last && W() / (last.length + 1) >= MINW){ last.push(k); cw[cw.length - 1] = even(last.length); }
+      if(last && W() / (last.length + 1) >= MINW){ last.push(k); cw[cw.length - 1] = share(last); }
       else { rows.push([k]); cw.push([1]); rh = even(rows.length); } });
     return {rows:rows, rh:norm(rh), cw:cw};
   }
@@ -6588,7 +6593,7 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
   var setMode0 = window.__camSetMode;
   function narrow(){ return mqPhone.matches || mqPortrait.matches || !!(window.__sp && window.__sp()); }
   /* the one condition: Canvas plus Bord (or Slides/Scherm) open, on a wide enough screen, not pinned back by the user */
-  function both(){ var o = window.__klasOpen(); return !!(o.cv && (o.wb || o.scr)) && !narrow(); }
+  function both(){ var o = window.__klasOpen(); return !!o.cv + !!o.wb + !!o.scr > 1 && !narrow(); } /* v188 (owner): any two, so also Slides + Bord without the Canvas */
   function wantFloat(){ return both() && !pinned; }
   /* default: small, top right over the Canvas (below its toolbar); while the panels still move: top right of the workspace */
   function dflt(){
@@ -7003,16 +7008,17 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
 /* === v184 (owner): no red dot on "Stop delen": the button is already marked and says what it does. Sharing itself is unchanged. === */
 (function(){ var st = document.createElement("style"); st.textContent = ".dock #v69Share.live:before{content:none}"; document.head.appendChild(st); })();
 
-/* === v186 (owner): a shared screen or slides are open → the camera column at the right becomes a narrow strip with the faces under
+/* === v186 (owner): a shared screen or slides are open (v188: or the Bord or the Canvas) → the camera column at the right becomes a narrow strip with the faces under
    each other, so the material gets the room. Closing it brings back the own width and the own choice (side by side): those are not
    changed. The strip has its own width: dragging the bar meanwhile changes only the strip (remembered per role on this device). Not
    on a phone or a portrait tablet. Only position and classes: no <video>, track, call or recording is touched. === */
 (function(){
   if(!window.__camMode || !window.__camLayout || !window.__klasOpen) return;
   var KEY = "klas-v186-" + (isT ? "t" : "s"), kept = (store(KEY) || {}).w || 0, was = false;
+  function work(){ var o = window.__klasOpen(); return !!(o.scr || o.wb || o.cv); } /* v188: not for a game alone; with two of them open the camera floats (v121) */
   /* the share of the window width, or 0 when there is no strip */
   var strip = window.__camStrip = function(W){
-    if(window.__camMode() !== "right" || mqPhone.matches || mqPortrait.matches || (window.__sp && window.__sp()) || !window.__klasOpen().scr) return 0;
+    if(window.__camMode() !== "right" || mqPhone.matches || mqPortrait.matches || (window.__sp && window.__sp()) || !work()) return 0;
     W = W || window.innerWidth; return kept || Math.max(240, Math.min(360, W * 0.19)) / W;
   };
   strip.set = function(w){ kept = Math.max(0.12, Math.min(0.6, w)); store(KEY, {w:kept}); };
@@ -7020,7 +7026,41 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
     window.__camLayout(); if(window.__camView) window.__camView(); setTimeout(function(){ try{ WB.fit(); SL.fit(); }catch(e){} }, 320); }
   var _layout = layout; layout = function(){ _layout(); check(); };
   [mqPhone, mqPortrait].forEach(function(mq){ if(mq.addEventListener) mq.addEventListener("change", check); });
+  if($("v121Dock")) $("v121Dock").addEventListener("click", check); /* v188: floating ↔ strip */
   check();
+})();
+
+/* === v190 (owner): drag the floating camera with the mouse all the way to the right edge → it is pinned there as the narrow strip. While
+   the mouse is at the edge the place is shown; letting go somewhere else just moves the window. Same as the button in its header
+   (v121), which also lets it float again, at the place where it was before. Only the position: the call is not touched. === */
+(function(){
+  var h = $("vhead"), dock = $("v121Dock"); if(!h || !dock || !window.__klasOpen) return;
+  var EDGE = 28, on = false, hit = false, zone = document.createElement("div");
+  zone.setAttribute("aria-hidden", "true"); zone.hidden = true; zone.className = "v190zone"; document.body.appendChild(zone);
+  var css = document.createElement("style"); css.setAttribute("data-v190", "");
+  css.textContent = ".v190zone{position:fixed;right:12px;width:clamp(240px,19vw,360px);z-index:15;pointer-events:none;border-radius:14px;background:rgba(18,165,148,.2);border:2px solid #12a594}.v190zone[hidden]{display:none}";
+  document.head.appendChild(css);
+  function show(v){ hit = v; zone.hidden = !v; if(v){ var r = $("ws").getBoundingClientRect(); zone.style.top = (r.top + 12) + "px"; zone.style.height = Math.max(100, r.height - 12) + "px"; } }
+  h.addEventListener("pointerdown", function(e){ on = document.body.classList.contains("v121f") && !e.target.closest("button"); });
+  h.addEventListener("pointermove", function(e){ if(on) show(e.clientX >= window.innerWidth - EDGE); });
+  h.addEventListener("pointerup", function(){ var pin = on && hit; on = false; show(false); if(pin && window.__camMode() === "float") dock.click(); });
+  h.addEventListener("pointercancel", function(){ on = false; show(false); });
+})();
+
+/* === v189b: the smaller Canvas next to the slides: when its toolbar does not fit, the words "AI" and "Vertalen" go first (the icons
+   stay, with their name as tooltip) and what is still too wide moves to a second row, so no button is cut off. Not on a phone. === */
+(function(){
+  var tb = document.querySelector("#pCv .cvtb"); if(!tb || !window.ResizeObserver) return;
+  var css = document.createElement("style"); css.setAttribute("data-v189", "");
+  css.textContent = ".cvtb.v189t .ai-btn .tbtxt,.cvtb.v189t .v189l .tbtxt{display:none}.cvtb.v189w{flex-wrap:wrap!important;overflow:visible!important;row-gap:2px}";
+  document.head.appendChild(css);
+  Array.prototype.forEach.call(tb.querySelectorAll(".tbb"), function(b){ if(b.innerHTML.indexOf("M2 12h20") >= 0) /* the globe of "Vertalen", in every language */ b.classList.add("v189l"); });
+  var last = -1;
+  function fit(){
+    var w = tb.clientWidth; if(!w || w === last) return; last = w; tb.classList.remove("v189t", "v189w"); if(mqPhone.matches) return;
+    if(tb.scrollWidth > tb.clientWidth + 1) tb.classList.add("v189t"); if(tb.scrollWidth > tb.clientWidth + 1) tb.classList.add("v189w");
+  }
+  new ResizeObserver(function(){ requestAnimationFrame(fit); }).observe(tb); fit();
 })();
 })();
 </script>

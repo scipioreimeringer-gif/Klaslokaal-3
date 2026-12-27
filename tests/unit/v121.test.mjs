@@ -46,6 +46,7 @@ test('Canvas + Bord open → the camera floats small in a corner; one of them cl
   r.toggle('wb', false); assert.equal(r.mode(), 'right'); assert.ok(!r.body.classList.contains('v121f'));
   r.toggle('scr', true); assert.equal(r.mode(), 'float', 'Canvas + Slides counts too');
   r.toggle('cv', false); assert.equal(r.mode(), 'right');
+  r.toggle('wb', true); assert.equal(r.mode(), 'float', 'v188: Slides + Bord without the Canvas too'); r.toggle('wb', false); assert.equal(r.mode(), 'right');
   r.toggle('scr', false); assert.equal(r.mode(), 'full', 'nothing open: the big video again');
 });
 
