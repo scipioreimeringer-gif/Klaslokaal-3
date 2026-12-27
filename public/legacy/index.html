@@ -7099,7 +7099,7 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
   if(self && row){
     var l = document.createElement("label"), s = document.createElement("span"), c = document.createElement("input"); l.className = row.className; c.type = "checkbox"; c.id = "v193Self"; s.textContent = T("Mijn eigen beeld tonen");
     l.appendChild(s); l.appendChild(c); row.parentNode.insertBefore(l, row);
-    var show = function(){ c.checked = selfView; }; c.addEventListener("change", function(){ if(c.checked !== selfView) self.click(); });
+    var show = function(){ c.checked = selfView; }; c.addEventListener("change", function(){ if(c.checked !== selfView) self.dispatchEvent(new MouseEvent("click")); /* does not bubble: a click elsewhere would close the settings */ });
     new MutationObserver(show).observe(self, {attributes:true, attributeFilter:["aria-pressed"]}); show();
   }
   var css = document.createElement("style"); css.setAttribute("data-v193", "");
