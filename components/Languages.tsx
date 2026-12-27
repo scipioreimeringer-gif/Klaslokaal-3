@@ -10,6 +10,7 @@ import {supabase} from '../lib/supabase';
 import {useAuth} from './Auth';
 import {useLearnerPrefs} from './LearnerPrefs';
 import {Flag} from './Flag';
+import {HomeworkBadge} from './OpenHomework';
 import {Avatar,usePeople} from './Avatar';
 import {LANGUAGES,LEVELS,languageName,ownLearningCards,cardStats,type LanguageCard,type SelfLanguage} from '../lib/languages';
 import type {StudentRecord} from '../lib/data';
@@ -137,7 +138,7 @@ export function SideLanguages({onNavigate}:{onNavigate:()=>void}){
   <div className="navlabel">{t('Mijn talen')}</div>
   <nav className="navlinks" aria-label={t('Mijn talen')}>
    {cards.map(c=><Link key={c.code} href={'/mijn-profiel?taal='+c.code} className={current===c.code?'active':''} aria-current={current===c.code?'page':undefined} onClick={()=>{prefs.setActive(c.code);onNavigate()}}>
-    <Flag code={c.code} size={20}/><span className="grow">{languageName(c.code)}</span>{c.relations.length>1&&<small className="side-count" title={t('{0} docenten',c.relations.length)}>{c.relations.length}</small>}{!c.relations.length&&<small className="side-self">{t('zelfstudie')}</small>}</Link>)}
+    <Flag code={c.code} size={20}/><span className="grow">{languageName(c.code)}</span>{c.relations.length>1&&<small className="side-count" title={t('{0} docenten',c.relations.length)}>{c.relations.length}</small>}{!c.relations.length?<small className="side-self">{t('zelfstudie')}</small>:<HomeworkBadge ids={c.relations.map(r=>r.id)}/>}</Link>)}
    {pendingLinks.length>0&&<Link href="/" className="side-invite" onClick={onNavigate}><span className="side-dot" aria-hidden/>{t('{0} uitnodiging(en) om te accepteren',pendingLinks.length)}</Link>}
   </nav>
  </div>

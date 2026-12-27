@@ -174,21 +174,21 @@ function RegisterRefund({data,initial,onClose,onSaved}:{data:Finance;initial:str
 }
 
 /** v63: the learner's own payments (only own data): open / waiting for confirmation / paid, credit, history. */
-export function StudentPayments(){const {user,studentLinks}=useAuth();const [d,setD]=useState<{lessons:BillLesson[];credit:number;hist:{id:string;paid_on:string;amount_cents:number|null;currency:string|null;lessons:number;credit_lessons:number;voided:boolean}[]}|null>(null);const [msg,setMsg]=useState('');
- const load=useCallback(async()=>{if(!user||!studentLinks.length)return;const db=supabase()!;const ids=studentLinks.map(s=>s.id);
-  const l=await db.from('lessons').select('*').in('student_id',ids).not('payment_status','is',null).order('starts_at',{ascending:false}).limit(60);if(l.error){setD(null);return}
+export function StudentPayments({page}:{page?:boolean}){const {user,studentLinks}=useAuth();const [d,setD]=useState<{lessons:BillLesson[];credit:number;hist:{id:string;paid_on:string;amount_cents:number|null;currency:string|null;lessons:number;credit_lessons:number;voided:boolean}[]}|null>(null);const [msg,setMsg]=useState('');const [state,setState]=useState<'load'|'ok'|'error'>('load');
+ const load=useCallback(async()=>{if(!user)return;if(!studentLinks.length){setState('ok');return}const db=supabase()!;const ids=studentLinks.map(s=>s.id);
+  const l=await db.from('lessons').select('*').in('student_id',ids).not('payment_status','is',null).order('starts_at',{ascending:false}).limit(60);if(l.error){setD(null);setState('error');return}
   const credit=(await Promise.all(ids.map(id=>db.rpc('package_balance',{sid:id}).then(r=>((r.data||[]) as {remaining:number}[]).reduce((n,p)=>n+Math.max(0,p.remaining),0))))).reduce((a,b)=>a+b,0);
   const hist=(await Promise.all(ids.map(id=>db.rpc('my_payment_history',{sid:id}).then(r=>(r.error?[]:r.data||[]) as NonNullable<typeof d>['hist'])))).flat();
-  setD({lessons:(l.data||[]) as BillLesson[],credit,hist})},[user?.id,studentLinks.length]);// eslint-disable-line react-hooks/exhaustive-deps
+  setD({lessons:(l.data||[]) as BillLesson[],credit,hist});setState('ok')},[user?.id,studentLinks.length]);// eslint-disable-line react-hooks/exhaustive-deps
  useEffect(()=>{void load()},[load]);
- if(!d||(!d.lessons.length&&!d.credit&&!d.hist.length))return null;const loc=locale();const now=Date.now();
+ if(!d||(!d.lessons.length&&!d.credit&&!d.hist.length))return !page?null:state==='load'?<div className="loader small"/>:<div className="emptystate"><Wallet size={30}/><strong>{state==='error'?t('Betalingen laden is niet gelukt. Vernieuw de pagina.'):t('Nog geen betalingen')}</strong></div>;const loc=locale();const now=Date.now();
  const due=d.lessons.filter(l=>l.payment_status==='open'&&Date.parse(l.starts_at)<=now);
  async function report(id:string){const {error}=await supabase()!.rpc('report_payment',{p_lesson:id});setMsg(error?error.message:t('Gemeld. Je docent bevestigt de ontvangst.'));await load()}
  return <section className="card my-pay"><h3><Wallet size={16}/> {t('Mijn betalingen')}</h3>
   {due.length>0&&<p className="pay-notice">{t('{0} les(sen) nog niet betaald.',due.length)}</p>}
   {msg&&<p className="muted small" role="status">{msg}</p>}
   {d.credit>0&&<p className="small"><Package size={14}/> {t('Vooruitbetaald tegoed: {0} lessen',d.credit)}</p>}
-  <table className="pay-table"><tbody>{d.lessons.slice(0,12).map(l=><tr key={l.id}><td>{new Date(l.starts_at).toLocaleDateString(loc,{day:'numeric',month:'short'})}</td><td>{fmtPrice(l.price_cents,l.currency,loc)}</td>
+  <table className="pay-table"><tbody>{d.lessons.slice(0,page?60:12).map(l=><tr key={l.id}><td>{new Date(l.starts_at).toLocaleDateString(loc,{day:'numeric',month:'short'})}</td><td>{fmtPrice(l.price_cents,l.currency,loc)}</td>
    <td><span className={'pay-chip p-'+l.payment_status}>{l.payment_status==='reported'?t('Wacht op bevestiging'):t(PAY_LABEL[l.payment_status as PayStatus])}</span></td>
    <td>{l.payment_status==='open'&&<button className="button small secondary" onClick={()=>void report(l.id)}>{t('Ik heb betaald')}</button>}</td></tr>)}</tbody></table>
   {d.hist.length>0&&<details><summary className="small">{t('Betalingsgeschiedenis')}</summary><ul className="mem-list">{d.hist.map(h=><li key={h.id} className={h.voided?'muted':''}>{new Date(h.paid_on+'T12:00:00').toLocaleDateString(loc,{day:'numeric',month:'short',year:'numeric'})} · {h.amount_cents!=null&&h.currency?fmtPrice(h.amount_cents,h.currency,loc)+' · ':''}{t('{0} lessen',h.lessons)}{h.credit_lessons?' · '+t('tegoed {0}',h.credit_lessons):''}{h.voided?' · '+t('gecorrigeerd'):''}</li>)}</ul></details>}

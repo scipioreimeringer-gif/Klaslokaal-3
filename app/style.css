@@ -2561,3 +2561,8 @@ html body .ft>b{margin-top:8px;font-size:25px;line-height:1.15;font-weight:700}.
 .bell-prefs{margin:6px 0}.bell-prefs summary{display:flex;align-items:center;gap:7px;min-height:38px;padding:0 6px;color:var(--ink-2);font-size:13px;cursor:pointer}.bell-prefs label{display:flex;align-items:center;gap:10px;min-height:46px;padding:0 6px;font-size:13.5px}.bell-prefs .wk-ic{width:28px;height:28px;border-radius:8px}.bell-prefs input{width:20px;height:20px}
 @media(max-width:700px){.wk-top h2{font-size:20px}.wk-top>.button{width:100%;justify-content:center}.wk-head{padding:11px 12px;gap:10px}.wk-student .wk-head{flex-wrap:nowrap}.wk-score{font-size:13px}.wk-send .button{flex:1 1 100%;justify-content:center}.wk-ready>li{padding:12px}.wk-body{padding:4px 12px 12px}}
 @media(max-width:420px){.wk-end{flex-direction:column;align-items:flex-end;gap:2px}.wk-ready .button{min-width:74px;padding-inline:12px}}
+
+/* v173: student menu — a long language name plus the homework number stays inside the menu; Mijn account like Mijn talen */
+.side-langs .navlinks{grid-template-columns:minmax(0,1fr)}
+.side-account{margin-top:10px}
+.side{overflow:hidden auto}

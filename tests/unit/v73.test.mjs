@@ -38,8 +38,8 @@ test('navigation: teacher groups, six student items, collapsible to icons, build
   assert.match(nav, /className="top-room" href=\{roomHref\}/);
   // v162 (owner): one flat list, no groups that fold open
   for (const g of ['Lesmateriaal', 'Proeflessen', 'Betalingen', 'Instellingen']) assert.ok(nav.includes(`label:tt('${g}')`), g); assert.doesNotMatch(nav, /navgroup|teachy-nav-groups/);
-  // v114: Huiswerk got its own item (2nd, so it is in the phone's bottom bar), Mijn lessen moved after Oefenen
-  assert.match(nav, /const studentNav=\[\{href:'\/'.*'Overzicht'.*HW_HREF.*'Huiswerk'.*'\/oefenen'.*'\/mijn-profiel'.*'\/voortgang'.*'\/agenda'.*'\/klaslokaal\/live'/);
+  // v173 (owner): no separate Huiswerk item; Mijn lessen opens the lessons; teachers, payments and settings are Mijn account
+  assert.match(nav, /const studentNav=\[\{href:'\/'.*'Overzicht'.*'\/oefenen'.*LESSONS_HREF.*'Mijn lessen'.*'\/voortgang'.*'\/agenda'.*'\/klaslokaal\/live'/);
   assert.ok(!/studentNav=\[[^\]]*\/taken/.test(nav), 'no separate Taken item for students');
   assert.match(nav, /title=\{collapsed\?label:undefined\}/, 'tooltips when collapsed');
   assert.ok(!nav.includes('NEXT_PUBLIC_BUILD_SHA') && read('app/account/page.tsx').includes('NEXT_PUBLIC_BUILD_SHA'));

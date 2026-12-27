@@ -1,6 +1,6 @@
 'use client';
 // v114: the learner's open homework (published by the teacher, not handed in yet) — one light query, shared by the
-// menu badge and the "Huiswerk te doen" card on Overzicht. Same rule as the task list (lib/tasks.ts studentTasks).
+// number behind a language in the menu and the "Huiswerk te doen" card on Overzicht. Same rule as the task list (lib/tasks.ts studentTasks).
 import {useEffect,useState} from 'react';
 import Link from 'next/link';
 import {BookOpen,ArrowRight} from 'lucide-react';
@@ -29,7 +29,8 @@ export function useOpenHomework(){
  useEffect(()=>{if(!user||!ids.length){setRows([]);return}let live=true;const f=(r:OpenHw[])=>{if(live)setRows(r)};subs.add(f);void load(user.id,ids).then(f);return()=>{live=false;subs.delete(f)}},[user?.id,ids.join(',')]);// eslint-disable-line react-hooks/exhaustive-deps
  return rows;
 }
-export function HomeworkBadge(){const r=useOpenHomework();return r&&r.length?<span className="nav-badge" aria-label={t('{0} open',r.length)}>{r.length}</span>:null}
+/** Number of open assignments of the given teacher relations (the menu shows it behind the language). */
+export function HomeworkBadge({ids}:{ids:string[]}){const r=useOpenHomework();const n=(r||[]).filter(x=>ids.includes(x.student_id)).length;return n?<span className="nav-badge" title={t('Huiswerk te doen')} aria-label={t('Huiswerk te doen')+': '+t('{0} open',n)}>{n}</span>:null}
 /** Overzicht: what to do first. Hidden when nothing is open. */
 export function OpenHomeworkCard({studentId}:{studentId:string}){
  const r=useOpenHomework();const mine=(r||[]).filter(x=>x.student_id===studentId);if(!mine.length)return null;
