@@ -111,6 +111,7 @@ export function useAutoPrepare(studentId: string, explain: string, on: boolean) 
 type SR = {start(): void; stop(): void; abort(): void; lang: string; interimResults: boolean; onresult: ((e: {results: {0: {transcript: string}}[]}) => void) | null; onerror: (() => void) | null; onend: (() => void) | null};
 function speechApi(): (new () => SR) | null { const w = window as unknown as {SpeechRecognition?: new () => SR; webkitSpeechRecognition?: new () => SR}; return w.SpeechRecognition || w.webkitSpeechRecognition || null; }
 
+type How = 'unknown' | 'other' | 'near' | /** v194: "Deze ken ik al" */ 'known';
 /** The practice itself: one question at a time, progress bar, feedback after every answer, summary at the end. */
 export function DailyPlayer({studentId, level, lang, userId, autoStart = false, onRoundDone}: {studentId: string; level?: string | null; lang: string; userId: string; autoStart?: boolean;
   /** v76: inside the daily route — report the result instead of showing the end screen */ onRoundDone?: (score: number, total: number, firstDaily: boolean, topics: string[]) => void}) {
@@ -177,13 +178,13 @@ export function DailyPlayer({studentId, level, lang, userId, autoStart = false, 
    *  logged for the teacher's Oefenresultaten and the shared spaced repetition is updated. */
   /** v117: a level word of the built-in bank joins the word bank (label 'level') the first time it is answered; it then
    *  follows the 3-day learning phase like every own word. Before v117.sql it stays a practice item (v116). */
-  function record(qq: Question, practiceOk: boolean, ok: boolean, x: {text?: string; how?: 'unknown' | 'other' | 'near'}) {
+  function record(qq: Question, practiceOk: boolean, ok: boolean, x: {text?: string; how?: How}) {
     const b = bankWord(qq) ? bankById.get(qq.ref) : undefined, sec = (Date.now() - shownAt.current) / 1000;
     if (!b) return log(qq, practiceOk, ok, x, null, sec);
     void supabase()!.rpc('adopt_level_word', {p_student: studentId, p_term: b.term, p_translation: b.en}).then(r => log(qq, practiceOk, ok, x, r.error || !r.data ? null : String(r.data), sec));
   }
-  function log(qq: Question, practiceOk: boolean, ok: boolean, x: {text?: string; how?: 'unknown' | 'other' | 'near'}, adopted: string | null, sec: number) {
-    const result = qq.kind === 'flash' ? (ok ? 'self_known' : 'self_again') : x.how === 'unknown' ? 'unknown' : x.how === 'other' ? 'other' : x.how === 'near' ? 'near' : ok ? (tried.length ? 'second' : 'correct') : 'wrong';
+  function log(qq: Question, practiceOk: boolean, ok: boolean, x: {text?: string; how?: How}, adopted: string | null, sec: number) {
+    const result = qq.kind === 'flash' ? (ok ? 'self_known' : 'self_again') : x.how === 'known' ? 'self_known' : x.how === 'unknown' ? 'unknown' : x.how === 'other' ? 'other' : x.how === 'near' ? 'near' : ok ? (tried.length ? 'second' : 'correct') : 'wrong';
     const prompt = qq.prompt || (qq.tiles || []).join(' / ');
     void logPractice(supabase()!, studentId, {source: 'daily', result, item_kind: qq.source === 'word' ? 'word' : qq.source === 'mistake' ? 'mistake' : qq.source === 'homework' ? 'homework' : 'grammar',
       // v116: a level word of the built-in bank (gr:wb:…) is not in the word list → kept as a practice item
@@ -219,7 +220,7 @@ export function DailyPlayer({studentId, level, lang, userId, autoStart = false, 
     finally { setBusy(false); }
   }
   /** practiceOk: what the spaced repetition records (right only with the hint = comes back later); defaults to ok */
-  function answer(ok: boolean, info?: {state: 'correct' | 'accent' | 'near' | 'wrong'; text?: string; corrected?: string}, practiceOk: boolean = ok, x: {text?: string; how?: 'unknown' | 'other' | 'near'} = {}) {
+  function answer(ok: boolean, info?: {state: 'correct' | 'accent' | 'near' | 'wrong'; text?: string; corrected?: string}, practiceOk: boolean = ok, x: {text?: string; how?: How} = {}) {
     if (!q || fb) return;
     setFb(info || {state: ok ? 'correct' : 'wrong'});
     const next = [...res, {q, ok}]; setRes(next);
@@ -232,6 +233,9 @@ export function DailyPlayer({studentId, level, lang, userId, autoStart = false, 
     setHint(hintFor(q) || t('Kijk nog eens goed naar de zin en de regel.')); setTried([pick]); setComplete(false); if (q.kind === 'mc') setGiven('');
     return true;
   }
+  /** v194: "Deze ken ik al" for a word or an own mistake: counts as known, and the answer is shown so the learner can check */
+  const canKnow = !!q && q.kind !== 'flash' && (q.source === 'word' || q.ref.startsWith('err:'));
+  const know = () => q && answer(true, {state: 'correct', text: q.answers[0]}, true, {text: '', how: 'known'});
   const withHint = () => ({state: 'correct' as const, text: tx('Goed, met hulp van de hint! Deze vraag komt later nog eens terug.')});
   function check(text = given) {
     if (!q) return; const r = checkAnswer(q, text);
@@ -336,6 +340,7 @@ export function DailyPlayer({studentId, level, lang, userId, autoStart = false, 
           {q.kind !== 'write' && q.kind !== 'answer' && <button type="button" className="linklike" onClick={() => answer(false, {state: 'wrong'}, false, {text: '', how: 'unknown'})}>{t('Weet ik niet')}</button>}</div>
         {(q.kind === 'speak' || q.kind === 'write' || q.kind === 'answer') && !SpeechOk && <small className="muted">{t('Spraakherkenning is in deze browser niet beschikbaar: typ je antwoord.')}</small>}
       </form>}
+      {canKnow && !fb && hint === null && !busy && <button type="button" className="linklike" onClick={know}><CheckCircle2 size={14} aria-hidden/> {q.source === 'word' ? t('Deze ken ik al') : t('Deze fout ken ik')}</button>}
       {fb && <div className={'dp-feedback ' + (fb.state === 'wrong' ? 'bad' : 'ok')} role="status">
         <b>{fb.state === 'correct' ? tx('Goed!') : fb.state === 'accent' ? tx('Bijna goed — let op de accenten.') : fb.state === 'near' ? tx('Bijna goed: een kleine spelfout.') : tx('Nog niet helemaal.')}</b>
         {fb.text && <p>{fb.text}</p>}

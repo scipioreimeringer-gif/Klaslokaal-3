@@ -396,3 +396,16 @@ Pas aan voor leerlingen na uitdrukkelijk akkoord.
 - SQL: `supabase/v181.sql` (na v175 en v178). Nieuwe soort `feedback_lesson`; de melding bevat alleen welke les en de datum, nooit de tekst zelf.
 - Hoogstens één ongelezen melding per les. Zelfde tekst opnieuw opslaan of alleen lesmateriaal toevoegen geeft geen melding; feedback weghalen haalt de ongelezen melding weg.
 - Gelezen zodra de leerling de les met de feedback opent (`StudentLesson`), of als de les niet meer bestaat. `updated_at` van `lesson_shares` komt van de server.
+
+## v194 — "Ken ik" twee keer, een maand rust (wens eigenaar 27 december 2026)
+- `supabase/v194.sql` (bij de eigenaar bekend en uitgevoerd als `v192.sql`, zelfde inhoud; na v183): `vocab_items.known_times`, `vocab_srs` en `record_practice_item` met ritme 1 · 30 · 60 · 120 dagen. Zonder deze SQL werkt de app, maar met het oude ritme.
+- Rust = `resting` (`lib/wordSelect.ts`) voor woorden en `mistakeRests` (`lib/daily.ts`) voor eigen fouten. "Hele woordenbank" toont alles.
+- Knoppen: "Deze ken ik al" / "Deze fout ken ik" in de dagelijkse vragen en Fouten verbeteren, "Ken ik" in de woordenlijst van de leerling.
+- Ook A0/A1 krijgt de ronde Fouten verbeteren zodra er minstens twee eigen fouten zijn. Bij Oefenen: tot 8 eigen fouten per ronde.
+- Canvas: "zou moeten" is een woordpaar; een Nederlandse toelichting tussen haakjes is niet meer de betekenis; grammatica wordt ook herkend uit twee of meer voorbeeldzinnen (`exampleKeys`), de zinnen zelf komen niet in de woordenlijst.
+
+## v192 — oefeningen op basis van drie bronnen, grammatica met vaste zinnen
+- Bronnen: aangevinkte grammatica per leerling, goedgekeurde woorden en zekere fouten uit gepubliceerde lesverslagen (`lib/wordex/mistakes.ts`). Een fout over niet-aangevinkte grammatica staat als voorstel bij de docent.
+- Grammatica komt alleen uit vaste zinnen die de eigenaar goedkeurde (`lib/wordex/bank.ts`, `bankGap.ts`, `APPROVED`; 220 goedgekeurd op 27 december 2026). Woordenschat gaat nog via OpenAI. Geen testrondes meer die OpenAI-tegoed kosten.
+- SQL: `supabase/v192.sql` (na v165). Zonder deze stap worden vaste zinnen niet bewaard en komen er alleen woordoefeningen.
+- Leerlingen zien nog niets: `word_practice.enabled` staat uit.

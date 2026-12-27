@@ -17,6 +17,7 @@ import {visibleGoals, recommendTopics, topicInfo} from '../../../../lib/curricul
 import {errorsOf} from '../../../../lib/analysis/core';
 import {lessonMaterial} from '../../../../lib/analysis/material';
 import {GenSchema, ReviewSchema, BANK_QV, applyReview, bankIssue, genSystem, currentBank, invalidReason, lessonTargets, nextNewTopic, payloadOf, pickBank, RIGHT_WAIT, rightAnswered, recentPrompts, reviewOrNew, reviewSystem, type BankRow, type GenQ, type Target} from '../../../../lib/dailyAi';
+import {mistakeRests} from '../../../../lib/daily';
 import {grammarPlan, missingOwn, pickOwn, type GrammarRow} from '../../../../lib/dailyGrammar';
 import {canvasTopics, exampleOf, howTo, mistakeFocus, NOT_GRAMMAR, placesFor, topicOfMistake, type CanvasPage} from '../../../../lib/grammarFocus';
 import {notAnError} from '../../../../lib/exercise';
@@ -80,8 +81,12 @@ export async function POST(req: Request) {
     const prog = new Map(((p.data || []) as {goal_id: string; status: string; updated_at: string | null; lesson_date: string | null; hidden: boolean | null; title_override: string | null}[]).map(x => [x.goal_id, x]));
     const goals = visibleGoals((g.data || []) as {id: string; level: string; title: string; code: string | null; sort: number}[], subject)
       .map(x => ({...x, status: prog.get(x.id)?.status || 'not_started', updated_at: prog.get(x.id)?.updated_at, lesson_date: prog.get(x.id)?.lesson_date, hidden: !!prog.get(x.id)?.hidden, title: prog.get(x.id)?.title_override || x.title}));
-    const errs = ((s.data || []) as {lesson_date: string; final: unknown}[]).flatMap(r => errorsOf(r.final as never)
-      .filter(e => e.status !== 'rejected' && !e.later && e.certainty === 'certain' && e.kind === 'error' && e.original && e.corrected && !notAnError(e.original, e.corrected, subject)).map(e => ({...e, lesson_date: r.lesson_date})))
+    // v194: a mistake the learner knows (twice in a row) rests; the newest report of the same mistake decides
+    const kn = await db.from('practice_items').select('item_key,streak,due_at').eq('student_id', sid).like('item_key', 'err:%').gte('streak', 2).limit(3000);
+    const rests = new Map(((kn.data || []) as {item_key: string; streak: number; due_at: string}[]).map(x => [x.item_key, mistakeRests(x)])), newest = new Map<string, boolean>();
+    const known = (id: string, e: {id: string; original: string; corrected: string}) => { const k = (e.original + '|' + e.corrected).toLowerCase(); if (!newest.has(k)) newest.set(k, !!rests.get(`err:${id}:${e.id}`.slice(0, 200))); return newest.get(k)!; };
+    const errs = ((s.data || []) as {id: string; lesson_date: string; final: unknown}[]).flatMap(r => errorsOf(r.final as never)
+      .filter(e => e.status !== 'rejected' && !e.later && e.certainty === 'certain' && e.kind === 'error' && e.original && e.corrected && !notAnError(e.original, e.corrected, subject) && !known(r.id, e)).map(e => ({...e, lesson_date: r.lesson_date})))
       .sort((a, b) => (b.repeats || 1) - (a.repeats || 1) || b.lesson_date.localeCompare(a.lesson_date)).slice(0, 60);
     // v147: the practice is built on GRAMMAR mistakes, per rule; often and lately made first (AI memory: mastered → rarely)
     const rules = mistakeFocus(errs, day, new Map(((mf.error ? [] : mf.data || []) as {key: string; status: string}[]).map(x => [x.key, x.status])));

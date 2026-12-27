@@ -115,6 +115,8 @@ function one(raw: string, o: UnitInfo): Unit {
   if (nl && first === 'geen' && infNl(last)) return 'phrase';
   if (nl && first === 'niet' && n === 2 && infNl(last)) return 'phrase';
   if (pt && first === 'não' && (n === 2 && infPt(last) || n > 2 && /^(ter|estar|ser|querer|poder|fazer)$/.test(w[1]))) return 'phrase';
+  // v194: "zou moeten", "zouden kunnen": a verb pair the teacher writes down to learn, not a sentence
+  if (nl && n === 2 && /^zou(den)?$/.test(first) && infNl(last)) return 'expression';
   // a clause: only when it is known or marked as a fixed expression, and short
   const clause = w.some((x, i) => has(FINITE, x) && !(i > 0 && (has(ARTICLE, w[i - 1]) && !IMPERSONAL.has(w[i - 1]) || PREP.has(w[i - 1]))))
     || n > 2 && IMPERSONAL.has(first) && !has(ARTICLE, first);

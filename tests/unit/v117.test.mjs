@@ -7,14 +7,14 @@ let k = 0;
 const w = (o = {}) => ({id: 'w' + (++k), term: 'woord' + k, translation: 'word' + k, status: 'practicing', wrong_count: 0, correct_count: 1, streak: 1, last_practiced_at: ago(20), due_at: ahead(4), due_passive: ahead(4), srs_passive: 1, ...o});
 const fresh = () => w({status: 'new', correct_count: 0, streak: 0, last_practiced_at: null, srs_passive: 0, due_passive: null});
 
-test('rhythm: three learning days, then known and flashed after 14 · 30 · 60 · 120 days (same as supabase/v117.sql)', () => {
-  assert.deepEqual(STEP_DAYS, [0, 1, 1, 14, 30, 60, 120]); assert.equal(KNOWN_STEP, 3);
-  assert.match(read('supabase/v117.sql'), /steps int\[\] := array\[1,1,14,30,60,120\]/);
-  assert.ok(knowsPassive({srs_passive: 3}) && !knowsPassive({srs_passive: 2}));
+test('rhythm: v194: known twice, then 30 · 60 · 120 days of rest (same as supabase/v194.sql)', () => {
+  assert.deepEqual(STEP_DAYS, [0, 1, 30, 60, 120]); assert.equal(KNOWN_STEP, 2);
+  assert.match(read('supabase/v194.sql'), /rest int\[\] := array\[1,30,60,120\]/);
+  assert.ok(knowsPassive({srs_passive: 2}) && !knowsPassive({srs_passive: 1}));
 });
 test('a word in its learning phase belongs in today\'s practice when it was practised on an earlier day', () => {
   assert.ok(inLearning(w(), DAY), 'right yesterday (step 1) → today again, even if its due time is a few hours later');
-  assert.ok(inLearning(w({srs_passive: 2}), DAY));
+  assert.ok(!inLearning(w({srs_passive: 2, status: 'mastered'}), DAY), 'known twice → rests');
   assert.ok(!inLearning(w({last_practiced_at: ago(1)}), DAY), 'practised today → tomorrow');
   assert.ok(!inLearning(w({srs_passive: 3, status: 'mastered'}), DAY), 'known → only flashes');
   assert.ok(!inLearning(fresh(), DAY));

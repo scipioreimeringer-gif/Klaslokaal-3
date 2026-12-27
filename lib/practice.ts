@@ -218,9 +218,11 @@ export function sentenceSet(own: OwnWord[], lang: string, level: Lvl, n: number,
 }
 
 /** Correcting sentences: own approved mistakes first, then wrong sentences of the level (longer and subtler from B2). */
-export function correctionSet(own: {key: string; original: string; corrected: string; why?: string}[], lang: string, level: Lvl, n: number, seed: number): TItem[] {
+export function correctionSet(own: {key: string; original: string; corrected: string; why?: string; later?: boolean}[], lang: string, level: Lvl, n: number, seed: number): TItem[] {
   const r = rng(seed), out: TItem[] = [];
-  for (const m of shuffle(own, r)) { if (out.length >= Math.ceil(n * 0.6)) break; out.push({key: m.key, itemKey: m.key, prompt: m.original, hint: '', answers: [m.corrected], notes: m.why ? [{k: m.why}] : [], source: 'own', label: ''}); }
+  // v194: what is not known yet first; known once today = at the end
+  const open = shuffle(own, r).sort((a, b) => Number(!!a.later) - Number(!!b.later));
+  for (const m of open) { if (out.length >= n) break; out.push({key: m.key, itemKey: m.key, prompt: m.original, hint: '', answers: [m.corrected], notes: m.why ? [{k: m.why}] : [], source: 'own', label: ''}); }
   const g = atLevel(lang, level).filter(x => x.kind === 'correct' || (x.kind === 'pick' && x.options?.length === 2 && !x.prompt));
   for (const x of byLevel(g, level, r)) {
     if (out.length >= n) break;
