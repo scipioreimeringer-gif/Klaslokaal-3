@@ -350,6 +350,12 @@ Pas aan voor leerlingen na uitdrukkelijk akkoord.
 - Volgorde van die stap: `lib/nextStep.ts` (huiswerk → dagelijks → woorden herhalen → zelf oefenen). XP, weekdoel en prestaties staan ingeklapt onder "Mijn cijfers".
 - Geen SQL. Zelfde hooks als Voortgang en Oefenen; `useStats` laadt gelijktijdige aanvragen één keer. AI-vragen worden op Overzicht alleen voor de actieve taal klaargezet.
 
+## Meldingen (v175)
+- Regels in `supabase/v175.sql` (na v170): triggers maken de meldingen, `read_at` is de enige gelezen-status. Eén ongelezen melding per opdracht, gesprek of woordenlijst.
+- Gelezen = de inhoud is geopend, via de melding of een andere weg: `useSeen` in `components/useNotes.ts` (aangeroepen door huiswerk, agenda, chat en woordenlijst). Het belletje openen markeert niets. Gezien is nooit gemaakt of nagekeken.
+- Een nieuwe soort melding: soort toevoegen in de SQL-check, `NOTE_KINDS`, `noteText`/`noteHref`, het icoon in `NoteRow.tsx` en `useSeen` op de pagina die de inhoud toont.
+- Zonder v175.sql toont het belletje de oude meldingen nog wel, maar worden ze niet als gelezen opgeslagen.
+
 ## v175 — Mijn lessen in drie groepen (fase 3 leerlingomgeving)
 - `components/StudentLessons.tsx` + `lib/lessonBook.ts` (getest): tabs Aankomend, Afgerond, Geannuleerd (ook "niet verschenen"). Titel = onderwerpen van de docent
   (`lesson_goals`), anders die van het gepubliceerde verslag, anders taal en niveau. Huiswerkstatus alleen van gekoppeld, verstuurd huiswerk. Geen SQL, geen AI.

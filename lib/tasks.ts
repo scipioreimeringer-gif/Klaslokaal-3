@@ -68,7 +68,7 @@ export function studentTasks(d: StudentInput, now: number): Task[] {
     if (!a.published_at || done.has(a.id)) continue;                                     // handed in → task closed
     const due = a.due_at, left = due ? Date.parse(due) - now : Infinity;
     out.push({key: 'hw:' + a.id, source: 'auto', role: 'student', title: 'Huiswerk maken: {0}', arg: a.title, priority: left < DAY ? 'high' : left < 3 * DAY ? 'normal' : 'low',
-      due, href: `/mijn-profiel?student=${enc(a.student_id)}&tab=huiswerk`, action: 'Maken', done: false, studentId: a.student_id});
+      due, href: `/mijn-profiel?student=${enc(a.student_id)}&tab=huiswerk&werk=homework%3A${enc(a.id)}`, action: 'Maken', done: false, studentId: a.student_id});
   }
   for (const l of d.nextLessons) {
     if (l.status === 'cancelled' || Date.parse(l.ends_at) <= now || Date.parse(l.starts_at) - now > DAY) continue;
