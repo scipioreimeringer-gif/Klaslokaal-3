@@ -1,36 +1,29 @@
-// v175: notifications: text, exact link, relative time, and the rules of when something counts as read.
-import {test} from 'node:test';
-import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
-import {agoText, homeworkHref, NOTE_KINDS, noteHref, noteLink, notesFor, noteText} from '../../lib/notifications.ts';
-import {studentTasks} from '../../lib/tasks.ts';
-const read = f => readFileSync(new URL('../../' + f, import.meta.url), 'utf8');
-const T = (kind, data, who = '') => { const [k, ...v] = noteText({kind, data}, who); return k.replace(/\{(\d)\}/g, (_, i) => v[i]); };
-
-test('texts: what, and from whom', () => {
-  assert.equal(T('homework_new', {title: 'Werkwoorden'}), 'Nieuw huiswerk: Werkwoorden');
-  assert.equal(T('homework_new', {title: 'Huiswerk op maat', topics: ['Inversie']}), 'Nieuw huiswerk: Inversie');
-  assert.equal(T('homework_feedback', {title: 'Werkwoorden'}), 'Feedback op je huiswerk: Werkwoorden');
-  assert.equal(T('message_new', {}, 'Anna'), 'Nieuw bericht van Anna'); assert.equal(T('message_new', {count: 3}, 'Anna'), '3 nieuwe berichten van Anna');
-  assert.equal(T('words_added', {count: 1}), 'Nieuw woord in je woordenlijst'); assert.equal(T('words_added', {count: 12}), '12 nieuwe woorden in je woordenlijst');
+// v175: Mijn lessen in three groups with the topic as title.
+import test from 'node:test'; import assert from 'node:assert/strict'; import {readFileSync} from 'node:fs';
+import {homeworkState, lessonBook, shortText} from '../../lib/lessonBook.ts';
+const read = f => readFileSync(f, 'utf8'), now = Date.parse('2026-12-27T12:00:00Z');
+const card = (o = {}) => ({key: 's1', number: 1, date: '2026-12-20', minutes: 60, words: 0, errors: null, recording: false, analysis: null, status: 'none', language: 'pt', legacy: false, startedAt: '2026-12-20T18:02:00Z', lessonId: null, ...o});
+const plan = (id, day, status = 'scheduled') => ({id, starts_at: day + 'T18:00:00Z', ends_at: day + 'T19:00:00Z', status});
+const book = o => lessonBook({cards: [], agenda: [], goals: [], homework: [], words: new Map(), now, dayOf: s => s.slice(0, 10), ...o});
+test('planned (soonest first), done (newest first), cancelled and missed; nothing twice', () => {
+  const b = book({cards: [card({lessonId: 'a'}), card({key: 's2', number: 2, date: '2026-12-22'})], agenda: [plan('z', '2027-01-09'), plan('y', '2027-01-02'), plan('a', '2026-12-20', 'completed'), plan('b', '2026-12-22'), plan('c', '2026-12-10', 'completed'), plan('d', '2026-12-29', 'cancelled'), plan('e', '2026-12-01', 'no_show')]});
+  assert.deepEqual(b.upcoming.map(x => x.id), ['y', 'z']); assert.deepEqual(b.done.map(x => x.key), ['s2', 's1', 'plan-c']); assert.deepEqual(b.cancelled.map(x => x.id), ['d', 'e']);
+  assert.equal(b.done[1].startedAt, '2026-12-20T18:00:00Z', 'the planned time'); assert.equal(b.done[2].card, null);
 });
-test('every notification leads to its own content', () => {
-  const n = (kind, data = {}) => noteHref({kind, student_id: 's', ref_id: 'r', data});
-  assert.equal(n('homework_new'), '/mijn-profiel?student=s&tab=huiswerk&werk=homework%3Ar'); assert.equal(n('homework_feedback'), homeworkHref('s', 'r'));
-  assert.equal(n('homework_done'), '/leerlingen?student=s&tab=huiswerk&werk=homework%3Ar'); assert.equal(n('lesson_planned'), '/agenda?les=r'); assert.equal(n('message_new'), '/?chat=s'); assert.equal(n('words_added'), '/mijn-profiel?student=s&tab=woorden');
-  for (const kind of NOTE_KINDS) if (kind !== 'message_new') assert.match(noteLink({id: 'n1', kind, student_id: 's', ref_id: 'r', data: {}}), /\?.*&melding=n1$/, kind);
-  assert.equal(studentTasks({submittedAssignmentIds: [], assignments: [{id: 'r', title: 'x', student_id: 's', due_at: null, published_at: 'x'}], nextLessons: [], pendingConsents: []}, 0)[0].href, homeworkHref('s', 'r'));
+test('a lesson that is going on now is still upcoming', () => assert.equal(book({agenda: [{...plan('n', '2026-12-27'), starts_at: '2026-12-27T11:30:00Z', ends_at: '2026-12-27T12:30:00Z'}]}).upcoming.length, 1));
+test('title: planned topics, else the published report; an unpublished report is never used', () => {
+  const final = {version: 2, covered: [{label: 'Bestellen'}, {label: 'Verleden tijd'}, {label: 'Derde'}], report: {summary: 'Eerste zin. Tweede zin. Derde zin.'}}, a = {id: 'r', lesson_date: '2026-12-20', status: 'approved', final};
+  const one = book({cards: [card({analysis: a, status: 'approved'})]}).done[0]; assert.equal(one.title, 'Bestellen · Verleden tijd'); assert.equal(one.summary, 'Eerste zin. Tweede zin.'); assert.equal(one.topic, 'Bestellen');
+  assert.equal(book({cards: [card({analysis: a, status: 'approved'})], goals: [{lesson_date: '2026-12-20', title: 'Weekend'}]}).done[0].title, 'Weekend');
+  const hidden = book({cards: [card({analysis: a, status: 'ready'})]}).done[0]; assert.equal(hidden.title + hidden.summary, '');
 });
-test('relative time', () => {
-  const now = Date.parse('2026-12-27T12:00:00Z'), a = m => agoText(new Date(now - m * 60e3).toISOString(), now, 'nl-NL');
-  assert.equal(a(0.5), null); assert.equal(a(-3), null); assert.equal(a(5), '5 minuten geleden'); assert.equal(a(125), '2 uur geleden'); assert.equal(a(60 * 24 * 3), '3 dagen geleden'); assert.match(a(60 * 24 * 9), /18 december/);
+test('homework of the lesson: open wins, checked only when all is checked, nothing linked = nothing shown', () => {
+  const h = (submitted, checked) => ({id: 'h', lesson_id: 'a', analysis_id: null, submitted, checked});
+  assert.equal(homeworkState([]), null); assert.equal(homeworkState([h(true, true), h(false, false)]), 'open'); assert.equal(homeworkState([h(true, true), h(true, false)]), 'handed'); assert.equal(homeworkState([h(true, true)]), 'checked');
+  assert.equal(book({cards: [card({lessonId: 'a'}), card({key: 's2', date: '2026-12-21'})], homework: [h(false, false)]}).done.map(x => x.homework).join(), ',open');
+  assert.equal(shortText('Woord '.repeat(80)).length <= 221, true);
 });
-test('teacher and learner in one account: each profile its own; a kind from a later version is skipped', () => {
-  const l = [{student_id: 'mine', kind: 'homework_new'}, {student_id: 'other', kind: 'homework_done'}, {student_id: 'other', kind: 'later'}];
-  assert.deepEqual(notesFor(l, 'student', new Set(['mine'])), [l[0]]); assert.deepEqual(notesFor(l, 'teacher', new Set(['mine'])), [l[1]]);
-});
-test('the kinds are the same in the database; opening the bell marks nothing; tasks do not keep the red dot', () => {
-  const sql = read('supabase/v175.sql'), bell = read('components/Bell.tsx'); for (const k of NOTE_KINDS) assert.ok(sql.includes(`'${k}'`), k);
-  assert.doesNotMatch(bell, /notifications_read'|badgeCount/); assert.match(bell, /count=unread\.length/);
-  const seen = sql.slice(sql.indexOf('function public.notifications_seen'), sql.indexOf('function public.notification_read(')); assert.doesNotMatch(seen, /homework_|assignments|chat_messages/, 'seeing never touches the work');
+test('only published homework, never a note of the teacher; the teacher keeps the old list', () => {
+  const c = read('components/StudentLessons.tsx'); assert.match(c, /\.not\('published_at','is',null\)/); assert.doesNotMatch(c, /select\('[^']*\bnote\b/);
+  const w = read('components/StudentData.tsx'); assert.match(w, /viewer==='teacher'&&<>\s*<h3>\{t\("Lessen"\)\}/); assert.match(w, /viewer==='student'&&<div hidden=\{!!card\}>/);
 });

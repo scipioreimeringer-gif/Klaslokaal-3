@@ -355,3 +355,9 @@ Pas aan voor leerlingen na uitdrukkelijk akkoord.
 - Gelezen = de inhoud is geopend, via de melding of een andere weg: `useSeen` in `components/useNotes.ts` (aangeroepen door huiswerk, agenda, chat en woordenlijst). Het belletje openen markeert niets. Gezien is nooit gemaakt of nagekeken.
 - Een nieuwe soort melding: soort toevoegen in de SQL-check, `NOTE_KINDS`, `noteText`/`noteHref`, het icoon in `NoteRow.tsx` en `useSeen` op de pagina die de inhoud toont.
 - Zonder v175.sql toont het belletje de oude meldingen nog wel, maar worden ze niet als gelezen opgeslagen.
+
+## v175 — Mijn lessen in drie groepen (fase 3 leerlingomgeving)
+- `components/StudentLessons.tsx` + `lib/lessonBook.ts` (getest): tabs Aankomend, Afgerond, Geannuleerd (ook "niet verschenen"). Titel = onderwerpen van de docent
+  (`lesson_goals`), anders die van het gepubliceerde verslag, anders taal en niveau. Huiswerkstatus alleen van gekoppeld, verstuurd huiswerk. Geen SQL, geen AI.
+- Een voorbije agendales zonder klaslokaalregistratie staat er zonder nummer bij; het aantal "lessen" in de kop telt zoals eerder alleen geregistreerde lessen.
+- De docent houdt de bestaande lijst (`LessonCards`). Een geopende les is nog `LessonDetail` (fase 4).
