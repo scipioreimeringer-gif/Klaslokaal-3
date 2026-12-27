@@ -20,7 +20,10 @@ test('v135: "Ben jij dit?", an own account still logs in, a dead link says so, n
   await p.unroute('**/api/invitation'); await play(p, () => ({state: 'gone'})); await p.goto(url); await expect(p.getByRole('status')).toContainText('werkt niet meer');
   await p.unroute('**/api/invitation'); await play(p, () => ({state: 'login'})); await p.goto(url); await expect(p.getByRole('button', {name: 'Inloggen met Google'})).toBeVisible({timeout: 20_000}); await c.close();
   await play(page, () => ask); await page.goto(url); await expect(page.getByRole('status')).toContainText('Je bent hier ingelogd als', {timeout: 20_000}); // the teacher opens the link
-  await page.goto('/leerlingen?student=' + nl); await page.getByRole('button', {name: 'Uitnodigingslink'}).click(); await expect(page.locator('.card.invite')).toContainText('zonder account te maken'); await shot(page, 'card');
+  await page.goto('/leerlingen?student=' + nl); await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.getByRole('button', {name: 'Uitnodigingslink'}).click(); await expect(page.locator('.card.invite')).toContainText('zonder account te maken');
+  await expect(page.locator('.card.invite')).toContainText('Link gekopieerd');   // v177: one click, the link is on the clipboard
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(await page.getByLabel('Persoonlijke uitnodigingslink').inputValue()); await shot(page, 'card');
 });
 
 test('v135: signed in by a link: the classroom is open, everything else asks to connect an account', async ({browser}) => {

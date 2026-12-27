@@ -14,13 +14,15 @@ test('v136: name + one click = a link for one student; nothing is made without t
     if (m === 'PATCH') { saved.push(r.request().postDataJSON()); return r.fulfill({status: 204, body: ''}); }
     const x = await r.fetch(), rows = await x.json(); return r.fulfill({response: x, json: Array.isArray(rows) ? rows.map(s => s.id === nl && made.length && !saved.length ? {...s, name: 'Anna', email: MAIL, user_id: null} : s) : rows}); });
   await page.route('**/rest/v1/rpc/create_student_invitation', r => r.fulfill({json: 'b'.repeat(64)}));
-  await page.goto('/leerlingen');
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']); await page.goto('/leerlingen');
   await page.getByRole('button', {name: 'Proefles', exact: true}).click(); const box = page.locator('.trial-box');
   await box.getByPlaceholder('Naam').fill('Anna'); await box.getByRole('button', {name: 'Maak link'}).click();
   await expect(box.getByRole('status')).toContainText('nog geen sleutel', {timeout: 20_000}); expect(made).toHaveLength(0);   // the real answer of the Preview
   await server(page, false); await box.getByRole('button', {name: 'Maak link'}).click(); await expect(box.getByRole('status')).toContainText('herkent de sleutel niet'); expect(made).toHaveLength(0);
   await page.unroute('**/api/invitation'); await server(page, true); await box.getByRole('button', {name: 'Maak link'}).click();
-  await expect(box.getByLabel('Proefleslink')).toHaveValue(new RegExp('/uitnodiging\\?proef=1&token=b{64}$')); await expect(box).toContainText('24 uur'); await shot(page, 'made');
+  await expect(box.getByLabel('Proefleslink')).toHaveValue(new RegExp('/uitnodiging\\?proef=1&token=b{64}$')); await expect(box).toContainText('24 uur'); await expect(box).toContainText('Link gekopieerd');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/proef=1&token=b{64}$/);   // v177: made and copied in one click
+  await shot(page, 'made');
   expect(made).toHaveLength(1); expect(made[0].name).toBe('Anna'); expect(made[0].email).toMatch(/^proefles-[0-9a-f]{32}@proefles\.invalid$/);
   await expect(page.locator('.trial-tag')).toHaveCount(1);
   await page.goto('/leerlingen?student=' + nl); await expect(page.getByRole('heading', {name: 'Na de proefles'})).toBeVisible({timeout: 20_000}); await expect(page.locator('main, body').first()).not.toContainText('proefles.invalid');

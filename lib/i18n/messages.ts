@@ -134,6 +134,8 @@ export const M: Record<string, [string, string, string, string, string]> = {
  "Tekstbord": ["Text board","Quadro de texto","Pizarra de texto","Tableau de texte","Textboard"],
  "Uitnodigingslink": ["Invitation link","Link de convite","Enlace de invitación","Lien d’invitation","Einladungslink"],
  "Gekoppeld aan het account van de leerling.": ["Linked to the student’s account.","Vinculado à conta do aluno.","Vinculado a la cuenta del alumno.","Lié au compte de l’élève.","Mit dem Konto des Schülers verknüpft."],
+ "Link gekopieerd. Plak hem in een bericht aan je leerling.": ["Link copied. Paste it in a message to your student.","Link copiado. Cole em uma mensagem para o seu aluno.","Enlace copiado. Pégalo en un mensaje para tu alumno.","Lien copié. Collez-le dans un message à votre élève.","Link kopiert. Füge ihn in eine Nachricht an deine Schüler:in ein."],
+ "Kopieer opnieuw": ["Copy again","Copiar de novo","Copiar de nuevo","Copier à nouveau","Erneut kopieren"],
  "Persoonlijke uitnodigingslink": ["Personal invitation link","Link de convite pessoal","Enlace de invitación personal","Lien d’invitation personnel","Persönlicher Einladungslink"],
  "Kopieer": ["Copy","Copiar","Copiar","Copier","Kopieren"],
  "Deze leerling is gearchiveerd en staat niet in je actieve lijst.": ["This student is archived and not in your active list.","Este aluno está arquivado e não aparece na sua lista ativa.","Este alumno está archivado y no aparece en tu lista activa.","Cet élève est archivé et ne figure pas dans votre liste active.","Dieser Schüler ist archiviert und nicht in deiner aktiven Liste."],

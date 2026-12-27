@@ -2,8 +2,10 @@
 // v136: a trial lesson without an e-mail address. The teacher types a name and gets a link for that one student, valid for a day.
 import {useState} from 'react';
 import Link from 'next/link';
-import {Check,Copy,Ticket,Video,X} from 'lucide-react';
+import {Ticket,Video,X} from 'lucide-react';
 import {Sel} from './Dropdown';
+import {LinkRow} from './CopyLink';
+import {copySoon} from '../lib/copySoon';
 import {supabase} from '../lib/supabase';
 import {LANGUAGES,languageName} from '../lib/languages';
 import {trialMail} from '../lib/invite';
@@ -25,21 +27,20 @@ export async function keyProblem():Promise<string>{
 export async function trialUrl(student:string):Promise<string>{const {data,error}=await supabase()!.rpc('create_student_invitation',{target_student:student});
  return !error&&await look(data as string)==='ask'?window.location.origin+'/uitnodiging?proef=1&token='+encodeURIComponent(data as string):''}
 
-export function TrialUrl({url,name}:{url:string;name:string}){
- const [done,setDone]=useState(false);
+export function TrialUrl({url,name,copied}:{url:string;name:string;copied:boolean}){
  return <><p className="muted">{t('Stuur deze link naar {0}. Eén klik en {0} zit in je klaslokaal, zonder account of e-mailadres. De link werkt 24 uur en alleen voor deze leerling.',name)}</p>
-  <div className="row"><input className="field grow" readOnly aria-label={t('Proefleslink')} value={url} onFocus={e=>e.target.select()}/><button type="button" className="button" onClick={()=>void navigator.clipboard.writeText(url).then(()=>setDone(true),()=>{})}>{done?<Check size={15}/>:<Copy size={15}/>} {done?t('Gekopieerd'):t('Kopieer')}</button></div></>}
+  <LinkRow url={url} copied={copied} label={t('Proefleslink')}/></>}
 
 export function TrialForm({teacher,onClose,onMade}:{teacher:string;onClose:()=>void;onMade:()=>void}){
- const [name,setName]=useState('');const [lang,setLang]=useState('nl');const [busy,setBusy]=useState(false);const [msg,setMsg]=useState('');const [made,setMade]=useState<{id:string;name:string;url:string}|null>(null);
- async function make(){const n=name.trim();if(!n||busy)return;setBusy(true);setMsg('');
-  const problem=await keyProblem();if(problem){setBusy(false);setMsg(problem);return}
+ const [name,setName]=useState('');const [lang,setLang]=useState('nl');const [busy,setBusy]=useState(false);const [msg,setMsg]=useState('');const [made,setMade]=useState<{id:string;name:string;url:string}|null>(null);const [copied,setCopied]=useState(false);
+ async function make():Promise<string>{const n=name.trim();if(!n||busy)return '';setBusy(true);setMsg('');
+  const problem=await keyProblem();if(problem){setBusy(false);setMsg(problem);return ''}
   const {data,error}=await supabase()!.from('students').insert({teacher_id:teacher,name:n,email:trialMail(),subject:languageName(lang),curriculum_subject:lang}).select('id').single();
-  if(error){setBusy(false);setMsg(error.message);return}
-  const url=await trialUrl(data.id);setBusy(false);setMade({id:data.id,name:n,url});if(!url)setMsg(t('De link maken is niet gelukt. Open het profiel van {0} en klik op Proefleslink.',n));onMade()}
+  if(error){setBusy(false);setMsg(error.message);return ''}
+  const url=await trialUrl(data.id);setBusy(false);setMade({id:data.id,name:n,url});if(!url)setMsg(t('De link maken is niet gelukt. Open het profiel van {0} en klik op Proefleslink.',n));onMade();return url}
  return <section className="card trial-box"><div className="row between"><h3><Ticket size={17}/> {made?t('Proefles voor {0}',made.name):t('Proefles')}</h3><button className="iconbtn" aria-label={t('Sluiten')} onClick={onClose}><X size={16}/></button></div>
-  {made?<>{made.url&&<TrialUrl url={made.url} name={made.name}/>}<Link className="button secondary" href={'/klaslokaal/live?student='+encodeURIComponent(made.id)}><Video size={15}/> {t('Klaslokaal')}</Link></>
-   :<form className="row" onSubmit={e=>{e.preventDefault();void make()}}><input className="field" autoFocus maxLength={80} placeholder={t('Naam')} aria-label={t('Naam')} value={name} onChange={e=>setName(e.target.value)} required/><Sel className="field" aria-label={t('Taal')} value={lang} onChange={e=>setLang(e.target.value)}>{LANGUAGES.map(l=><option key={l.code} value={l.code}>{l.name}</option>)}</Sel><button className="button" type="submit" disabled={busy}>{t('Maak link')}</button></form>}
+  {made?<>{made.url&&<TrialUrl url={made.url} name={made.name} copied={copied}/>}<Link className="button secondary" href={'/klaslokaal/live?student='+encodeURIComponent(made.id)}><Video size={15}/> {t('Klaslokaal')}</Link></>
+   :<form className="row" onSubmit={e=>{e.preventDefault();void copySoon(make()).then(setCopied)}}><input className="field" autoFocus maxLength={80} placeholder={t('Naam')} aria-label={t('Naam')} value={name} onChange={e=>setName(e.target.value)} required/><Sel className="field" aria-label={t('Taal')} value={lang} onChange={e=>setLang(e.target.value)}>{LANGUAGES.map(l=><option key={l.code} value={l.code}>{l.name}</option>)}</Sel><button className="button" type="submit" disabled={busy}>{t('Maak link')}</button></form>}
   {msg&&<p role="status">{msg}</p>}</section>}
 
 /** On the profile of a trial student, for after the lesson. */

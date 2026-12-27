@@ -773,7 +773,7 @@ body.sl-ink .slbar{opacity:1}
 .v51-btns{display:flex;gap:8px;margin-top:10px}
 .v51-btns button{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:10px;border:1px solid #d5e3e1;background:#fff;color:#0b6763;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}
 .v51-btns .v51-copy{background:#14a39a;border-color:#14a39a;color:#fff;flex:1;justify-content:center}
-.v51-btns .v51-copy.done{background:#1f8a55;border-color:#1f8a55}
+.v51-btns .v51-copy.done{background:transparent;border-color:#bfe1dd;color:inherit}.v51-link .v51-t svg{color:#1f8a55;vertical-align:-3px}
 html[data-theme="dark"] .v51-pop{background:#131f1e;color:#e6eeeb;border-color:#24403e}
 html[data-theme="dark"] .v51-row:hover,html[data-theme="dark"] .v51-pop .v51-act:hover{background:#16302d}
 html[data-theme="dark"] .v51-row select,html[data-theme="dark"] .v51-url input{background-color:#0f1a19;color:#e6eeeb;border-color:#24403e}
@@ -4411,20 +4411,23 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
     cl.hidden = true; /* kept for its handler; replaced by the button */
     var box = document.createElement("div"); box.className = "v51-pop v51-link"; box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "Link voor je leerling");
     box.innerHTML = '<p class="v51-t"></p><p class="v51-d"></p><div class="v51-url"><input type="text" readonly aria-label="Link voor je leerling"></div><div class="v51-btns"><button type="button" class="v51-copy"></button><button type="button" class="v51-share" hidden></button></div>';
-    box.querySelector(".v51-t").textContent = "Link voor je leerling";
-    box.querySelector(".v51-d").textContent = SB ? "Je leerling logt in en komt direct in deze les." : "Stuur deze link naar je leerling.";
     layer.appendChild(box);
     var input = box.querySelector("input"), copyB = box.querySelector(".v51-copy"), shareB = box.querySelector(".v51-share");
     function url(){ return SB ? (bridge() && bridge().liveUrl) || location.href : location.origin + location.pathname + "?rol=leerling&kamer=" + ROOM; }
-    function label(done){ copyB.innerHTML = SVG(done ? IC.check : IC.copy) + '<span></span>'; copyB.querySelector("span").textContent = done ? "Gekopieerd" : "Kopieer link"; copyB.classList.toggle("done", !!done); }
+    /* v177: the button itself copies; the popover only says so (and shares). It goes away by itself, unless it is used. */
+    function label(done){ copyB.innerHTML = SVG(IC.copy) + '<span></span>'; copyB.querySelector("span").textContent = done ? "Kopieer opnieuw" : "Kopieer link"; copyB.classList.toggle("done", !!done);
+      box.querySelector(".v51-t").innerHTML = (done ? SVG(IC.check) + " " : "") + '<span></span>'; box.querySelector(".v51-t span").textContent = done ? "Link gekopieerd" : "Link voor je leerling";
+      box.querySelector(".v51-d").textContent = done ? "Plak hem in een bericht. Je leerling komt direct in deze les." : SB ? "Je leerling logt in en komt direct in deze les." : "Stuur deze link naar je leerling."; }
     label(false);
     shareB.innerHTML = SVG(IC.share) + '<span></span>'; shareB.querySelector("span").textContent = "Delen";
     var canShare = !!(navigator.share); shareB.hidden = !canShare;
     var tm = null;
-    copyB.addEventListener("click", function(){
-      var u = url(); var done = function(){ label(true); clearTimeout(tm); tm = setTimeout(function(){ label(false); }, 1600); };
+    function away(){ clearTimeout(tm); tm = setTimeout(function(){ if(openBox !== box) return; if(box.matches(":hover") || box.contains(document.activeElement)) away(); else close(); }, 5000); }
+    function copyNow(){
+      var u = url(); var done = function(){ label(true); away(); };
       (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(done, function(){ input.focus(); input.select(); try{ if(document.execCommand("copy")) done(); }catch(e){} });
-    });
+    }
+    copyB.addEventListener("click", copyNow);
     shareB.addEventListener("click", function(){ try{ navigator.share({title:"Lingavio", url:url()}).catch(function(){}); }catch(e){} });
     btn.addEventListener("click", function(e){
       e.stopPropagation();
@@ -4433,7 +4436,7 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
       input.value = url(); label(false);
       open(box, btn, true, function(){ btn.setAttribute("aria-expanded", "false"); });
       btn.setAttribute("aria-expanded", "true");
-      setTimeout(function(){ try{ copyB.focus(); }catch(x){} }, 30);
+      copyNow();
     });
     input.addEventListener("focus", function(){ input.select(); });
   }

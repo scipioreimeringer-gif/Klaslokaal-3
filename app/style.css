@@ -2729,3 +2729,6 @@ a.hw-todo-t:hover{text-decoration:underline}
  .th-hero .up{padding:2px 12px}.th-hero .up-head{min-height:20px}.th-hero .up-row{min-height:32px;padding-block:1px}.th-hero .up-btn{min-height:28px}
  .fin-part.figs{row-gap:4px}.fin-part .figs-head,.fin-part .cur-switch,.fin-part .figs-head .textlink{min-height:28px}.fin-part .fin-eye{height:28px}.th-home .ft{padding-block:5px}
 }
+
+/* v177: a link button copies at once; this line says so */
+.link-ok{display:flex;align-items:center;gap:6px;margin:0 0 8px;font-weight:600}.link-ok svg{color:var(--tone-green)}
