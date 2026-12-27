@@ -361,3 +361,8 @@ Pas aan voor leerlingen na uitdrukkelijk akkoord.
   (`lesson_goals`), anders die van het gepubliceerde verslag, anders taal en niveau. Huiswerkstatus alleen van gekoppeld, verstuurd huiswerk. Geen SQL, geen AI.
 - Een voorbije agendales zonder klaslokaalregistratie staat er zonder nummer bij; het aantal "lessen" in de kop telt zoals eerder alleen geregistreerde lessen.
 - De docent houdt de bestaande lijst (`LessonCards`). Een geopende les is nog `LessonDetail` (fase 4).
+
+## v176 — docentdashboard op één laptopscherm (wens eigenaar 27 december 2026)
+- Volgorde: volgende les + "Daarna", Financieel overzicht, vier cijfers, daarna de rest (uitnodigingen, maanddoelen, leerlingen, taken, statistieken).
+- "Welkom terug" en de beheerdersregel zijn weg; Accounts beheren staat voor de admin in het menu, "Leerling toevoegen" in het blok Leerlingen.
+- Alleen indeling en CSS (blok v176 onderaan `app/style.css`): vanaf 1201 px staan de twee geldkaarten naast elkaar; bij een laag scherm (tot 710 px) nog iets lager.

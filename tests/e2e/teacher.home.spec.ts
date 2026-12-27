@@ -1,4 +1,4 @@
-// v150 → v172: the dashboard per screen size: the next lesson first, the list after it, then the figures; the money last. Lessons are played; nothing is stored.
+// v150 → v172: the dashboard per screen size: the next lesson first, the list after it, the money (v176), then the figures. Lessons are played; nothing is stored.
 import {test, expect} from '@playwright/test';
 import {relations} from './db';
 
@@ -16,7 +16,7 @@ for (const [size, width, height] of [['phone', 393, 852], ['small', 360, 740], [
   if (process.env.ZZ_SHOT) await page.screenshot({path: process.env.ZZ_SHOT + '-home-' + size + '.png'});
   const top = async (s: string) => (await page.locator(s).boundingBox())!, h = await hero.boundingBox(), f = (await figs.boundingBox())!;
   expect(h!.height, 'v172: next lesson and three rows').toBeLessThan(width < 640 ? 600 : 460); if (width < 640) expect(f.height).toBeLessThan(330);
-  expect(h!.y).toBeLessThan(f.y); expect(f.y).toBeLessThan((await top('.th-students')).y); expect((await top('.th-students')).y).toBeLessThan((await top('.fin-part')).y);
+  const m = await top('.fin-part'); expect(h!.y).toBeLessThan(m.y); expect(m.y).toBeLessThan(f.y); expect(f.y).toBeLessThan((await top('.th-students')).y);
   for (const l of await page.locator('.ft b, .ft span, .next-open, .up-when b').all()) expect(await l.evaluate(e => e.scrollWidth <= e.clientWidth + 1 || getComputedStyle(e).display === 'inline'), await l.innerText()).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   // v172: a row opens to its actions, one at a time; the whole planning unfolds per day and folds again

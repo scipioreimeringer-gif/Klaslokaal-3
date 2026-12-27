@@ -57,7 +57,7 @@ function TeacherStats(){
 }
 
 function TeacherHome(){
- const {user,role}=useAuth();const [students,setStudents]=useState<StudentRecord[]|null>(null);const [review,setReview]=useState<{id:string;student_id:string;lesson_date:string;status:string;is_test?:boolean}[]>([]);const [stats,setStats]=useState(false);const {fin}=useFinance(),hide=useHideMoney();
+ const {user}=useAuth();const [students,setStudents]=useState<StudentRecord[]|null>(null);const [review,setReview]=useState<{id:string;student_id:string;lesson_date:string;status:string;is_test?:boolean}[]>([]);const [stats,setStats]=useState(false);const {fin}=useFinance(),hide=useHideMoney();
  useEffect(()=>{if(!user)return;let off=false;const db=supabase()!;void loadStudents(db,{teacherId:user.id}).then(async r=>{if(off)return;setStudents(r.data);const ids=r.data.map(s=>s.id);
   if(ids.length){const a=await db.from('lesson_analyses').select('id,student_id,lesson_date,status,is_test').in('student_id',ids).in('status',['ready','processing']).order('created_at',{ascending:false}).limit(10);if(!off)setReview((a.data||[]) as typeof review)}})
   return()=>{off=true}},[user?.id]);// eslint-disable-line react-hooks/exhaustive-deps
@@ -67,15 +67,14 @@ function TeacherHome(){
  // quick start per student (spontaneous lessons), open tasks next to it; statistics stay folded away
  useEffect(()=>restoreSpot(),[]);
  return <div className="home compact-home th-home" onClickCapture={e=>rememberSpot(e.target)}>
-  <div className="page-head th-head"><div><p className="eyebrow-dark">{t("DOCENTDASHBOARD")}</p><h1>{t("Welkom terug")}</h1></div>
-   <div className="row"><Link className="button secondary" href="/leerlingen?nieuw=1"><Plus size={16}/> {t("Leerling toevoegen")}</Link></div></div>
-  <PendingLinks/>
-  {role==='admin'&&<div className="hint">{t("Je bent beheerder. Docentaanvragen beoordeel je via")} <Link href="/beheer">{t("Accounts beheren")}</Link>.</div>}
+  {/* v176 (owner): next lesson, money and the four figures on one laptop screen; no welcome block. Managing accounts is in the menu (admin) */}
+  <h1 className="sr-only">{t("Dashboard")}</h1>
   <div className="th-hero"><NextLessonPanel mode="teacher"/></div>
-  {/* v172 (owner): lessons and students first; the money comes last, in one compact part */}
+  <FinanceOverview fin={fin} hide={hide}>{active.length>0&&<Earnings/>}</FinanceOverview>
   <TeacherFigures fin={fin}/>
+  <PendingLinks/>
   <div className="th-grid">
-   <section className="panel th-students"><div className="panelheader"><div><h2>{t("Leerlingen")}</h2></div><Link className="textlink" href="/leerlingen">{t("Alles beheren")} <ChevronRight size={15}/></Link></div>
+   <section className="panel th-students"><div className="panelheader"><div><h2>{t("Leerlingen")}</h2></div><div className="row"><Link className="button small secondary" href="/leerlingen?nieuw=1"><Plus size={15}/> {t("Leerling toevoegen")}</Link><Link className="textlink" href="/leerlingen">{t("Alles beheren")} <ChevronRight size={15}/></Link></div></div>
     {students&&!students.length?<div className="emptystate"><UsersRound size={30}/><strong>{t("Nog geen leerlingen")}</strong><p>{t("Voeg je eerste leerling toe met het e-mailadres van de leerling.")}</p><Link className="button" href="/leerlingen?nieuw=1"><Plus size={16}/> {t("Leerling toevoegen")}</Link></div>:
     <div className="studentrows">{active.slice(0,8).map(s=><div className="studentrow" key={s.id}><div className="avatar">{s.name[0]?.toUpperCase()}</div><Link href={'/leerlingen?student='+s.id} className="studentrow-main"><strong>{s.name}</strong><small>{/^(nl|pt)$/.test(langOf(s)||'')?<Flag code={langOf(s)!} size={14}/>:null}{[s.subject,s.level].filter(Boolean).join(' · ')||t("Geen vak")}</small></Link><Link className="button th-start" href={'/klaslokaal/live?student='+s.id} aria-label={t("Les starten")+': '+s.name}><Video size={16}/> <span>{t("Les starten")}</span></Link></div>)}
      {active.length>8&&<Link className="textlink" href="/leerlingen">{t("Alle {0} leerlingen",active.length)} →</Link>}</div>}
@@ -89,7 +88,6 @@ function TeacherHome(){
    </div>
   </div>
   <details className="fold-stats" onToggle={e=>setStats((e.currentTarget as HTMLDetailsElement).open)}><summary><BarChart3 size={16}/> {t("Statistieken van al je lessen")}</summary>{stats&&<TeacherStats/>}</details>
-  <FinanceOverview fin={fin} hide={hide}>{active.length>0&&<Earnings/>}</FinanceOverview>
  </div>
 }
 

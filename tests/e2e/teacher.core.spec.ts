@@ -5,7 +5,7 @@ import {as, relations} from './db';
 
 test('teacher dashboard and grouped navigation', async ({page}) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', {name: /Welkom terug/})).toBeVisible();
+  await expect(page.locator('.th-hero .next-lesson')).toBeVisible(); await expect(page.locator('.side a[href="/beheer"]')).toHaveCount(0); // v176: only for the admin
   for (const l of ['Dashboard', 'Leerlingen', 'Agenda']) await expect(page.locator('.navlinks a', {hasText: l}).first()).toBeVisible();
   await expect(page.locator('a.top-room')).toBeVisible(); // v115: the classroom is the button top right
   await expect(page.locator('.navlinks a', {hasText: 'Klaslokaal'})).toHaveCount(0);

@@ -22,7 +22,7 @@ test('compared with the period before: up to the same moment while it runs, the 
   assert.deepEqual([before(ls, 'month', NOW, at(2027, 2, 1)).earned, before(ls, 'month', NOW, at(2027, 2, 1)).partly], [{EUR: 10000}, false]);
 });
 test('axis: round values that cover the highest amount', () => { assert.deepEqual(ticks(0), [0]); for (const v of [1, 60, 4900, 318259, 1e6]) { const k = ticks(v); assert.ok(k.at(-1) >= v && k.length >= 3 && k.length <= 5, v + ' ' + k); } });
-test('start page: next lesson, then the figures with the earned chart below (v168); amounts can be hidden; nothing moves with reduced motion', () => {
-  const h = read('app/home-client.tsx'); assert.ok(h.indexOf('<NextLessonPanel mode="teacher"') < h.indexOf('<TeacherFigures ') && h.indexOf('<TeacherFigures ') < h.indexOf('<Earnings/>'));
+test('start page: next lesson, then the money with the earned chart (v176); amounts can be hidden; nothing moves with reduced motion', () => {
+  const h = read('app/home-client.tsx'); assert.ok(h.indexOf('<NextLessonPanel mode="teacher"') < h.indexOf('<Earnings/>') && h.indexOf('<Earnings/>') < h.indexOf('<TeacherFigures '));
   assert.match(read('components/Figures.tsx'), /money = !hide && /); assert.match(read('app/style.css'), /prefers-reduced-motion:no-preference\)\{\.earn2\.seen/); assert.match(read('components/Earnings.tsx'), /\.eq\('teacher_id',uid\)/);
 });

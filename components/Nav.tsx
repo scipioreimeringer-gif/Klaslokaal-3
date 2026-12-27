@@ -3,7 +3,7 @@ import {Logo} from './Logo';
 import Link from 'next/link';
 import {usePathname,useRouter} from 'next/navigation';
 import {useEffect,useState,useSyncExternalStore} from 'react';
-import {LayoutDashboard,UsersRound,Video,CalendarDays,Sparkles,Library,Settings,BookOpen,Menu,LogOut,Presentation,Home,Route,Gamepad2,Wallet,TrendingUp,PanelLeftClose,PanelLeftOpen,Globe} from 'lucide-react';
+import {LayoutDashboard,UsersRound,Video,CalendarDays,Sparkles,Library,Settings,BookOpen,Menu,LogOut,Presentation,Home,Route,Gamepad2,Wallet,TrendingUp,PanelLeftClose,PanelLeftOpen,Globe,ShieldCheck} from 'lucide-react';
 import {Bell} from './Bell';
 import {ChatButton} from './Chat';
 import {ChildChooser,ChildSwitch,FamilyFromUrl} from './Family';
@@ -40,8 +40,8 @@ function Frame({children}:{children:React.ReactNode}){
  function toggleSide(){if(isMobile())setOpen(o=>!o);else persist(!collapsed)}
  useEffect(()=>{if(!open)return;const k=(e:KeyboardEvent)=>{if(e.key==='Escape')setOpen(false)};window.addEventListener('keydown',k);return()=>window.removeEventListener('keydown',k)},[open]);
  // v162 (owner): one flat list for the teacher, nothing folds open. What belongs together is ONE item: the material pages
- // share tabs at the top of the page; managing teachers (admin), connections and the account are under Instellingen.
- const work=[{href:'/',icon:LayoutDashboard,label:tt('Dashboard')},{href:'/agenda',icon:CalendarDays,label:tt('Agenda')},{href:'/leerlingen',icon:UsersRound,label:tt('Leerlingen')},{href:'/leerlijnen',icon:Library,label:tt('Lesmateriaal')},{href:'/agenda/proeflessen',icon:Globe,label:tt('Proeflessen')},{href:'/betalingen',icon:Wallet,label:tt('Betalingen')},{href:'/account',icon:Settings,label:tt('Instellingen')}];
+ // share tabs at the top of the page; connections and the account are under Instellingen. v176: the admin has Accounts beheren here too.
+ const work=[{href:'/',icon:LayoutDashboard,label:tt('Dashboard')},{href:'/agenda',icon:CalendarDays,label:tt('Agenda')},{href:'/leerlingen',icon:UsersRound,label:tt('Leerlingen')},{href:'/leerlijnen',icon:Library,label:tt('Lesmateriaal')},{href:'/agenda/proeflessen',icon:Globe,label:tt('Proeflessen')},{href:'/betalingen',icon:Wallet,label:tt('Betalingen')},...(role==='admin'?[{href:'/beheer',icon:ShieldCheck,label:tt('Accounts beheren')}]:[]),{href:'/account',icon:Settings,label:tt('Instellingen')}];
  const material=[{href:'/leerlijnen',icon:Route,label:tt('Leerlijnen')},{href:'/bibliotheek',icon:Library,label:tt('Bibliotheek')},{href:'/tools',icon:Sparkles,label:tt('AI & tools')}];
  // v173 (owner): one place per question. Homework is not a separate item any more: it is in the language (number of open
  // assignments behind the language), on Overzicht and under the bell. Mijn lessen opens the lessons, not the same page as a language.
@@ -53,7 +53,7 @@ function Frame({children}:{children:React.ReactNode}){
  const meta=(user?.user_metadata||{}) as {avatar_url?:string;picture?:string};const avatar=meta.avatar_url||meta.picture||'';
  const [roomHref,setRoomHref]=useState('/klaslokaal/live');useEffect(()=>{try{const id=localStorage.getItem('teachy-last-room');if(id&&/^[0-9a-f-]{36}$/i.test(id))setRoomHref('/klaslokaal/live?student='+id)}catch{/* private mode */}},[path]);
  const [tab,setTab]=useState<string|null>(null);
- const active=(href:string)=>href==='/'?path==='/':href===LESSONS_HREF?path==='/mijn-profiel'&&(tab==='lessen'||tab==='analyses'):href==='/agenda'?path==='/agenda'||path.startsWith('/agenda/google'):href==='/leerlijnen'?MATERIAL.test(path):href==='/account'?/^\/(account|beheer)/.test(path):path.startsWith(href);
+ const active=(href:string)=>href==='/'?path==='/':href===LESSONS_HREF?path==='/mijn-profiel'&&(tab==='lessen'||tab==='analyses'):href==='/agenda'?path==='/agenda'||path.startsWith('/agenda/google'):href==='/leerlijnen'?MATERIAL.test(path):path.startsWith(href);
  function switchTo(m:'teacher'|'student'){setMode(m);setOpen(false);router.push('/')}
  return <div className={'shell'+(collapsed?' side-collapsed':'')+(mode==='teacher'?' is-teacher':'')}>
   <aside className={'side'+(open?' open':'')}>

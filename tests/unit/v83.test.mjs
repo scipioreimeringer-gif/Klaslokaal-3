@@ -11,9 +11,8 @@ test('start screen: next lesson as hero first, one header action, students + tas
   const p = read('app/home-client.tsx'), home = p.slice(p.indexOf('function TeacherHome'), p.indexOf('function StudentHome'));
   assert.ok(home.indexOf('th-hero') < home.indexOf('<TeacherFigures'), 'hero before figures');
   assert.ok(home.indexOf('th-students') < home.indexOf('<TasksMini'), 'students main block, tasks beside');
-  assert.doesNotMatch(home.slice(home.indexOf('th-head'), home.indexOf('<PendingLinks')), /klaslokaal\/live/); // no duplicate header Start
   assert.match(home, /className="button th-start"[^>]*aria-label=/);
-  assert.match(home, /t\("Welkom terug"\)/);
+  assert.doesNotMatch(home, /Welkom terug/); // v176: the next lesson is on top
   assert.match(home, /fold-stats/); // statistics still available
 });
 

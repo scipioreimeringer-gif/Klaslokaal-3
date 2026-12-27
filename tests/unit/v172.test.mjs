@@ -14,8 +14,8 @@ test('never hidden: another student, another time, or a lesson that was cancelle
   assert.deepEqual(keys([own('a', 2)], [pre('1', 3, 'Test P.')]), ['a', 'p1']); assert.deepEqual(keys([own('a', 2, {status: 'cancelled'})], [pre('1', 2, 'Test P.')]), ['p1']);
   assert.deepEqual(keys([own('a', 2)], [pre('1', 2, 'Test P.')], () => ''), ['a', 'p1'], 'name not known');
 });
-test('order: next lesson, figures, students, statistics, money; the finances are loaded once; the list asks nothing itself', () => {
-  const p = read('app/home-client.tsx'), h = p.slice(p.indexOf('function TeacherHome')), i = ['<NextLessonPanel', '<TeacherFigures', 'th-students', 'fold-stats', '<FinanceOverview'].map(s => h.indexOf(s));
+test('order (v176): next lesson, money, figures, students, statistics; the finances are loaded once; the list asks nothing itself', () => {
+  const p = read('app/home-client.tsx'), h = p.slice(p.indexOf('function TeacherHome')), i = ['<NextLessonPanel', '<FinanceOverview', '<TeacherFigures', 'th-students', 'fold-stats'].map(s => h.indexOf(s));
   assert.ok(i.every((x, n) => x > 0 && (!n || x > i[n - 1])), i.join()); assert.equal(p.match(/useFinance\(\)/g).length, 1); assert.doesNotMatch(read('components/TeacherOverview.tsx'), /useFinance\(\)/);
   assert.doesNotMatch(read('components/UpcomingList.tsx'), /supabase|fetch\(/); assert.match(read('app/style.css'), /prefers-reduced-motion:reduce\)\{\.up-more/);
 });
