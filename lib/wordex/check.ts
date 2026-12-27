@@ -45,7 +45,7 @@ export const writeSystem = (level: string) => ['You write Dutch practice sentenc
   '"meanings" lists what the word can mean. Use the word in exactly one of them and copy that one into "sense".',
   `Level ${level}. ${levelStyle(level)} All other words are at or below this level.`,
   // v192
-  'With "jij" or "jullie": something people really say to somebody, such as a question, a request, a plan or an agreement; never tell people what they want, feel or know. Keep the same people in both parts of a sentence. Leave out a place or a person that has nothing to do with the action.',
+  'With "jij" or "jullie": something people really say to somebody, such as a question, a request, a plan or an agreement; never tell people what they want, feel, know, do or have just done. Keep the same people in both parts of a sentence. Leave out a place or a person that has nothing to do with the action.',
   'Write "we", not the stiff "wij". Every item has a different situation. No names of people. Nothing sad, violent or offensive. The sentence ends with a full stop, question mark or exclamation mark.', DATA].join('\n');
 const CONTEXT = ' REQUIRED, besides the time: a part with a preposition that tells where, with whom, why or what for ("in de keuken", "met mijn broer", "voor het feest"), or one short sentence before it. Without it the sentence is thrown away.';
 /** v167: zijn with gaan, komen …: the writer sees the nouns of the list side by side, without one that is imposed. */
@@ -58,6 +58,7 @@ export const solveSystem = (level: string) => ['You are a precise teacher of Dut
   '"open": now imagine that the learner sees only the sentence, without cue and hints. For a gap with one missing word: which OTHER words fit, with any meaning, in a normal sentence? Try hard, and also look for words that start with the letter in "letter". For a verb with an infinitive as cue: ONLY other verbs that mean the same as "meaning", in the same tense and person (schoonmaken: "poetste" in a sentence with one gap); no verbs with another meaning, however well they fit, and no verb that people hardly use for this (ontmoeten: not "treffen"). With two gaps give both parts of another separable verb; a verb without a separate part does not fit two gaps. Otherwise []. "same" says for every word whether it means the same.',
   'List only what really gives a correct sentence, best first, at most 8 per list. certain = false when a native speaker could disagree.',
   `The learner has level ${level}.`, DATA].join('\n');
+type Written = z.infer<typeof WriteSchema>['items'][number];
 export type Draft = {plan: Plan; sentence: string; subject: string; full: string; /** v160: the orders the code can make; the solver says which are right */ candidates?: string[]; /** orders the code refuses, whatever the check says */ odd?: string[]; /** v165: word order: the orders of the parts */ orders?: string[][]; sense?: string};
 export const reviewSystem = (level: string) => ['You are a strict native Dutch editor. The sentences are for a language course and learners copy them, so odd Dutch does harm. Judge every sentence on its own.',
   'Translated English is wrong Dutch: "Ik heb een vriendin in de supermarkt ontmoet" (somebody you know: "Ik kwam een vriendin tegen"). A sentence with too little context to picture the situation ("Gisteren gaven we meteen toe") = 3. One time in the past on a day of the week is "afgelopen maandag"; "op maandag" = 2.',
@@ -89,11 +90,11 @@ const OBJ = /^(mij|me|hem|haar|ons|je|jou|het|ze|hen|hun|jullie|u)$/i, SOME = /^
 const oddOrder = (a: string, b: string) => OBJ.test(b) || TIME.test(b) && !OBJ.test(a) && (SOME.test(a) || !/\s/.test(a) && !TIME.test(a));
 /** v160: word order. The code puts the sentence together from the parts and the stored verb form; it must be exactly the
  *  written sentence. The other possible orders go along as candidates for the independent check. */
-function writtenOrder(p: Plan, w: z.infer<typeof WriteSchema>['items'][number], level: string): Draft | string {
+function writtenOrder(p: Plan, w: Written, level: string, again = false): Draft | string {
   const o = p.order!, tidy = (s: string) => String(s || '').replace(/[{}]/g, '').replace(/\s+/g, ' ').trim(), start = tidy(w.start), subject = tidy(w.subject), parts = (w.parts || []).map(x => tidy(x).replace(/[.!?]+$/, '')).filter(Boolean), raw = tidy(w.sentence);
   if (!start || !subject || !parts.length || parts.length > 2 || !/\.$/.test(raw) || /https?:|\S@\S|\d{6,}|___/.test(raw)) return 'form of the sentence';
   const join = (list: string[], tail: string[] = []) => (o.kind === 'inv' ? [o.verb, subject, ...list, o.part, ...tail] : [subject, ...list, o.verb, ...tail]).filter(Boolean).join(' ');
-  const target = join(parts); if (normAnswer(start + ' ' + target) !== normAnswer(raw)) return 'not the stored form';
+  const target = join(parts); if (normAnswer(start + ' ' + target) !== normAnswer(raw)) { const x = again || !subject ? null : apart(o, {...w, subject}, raw); return x ? writtenOrder(p, x, level, true) : 'not the stored form'; }   // v192: the sentence is good, the fields were filled in differently
   const conj = normAnswer(start).split(' ').pop() || ''; if (o.kind === 'sub' && !CONJ.includes(conj)) return 'conjunction'; if (o.kind === 'inv' && (/,/.test(start) || tokens(start).length > 5)) return 'form of the sentence';
   const n = tokens(raw).length; if (n < 5 || n > (MAX[level] || 28) + 2) return 'length';
   const first = normAnswer(subject), who = PRON.findIndex(l => l.includes(first)), i = p.person!;
@@ -104,11 +105,20 @@ function writtenOrder(p: Plan, w: z.infer<typeof WriteSchema>['items'][number], 
   const turned = parts.length > 1 ? [parts[1], parts[0]] : null, odd = turned && oddOrder(turned[0], turned[1]) ? [join(turned)] : [], all = [parts, ...(turned && !odd.length ? [turned] : [])].map(x => join(x));
   // after the verb nothing more in a subordinate clause (v165); in a main clause "komen … aan met de trein" is fine
   if (o.kind === 'inv' && o.part) parts.forEach((x, k) => { if (PREPS.test(x)) all.push(join(parts.filter((_, m) => m !== k), [x])); });   // … op om tien uur
-  const notes: Note[] = o.kind === 'inv' ? [{k: 'Na “{0}” komt eerst het werkwoord en dan pas “{1}”: {2}.', a: [start, subject, `${start} ${o.verb} ${subject}`]}, ...p.notes] : [{k: 'Na “{0}” staat het werkwoord achteraan: {1}.', a: [conj, o.verb]}];
+  const notes: Note[] = o.kind === 'inv' ? [{k: 'Na “{0}” komt eerst het werkwoord en dan pas “{1}”: {2}.', a: [start, subject, `${start} ${o.verb} ${subject}`]}, ...p.notes.filter(x => !x.k.startsWith('Na “'))] : [{k: 'Na “{0}” staat het werkwoord achteraan: {1}.', a: [conj, o.verb]}];
   return {plan: {...p, target: [target], cue: [subject, ...parts, o.inf].join(' / '), notes}, sentence: start + ' ___.', subject, full: raw.charAt(0).toUpperCase() + raw.slice(1), candidates: [...new Set(all)], odd, orders: [parts, ...(turned && !odd.length ? [turned] : [])], sense};
 }
 /** The one meaning that is meant: it must be one of the meanings of the word, never something new. */
 const senseOf = (p: Plan, said: string): string | null => { const list = p.senses || []; if (list.length < 2) return list[0] || ''; const k = normAnswer(said).replace(/^(the|an?) /, ''); return list.find(x => normAnswer(x) === k) ?? null; };
+/** v192: the editor's version of a word-order sentence, taken apart again: same subject and verb, one or two parts. null = it became another sentence. */
+export const rework = (d: Draft, w: Written, better: string): Written | null => (d.plan.order ? apart(d.plan.order, {...w, subject: d.subject}, better) : {...w, sentence: better});
+function apart(o: NonNullable<Plan['order']>, w: Written, better: string): Written | null {
+  const text = better.replace(/[{}]/g, '').replace(/\s+/g, ' ').trim().replace(/[.!?]+$/, ''), esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), s = esc(w.subject.trim());
+  const m = (o.kind === 'inv' ? new RegExp(`^(.+?) ${esc(o.verb)} ${s} (.+)${o.part ? ' ' + esc(o.part) : ''}$`, 'i') : new RegExp(`^(.*(?:${CONJ.join('|')})) ${s} (.+) ${esc(o.verb)}$`, 'i')).exec(text); if (!m) return null;
+  const middle = m[2], old = (w.parts || []).map(x => x.trim()).find(x => x && middle !== x && (middle.startsWith(x + ' ') || middle.endsWith(' ' + x)));
+  const parts = !old ? [middle] : middle.startsWith(old + ' ') ? [old, middle.slice(old.length + 1)] : [middle.slice(0, -old.length - 1), old];
+  return {...w, sentence: text + '.', start: m[1], parts};
+}
 /** v167: what the verb needs in this meaning, a time that fits, enough context. The code decides, whatever the check says. */
 function verbFault(p: Plan, raw: string, sense: string, subject: string, level: string): string {
   const inf = p.verb?.inf || p.known?.[0] || '', past = p.tense === 'verleden tijd' || p.tense === 'voltooide tijd'; if (!inf) return '';

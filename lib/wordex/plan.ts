@@ -2,6 +2,7 @@
 // stored with the approved word); the AI only writes a sentence around it. Pure and unit-tested, no AI, no database.
 import type {Grammar} from '../vocab/detect.ts';
 import {posOf} from '../vocab/forms.ts';
+import {putRight} from '../vocab/nlverb.ts';
 import type {Note} from '../grammar.ts';
 import type {TopicCode} from './topics.ts';
 import {isLong, isRole, needText, verbTip} from './verbs.ts';
@@ -27,7 +28,8 @@ const REFL = ['me', 'je', 'zich', 'ons', 'je', 'zich'];
 export type Verb = {inf: string; part: string; reflexive: boolean; prep: string; aux: string; present: (string[] | null)[]; pastSg: string[] | null; pastPl: string[] | null; participle: string};
 /** The stored verb forms, taken apart: "belde op" → ["belde", "op"]. A form that does not fit the infinitive is not used. */
 export function verbOf(w: Word): Verb | null {
-  const g = w.grammar; if (!g || posOf(g, w.pos) !== 'verb') return null;
+  if (!w.grammar || posOf(w.grammar, w.pos) !== 'verb') return null;
+  const g = putRight(w.grammar, w.grammar.base || w.term);   // v192: also for words that were stored before
   const reflexive = g.reflexive === 'yes' || /^zich\s/i.test(w.term), prep = clean(g.prep).toLowerCase();
   const strip = (s: unknown) => { let x = clean(s); if (prep) x = x.replace(new RegExp('\\s' + prep + '$', 'i'), ''); if (reflexive) x = x.replace(/^zich\s+/i, '').replace(/\s(me|mij|je|zich|ons|jullie)(?=\s|$)/i, ''); return x.trim(); };
   const inf = strip(g.base || w.term).toLowerCase(); if (!/^\p{L}+$/u.test(inf) || !/n$/.test(inf)) return null;
@@ -40,7 +42,7 @@ export function verbOf(w: Word): Verb | null {
 const MODAL: Record<string, [string, string, string, string, string, string]> = {kunnen: ['kan', 'kunt', 'kan', 'kunnen', 'kon', 'konden'], moeten: ['moet', 'moet', 'moet', 'moeten', 'moest', 'moesten'], willen: ['wil', 'wilt', 'wil', 'willen', 'wilde', 'wilden'], mogen: ['mag', 'mag', 'mag', 'mogen', 'mocht', 'mochten']};
 export const ZIJN: Record<string, string> = {gaan: 'gegaan', komen: 'gekomen', blijven: 'gebleven', vertrekken: 'vertrokken', worden: 'geworden'};
 const AUX: Record<'H' | 'Z', string[]> = {H: ['heb', 'hebt', 'heeft', 'hebben'], Z: ['ben', 'bent', 'is', 'zijn']};
-const WHO = ['"ik"', '"jij" (written before the verb, never after it)', 'one person or thing: "hij", "zij" or a singular noun such as "mijn zus"', 'several people or things: "we", "zij" or a plural noun such as "mijn ouders"'];
+const WHO = ['"ik"', '"jij" (written before the verb, never after it), in something people really say to somebody, such as dividing tasks after one short sentence ("Ik kook vanavond. Jij doet de boodschappen."), never telling them what they do themselves', 'one person or thing: "hij", "zij" or a singular noun such as "mijn zus"', 'several people or things: "we", "zij" or a plural noun such as "mijn ouders"'];
 const WHO_NL = ['ik', 'jij', 'hij / zij', 'wij / zij'];
 const n = (i: number): 'sg' | 'pl' => (i === 3 ? 'pl' : 'sg');
 const VERB = 'Vul de goede vorm in. Gebruik alleen het werkwoord tussen haakjes.', WORD = 'Vul de goede vorm van het woord in.';
@@ -95,10 +97,10 @@ export function plansFor(w: Word, topic: TopicCode | null, active: TopicCode[] =
     // form comes from the stored forms; the target is put together after writing (check.ts writtenOrder).
     if (!v.reflexive && topic === 'nl-inversion') for (const i of [0, 2, 3, 1] as const) { const f = v.present[i === 1 ? 0 : i]; if (!f) continue;   // jij belt → bel jij
       add('inv-' + i, 'order', ['?'], {cue: v.inf, instruction: ORDER, tense: 'tegenwoordige tijd', verb: v, person: i, must, forms: facts, order: {kind: 'inv', verb: f[0], part: f[1] || '', inf: v.inf}, notes: v.part ? sepNote : [],
-        say: `WORD ORDER. Main clause in the PRESENT tense with the verb "${w.term}". It starts with a time expression (such as Morgen, Vanavond, Na het werk, Om acht uur), then "${f[0]}", then the subject (${WHO_ORDER[i]}), then ONE or TWO other parts${v.prep ? ` (one of them starts with "${v.prep}")` : ''}${f[1] ? `, and at the very end "${f[1]}"` : ''}. Nothing in braces. Fill in "start" (everything before the verb), "subject" and "parts" (the parts between the subject and the end, in order; each part is one object, time or place).`}); }
+        say: `WORD ORDER. First think of a plan, an agreement or a habit that people really tell each other with this verb ("Morgen eten we bij mijn ouders", "Na het werk haal ik de kinderen op"). Something nobody plans (to discover, to win, to complain, to admit) starts with Soms, Vaak, Elke winter, Aan het eind van de maand: "Soms klagen de buren over de muziek". Main clause in the PRESENT tense with the verb "${w.term}". It starts with a time expression (such as Morgen, Vanavond, Na het werk, Om acht uur), then "${f[0]}", then the subject (${WHO_ORDER[i]}), then ONE other part (TWO only when the sentence really needs both)${v.prep ? `; one starts with "${v.prep}"` : ''}${f[1] ? `, and at the very end "${f[1]}"` : ''}. Nothing in braces. Fill in "start" (everything before the verb), "subject" and "parts" (the parts between the subject and the end, in order; each part is one object, time or place).`}); }
     if (topic === 'nl-subclause' && !v.reflexive) for (const i of [0, 2, 3] as const) { const f = v.present[i]; if (!f) continue; const fin = (f[1] || '') + f[0];
       add(`sub-${i}`, 'order', ['?'], {cue: v.inf, instruction: ORDER, tense: 'tegenwoordige tijd', verb: v, person: i, must, forms: facts, order: {kind: 'sub', verb: fin, part: '', inf: v.inf}, notes: [],
-        say: `WORD ORDER in a subordinate clause. First think of something people really tell each other in which "${w.term}" is the logical reason (omdat), condition (als), thing somebody says, knows or thinks (dat) or thing going on at the same moment (terwijl), and choose the conjunction that fits. Then write: a short main clause that this follows from, the conjunction, the subject (${WHO_ORDER[i]}), then ONE or TWO other parts${v.prep ? ` (one of them starts with "${v.prep}")` : ''}, and "${fin}" as the very last word (PRESENT tense of "${w.term}"); nothing after the verb. Nothing in braces. Fill in "start" (everything up to and including the conjunction), "subject" (of the subordinate clause) and "parts" (the parts between the subject and the verb, in order; each part is one object, time or place).`}); }
+        say: `WORD ORDER in a subordinate clause. First think of something people really tell each other in which "${w.term}" is the logical reason (omdat), condition (als), thing somebody says, knows or thinks (dat) or thing going on at the same moment (terwijl), and choose the conjunction that fits. Then write: a short main clause that this follows from, the conjunction, the subject (${WHO_ORDER[i]}), then ONE other part (TWO only when the sentence really needs both)${v.prep ? `; one starts with "${v.prep}"` : ''}, and "${fin}" as the very last word (PRESENT tense of "${w.term}"); nothing after the verb. Nothing in braces. Fill in "start" (everything up to and including the conjunction), "subject" (of the subordinate clause) and "parts" (the parts between the subject and the verb, in order; each part is one object, time or place).`}); }
     if (topic === 'nl-aux' && (v.aux === 'H' || v.aux === 'Z') && v.participle) for (const i of [0, 2, 3] as const) { const a = v.aux as 'H' | 'Z';
       add('aux-' + i, 'conjugate', [AUX[a][i]], {cue: 'hebben / zijn', instruction: 'Vul de goede vorm van hebben of zijn in.', tense: 'voltooide tijd', aux: a, person: i, must: [v.participle, ...must], reflexive: v.reflexive, forms: [...AUX.H, ...AUX.Z].map(f => ({f})),
         notes: [{k: '“{0}” krijgt in de voltooide tijd {1}.', a: [v.inf, a === 'H' ? 'hebben' : 'zijn']}], say: `PERFECT tense (voltooide tijd) with the past participle "${v.participle}" of "${w.term}"${extra}. Subject: ${WHO[i]}. Write the auxiliary as {${AUX[a][i]}}; the participle is not in braces.`}); }
@@ -191,6 +193,8 @@ export function planExercises(words: Word[], topics: TopicCode[], count: number,
   return cast(out, seed);
 }
 const PEOPLE = [['ik'], ['jij'], ['hij', 'mijn zus', 'de buurman', 'mijn collega', 'onze docent', 'mijn vader', 'de dokter', 'mijn vriendin', 'mijn broer', 'oma'], ['we', 'mijn ouders', 'de kinderen', 'de buren', 'mijn vrienden', 'mijn collega\'s']];
+/** v192: "Je hebt de tafel opgeruimd", "Jullie maken de keuken niet schoon": nobody tells people what they did themselves. */
+const NOT_YOU = (p: Plan) => p.person === undefined && (p.tense === 'voltooide tijd' || p.topic === 'nl-negation');
 const MIX = ['we', 'mijn moeder', 'ik', 'jij', 'de kinderen', 'hij', 'mijn collega', 'de buren', 'ik', 'mijn vriend', 'jullie', 'onze docent'];
 const FIRST = ['Morgen', 'Op zaterdag', 'Na het werk', 'Vanavond', 'In het weekend', 'Om acht uur', 'Volgende week', 'Straks', 'Elke ochtend', 'Overmorgen', 'Op maandag', 'Na het eten'];
 const PASTS = ['gisteren', 'vorige week', 'gisteravond', 'afgelopen weekend', 'afgelopen maandag', 'gistermiddag', 'afgelopen vrijdag', 'vanochtend'], LONG = ['vorig jaar', 'vorige maand', 'twee jaar geleden', 'afgelopen zomer'];   // v167: "vorig jaar" only for something big (verhuizen), not for cleaning the kitchen
@@ -199,5 +203,6 @@ export function cast(plans: Plan[], seed = ''): Plan[] {
   const start = hash(seed) % 7, n = [0, 0, 0, 0]; let mix = start, first = start, past = start;
   // v167: belden → never "hij": the number of the form decides (one person: ik, hij or mijn zus in turn)
   const person = (p: Plan) => p.person ?? (p.form !== 'conjugate' || !p.fact?.n ? undefined : p.fact.n === 'pl' ? 3 : 2);
-  return plans.map(p => ({...p, who: person(p) === undefined ? MIX[mix++ % MIX.length] : PEOPLE[person(p)!][(start + n[person(p)!]++) % PEOPLE[person(p)!].length], when: p.order?.kind === 'inv' ? FIRST[first++ % FIRST.length] : p.tense === 'verleden tijd' ? p.long && past % 2 ? LONG[(past++ >> 1) % LONG.length] : PASTS[past++ % PASTS.length] : ''}));
+  const anyone = (p: Plan) => { let w = MIX[mix++ % MIX.length]; while (NOT_YOU(p) && /^(jij|jullie)$/.test(w)) w = MIX[mix++ % MIX.length]; return w; };
+  return plans.map(p => ({...p, who: person(p) === undefined ? anyone(p) : PEOPLE[person(p)!][(start + n[person(p)!]++) % PEOPLE[person(p)!].length], when: p.order?.kind === 'inv' ? FIRST[first++ % FIRST.length] : p.tense === 'verleden tijd' ? p.long && past % 2 ? LONG[(past++ >> 1) % LONG.length] : PASTS[past++ % PASTS.length] : ''}));
 }

@@ -8,6 +8,7 @@ import {canvasBlocks, candidatesFrom, mergeCandidates, normTerm, pageHash, words
 import {bare, dictionaryTerm, onlyNames, sameEntry, type Known} from './baseform.ts';
 import {grammarLabel} from './grammar.ts';
 import {EXPRESSION_RULE, SPLIT_RULE, VOCAB_RULE} from './quality.ts';
+import {putRight} from './nlverb.ts';
 import {isFunctionWord, isLooseGroup, vocabUnit} from './unit.ts';
 
 const s = (d: string) => z.string().describe(d);
@@ -71,6 +72,7 @@ export function cleanGrammar(x: z.infer<typeof VocabCheckSchema>['items'][number
     g.participle = g.participle?.replace(/^zich\s+/i, '');
     const six = (a: string[]) => Array.isArray(a) && a.length >= 5 && a.length <= 8 && a.every(f => typeof f === 'string' && f.trim() && f.length <= 60) ? a.map(f => f.trim()) : undefined;
     g.conj_present = six(x.conj_present)?.map(f => bareForm(f)!); g.conj_past = six(x.conj_past)?.map(f => bareForm(f)!);
+    if (nl) Object.assign(g, putRight(g, g.base || ''));   // v192: "ik lees" → lees, spaarte → spaarde
   }
   if (x.pos === 'adjective') { g.inflected = nl ? cap(x.inflected) : ''; g.comparative = cap(x.comparative); g.superlative = cap(x.superlative); }
   // v160: a form in another script or with odd signs (the small model once gave a Hindi plural) is never stored; a table with one bad form neither

@@ -4,9 +4,10 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {plansFor} from '../../lib/wordex/plan.ts';
-import {judge, settle, written} from '../../lib/wordex/check.ts';
-import {confirm, ItemSchema, itemOf, othersInput, readInput, repairable} from '../../lib/wordex/second.ts';
+import {cast, plansFor} from '../../lib/wordex/plan.ts';
+import {judge, rework, settle, written} from '../../lib/wordex/check.ts';
+import {confirm, ItemSchema, itemOf, othersInput, readerSays, readInput, repairable} from '../../lib/wordex/second.ts';
+import {noPerson, pastLetter, putRight, regularPast} from '../../lib/vocab/nlverb.ts';
 import {viewOf} from '../../lib/wordex/steps.ts';
 import {objectOf, verbProblem} from '../../lib/wordex/verbs.ts';
 import {choose} from '../../scripts/testronde-kies.mjs';
@@ -25,7 +26,7 @@ test('nr 11 and 13: a word with the same meaning is right too', () => {
   const maybe = confirm(first(d), d, yes, {...none, same: [w('podium', false)]}); assert.equal(judge(['podium'], maybe), 'near'); assert.deepEqual(maybe.extra.doubt, ['podium']);
 });
 test('nr 12: another word with the same first letter → the meaning stays on the screen', () => {
-  const d = D.onthoud(), c = confirm(first(d), d, yes, {...none, open: [w('opschrijven')]}), v = viewOf(c, 1); assert.deepEqual([v.cue, v.letter, viewOf(c, 3).cue], ['to remember', 'o', 'to remember']); assert.equal(judge(['opschrijven'], {...c, letter: 'o'}), 'near', 'never marked wrong');
+  const d = D.onthoud(), c = confirm(first(d), d, yes, {...none, open: [w('opschrijven')]}), v = viewOf(c, 1); assert.deepEqual([v.cue, v.letter, viewOf(c, 3).cue], ['to remember', '', 'to remember']); assert.equal(judge(['opschrijven'], {...c, letter: 'o'}), 'near', 'never marked wrong');
   assert.equal(first(d, [{...w('opschrijven'), same: false}]).extra.meant, true); assert.equal(viewOf(confirm(first(d), d, yes, {...none, open: [w('noteren')]}), 1).cue, '', 'another letter: only the letter');
 });
 test('nr 15 and 31: with a verb the first letter always stays', () => {
@@ -35,13 +36,13 @@ test('nr 26: a verb with the same meaning, in the same form, is right when only 
   const d = D.steun(), e = first(d); assert.equal(itemOf(d).cue, 'to support'); const c = confirm(e, d, yes, {...none, same: [w('steunden'), w('ondersteunde'), w('hielpen', false)]}), v = viewOf(c, 3); assert.deepEqual(v.answers, [['ondersteunden'], ['steunden']]); assert.equal(judge(['steunden'], {...c, answers: v.answers}), 'correct'); assert.deepEqual(viewOf(c, 0).answers, [['ondersteunden']], 'with the infinitive on the screen only that verb');
 });
 test('nr 10, 18 and 21: the second reader has to say yes; without an answer nothing is kept', () => {
-  const d = D.toneel(), e = first(d); for (const x of [{said: 5}, {sense: 7}, {asks: 'wat?'}]) assert.equal(confirm(e, d, {...yes, ...x}, none), 'the second reader would not say this'); assert.equal(confirm(e, d, undefined, none), 'not checked'); assert.equal(confirm(e, d, yes, undefined), 'not checked');
+  const d = D.toneel(), e = first(d); for (const x of [{said: 5}, {sense: 6}, {asks: 'wat?'}]) assert.equal(confirm(e, d, {...yes, ...x}, none), 'the second reader would not say this'); assert.equal(confirm(e, d, undefined, none), 'not checked'); assert.equal(confirm(e, d, yes, undefined), 'not checked');
 });
 test('the two checks never see the stored answer next to the gap', () => {
   const l = [itemOf(D.toneel())], o = othersInput(l); assert.ok(!o.includes('toneel') && o.includes('stage')); assert.ok(!readInput(l).includes('stage')); ItemSchema.array().parse(l); assert.equal(itemOf(D.steun()).fixed, 'simple past (imperfectum)', 'the reader knows what is practised'); assert.equal(itemOf(D.toneel()).fixed, '');
 });
-test('a better version of the editor is read again, not for word order', () => {
-  const d = D.toneel(); assert.equal(repairable(d, 'the editor would say it differently', 'Onze docent staat morgen op het toneel.'), true); assert.equal(repairable(d, 'the editor would say it differently', d.full), false); assert.equal(repairable(d, 'both words fit', 'Iets anders.'), false); assert.equal(repairable({...d, plan: {...d.plan, order: {}}}, 'not logical', 'Iets anders.'), false);
+test('a better version of the editor is read again, since round 4 also for word order', () => {
+  const d = D.toneel(); assert.equal(repairable(d, 'the editor would say it differently', 'Onze docent staat morgen op het toneel.'), true); assert.equal(repairable(d, 'the editor would say it differently', d.full), false); assert.equal(repairable(d, 'both words fit', 'Iets anders.'), false); assert.equal(repairable({...d, plan: {...d.plan, order: {}}}, 'not logical', 'Iets anders.'), true);
   const r = read('app/api/word-exercises/route.ts'); assert.match(r, /VERCEL_ENV === 'preview'/, 'the proof only exists on the Preview'); assert.match(r, /askCheck\(ReadSchema/); assert.match(r, /askCheck\(OthersSchema/);
 });
 test('"ons" is the object of waarschuwen, and "reclame klanten" are two things', () => {
@@ -59,4 +60,30 @@ test('the fixed proof has bad and good sentences in the form the route accepts',
 test('a long answer keeps the connection open, and a mistake in it is still a mistake', () => {
   const r = read('app/api/word-exercises/route.ts'), ui = read('components/WordExercises.tsx'); assert.match(r, /body\?\.stream/); assert.match(r, /await authUser\(req\); \} catch \(e\) \{ return jsonError\(e\)/, 'a 401 before the stream begins'); assert.match(ui, /stream: true\}\); if \(r\.error\) throw/); assert.deepEqual(JSON.parse('   {"a":1}'), {a: 1});
   for (const f of ['scripts/testronde.mjs', 'scripts/proef-controle.mjs']) assert.match(read(f), /stream: true/);
+});
+test('round 4: forms stored with the person ("ik lees") give exercises too', () => {
+  const lees = verb('lezen', 'to read', ['ik lees', 'jij leest', 'hij leest', 'wij lezen', 'jullie lezen', 'zij lezen'], 'las', 'lazen', 'gelezen');
+  assert.deepEqual(plansFor(lees, 'nl-present').map(p => p.target[0]), ['lees', 'leest', 'leest']); for (const t of ['nl-inversion', 'nl-subclause']) assert.ok(plansFor(lees, t).length >= 3, t);
+  assert.equal(noPerson('jullie bellen op'), 'bellen op'); assert.equal(noPerson('u'), 'u'); assert.equal(noPerson('zijn'), 'zijn'); assert.equal(noPerson('jeuken'), 'jeuken');
+});
+test('round 4: the regular past tense follows the rule, not the AI (spaarte → spaarde)', () => {
+  for (const [inf, wrong, good] of [['sparen', 'spaarte', 'spaarde'], ['werken', 'werkde', 'werkte'], ['verhuizen', 'verhuiste', 'verhuisde'], ['leven', 'leefte', 'leefde'], ['lachen', 'lachde', 'lachte'], ['opruimen', 'ruimte op', 'ruimde op']]) assert.equal(regularPast(inf, wrong), good);
+  for (const [inf, good] of [['praten', 'praatte'], ['antwoorden', 'antwoordde'], ['willen', 'wilde'], ['missen', 'miste'], ['schoonmaken', 'maakte schoon'], ['kopen', 'kocht'], ['winnen', 'won'], ['racen', 'racete'], ['skiën', 'skiede']]) assert.equal(regularPast(inf, good), good, inf);
+  assert.equal(pastLetter('racen'), ''); const g = {pos: 'verb', base: 'sparen', past_sg: 'spaarte', past_pl: 'spaarten', conj_past: ['ik spaarte', 'jij spaarte', 'hij spaarte', 'wij spaarten', 'jullie spaarten', 'zij spaarten']}, o = putRight(g, 'sparen');
+  assert.deepEqual([o.past_sg, o.past_pl, ...o.conj_past], ['spaarde', 'spaarden', 'spaarde', 'spaarde', 'spaarde', 'spaarden', 'spaarden', 'spaarden']); assert.equal(putRight({...g, checked: true}, 'sparen').past_sg, 'spaarte', 'what the teacher checked is not changed');
+});
+test('round 4: a new word gets the most help, a known word less', () => {
+  const d = D.onthoud(), c = confirm(first(d), d, yes, {...none, open: [w('opschrijven')]}), see = n => { const v = viewOf(c, n); return [v.cue, v.letter]; };
+  assert.deepEqual([see(0), see(1), see(3)], [['to remember', 'o'], ['to remember', ''], ['to remember', '']]);
+});
+const huur = verb('huren', 'to rent', six('huur', 'huurt', 'huren'), 'huurde', 'huurden', 'gehuurd'), inv = plansFor(huur, 'nl-inversion').find(p => p.variant === 'inv-3'), sub = plansFor(huur, 'nl-subclause').find(p => p.variant === 'sub-3');
+test('round 4: a word-order sentence is taken apart again', () => {
+  const x = {id: 0, sentence: 'Morgen huren we in Utrecht een busje.', subject: 'we', noun: '', article: '', start: 'Morgen', parts: ['in Utrecht', 'een busje'], sense: 'to rent'}, d = written(inv, x, 'A2'); assert.equal(typeof d, 'object', String(d));
+  const n = rework(d, x, 'Morgen huren we een busje in Utrecht.'); assert.deepEqual([n.start, ...n.parts], ['Morgen', 'een busje', 'in Utrecht']); const e = written(d.plan, n, 'A2'); assert.equal(e.full, 'Morgen huren we een busje in Utrecht.'); assert.equal(e.plan.notes.length, d.plan.notes.length);
+  assert.equal(rework(d, x, 'We huren morgen een busje.'), null, 'another build'); assert.equal(repairable(d, 'the editor would say it differently', 'Morgen huren we een busje.'), true);
+  const s = written(sub, {...x, sentence: 'We hebben geld nodig, omdat we een busje huren.', start: 'We hebben geld nodig', parts: ['omdat', 'een busje']}, 'B1'); assert.equal(s.full, 'We hebben geld nodig, omdat we een busje huren.', 'the fields were wrong, the sentence is good');
+});
+test('round 4: 7 and 7 is good enough; nobody is told what he did himself', () => {
+  const ok = (said, sense, asks = '') => readerSays({...yes, said, sense, asks}); assert.deepEqual([ok(7, 7), ok(6, 8), ok(6, 7), ok(9, 6), ok(9, 9, 'wat?')], [true, true, false, false, false]);
+  for (const s of ['a', 'b', 'c', 'd']) for (const p of cast(Array.from({length: 14}, () => plansFor(huur, 'nl-participle')[0]), s)) assert.doesNotMatch(p.who, /^(jij|jullie)$/);
 });

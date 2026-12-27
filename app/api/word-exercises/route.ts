@@ -15,7 +15,7 @@ import {cleanUse, knownVerb, USE_SYSTEM, UseSchema} from '../../../lib/wordex/ve
 import {planExercises, senses, verbOf, type Combo, type Used, type Word} from '../../../lib/wordex/plan';
 import {readyTopics} from '../../../lib/wordex/topics';
 import {confirm, ItemSchema, itemOf, othersInput, OthersSchema, othersSystem, readInput, ReadSchema, readSystem, repairable, type Item, type Others, type Read} from '../../../lib/wordex/second';
-import {reviewInput, ReviewSchema, reviewSystem, settle, solveInput, SolveSchema, solveSystem, writeInput, writeSystem, WriteSchema, written, type Draft, type Exercise} from '../../../lib/wordex/check';
+import {reviewInput, ReviewSchema, reviewSystem, settle, solveInput, SolveSchema, solveSystem, writeInput, writeSystem, WriteSchema, rework, written, type Draft, type Exercise} from '../../../lib/wordex/check';
 
 export const maxDuration = 300;
 const BATCH = 9; // 10 exercises = two batches side by side = six short calls
@@ -84,9 +84,9 @@ async function make(req: Request, body: Body): Promise<Response> {
       plans = plan(more);
     } catch { /* the editor still reads whether the sentence is complete */ }
     const count_ = (l: {topic: string | null; form: string}[]) => { const n: Record<string, number> = {}; for (const x of l) { const k = `${x.topic || ''}|${x.form}`; n[k] = (n[k] || 0) + 1; } return n; };
-    const dropped: {topic: string | null; form: string; term: string; variant: string; why: string; sentence?: string; fills?: string; natural?: number; better?: string}[] = [], good: {d: Draft; e: Exercise}[] = [], again: {d: Draft; w: Parameters<typeof written>[1]; why: string; better: string}[] = [], batches = Array.from({length: Math.ceil(plans.length / BATCH)}, (_, i) => plans.slice(i * BATCH, i * BATCH + BATCH));
+    const dropped: {topic: string | null; form: string; term: string; variant: string; why: string; sentence?: string; /** v192: the whole sentence, also for word order */ full?: string; fills?: string; natural?: number; better?: string}[] = [], good: {d: Draft; e: Exercise}[] = [], again: {d: Draft; w: Parameters<typeof written>[1]; why: string; better: string}[] = [], batches = Array.from({length: Math.ceil(plans.length / BATCH)}, (_, i) => plans.slice(i * BATCH, i * BATCH + BATCH));
     const late = new Promise<never>((_, no) => setTimeout(() => no(new HttpError(504, 'Het maken duurde te lang. Probeer het opnieuw.')), Math.max(1000, STOP - (Date.now() - began))));
-    const drop = (d: Draft, why: string, s?: {fills: {words: string[]; certain: boolean}[]}, r?: {natural: number; better: string}) => dropped.push({topic: d.plan.topic, form: d.plan.form, term: d.plan.term, variant: `${d.plan.topic || 'word'} ${d.plan.variant}`, why, sentence: d.sentence, fills: s?.fills.map(f => f.words.join(' … ') + (f.certain ? '' : '?')).join(' | '), natural: r?.natural, better: r?.better});
+    const drop = (d: Draft, why: string, s?: {fills: {words: string[]; certain: boolean}[]}, r?: {natural: number; better: string}) => dropped.push({topic: d.plan.topic, form: d.plan.form, term: d.plan.term, variant: `${d.plan.topic || 'word'} ${d.plan.variant}`, why, sentence: d.sentence, full: d.full, fills: s?.fills.map(f => f.words.join(' … ') + (f.certain ? '' : '?')).join(' | '), natural: r?.natural, better: r?.better});
     const firstCheck = async (l: Draft[]) => { const [s, r] = await Promise.all([askCheck(SolveSchema, solveSystem(level), solveInput(l), {maxTokens: 9000, effort: 'low', log, names}), askCheck(ReviewSchema, reviewSystem(level), reviewInput(l), {maxTokens: 9000, effort: 'low', log, names})]); return {s: l.map((_, i) => s.items.find(x => x.index === i)), r: l.map((_, i) => r.items.find(x => x.index === i))}; };
     const done = await Promise.allSettled(batches.map(async list => Promise.race([late, (async () => {
       const w = await askStrong(WriteSchema, writeSystem(level), writeInput(list), {maxTokens: 12000, effort: 'medium', log, names});
@@ -101,7 +101,7 @@ async function make(req: Request, body: Body): Promise<Response> {
     const failed = done.find(r => r.status === 'rejected') as PromiseRejectedResult | undefined; if (failed && !good.length && !again.length) throw failed.reason;
     // v192: the editor's own version of a sentence goes through the whole first check again; what fails now is gone
     const tooLate = () => new Promise<never>((_, no) => setTimeout(() => no(new HttpError(504, 'Het maken duurde te lang. Probeer het opnieuw.')), Math.max(1000, END - (Date.now() - began))));
-    const second_ = again.flatMap(x => { const d = written(x.d.plan, {...x.w, sentence: x.better}, level, nouns); if (typeof d !== 'string') return [{...x, d}]; drop(x.d, x.why, undefined, undefined); return []; });
+    const second_ = again.flatMap(x => { const w = rework(x.d, x.w, x.better), d = w ? written(x.d.plan, w, level, nouns) : ''; if (d && typeof d !== 'string') return [{...x, d}]; drop(x.d, x.why, undefined, undefined); return []; });
     await Promise.all(chunks(second_).map(async l => { try { const {s, r} = await Promise.race([tooLate(), firstCheck(l.map(x => x.d))]); l.forEach((x, i) => { const e = settle(x.d, s[i], r[i]); if (typeof e === 'string') drop(x.d, e, s[i], r[i]); else good.push({d: x.d, e}); }); }
       catch (e) { l.forEach(x => drop(x.d, 'not checked: ' + String((e as Error)?.message || '').slice(0, 120))); } }));
     // v192: what the first check approved is looked at twice more, by two checks that do not know each other or the answer

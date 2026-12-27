@@ -105,12 +105,12 @@ test('18 and 19: vocabulary never shows the word or its base form, also not for 
 test('20: meaning → first letter → only the sentence (when one word fits)', () => {
   const d = S(plan(W.tandarts, null, 'word'), 'Ik heb kiespijn. Morgen ga ik naar de {tandarts}.', 'ik'), one = settle(d, ['tandarts']), more = settle(d, ['tandarts'], ['dokter']);
   assert.deepEqual([0, 1, 2, 3, 4].map(stepOf), ['a', 'b', 'b', 'c', 'c']); const see = (e, r) => { const v = viewOf(e, r); return [v.cue, v.letter]; };
-  assert.deepEqual([see(one, 0), see(one, 1), see(one, 3)], [['dentist', ''], ['', 't'], ['', '']]); assert.deepEqual(see(more, 3), ['', 't'], 'the first letter stays when another word fits too');
+  assert.deepEqual([see(one, 0), see(one, 1), see(one, 3)], [['dentist', 't'], ['', 't'], ['', '']]); assert.deepEqual(see(more, 3), ['', 't'], 'the first letter stays when another word fits too');
   for (const x of ['tandarts', 'andarts', 'Tandarts']) assert.equal(judge([x], {...one, letter: 't'}), 'correct', x); assert.equal(judge(['andrats'], {...one, letter: 't'}), 'typo'); assert.equal(judge(['trap'], {...one, letter: 't'}), 'wrong');
   assert.equal(rightOf([{vocab_id: 'w', topic: '', step: 3, due_on: ''}, {vocab_id: 'w', topic: 'nl-past', step: 1, due_on: ''}]).get('w'), 3); assert.equal(comboKey('w', null), 'w|');
 });
 test('21: Hulp: meaning, first letter, word; what is on the screen already is left out; the word shown is not right', () => {
-  const e = settle(S(plan(W.tandarts, null, 'word'), 'Ik heb kiespijn. Morgen ga ik naar de {tandarts}.', 'ik'), ['tandarts']), k = r => helpFor(e, viewOf(e, r)).map(h => h.k); assert.deepEqual([k(0), k(1), k(3)], [['letter', 'word'], ['meaning', 'word'], ['meaning', 'letter', 'word']]);
+  const e = settle(S(plan(W.tandarts, null, 'word'), 'Ik heb kiespijn. Morgen ga ik naar de {tandarts}.', 'ik'), ['tandarts']), k = r => helpFor(e, viewOf(e, r)).map(h => h.k); assert.deepEqual([k(0), k(1), k(3)], [['word'] /* v192: a new word shows both */, ['meaning', 'word'], ['meaning', 'letter', 'word']]);
   assert.match(read('components/WordDaily.tsx'), /p_ok: mark === 'shown' \? null : ok/); assert.match(read('components/WordDaily.tsx'), /ok = mark === 'correct'/); assert.deepEqual(helpFor({...e, options: ['de', 'het']}, viewOf(e, 0)), []);
 });
 test('22: a verb: infinitive and tense; known well → the meaning; bellen for opbellen is no mistake (v167: but not approved, two gaps ask for two parts)', () => {

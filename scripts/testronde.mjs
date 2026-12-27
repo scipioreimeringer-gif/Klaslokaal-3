@@ -1,6 +1,6 @@
 // A test round of the word exercises (OEFENREGELS.md, section 7): 50 exercises exactly as a learner gets them, picked at
 // random, over A1/A2/B1 and every grammar topic, at least 40% vocabulary, a verb at most twice, with other words than in the round before. TEST project only.
-// Usage, in the folder with .env.test.local:  node <path>/scripts/testronde.mjs [--proef]     (--proef or --proef=nl-aux: one small group, nothing is saved)
+// Usage, in the folder with .env.test.local:  node <path>/scripts/testronde.mjs [--proef]     (--proef, --proef=nl-aux or --proef=A1:nl-present,nl-inversion+B1:nl-subclause: one small group per level, nothing is saved)
 // It makes three fictional learners, uses the same API as the teacher's button, and removes exactly those three again.
 import {existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync} from 'node:fs';
 import path from 'node:path';
@@ -14,7 +14,7 @@ import {answerClass} from '../lib/wordex/variety.ts';
 import {topicTitle} from '../lib/wordex/topics.ts';
 import {choose, KINDS, shuffle, SIZE} from './testronde-kies.mjs';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), dir = path.join(root, 'testrondes'), only = process.argv.find(x => x.startsWith('--proef='))?.slice(8).split(','), trial = !!only || process.argv.includes('--proef');
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), dir = path.join(root, 'testrondes'), only = process.argv.find(x => x.startsWith('--proef='))?.slice(8), trial = !!only || process.argv.includes('--proef');
 const env = Object.fromEntries(readFileSync('.env.test.local', 'utf8').split(/\r?\n/).filter(l => /^[A-Z_]+=/.test(l)).map(l => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1).trim()]));
 const base = String(process.env.TEST_BASE_URL || env.TEST_PREVIEW_URL || '').replace(/\/$/, '');
 if (!env.TEST_SUPABASE_URL?.includes('svexuonumxwejyduuodb')) throw new Error('Refusing: not the test project.');
@@ -29,11 +29,11 @@ async function post(url, body) {
   }
 }
 /* enough AI calls left? A round takes about 140 to 250 (v192: with the second check); half a round is of no use (round 1 stopped at 26) */
-const PLAN = trial ? [['A2', [only || ['nl-past', 'nl-aux', 'nl-separable']]]] : [
+const PLAN = trial ? (only || 'A2:nl-past,nl-aux,nl-separable').split('+').map(x => x.includes(':') ? x.split(':') : ['A2', x]).map(([l, t]) => [l, [t.split(',')]]) : [
   ['A1', [[], ['nl-present', 'nl-article', 'nl-negation'], ['nl-modal', 'nl-adjective', 'nl-inversion']]],
   ['A2', [[], ['nl-participle', 'nl-aux', 'nl-adjective'], ['nl-past', 'nl-separable', 'nl-inversion']]],
   ['B1', [[], ['nl-subclause', 'nl-inversion', 'nl-negation'], ['nl-past', 'nl-separable', 'nl-modal']]]];
-const TRIES = trial ? 1 : 3, NEED = trial ? 16 : 140, PER_CALL = 15, MOST = 180 /* a round never costs more than about $5, also when the daily limit has more room */, made = [], refused = [], words = [], ids = [], short = [], all = [], tried = {}; let budget = 0;
+const TRIES = trial ? 1 : 3, NEED = trial ? 16 * PLAN.length : 140, PER_CALL = 15, MOST = 180 /* a round never costs more than about $5, also when the daily limit has more room */, made = [], refused = [], words = [], ids = [], short = [], all = [], tried = {}; let budget = 0;
 const kids = {};   // v192: one learner per level: a second one with the same address is refused, so round 2 had no A1
 async function student(name) {
   if (kids[name]) return kids[name];
@@ -117,6 +117,6 @@ ${per.join('\n')}
 
 **Twijfel:** ${doubt.length ? doubt.map(r => `nr ${r.n} (${r.e.extra.doubt.join(', ')})`).join('; ') : 'geen'}
 ${short.length ? `\n**Niet gelukt:** ${[...new Set(short)].join('; ')}\n` : ''}`;
-console.log(md); if (trial || process.argv.includes('--details')) console.log(real.map(d => `${d.why} | ${d.term} ${d.variant} | ${d.sentence || ''}`).join('\n'));
+console.log(md); if (trial || process.argv.includes('--details')) console.log(real.map(d => `${d.why} | ${d.term} ${d.variant} | ${d.full || d.sentence || ''}${d.better && d.better !== d.full ? ` | beter: ${d.better}` : ''}`).join('\n'));
 if (!trial && rows.length) { mkdirSync(dir, {recursive: true}); writeFileSync(path.join(dir, `ronde-${nr}.md`), md); history[nr] = words; writeFileSync(file, JSON.stringify(history, null, 1) + '\n'); }
 if (!trial && short.length) process.exitCode = 1;   // v192: an incomplete round is not a success

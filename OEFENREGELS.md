@@ -20,7 +20,7 @@ Code: `lib/wordex/` (generator `plan.ts`, controle `check.ts`, stappen `steps.ts
 10. **Eén keer in het verleden (ronde 1):** "afgelopen maandag", nooit "op maandag".
 11. **Genoeg context (ronde 1):** vanaf A2 vertelt een zin bij een werkwoord ook waar, met wie, waarom of waarvoor, of er staat een korte zin voor. Een tijd alleen is geen context. Fout: "Gisteren gaven we meteen toe."
 12. **Geen vertaald Engels (ronde 1):** *ontmoeten* is vooral voor iemand die je voor het eerst ziet.
-13. **Mensen vertel je niet wat ze zelf weten (ronde 2):** met *jij* en *jullie* een vraag, een verzoek, een plan of een afspraak. Dezelfde mensen in beide delen van de zin; geen plaats of persoon die niets met de handeling te maken heeft.
+13. **Mensen vertel je niet wat ze zelf weten (ronde 2):** met *jij* en *jullie* een vraag, een verzoek, een plan of een afspraak. Dezelfde mensen in beide delen van de zin; geen plaats of persoon die niets met de handeling te maken heeft. Ook niet wat ze zelf net deden ("Je hebt de tafel opgeruimd"): bij de voltooide tijd en bij niet/geen kiest de code nooit *jij* of *jullie*. (ronde 4)
 
 ## 2. Antwoorden
 
@@ -51,9 +51,9 @@ Code: `lib/wordex/` (generator `plan.ts`, controle `check.ts`, stappen `steps.ts
 1. Toon nooit het antwoord of de basisvorm, ook niet bij een meervoud en niet verstopt in een ander woord (*zwembad* bij *zwemmen*).
 2. De zin leidt naar het woord: "Ik heb kiespijn. Morgen ga ik naar de t____."
 3. Drie stappen per woord:
-   - **a, nieuw:** de zin met de betekenis in de eigen taal, bijvoorbeeld (appointment, meervoud).
+   - **a, nieuw:** de zin met de betekenis in de eigen taal én de eerste letter, bijvoorbeeld a____ (appointment, meervoud). (akkoord van de docent, 27 december 2026)
    - **b, één keer goed:** de zin met alleen de eerste letter.
-   - Past er bij b of c nog een ander woord met dezelfde letter, dan blijft de betekenis erbij staan. (akkoord van de docent, 27 december 2026)
+   - Past er bij b of c nog een ander woord met dezelfde letter, dan staat er alleen de betekenis, zonder letter: een bekend woord krijgt minder hulp dan een nieuw woord. (akkoord van de docent, 27 december 2026)
    - **c, drie keer goed:** alleen de zin, als er maar één woord past. Anders blijft de eerste letter staan. Bij een werkwoord blijft de eerste letter altijd staan: er past bijna altijd een ander werkwoord. (ronde 2)
 4. Bij een fout gaat het woord een stap terug en komt het morgen terug.
 5. Knop **Hulp**: eerst de betekenis, dan de eerste letter, dan het woord. Is het woord getoond, dan telt het niet als goed en komt het morgen terug.
@@ -103,4 +103,5 @@ Code: `lib/wordex/` (generator `plan.ts`, controle `check.ts`, stappen `steps.ts
 |---|---|---|
 | Nakijken van de 30 (fase 3) | 26 december 2026 | Alle regels hierboven over tijd in de hint, bijzinnen, derde uitkomst, logische zinnen, drie stappen, Hulp en de aparte controle (v165) |
 | Testronde 1 (26 oefeningen) | 26 december 2026 | Object en voorzetsel per betekenis, antwoorden passen bij de plekken, tijd en context, ontmoeten, verdeling van antwoorden, geen hint die het antwoord is, samenstelling van de ronde (v167) |
+| Testronde 4 (50 oefeningen), nagekeken door Claude, nog niet door de docent | 27 december 2026 | Meeste hulp bij een nieuw woord (akkoord docent), vormen zonder voornaamwoord en regelmatige verleden tijd door de code, betere zin ook bij inversie en bijzin, tweede lezer iets minder streng (v192) |
 | Testronde 2 (34 oefeningen, zonder A1), nagekeken door Claude, nog niet door de docent | 27 december 2026 | Tweede lezer en aparte zoekactie naar andere antwoorden, betere zin opnieuw nakijken, eerste letter blijft staan bij werkwoorden, uitdrukking één keer per ronde, vaste proef, A1 hersteld in het script (v192) |
