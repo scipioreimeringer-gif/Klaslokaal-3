@@ -98,7 +98,7 @@ const per = tally(Object.keys(tried).map(k => { const [t, f] = k.split('|'); ret
   const is = x => label(x.topic, x.form) === name, all = Object.entries(tried).filter(([k]) => label(...k.split('|')) === name).reduce((a, [, v]) => a + v, 0), bad = real.filter(is), shown = list.filter(is).length;
   return `| ${name} | ${all} | ${bad.length} | ${all - bad.length} | ${shown} | ${tally(bad.map(why)).map(([w, n]) => `${n} × ${w}`).join('; ')} |`; });
 const total = Object.values(tried).reduce((a, b) => a + b, 0), count = tally(real.map(why));
-const doubt = rows.filter(r => r.e.extra?.doubt?.length), nr = trial ? 'proef' : String(Math.max(0, ...(existsSync(dir) ? readdirSync(dir) : []).map(f => Number(/^ronde-(\d+)\.md$/.exec(f)?.[1]) || 0)) + 1).padStart(2, '0');
+const doubt = rows.filter(r => r.e.extra?.doubt?.length), nr = trial ? 'proef' : String(Math.max(0, ...rounds.map(Number), ...(existsSync(dir) ? readdirSync(dir) : []).map(f => Number(/^ronde-(\d+)\.md$/.exec(f)?.[1]) || 0)) + 1).padStart(2, '0');
 const md = `# Testronde ${nr}
 
 ${new Date().toLocaleDateString('nl-NL', {day: 'numeric', month: 'long', year: 'numeric'})}, testomgeving, willekeurig gekozen. Stap: a = met betekenis, b = alleen de eerste letter, c = alleen de zin (bij werkwoorden: betekenis in plaats van infinitief). – = geen stappen.
