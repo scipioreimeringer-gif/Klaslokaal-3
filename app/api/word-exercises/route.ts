@@ -14,20 +14,23 @@ import {varied} from '../../../lib/wordex/variety';
 import {cleanUse, knownVerb, USE_SYSTEM, UseSchema} from '../../../lib/wordex/verbs';
 import {planExercises, senses, verbOf, type Combo, type Used, type Word} from '../../../lib/wordex/plan';
 import {readyTopics} from '../../../lib/wordex/topics';
-import {confirm, ItemSchema, itemOf, othersInput, OthersSchema, othersSystem, readInput, ReadSchema, readSystem, repairable, type Item} from '../../../lib/wordex/second';
+import {confirm, ItemSchema, itemOf, othersInput, OthersSchema, othersSystem, readInput, ReadSchema, readSystem, repairable, type Item, type Others, type Read} from '../../../lib/wordex/second';
 import {reviewInput, ReviewSchema, reviewSystem, settle, solveInput, SolveSchema, solveSystem, writeInput, writeSystem, WriteSchema, written, type Draft, type Exercise} from '../../../lib/wordex/check';
 
 export const maxDuration = 300;
 const BATCH = 9; // 10 exercises = two batches side by side = six short calls
 const STOP = 130_000, END = 280_000, CHUNK = 12; // what is not ready by then is left out, so that the finished ones are always stored
 
-const chunks = <T,>(l: T[]) => Array.from({length: Math.ceil(l.length / CHUNK)}, (_, i) => l.slice(i * CHUNK, i * CHUNK + CHUNK));
+const chunks = <T,>(l: T[], n = CHUNK) => Array.from({length: Math.ceil(l.length / n)}, (_, i) => l.slice(i * n, i * n + n));
 /** v192: the second reader and the search for other answers, side by side; null = no answer for that sentence. */
 async function second(items: Item[], level: string, o: Pick<NonNullable<Parameters<typeof askCheck>[3]>, 'log' | 'names'>) {
-  const opts = {maxTokens: 9000, effort: 'medium' as const, ...o}, gaps = items.map((x, i) => ({x, i})).filter(y => y.x.others);
+  const opts = {maxTokens: 16000, effort: 'medium' as const, ...o}, gaps = items.map((x, i) => ({x, i})).filter(y => y.x.others); let failed: unknown = null, answered = 0;
+  // one group without an answer does not take the others along: its sentences count as not checked
+  const ask = async <R,>(call: Promise<{items: (R & {index: number})[]}>, n: number): Promise<(R | null)[]> => { try { const r = await call; answered++; return Array.from({length: n}, (_, i) => r.items.find(x => x.index === i) || null); } catch (e) { failed = e; return Array(n).fill(null); } };
   const [reads, others] = await Promise.all([
-    Promise.all(chunks(items).map(async l => { const r = await askCheck(ReadSchema, readSystem(level), readInput(l), opts); return l.map((_, i) => r.items.find(x => x.index === i) || null); })),
-    Promise.all(chunks(gaps).map(async l => { const r = await askCheck(OthersSchema, othersSystem(level), othersInput(l.map(y => y.x)), opts); return l.map((y, i) => [y.i, r.items.find(x => x.index === i) || null] as const); }))]);
+    Promise.all(chunks(items, 10).map(l => ask<Read>(askCheck(ReadSchema, readSystem(level), readInput(l), opts), l.length))),
+    Promise.all(chunks(gaps, 10).map(async l => (await ask<Others>(askCheck(OthersSchema, othersSystem(level), othersInput(l.map(y => y.x)), opts), l.length)).map((x, i) => [l[i].i, x] as const)))]);
+  if (failed && !answered) throw failed;
   const found = new Map(others.flat()); return {reads: reads.flat(), others: items.map((_, i) => found.get(i) || null)};
 }
 

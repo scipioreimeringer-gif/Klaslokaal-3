@@ -34,10 +34,10 @@ test('nr 26: a verb with the same meaning, in the same form, is right when only 
   const d = D.steun(), e = first(d); assert.equal(itemOf(d).cue, 'to support'); const c = confirm(e, d, yes, {...none, same: [w('steunden'), w('ondersteunde'), w('hielpen', false)]}), v = viewOf(c, 3); assert.deepEqual(v.answers, [['ondersteunden'], ['steunden']]); assert.equal(judge(['steunden'], {...c, answers: v.answers}), 'correct'); assert.deepEqual(viewOf(c, 0).answers, [['ondersteunden']], 'with the infinitive on the screen only that verb');
 });
 test('nr 10, 18 and 21: the second reader has to say yes; without an answer nothing is kept', () => {
-  const d = D.toneel(), e = first(d); for (const x of [{said: 6}, {sense: 5}, {asks: 'wat?'}]) assert.equal(confirm(e, d, {...yes, ...x}, none), 'the second reader would not say this'); assert.equal(confirm(e, d, undefined, none), 'not checked'); assert.equal(confirm(e, d, yes, undefined), 'not checked');
+  const d = D.toneel(), e = first(d); for (const x of [{said: 5}, {sense: 7}, {asks: 'wat?'}]) assert.equal(confirm(e, d, {...yes, ...x}, none), 'the second reader would not say this'); assert.equal(confirm(e, d, undefined, none), 'not checked'); assert.equal(confirm(e, d, yes, undefined), 'not checked');
 });
 test('the two checks never see the stored answer next to the gap', () => {
-  const l = [itemOf(D.toneel())], o = othersInput(l); assert.ok(!o.includes('toneel') && o.includes('stage')); assert.ok(!readInput(l).includes('stage')); ItemSchema.array().parse(l);
+  const l = [itemOf(D.toneel())], o = othersInput(l); assert.ok(!o.includes('toneel') && o.includes('stage')); assert.ok(!readInput(l).includes('stage')); ItemSchema.array().parse(l); assert.equal(itemOf(D.steun()).fixed, 'simple past (imperfectum)', 'the reader knows what is practised'); assert.equal(itemOf(D.toneel()).fixed, '');
 });
 test('a better version of the editor is read again, not for word order', () => {
   const d = D.toneel(); assert.equal(repairable(d, 'the editor would say it differently', 'Onze docent staat morgen op het toneel.'), true); assert.equal(repairable(d, 'the editor would say it differently', d.full), false); assert.equal(repairable(d, 'both words fit', 'Iets anders.'), false); assert.equal(repairable({...d, plan: {...d.plan, order: {}}}, 'not logical', 'Iets anders.'), false);

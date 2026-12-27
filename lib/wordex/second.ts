@@ -9,11 +9,13 @@ import type {Near} from './near.ts';
 import {fitsGaps, neverFor} from './verbs.ts';
 
 /** What the two checks get to see. full = the whole sentence · sentence = with ___ · letter = the first letter that may be on the screen. */
-export const ItemSchema = z.object({full: z.string().max(400), sentence: z.string().max(400), cue: z.string().max(120), hints: z.array(z.string().max(40)).max(4), letter: z.string().max(2), others: z.boolean()});
+export const ItemSchema = z.object({full: z.string().max(400), sentence: z.string().max(400), cue: z.string().max(120), hints: z.array(z.string().max(40)).max(4), letter: z.string().max(2), others: z.boolean(), fixed: z.string().max(80).optional()});
 export type Item = z.infer<typeof ItemSchema>;
 export const itemOf = (d: Draft): Item => {
   const p = d.plan, vocab = p.form === 'word' || p.form === 'expression', verb = p.form === 'conjugate' && !!p.verb && !!d.sense;
-  return {full: d.full, sentence: d.sentence, cue: vocab ? d.sense || p.cue : verb ? d.sense! : p.cue, hints: [...(p.tense ? [p.tense] : []), ...(p.hint || [])], letter: vocab ? [...p.target[0]][0] : '', others: vocab || verb};
+  // the form the exercise is about: the reader does not hold it against the sentence
+  const fixed = p.order ? 'word order' : p.tense === 'verleden tijd' ? 'simple past (imperfectum)' : p.tense === 'voltooide tijd' ? 'perfect tense' : p.topic === 'nl-negation' ? 'the negation' : p.topic === 'nl-adjective' ? 'the adjective' : '';
+  return {fixed, full: d.full, sentence: d.sentence, cue: vocab ? d.sense || p.cue : verb ? d.sense! : p.cue, hints: [...(p.tense ? [p.tense] : []), ...(p.hint || [])], letter: vocab ? [...p.target[0]][0] : '', others: vocab || verb};
 };
 
 /** Not "is it right?" (then nearly everything is), but small questions with a number; the code decides (readerSays). */
@@ -34,6 +36,7 @@ export const readSystem = (level: string) => ['You are a native speaker of Dutch
   'Read every sentence on its own. Fill in the fields in order: picture the situation, say it in your own words, look for what is missing and what does not belong, and only then give the two numbers. Use the whole scale: 9-10 = you hear this every week; 6-7 = understandable, but made up; 3-4 = strange.',
   'Low "said": you would choose another verb, a more specific word or the perfect tense; it is translated English; a fixed combination is broken; a small everyday thing is told as if it is history; the sentence is so general that it says nothing.',
   'Low "sense": the reason is not what a person would really give as the reason ("Ik koop brood, omdat mijn broer een fiets heeft"); a reaction does not fit the event; the detail about place, time or company has nothing to do with the action ("Hij belde de bank in de keuken over de lening"); it is not something that person does; "ik" becomes "ons" for no reason; somebody is told what they themselves want, feel or know ("Jullie hebben vanavond honger").',
+  '"fixed" is what the exercise practises, chosen by the teacher: never lower a number, and fill in no "stray", because of it. With "simple past" the perfect tense may be more usual, but the simple past is wanted; with "word order" the first word is given.',
   'Do not punish a plain sentence. "De trein heeft weer vertraging", "Ik moet vanavond nog koken" and "Mijn zus zoekt een nieuwe baan" are short and get 9 or 10. A second way to say it that is just as good is no objection either.',
   `The learner has level ${level}. ${levelStyle(level)} Simple words are wanted, odd sentences are not.`, DATA].join('\n');
 export const othersSystem = (level: string) => ['You look for forgotten answers in Dutch gap exercises. You do not get the answer that the maker had in mind. An answer that you forget is marked wrong for a learner who was right, so take your time and look for all of them.',
@@ -41,13 +44,13 @@ export const othersSystem = (level: string) => ['You look for forgotten answers 
   '"open": you do not see the cue, only the sentence. Which words with another meaning fit too, in a sentence people could say? Go through the words that start with "letter" first, then all others. At most 6.',
   'Every word fits the article, the other words and the hints: "heel werkwoord" is an infinitive, "meervoud" a plural, a tense is the form of the verb in that tense for the subject of the sentence. Two gaps are the two parts of one separable verb: one entry per gap.',
   'Only what really gives a correct and normal sentence. When in doubt, give the word with certain = false.', `The learner has level ${level}.`, DATA].join('\n');
-export const readInput = (l: Item[]) => JSON.stringify({items: l.map((x, index) => ({index, sentence: x.full}))});
+export const readInput = (l: Item[]) => JSON.stringify({items: l.map((x, index) => ({index, sentence: x.full, ...(x.fixed ? {fixed: x.fixed} : {})}))});
 export const othersInput = (l: Item[]) => JSON.stringify({items: l.map((x, index) => ({index, sentence: x.sentence, cue: x.cue, hints: x.hints, letter: x.letter}))});
 
 export type Read = z.infer<typeof ReadSchema>['items'][number];
 export type Others = z.infer<typeof OthersSchema>['items'][number];
-export const SAID = 8, SENSE = 8;
-/** The second reader keeps a sentence only when most people would say it, it is an ordinary situation and nothing is missing. */
+export const SAID = 6, SENSE = 8;   // from the fixed proof: "said" is also lowered by a second good way to say it, "sense" is not
+/** The second reader keeps a sentence only when people would say it, it is an ordinary situation and nothing is missing. */
 export const readerSays = (r: Read) => r.said >= SAID && r.sense >= SENSE && !r.asks.trim();
 /** Keep the exercise, with the answers that were found; a string = why it is thrown away. */
 export function confirm(e: Exercise, d: Draft, r: Read | undefined, o: Others | undefined): Exercise | string {
