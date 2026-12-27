@@ -46,7 +46,7 @@ export function lessonIndex<T extends Item>(items: T[]) {
   const by = new Map(items.filter(i => i.shared && i.pdf_path).map(i => [lessonKey(i.subject, i.level, i.lesson_no), i] as const));
   return {
     of: (code: string | null | undefined): T[] => lessonKeysOf(code).map(k => by.get(k)).filter((x): x is T => !!x),
-    /** lessons of this language and level that are at no topic: own lessons, and reading, speaking and writing */
-    rest: (subject: string, level: string): T[] => items.filter(i => i.pdf_path && i.subject === subject && i.level === level && !(i.shared && topicOfLesson(subject, level, i.lesson_no))),
+    /** lessons of this language and level that are at no topic: own lessons, and reading, speaking and writing. A0 has no topics of its own: the whole series */
+    rest: (subject: string, level: string): T[] => items.filter(i => i.pdf_path && i.subject === subject && i.level === level && (level === 'A0' || !(i.shared && topicOfLesson(subject, level, i.lesson_no)))),
   };
 }

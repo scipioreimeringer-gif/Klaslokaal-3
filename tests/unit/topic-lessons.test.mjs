@@ -19,6 +19,11 @@ test('own lessons never take the place of the series; lessons without a topic st
   assert.deepEqual(x.of('nt2-a1-05').map(i => i.title), ['Lidwoorden 1', 'Lidwoorden 2']); assert.deepEqual(x.of('nt2-a1-06'), []);
   assert.deepEqual(x.rest('nl', 'A1').map(i => i.title), ['Mijn eigen les', 'Bericht']);
 });
+test('A0 shows its whole series, in every language', () => {
+  const it = (subject, lesson_no) => ({subject, level: 'A0', lesson_no, shared: true, title: 'x' + lesson_no, pdf_path: 'x'});
+  const all = [1, 2, 3, 4, 5, 6].flatMap(n => [it('nl', n), it('pt', n)]), x = lessonIndex(all);
+  assert.equal(x.rest('nl', 'A0').length, 6); assert.equal(x.rest('pt', 'A0').length, 6); assert.equal(x.of('nt2-a1-02').length, 1);
+});
 test('only teachers get the lessons at the learning line; the classroom list starts at the level of the student', () => {
   assert.match(read('components/LearningPath.tsx'), /useTopicLessons\(teacher\)/); assert.match(read('components/LearningPath.tsx'), /\{teacher&&<div className="row wrap nt2-acts"><LessonButtons/);
   assert.match(read('app/leerlijnen/page.tsx'), /useTopicLessons\(canTeach&&mode==='teacher'\)/); assert.match(read('public/legacy/index.html'), /b\.libraryStart\(\)/);
