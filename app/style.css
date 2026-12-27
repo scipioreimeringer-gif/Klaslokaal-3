@@ -2669,3 +2669,24 @@ button.fy-row{width:100%;border:0;font:inherit;text-align:left;cursor:pointer}.f
 .lib-view-stage canvas{border-radius:10px;-webkit-touch-callout:none}.lib-view-stage canvas[hidden]{display:none}.lib-view-nav span{font-variant-numeric:tabular-nums}
 @media(max-height:480px){.lib-view-top,.lib-view-nav{padding:4px 12px}}
 @media print{.lib-view{display:none!important}}
+/* v175: notifications: unread first, mark all, everything on /meldingen */
+.bell-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.bell-allread{display:inline-flex;align-items:center;gap:5px;min-height:36px;padding:0 8px;border:0;border-radius:10px;background:none;color:var(--teal-600);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}.bell-allread:hover{background:var(--dd-hover)}
+.bell-calm{display:flex;align-items:center;gap:10px;margin:4px 6px 8px;padding:12px;border-radius:12px;background:var(--teal-50);color:var(--teal-600);font-size:14px;font-weight:650}.bell-calm svg{flex:none}
+.bell-before{margin:12px 6px 4px;color:var(--muted);font-size:12px;font-weight:650}.bell-row .bell-ago{margin-top:1px;font-size:11.5px}.bell-row:not(.fresh) strong{font-weight:500}.bell-row.gone{opacity:.7}.bell-row.gone:hover{background:none}
+.n-message_new .bell-ic{background:var(--tone-blue-bg);color:var(--tone-blue)}.n-words_added .bell-ic{background:var(--tone-green-bg);color:var(--tone-green)}
+.notes-page{display:grid;gap:16px;max-width:760px}.notes-page>.button{justify-self:start}.notes-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.notes-top h1{margin:0}.notes-page .card{margin:0}.notes-page h2{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:17px}.notes-list{list-style:none;margin:0;padding:0;display:grid;gap:4px}.notes-list .bell-row{min-height:52px;padding:10px 8px}.notes-list .bell-row strong{font-size:14.5px}
+a.hw-todo-t:hover{text-decoration:underline}
+.wk-row,.wk-ready>li{scroll-margin-top:84px}
+@media(max-width:700px){.bell-row{min-height:48px}.bell-allread{min-height:44px}}
+/* v175: Mijn lessen of the learner (planned, done, cancelled) */
+.lb,.lb-list{display:grid;gap:12px}.lb-list{list-style:none;margin:0;padding:0;gap:10px}.lb-n{font-size:12px;opacity:.75;margin-left:3px}
+.lb-row{border:1px solid var(--line);border-radius:16px;background:var(--panel)}
+.lb-head{display:flex;align-items:center;gap:12px;padding:12px 14px;cursor:pointer;list-style:none;color:inherit;text-decoration:none;border-radius:16px}.lb-head::-webkit-details-marker{display:none}
+.lb-head:focus-visible{outline:2px solid var(--teal-500);outline-offset:2px}.lb-head .grow{display:grid;gap:2px;min-width:0}.lb-head b{overflow-wrap:anywhere}.lb-head small{color:var(--muted)}
+.lb-ic{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:12px;background:var(--teal-50);color:var(--teal-600);font-weight:800}
+.lb-chev{flex:none;color:var(--muted);transition:transform .2s}details[open]>.lb-head .lb-chev{transform:rotate(90deg)}details[open]>.lb-head .lb-pill{display:none}
+.lb-body{display:grid;gap:12px;padding:0 14px 14px}.lb-body p{margin:0}
+.lb-pill{position:relative;display:inline-flex;align-items:center;gap:5px;flex:none;font-size:12px;font-weight:650;border-radius:99px;padding:4px 10px}.lb-pill.warn,.pill.lb-hw.warn{background:var(--tone-gold-bg);color:var(--tone-gold)}
+.pill.lb-hw{cursor:pointer;font:inherit;font-size:13px;font-weight:650}.pill.lb-hw.ok{background:var(--tone-green-bg);color:var(--tone-green)}
+@media(max-width:560px){.lb-tabs button{flex:1;padding-inline:6px;justify-content:center}.lb-head{gap:10px;padding:12px}.lb-pill>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+@media(prefers-reduced-motion:reduce){.lb-chev{transition:none}}

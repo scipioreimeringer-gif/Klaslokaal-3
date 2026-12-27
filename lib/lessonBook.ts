@@ -1,0 +1,43 @@
+// v175: "Mijn lessen" of the learner in three groups (pure, unit-tested): planned, done and cancelled. A done lesson is a
+// registered lesson (card) or a past lesson of the agenda on a day without one (lib/stats lessonsGiven uses the same rule).
+import type {LessonCard} from './lessonCards.ts';
+import {topicsTitle} from './work.ts';
+
+export type Planned = {id: string; starts_at: string; ends_at: string; status: string};
+export type BookGoal = {lesson_date: string; title: string};
+export type BookHw = {id: string; lesson_id: string | null; analysis_id: string | null; submitted: boolean; checked: boolean};
+export type HwState = 'open' | 'handed' | 'checked' | null;
+export type DoneLesson<C extends LessonCard = LessonCard> = {key: string; date: string; startedAt: string | null; minutes: number | null; card: C | null; title: string; topic: string; words: number; homework: HwState; summary: string};
+export type Book<C extends LessonCard = LessonCard> = {upcoming: (Planned & {title: string})[]; done: DoneLesson<C>[]; cancelled: (Planned & {title: string})[]};
+
+type Doc = {version?: number; covered?: {label?: string}[]; summary?: string; report?: {summary?: string} | null};
+/** The report counts only when the learner may see it (published). */
+const docOf = (c: LessonCard | null): Doc | null => (c?.status === 'approved' && c.analysis?.final && typeof c.analysis.final === 'object' ? c.analysis.final as Doc : null);
+/** At most two sentences, cut at a word. */
+export function shortText(s: string | null | undefined, max = 220): string {
+  const x = String(s || '').replace(/\s+/g, ' ').trim(), m = /^(.+?[.!?])(\s+.+?[.!?])?(?=\s|$)/.exec(x), out = m ? m[0].trim() : x;
+  return out.length > max ? out.slice(0, max).replace(/\s+\S*$/, '') + '…' : out;
+}
+/** All homework of one lesson together: one thing open = open; checked only when everything is checked. */
+export function homeworkState(list: BookHw[]): HwState {
+  return !list.length ? null : list.some(h => !h.submitted) ? 'open' : list.every(h => h.checked) ? 'checked' : 'handed';
+}
+export function lessonBook<C extends LessonCard>(i: {cards: C[]; agenda: Planned[]; goals: BookGoal[]; homework: BookHw[]; words: Map<string, number>; now: number; dayOf: (iso: string) => string}): Book<C> {
+  const topics = (day: string) => i.goals.filter(g => g.lesson_date === day).map(g => g.title), titled = (l: Planned) => ({...l, title: topicsTitle(topics(i.dayOf(l.starts_at)))});
+  const hw = (lesson: string | null, analysis: string | null) => homeworkState(i.homework.filter(h => (!!lesson && h.lesson_id === lesson) || (!!analysis && h.analysis_id === analysis)));
+  const out: Book<C> = {upcoming: [], done: [], cancelled: []}, days = new Set(i.cards.map(c => c.date)), linked = new Set(i.cards.map(c => c.lessonId).filter(Boolean));
+  for (const c of i.cards) {
+    // the topics the teacher planned come first; otherwise what the published report says was treated
+    const doc = docOf(c), own = topics(c.date), list = own.length ? own : (doc?.covered || []).map(x => x.label || ''), plan = i.agenda.find(l => l.id === c.lessonId);
+    out.done.push({key: c.key, date: c.date, startedAt: plan?.starts_at || c.startedAt, minutes: c.minutes, card: c, title: topicsTitle(list), topic: list.find(x => x.trim()) || '', words: i.words.get(c.date) ?? c.words, homework: hw(c.lessonId, c.analysis?.id || null), summary: shortText(doc?.report?.summary || doc?.summary)});
+  }
+  for (const l of i.agenda) {
+    if (l.status === 'cancelled' || l.status === 'no_show') { out.cancelled.push(titled(l)); continue; }
+    if (l.status === 'scheduled' && Date.parse(l.ends_at) > i.now) { out.upcoming.push(titled(l)); continue; }
+    const day = i.dayOf(l.starts_at); if (linked.has(l.id) || days.has(day)) continue;
+    out.done.push({key: 'plan-' + l.id, date: day, startedAt: l.starts_at, minutes: Math.round((Date.parse(l.ends_at) - Date.parse(l.starts_at)) / 60000), card: null, title: topicsTitle(topics(day)), topic: topics(day)[0] || '', words: i.words.get(day) || 0, homework: hw(l.id, null), summary: ''});
+  }
+  out.upcoming.sort((a, b) => a.starts_at.localeCompare(b.starts_at)); out.cancelled.sort((a, b) => b.starts_at.localeCompare(a.starts_at));
+  out.done.sort((a, b) => b.date.localeCompare(a.date) || (b.startedAt || '').localeCompare(a.startedAt || '') || (b.card?.number || 0) - (a.card?.number || 0));
+  return out;
+}
