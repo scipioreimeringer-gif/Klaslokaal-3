@@ -13,7 +13,7 @@ import {TOPICS, type TopicCode} from './topics.ts';
 
 type Err = Pick<ErrorItem, 'id' | 'original' | 'corrected' | 'category' | 'category_key' | 'repeats'>;
 export type LessonMistake = Err & {lesson_date: string};
-export type Focus = {topic: TopicCode; /** how often it was said */ count: number; last: string; original: string; corrected: string; /** words of the learner's list the mistake was made with */ words: string[]};
+export type Focus = {topic: TopicCode; /** how often it was said */ count: number; last: string; original: string; corrected: string; /** words of the learner's list the mistake was made with */ words: string[]; /** the right sentences, for the fixed sentence with the same words */ said: string[]};
 
 const BY_KEY: Record<string, TopicCode> = {articles: 'nl-article', gender: 'nl-article', inversion: 'nl-inversion', subordinate_clause: 'nl-subclause', auxiliary: 'nl-aux', participle: 'nl-participle', perfect: 'nl-participle', past_tense: 'nl-past',
   present_tense: 'nl-present', conjugation: 'nl-present', separable_verbs: 'nl-separable', modal_verbs: 'nl-modal', negation: 'nl-negation', adjectives: 'nl-adjective',
@@ -64,7 +64,7 @@ export function lessonFocus(errs: LessonMistake[], words: Word[], day: string, s
   const ready = new Set(TOPICS.filter(t => t.ready).map(t => t.code)), mine = errs.flatMap(e => { const topic = topicOf(e); return topic && ready.has(topic) ? [{...e, was: e.category_key, category_key: topic as string}] : []; }), st = new Map<string, string>();
   for (const k of new Set(mine.map(e => e.category_key))) { const l = [...new Set(mine.filter(e => e.category_key === k).map(e => status.get(e.was) || ''))]; st.set(k, l.includes('review') ? 'review' : l.every(x => x === 'mastered') ? 'mastered' : ''); }
   return mistakeFocus(mine, day, st).filter(f => f.score >= ENOUGH).map(f => { const items = f.items.slice().sort((a, b) => b.lesson_date.localeCompare(a.lesson_date) || (b.repeats || 1) - (a.repeats || 1)), topic = f.key as TopicCode;
-    return {topic, count: f.count, last: f.last, original: items[0].original, corrected: items[0].corrected, words: [...new Set(items.flatMap(e => wordsIn(e, topic, words)))]}; });
+    return {topic, count: f.count, last: f.last, original: items[0].original, corrected: items[0].corrected, words: [...new Set(items.flatMap(e => wordsIn(e, topic, words)))], said: items.map(e => e.corrected)}; });
 }
 /** What may be used of the published reports. */
 export const keptMistakes = (reports: {lesson_date: string; final: unknown}[], lang: string): LessonMistake[] => reports.flatMap(r => errorsOf(r.final as Parameters<typeof errorsOf>[0])

@@ -175,7 +175,7 @@ export const comboKey = (vocab: string, topic: string | null | undefined) => voc
 export const PER_COMBINATION = 3;
 export const hash = (s: string) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
 /** v192: grammar the learner made mistakes with in the lesson has a second turn; only grammar the teacher chose. */
-export type Wrong = {topic: string; words: string[]};
+export type Wrong = {topic: string; words: string[]; /** the right sentences of the lesson: choose the fixed sentence with the same words */ said?: string[]};
 export function turnsOf<T extends string>(topics: T[], wrong: Wrong[] = []): T[] {
   const first = wrong.map(f => f.topic as T).filter((x, i, l) => topics.includes(x) && l.indexOf(x) === i), rest = topics.filter(x => !first.includes(x)), half = Math.ceil(rest.length / 2);
   return !first.length || !rest.length ? [...first, ...rest] : [...first, ...rest.slice(0, half), ...first, ...rest.slice(half)];

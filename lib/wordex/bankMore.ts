@@ -2,6 +2,7 @@
 // the site). A topic is shown only when its sentences are approved: ready in topics.ts and the numbers in APPROVED (bank.ts).
 import {mixed, type Exercise} from './check.ts';
 import {VERBS} from './bankGap.ts';
+import {hash} from './plan.ts';
 import type {TopicCode} from './topics.ts';
 
 // nr | topic | level | sentence with {answer} | help: options, or the word and its forms | which explanation
@@ -188,6 +189,11 @@ const ROWS = `221|plural|A1|Ik heb twee {zussen}.|zus
 export type More = {nr: number; topic: TopicCode; level: string; text: string; key: string; help: string[]; why: number};
 export const MORE: More[] = ROWS.split('\n').map(r => { const [nr, topic, level, text, help, why] = r.split('|'), l = (help || '').split(';'); return {nr: Number(nr), topic: ('nl-' + topic) as TopicCode, level, text, help: l, key: ['plural', 'comparison', 'imperative', 'reflexive'].includes(topic) ? l[0] : '', why: Number(why || 0)}; });
 
+/** Every place equally often: the right answer never stands first all the time. The same sentence always has the same order. */
+const shuffled = (b: More) => { const l = [...b.help].sort(), n = hash('vast-' + b.nr) % l.length; return [...l.slice(n), ...l.slice(0, n)]; };
+/** What a learner writes who knows the ending but not the spelling (huisen, katen, sneler): a mistake against the rule, never a slip of the finger. */
+const plainForms = (word: string, endings: string[], target: string) => endings.map(x => word + x).filter(x => x !== target);
+
 const FORM = 'Vul de goede vorm van het woord in.', VERB = 'Vul de goede vorm in. Gebruik alleen het werkwoord tussen haakjes.', HAVE = ['had', 'hadden', 'was', 'waren', 'heb', 'heeft', 'hebben', 'ben', 'is', 'zijn'];
 const WHY: Partial<Record<TopicCode, string[]>> = {
   'nl-demonstrative': ['“Deze” en “die” bij een de-woord of meervoud, “dit” en “dat” bij een het-woord.'],
@@ -204,14 +210,14 @@ export function moreExercise(b: More): Exercise {
   const target = b.text.replace(/^.*\{([^}]+)\}.*$/, '$1'), sentence = b.text.replace(/\{[^}]+\}/, '___'), [first] = b.help, whole = b.text.replace(/[{}]/g, '');
   const out = (x: Partial<Exercise> & Pick<Exercise, 'form' | 'instruction' | 'notes'>): Exercise => ({vocab_id: null, term: b.key || target, topic: b.topic, variant: 'vast-' + b.nr, sentence, cue: '', hints: [], options: [], forms: [], extra: {}, ...x, answers: [[target]]});
   switch (b.topic) {
-    case 'nl-plural': return out({form: 'inflect', instruction: FORM, cue: first, hints: ['meervoud'], forms: [first, target], notes: [{k: 'Het meervoud van {0} is {1}.', a: [first, target]}]});
-    case 'nl-comparison': return out({form: 'inflect', instruction: FORM, cue: first, forms: [...new Set([...b.help, b.help[2] + 'e', target])], notes: [{k: 'Vergelijken: {0}, {1}, {2}.', a: b.help}]});
+    case 'nl-plural': return out({form: 'inflect', instruction: FORM, cue: first, hints: ['meervoud'], forms: [first, target, ...plainForms(first, ['en', 's', 'eren'], target)], notes: [{k: 'Het meervoud van {0} is {1}.', a: [first, target]}]});
+    case 'nl-comparison': return out({form: 'inflect', instruction: FORM, cue: first, forms: [...new Set([...b.help, b.help[2] + 'e', target, ...plainForms(first, ['er', 'st', 'ste'], target)])], notes: [{k: 'Vergelijken: {0}, {1}, {2}.', a: b.help}]});
     case 'nl-imperative': return out({form: 'conjugate', instruction: VERB, cue: first, forms: [...new Set([target, first, ...(VERBS[first]?.present.map(x => x![0]) || [])])], notes: [{k: 'Zo vraag je iemand iets te doen: {0}.', a: [target]}]});
     case 'nl-pluperfect': return out({form: 'conjugate', instruction: 'Vul de goede vorm van hebben of zijn in.', cue: 'hebben / zijn', hints: ['verleden tijd'], forms: HAVE, notes: [{k: 'Het was al gebeurd voor iets anders in het verleden: had of was, met een voltooid deelwoord.'}]});
     case 'nl-passive': return out({form: 'conjugate', instruction: VERB, cue: 'worden', hints: [first === 'nu' ? 'tegenwoordige tijd' : 'verleden tijd'], forms: ['word', 'wordt', 'worden', 'werd', 'werden'], notes: [{k: 'Niet wie het doet is belangrijk, maar wat er gebeurt: worden met een voltooid deelwoord. Nu: wordt, worden. Vroeger: werd, werden.'}]});
     case 'nl-infinitive': { const [a, ...rest] = b.help, inf = rest.pop()!; return out({form: 'order', instruction: 'Maak de zin af. Gebruik alleen deze woorden.', cue: mixed(a, rest, inf).join(' / '), forms: [inf], extra: {inf}, notes: [{k: '“Te” staat direct voor het hele werkwoord, achteraan: {0}.', a: [target]}]}); }
     case 'nl-reflexive': return out({form: 'choice', instruction: 'Kies het goede woord.', cue: first, options: ['me', 'je', 'zich', 'ons'], notes: [{k: '{0}: ik … me, jij … je, hij of zij … zich, wij … ons.', a: [first]}]});
-    case 'nl-preposition': return out({form: 'choice', instruction: 'Kies het goede woord.', options: b.help, notes: [{k: 'Zo zeg je het: {0}', a: [whole]}]});
-    default: return out({form: 'choice', instruction: 'Kies het goede woord.', options: b.help, notes: [{k: WHY[b.topic]![b.why], a: [SAYS[target] || '']}]});
+    case 'nl-preposition': return out({form: 'choice', instruction: 'Kies het goede woord.', options: shuffled(b), notes: [{k: 'Zo zeg je het: {0}', a: [whole]}]});
+    default: return out({form: 'choice', instruction: 'Kies het goede woord.', options: shuffled(b), notes: [{k: WHY[b.topic]![b.why], a: [SAYS[target] || '']}]});
   }
 }

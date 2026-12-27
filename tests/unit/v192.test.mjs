@@ -181,3 +181,12 @@ test('the other grammar: twelve per topic, one clear answer, hidden until the ow
     else if (e.form === 'order') { assert.deepEqual(e.cue.split(' / ').sort(), [...b.help].sort()); assert.equal(a[0], b.help.join(' ')); assert.equal(judge([e.cue.replaceAll(' / ', ' ')], e), 'wrong', b.text); }
     else { assert.ok(e.cue && a[0] !== e.cue, b.text); for (const f of e.forms.filter(x => x !== a[0])) assert.notEqual(judge([f], e), 'correct'); } }
 });
+test('plural and prepositions: the lesson mistake comes first, today too; the rule is not a typing slip; the right answer is not always first', () => {
+  const all = MORE.map(b => b.nr), wrong = [{topic: 'nl-plural', words: [], said: ['Ik heb twee huizen gezien.', 'Mijn kinderen zijn thuis.']}, {topic: 'nl-preposition', words: [], said: ['Ik wacht op de trein.']}];
+  const l = pickFixed(['nl-plural', 'nl-preposition'], 'A2', 10, [], wrong, all); assert.deepEqual(l.slice(0, 3).map(e => e.variant), ['vast-227', 'vast-239', 'vast-223']);
+  assert.ok(!pickFixed(['nl-preposition'], 'A2', 1, [], [{topic: 'nl-preposition', words: [], said: ['Dat boek ligt op tafel.']}], all).some(e => e.variant === 'vast-239'), 'another verb with "op"');
+  const items = pickFixed(['nl-plural', 'nl-preposition'], 'A2', 30, [], [], all).map((e, i) => ({...e, id: 'z' + i}));
+  for (const seed of ['a', 'b', 'c', 'd']) { const d = pickDaily({items, combos: [], topics: ['nl-plural', 'nl-preposition'], count: 10, day: '2026-12-27', seed, wrong}).map(x => x.variant); for (const v of ['vast-227', 'vast-223', 'vast-239']) assert.ok(d.includes(v), v + ' today'); }
+  const as = (nr, a) => judge([a], moreExercise(MORE.find(b => b.nr === nr))); for (const [nr, a] of [[227, 'huisen'], [221, 'zusen'], [225, 'brooden'], [231, 'fotos'], [246, 'sneler'], [250, 'lekkerer']]) assert.equal(as(nr, a), 'wrong', a); assert.equal(as(231, 'foto’s'), 'correct');
+  for (const x of new Set(MORE.map(b => b.topic))) { const c = MORE.filter(b => b.topic === x).map(moreExercise).filter(e => e.options.length); if (c.length) assert.ok(c.filter(e => e.options[0] === e.answers[0][0]).length <= c.length * 0.7, x); }
+});

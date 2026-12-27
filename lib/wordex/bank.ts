@@ -3,6 +3,7 @@
 // ordinary sentence there (3 of 20 subordinate clauses). A learner only gets a sentence whose number is in APPROVED: the owner
 // reads them one by one. No AI, no database here. More sentences = more lines; never change a number, it is stored as "vast-<nr>".
 import {comboKey, turnsOf, type Wrong} from './plan.ts';
+import {normAnswer} from '../answers.ts';
 import {mixed, type Exercise} from './check.ts';
 import {GAPS, gapExercise, type Gap} from './bankGap.ts';
 import {MORE, moreExercise, type More} from './bankMore.ts';
@@ -69,11 +70,20 @@ export function toExercise(b: Any): Exercise {
     notes: [inv ? {k: 'Na “{0}” komt eerst het werkwoord en dan pas “{1}”: {2}.', a: [b.start, b.subject, `${b.start} ${verb} ${b.subject}`]} : {k: 'Na “{0}” staat het werkwoord achteraan: {1}.', a: [b.start.split(' ').pop()!, verb]}], extra: {inf: b.inf}};
 }
 const plain = (s: string) => s.toLowerCase().trim().replace(/^(de|het|een|zich) /, '');
+/** Is this the word, or the preposition with its verb, that went wrong in the lesson? "twee huizen" → huizen, "wacht op de bus" → wacht op. */
+const SMALL = new Set('de het een ik je jij hij ze zij we wij is zijn heb heeft hebben niet geen mijn naar voor met van aan op in om'.split(' '));
+export function saidIn(b: Any, said: string[]): boolean {
+  if (!('help' in b)) return false; const e = moreExercise(b), target = normAnswer(e.answers[0][0]), rest = normAnswer(e.sentence.replace('___', ' ')).split(' ').filter(w => w.length > 2 && !SMALL.has(w));
+  return said.some(s => { const w = normAnswer(s).split(' '); return w.includes(target) && (!!b.key && b.topic !== 'nl-reflexive' || rest.some(x => w.includes(x))); });
+}
+/** The same for an exercise in stock ("vast-239"). */
+export const saidVariant = (e: {variant?: string; topic: string | null}, wrong: Wrong[] = []) => { const b = ALL.find(x => 'vast-' + x.nr === e.variant); return !!b && saidIn(b, wrong.filter(f => f.topic === e.topic).flatMap(f => f.said || [])); };
 /** The fixed sentences of a new batch: the turns that these topics would have had, without what the learner already has. First
  *  the ones with a word of a lesson mistake, then with a word of the learner's own list, then the own level. */
 export function pickFixed(topics: TopicCode[], level: string, count: number, have: string[], wrong: Wrong[] = [], ok: number[] = APPROVED, list: {id: string; term: string}[] = []): Exercise[] {
   const own = new Set(list.map(w => plain(w.term))), slips = new Map(wrong.map(f => [f.topic, new Set(list.filter(w => f.words.includes(w.id)).map(w => plain(w.term)))]));
-  const rank = (b: Any) => { const k = 'text' in b ? b.key : b.inf; return slips.get(b.topic)?.has(k) ? 0 : k && own.has(k) ? 1 : 2; };
+  const said = new Map(wrong.map(f => [f.topic, f.said || []]));
+  const rank = (b: Any) => { const k = 'text' in b ? b.key : b.inf; return slips.get(b.topic)?.has(k) || saidIn(b, said.get(b.topic) || []) ? 0 : k && own.has(k) ? 1 : 2; };
   const turns = turnsOf(topics, wrong), left = new Map(turns.map(t => [t, isFixed(t) ? bankFor(t, level, ok).filter(b => !have.includes('vast-' + b.nr)).map((b, i) => ({b, i})).sort((x, y) => rank(x.b) - rank(y.b) || x.i - y.i).map(x => x.b) : []])), out: Exercise[] = [];
   for (let i = 0, turn = 0; i < count && turns.length; i++) { if (i % 4 === 3) continue; const b = left.get(turns[turn++ % turns.length])!.shift(); if (b) out.push(toExercise(b)); }
   return out;
