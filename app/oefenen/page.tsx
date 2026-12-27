@@ -6,7 +6,7 @@ import {Gamepad2,Sparkles,Settings2,SlidersHorizontal} from 'lucide-react';
 import {OpenHomeworkCard} from '../../components/OpenHomework';
 import Nav from '../../components/Nav';
 import {useMyStudentProfiles} from '../../components/StudentPortal';
-import {useMyLanguageCards} from '../../components/Languages';
+import {TeacherTabs,useMyLanguageCards} from '../../components/Languages';
 import {useLearnerPrefs} from '../../components/LearnerPrefs';
 import {Flag} from '../../components/Flag';
 import {Select} from '../../components/Select';
@@ -51,6 +51,7 @@ function Page(){
     {pick!=='mine'&&<small className="muted pr-tmp">{t('Tijdelijk oefenniveau; je profielniveau blijft {0}.',ownLevel)}</small>}
     <Link className="linklike pr-set" href="/account#talen"><Settings2 size={14}/> {t('Mijn niveaus aanpassen')}</Link>
    </section>
+   <TeacherTabs card={card} current={rel} teacherName={teacherName} onPick={id=>router.push('/oefenen?student='+id)}/>
    {/* v76: the SAME daily route as on Overzicht (one session, one source) + personal recommendations with mixed practice */}
    {/* v114: one clear start (open homework, then the daily route); every other choice behind "Zelf een oefening kiezen" */}
    {rel&&<OpenHomeworkCard studentId={rel.id}/>}
@@ -61,7 +62,6 @@ function Page(){
    {/* v71: "Oefenen" from Mijn leerlijn opens this existing generator with that grammar topic as focus */}
    {rel&&<section className="oef-self" id="zelf"><h3><Sparkles size={17}/> {t("Zelf oefeningen laten maken")}</h3><p className="muted">{t("Zelfgemaakte oefeningen; dit is geen officieel huiswerk van je docent.")}</p><SelfPractice key={rel.id+'|'+(onderwerp||'')} studentId={rel.id} level={level} topic={onderwerp||undefined}/></section>}
    </details>
-   {card.relations.length>1&&rel&&<p className="muted small">{t('Je oefent bij: {0}',teacherName(rel.id)||t('Docent'))}</p>}
   </>}
  </>
 }

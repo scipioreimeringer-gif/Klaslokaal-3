@@ -377,3 +377,9 @@ Pas aan voor leerlingen na uitdrukkelijk akkoord.
 - `supabase/v178.sql`: `lesson_shares` (tekst die de leerling mag lezen) en `lesson_materials` (koppeling naar `library_access`: niet meer klaargezet = ook weg bij de les). Eerst v174.
 - `components/LessonShare.tsx`: de docent vult het in op de lespagina, de leerling leest het in `StudentLesson`. Vóór de SQL ziet de leerling niets extra's.
 - Privénotities blijven in `teacher_private_notes`, `lesson_goal_notes` en `goal_progress_notes`. Meldingen openden al de juiste opdracht (v175).
+
+## v179 — opruimen (fase 6 leerlingomgeving)
+- Leerling: de tabbladen Oefenen en Voortgang bij een taal zijn weg; `/oefenen` en `/voortgang` zijn de enige plek. Oude links gaan via `redirects()` in `next.config.mjs`.
+- `TeacherTabs` (`components/Languages.tsx`): twee docenten voor één taal, ook op Oefenen en Voortgang (`?student=`).
+- Docent: de lege pagina `/tools` is weg. Ongebruikte schermdelen verwijderd (`ReadyForYou`, `StudentProgress`, `lib/ready`, `lib/conjugation` en losse onderdelen). Geen SQL, geen gegevens gewist.
+- Bewust gebleven: `/portugees`, `/lesruimte` (oude lesteksten), Bord, Opnames, Taken en Meldingen.

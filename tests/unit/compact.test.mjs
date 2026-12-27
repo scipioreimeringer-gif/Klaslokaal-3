@@ -5,7 +5,6 @@ import {readFileSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {compactAnalysis, firstSentence} from '../../lib/analysis/compact.ts';
-import {readyFor, hasReady} from '../../lib/ready.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const read = f => readFileSync(path.join(root, f), 'utf8');
@@ -66,42 +65,6 @@ test('nothing relevant → no points (the view then says so), long tips are cut 
   assert.ok(long.length <= 61 && long.endsWith('…'));
 });
 
-const DATA = {
-  students: [{id: 'r1'}, {id: 'r2'}],
-  assignments: [
-    {id: 'a1', student_id: 'r1', title: 'Perfectum oefenen', published_at: '2026-11-10T10:00:00Z'},
-    {id: 'a2', student_id: 'r1', title: 'Al ingeleverd', published_at: '2026-11-09T10:00:00Z'},
-    {id: 'a3', student_id: 'r1', title: 'Concept', published_at: null},
-    {id: 'a4', student_id: 'r2', title: 'Ander vak', published_at: '2026-11-11T10:00:00Z'},
-  ],
-  submissions: [{assignment_id: 'a2'}],
-  vocab: [
-    {student_id: 'r1', status: 'new', due_at: '2026-11-01T00:00:00Z', translation: 'bike'},
-    {student_id: 'r1', status: 'practicing', due_at: '2026-12-30T00:00:00Z', translation: 'house'},
-    {student_id: 'r1', status: 'new', due_at: '2026-11-01T00:00:00Z', translation: ''},
-    {student_id: 'r2', status: 'new', due_at: '2026-11-01T00:00:00Z', translation: 'casa'},
-  ],
-  summaries: [
-    {student_id: 'r1', id: 's1', lesson_date: '2026-11-03', final: {}},
-    {student_id: 'r1', id: 's2', lesson_date: '2026-11-12', final: {}},
-  ],
-};
-test('Voor jou klaar: only published, not yet submitted homework; per relation, newest first', () => {
-  const [r1, r2] = readyFor(DATA, Date.parse('2026-11-17T12:00:00Z'));
-  assert.deepEqual(r1.homework, [{id: 'a1', title: 'Perfectum oefenen'}]);
-  assert.deepEqual(r2.homework, [{id: 'a4', title: 'Ander vak'}], 'homework of another teacher stays with that relation');
-});
-test('Voor jou klaar: words due for review that can be shown as flashcards', () => {
-  const [r1, r2] = readyFor(DATA, Date.parse('2026-11-17T12:00:00Z'));
-  assert.equal(r1.dueWords, 1, 'not the one due next month, not the one without a meaning');
-  assert.equal(r2.dueWords, 1);
-});
-test('Voor jou klaar: the latest approved lesson report; empty when there is nothing', () => {
-  const [r1, r2] = readyFor(DATA, Date.parse('2026-11-17T12:00:00Z'));
-  assert.equal(r1.latest.id, 's2'); assert.equal(r2.latest, null);
-  const empty = readyFor({students: [{id: 'x'}], assignments: [], submissions: [], vocab: [], summaries: []})[0];
-  assert.ok(!hasReady(empty));
-});
 
 test('wiring: dashboard section, student data via RLS only, compact report everywhere the student reads it', () => {
   const home = read('app/home-client.tsx');
@@ -116,9 +79,6 @@ test('wiring: dashboard section, student data via RLS only, compact report every
   assert.match(dd, /select\('id,student_id,title,published_at'\)/);
   assert.match(dd, /select\('student_id,status,due_at,translation,term,pos,lang,source'\)/, 'v43: + term for the real word count');
   assert.match(dd, /rpc\('student_lesson_summaries',\{sid:id\}\)\.then/, 'reports via the existing approved-only function, tagged per relation');
-  const r = read('components/ReadyForYou.tsx');
-  assert.ok(!/supabase|\.from\(|\.rpc\(|authedPost|\/api\/ai/.test(r), 'the section itself queries nothing and calls no AI');
-  assert.match(r, /\/oefenen\?student=\$\{rel\.id\}&spel=flashcards/);
   assert.match(read('components/Learning.tsx'), /if\(start&&\(GAME_KINDS as string\[\]\)\.includes\(start\)&&sets&&sets\.words\.cards\.length>=2&&!autoStarted\.current\)/ /* v76: any game */);
   assert.match(read('components/Analysis.tsx'), /<CompactAnalysis doc=\{shownDoc/, 'Mijn lessen → lesverslagen: compact, full version behind "Meer details"');
   assert.match(read('components/CompactAnalysis.tsx'), /<details className="compact-more"><summary>\{detailsLabel\|\|tt\("Meer details"\)\}/);

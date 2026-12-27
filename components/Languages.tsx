@@ -1,5 +1,5 @@
 'use client';
-import {useCallback,useEffect,useMemo,useState} from 'react';
+import {useEffect,useMemo,useState} from 'react';
 import {Sel} from './Dropdown';
 import {usePathname} from 'next/navigation';
 import {useQueryParam} from '../lib/useQuery';
@@ -18,18 +18,7 @@ import type {StudentRecord} from '../lib/data';
 import {forChild} from '../lib/family';
 import {t} from '../lib/i18n';
 
-/** Self-study languages of the logged-in account (v29). Missing table → empty list + flag. */
-export function useSelfLanguages(){
- const {user}=useAuth();const [items,setItems]=useState<SelfLanguage[]>([]);const [ready,setReady]=useState(true);const [loaded,setLoaded]=useState(false);
- const load=useCallback(async()=>{if(!user)return;const {data,error}=await supabase()!.from('student_languages').select('id,language,level').order('created_at');if(error){setReady(false);setItems([])}else{setReady(true);setItems((data||[]) as SelfLanguage[])}setLoaded(true)},[user]);
- useEffect(()=>{void load()},[load]);
- return {items,ready,loaded,reload:load};
-}
 
-export function teacherLabel(card:LanguageCard<StudentRecord>,teacherName:(id:string)=>string){
- const names=card.relations.map(r=>teacherName(r.id)).filter(Boolean);
- return names.length?names.join(', '):t('Zelfstudie (nog geen docent)');
-}
 
 export function MyLanguages({lessons,vocab,loaded,teacherName}:{students?:StudentRecord[];lessons:{student_id:string}[];vocab:{student_id:string;status:string}[];loaded:boolean;teacherName:(id:string)=>string}){
  // exactly the same list as the sidebar (one source: useMyLanguageCards)
@@ -71,9 +60,15 @@ export function AddLanguage({existing,onClose,onAdded,ready}:{existing:LanguageC
  </div></div>
 }
 
+/** v179: two teachers for one language: choose whose lessons, words and progress. Also on Oefenen and Voortgang. */
+export function TeacherTabs({card,current,teacherName,onPick}:{card:LanguageCard<StudentRecord>;current:{id:string}|null;teacherName:(id:string)=>string;onPick:(id:string)=>void}){
+ const people=usePeople();
+ if(card.relations.length<2)return null;
+ return <div className="teacher-tabs" role="tablist" aria-label={t("Kies je docent")}>{card.relations.map(r=>{const tp=people.get(r.teacher_id);return <button key={r.id} role="tab" aria-selected={current?.id===r.id} onClick={()=>onPick(r.id)}><Avatar userId={r.teacher_id} name={teacherName(r.id)||'D'} size={26}/><span>{teacherName(r.id)||t("Docent")}</span>{tp?.teaching_languages?.length?<small>{tp.teaching_languages.map(languageName).join(', ')}</small>:null}</button>})}</div>
+}
 /** Header of one language environment: flag, level, teachers (switch between relations). */
 export function LanguageHeader({card,current,teacherName,onPick}:{card:LanguageCard<StudentRecord>;current:StudentRecord|null;teacherName:(id:string)=>string;onPick:(id:string)=>void}){
- const people=usePeople();const {d}=useStats(current?[current.id]:[]);const s=d?summarize(d,'all'):null;const name=current?teacherName(current.id):'';
+ const {d}=useStats(current?[current.id]:[]);const s=d?summarize(d,'all'):null;const name=current?teacherName(current.id):'';
  return <div className="lang-hero">
   <Flag code={card.code} size={52}/>
   <div className="grow"><p className="eyebrow-dark">{t("MIJN TAAL")}</p><h1>{languageName(card.code)}</h1><div className="sd-pills">
@@ -83,7 +78,7 @@ export function LanguageHeader({card,current,teacherName,onPick}:{card:LanguageC
    {s&&<><span className="pill"><BookOpenCheck size={14}/> {s.les.count} {s.les.count===1?t("les"):t("lessen")}</span><span className="pill"><BookOpen size={14}/> {t("{0} woorden",s.voc.total)}</span>
     <span className="pill tone-gold"><Flame size={14}/> {t("{0} dagen op rij",s.st.current)}</span></>}
   </div></div>
-  {card.relations.length>1&&<div className="teacher-tabs" role="tablist" aria-label={t("Kies je docent")}>{card.relations.map(r=>{const tp=people.get(r.teacher_id);return <button key={r.id} role="tab" aria-selected={current?.id===r.id} onClick={()=>onPick(r.id)}><Avatar userId={r.teacher_id} name={teacherName(r.id)||'D'} size={26}/><span>{teacherName(r.id)||t("Docent")}</span>{tp?.teaching_languages?.length?<small>{tp.teaching_languages.map(languageName).join(', ')}</small>:null}</button>})}</div>}
+  <TeacherTabs card={card} current={current} teacherName={teacherName} onPick={onPick}/>
  </div>
 }
 

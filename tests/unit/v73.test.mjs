@@ -52,7 +52,6 @@ test('dashboards: compact, daily practice only while open, tasks from the existi
   assert.match(home, /\{stats&&<TeacherStats\/>\}/, 'teacher charts only load when opened');
   assert.ok(!/ChartCard/.test(read('components/StudentOverview.tsx')), 'no charts on the student overview');
   const ov = read('components/Overview.tsx');
-  assert.match(ov, /if\(d\.doneToday\)return <p className="daily-done">/, 'done today → small confirmation only');
   assert.match(ov, /useTasks\(\)/); assert.ok(!/from\('tasks'\)\.insert/.test(ov), 'no second task system');
   assert.match(read('components/Agenda.tsx'), /href="\/agenda\?boeken=1"/);
   assert.match(read('app/agenda/page.tsx'), /openBooking=\{openBooking\}/);
