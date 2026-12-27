@@ -49,8 +49,10 @@ function DoneRow({r, from, studentId, go}: {r: Row; from: string; studentId: str
 export function StudentReady({studentId, first, from}: {studentId: string; first: string; /** the teacher */ from: string}) {
   const {user} = useAuth(), {d, err, load} = useWork(studentId), [play, setPlay] = useState<string | null>(null), [msg, setMsg] = useState(''), [more, setMore] = useState(false), saving = useRef<Promise<unknown>>(Promise.resolve());
   const rows = useMemo(() => (d ? workRows({...d, busy: new Set(d.busy.keys())}) : []), [d]);
-  const {hit, missing} = useWorkLink(!!d && !err, rows, load), readyList = useRef<HTMLUListElement>(null);
-  useEffect(() => { if (!hit) return; const r = rows.find(x => x.key === hit.key); setMsg(''); if (r?.status === 'done') { setPlay(null); setMore(true); } else if (r?.assignment) { setPlay(r.assignment.id); requestAnimationFrame(() => readyList.current?.querySelector('.playing')?.scrollIntoView({block: 'start', behavior: 'smooth'})); } }, [hit]); // eslint-disable-line react-hooks/exhaustive-deps
+  const {hit, missing} = useWorkLink(!!d && !err, rows, load), readyList = useRef<HTMLUListElement>(null), goTo = useRef<string | null>(null);
+  useEffect(() => { if (!hit) return; const r = rows.find(x => x.key === hit.key); setMsg(''); if (r?.status === 'done') { setPlay(null); setMore(true); } else if (r?.assignment) { setPlay(r.assignment.id); goTo.current = r.assignment.id; } }, [hit]); // eslint-disable-line react-hooks/exhaustive-deps
+  // v175: only once the opened homework is really on the page (one frame after the click was sometimes too early)
+  useEffect(() => { if (play && goTo.current === play) { goTo.current = null; readyList.current?.querySelector('.playing')?.scrollIntoView?.({block: 'start', behavior: 'smooth'}); } }, [play, hit]);
   useSeen(d && play ? {student: studentId, kinds: ['homework_new'], ref: play} : null);
   if (err) return <section className="card" role="alert"><p>{err}</p><button type="button" className="button" onClick={() => void load()}>{t('Opnieuw proberen')}</button></section>;
   if (!d || !user) return <section className="card"><div className="loader small"/></section>;

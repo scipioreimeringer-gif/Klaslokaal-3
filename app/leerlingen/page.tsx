@@ -8,6 +8,7 @@ import Nav from '../../components/Nav';
 import {useAuth} from '../../components/Auth';
 import {StudentWorkspace} from '../../components/StudentData';
 import {supabase} from '../../lib/supabase';
+import {clearNote,histories} from '../../lib/teacherNotes';
 import {ActiveStudents} from '../../components/FilterList';
 import {useQueryParam} from '../../lib/useQuery';
 import {loadStudents,MIGRATION_HINT,type StudentRecord} from '../../lib/data';
@@ -72,7 +73,7 @@ function StudentsPage(){
  async function hardDelete(s:StudentRecord){const typed=prompt(t("DEFINITIEF VERWIJDEREN\n\nDit verwijdert bij jou: lesnotities, bord en canvas, woordenlijst, leerdoelen, huiswerk, oefenresultaten, analyses en opnames van {0}. Dit kan niet ongedaan worden gemaakt.\nHet Google-account van de leerling en gegevens bij andere docenten blijven bestaan.\n\nTyp de naam \"{1}\" om te bevestigen:", s.name, s.name));if(typed===null)return;if(typed.trim()!==s.name.trim()){setMessage(t("Naam kwam niet overeen; niets verwijderd."));return}
   const db=supabase()!;let recs=await db.from('lesson_recordings').select('storage_path,teacher_track_path,student_track_path').eq('student_id',s.id);if(recs.error)recs=await db.from('lesson_recordings').select('storage_path').eq('student_id',s.id) as typeof recs;const files=(recs.data||[]).flatMap(r=>[r.storage_path,r.teacher_track_path,r.student_track_path]).filter(Boolean) as string[];if(files.length)await db.storage.from('recordings').remove(files);
   const {error}=await db.from('students').delete().eq('id',s.id);setMessage(error?t("Verwijderen mislukt: ")+error.message:t("{0} en alle bijbehorende lesgegevens zijn verwijderd.", s.name));if(!error){select('');await load()}}
- const load=useCallback(async()=>{const db=supabase();if(!db||!user)return;const r=await loadStudents(db,{teacherId:user.id});if(r.error)setMessage(r.error);else if(!r.v27)setMessage(t(MIGRATION_HINT));setItems(r.data)},[user]);
+ const load=useCallback(async()=>{const db=supabase();if(!db||!user)return;const [r,hist]=await Promise.all([loadStudents(db,{teacherId:user.id}),histories(db)]);if(r.error)setMessage(r.error);else if(!r.v27)setMessage(t(MIGRATION_HINT));setItems(r.data.map(s=>s.history||!hist.get(s.id)?s:{...s,history:hist.get(s.id)!}))},[user]);
  useEffect(()=>{void load()},[load]);useEffect(()=>{setInviteLink('');setSaveState('')},[selected]);useEffect(()=>{if(wantNew)nameRef.current?.focus()},[wantNew]);
  const current=items.find(x=>x.id===selected);const kin=current?relatives(current,items):{languages:[],siblings:[]};const [sibFor,setSibFor]=useState('');
  // v101: the separate Tekstbord is replaced by the Canvas; a link to the old text stays only where there is text in it
@@ -83,7 +84,7 @@ function StudentsPage(){
  async function invite(){if(!current)return;
   if(trial(current)){setBusy(true);setInviteLink('');const bad=await keyProblem(),url=bad?'':await trialUrl(current.id);setBusy(false);setMessage(url?'':bad||t('Het openen is niet gelukt. Controleer je internet en probeer het opnieuw.'));setInviteLink(url);return}
   setBusy(true);const {data,error}=await supabase()!.rpc('create_student_invitation',{target_student:current.id});setBusy(false);if(error){setMessage(t("Uitnodiging mislukt: ")+error.message);return}const can=await fetch('/api/invitation',{method:'POST',body:JSON.stringify({token:data})}).then(r=>r.json().catch(()=>null)).catch(()=>null) as {state?:string}|null;setDirect(can?.state==='ask');setMessage(can?.state==='ask'?'':await keyProblem());setInviteLink(window.location.origin+'/uitnodiging?token='+encodeURIComponent(data));}
- function edit(field:Field,value:string){if(!current)return;const id=current.id;setItems(a=>a.map(x=>x.id===id?{...x,[field]:value}:x));setSaveState(t("Wijzigingen…"));clearTimeout(timers.current[field]);timers.current[field]=setTimeout(async()=>{const {error}=await supabase()!.from('students').update({[field]:value,updated_at:new Date().toISOString()}).eq('id',id);setSaveState(error?t("Opslaan mislukt: ")+error.message:t("Opgeslagen ✓"))},700)}
+ function edit(field:Field,value:string){if(!current)return;const id=current.id;setItems(a=>a.map(x=>x.id===id?{...x,[field]:value}:x));setSaveState(t("Wijzigingen…"));clearTimeout(timers.current[field]);timers.current[field]=setTimeout(async()=>{const {error}=await supabase()!.from('students').update({[field]:value,updated_at:new Date().toISOString()}).eq('id',id);const bad=error?error.message:field==='history'&&!value?await clearNote(supabase()!,{historyOf:id}):'';setSaveState(bad?t("Opslaan mislukt: ")+bad:t("Opgeslagen ✓"))},700)}
  if(!canTeach||mode!=='teacher')return <div className="notice">{t("Leerlingbeheer is alleen beschikbaar in je docentprofiel")}{canTeach?t(" — wissel rechtsboven naar \"Docent\"."):'.'}</div>;
  if(current)return <>
   <header className="student-head">

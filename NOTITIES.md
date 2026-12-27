@@ -338,7 +338,17 @@ Pas aan voor leerlingen na uitdrukkelijk akkoord.
   weg in `upcoming()` in `lib/lessons.ts`; alleen in deze lijst, de tellingen en bedragen zijn niet veranderd.
 - `Figures` = lescijfers, `FinanceOverview` = geld (met Openstaand in de strook en het oogje voor alle bedragen, `teachy-money-hide`).
 
----
+## v173 — leerlingmenu en docentnotities (wens eigenaar 27 december 2026)
+- Menu leerling: Huiswerk is geen apart item meer (aantal achter de taal; ook op Overzicht en onder de bel), Mijn lessen opent `/mijn-profiel?tab=lessen`,
+  Mijn account = `/docenten` (nieuw), `/betalingen` (leerling ziet alleen de eigen betalingen) en `/account`. Oude links blijven werken.
+- `supabase/v173.sql`: notitie bij lesonderwerp en leerdoel en de vrije lesgeschiedenis verhuizen naar tabellen die alleen de eigen docent leest.
+  De app werkt voor en na deze SQL (`lib/teacherNotes.ts`), maar de afscherming geldt pas als de SQL is uitgevoerd.
+
+## v174 — overzicht over alle talen en een startpagina per taal (fase 2 leerlingomgeving)
+- `components/StudentOverview.tsx` (Overzicht): volgende les, vandaag te doen (huiswerk van alle docenten + dagelijkse oefeningen per taal), Mijn talen
+  (met "Taal toevoegen"), deze week, laatste twee betalingen, docenten. `components/StudentDash.tsx` = tab Home van één taal: één grote volgende stap.
+- Volgorde van die stap: `lib/nextStep.ts` (huiswerk → dagelijks → woorden herhalen → zelf oefenen). XP, weekdoel en prestaties staan ingeklapt onder "Mijn cijfers".
+- Geen SQL. Zelfde hooks als Voortgang en Oefenen; `useStats` laadt gelijktijdige aanvragen één keer. AI-vragen worden op Overzicht alleen voor de actieve taal klaargezet.
 
 ## Meldingen (v175)
 - Regels in `supabase/v175.sql` (na v170): triggers maken de meldingen, `read_at` is de enige gelezen-status. Eén ongelezen melding per opdracht, gesprek of woordenlijst.

@@ -34,8 +34,8 @@ function Page(){
   {!loaded||!mine.loaded?<div className="loader small"/>:!card?<section className="card"><h2>{t("Nog geen talen")}</h2><p>{t("Voeg op je dashboard een taal toe die je leert, of vraag je docent om je toe te voegen met het e-mailadres van dit account. Daarna verschijnt hier een uitnodiging die je kunt accepteren.")}</p><Link className="button" href="/">{t("Naar mijn dashboard")}</Link></section>:<>
    <LanguageHeader card={card} current={current} teacherName={teacherName} onPick={id=>go(card.code,id)}/>
    <SelfStudyExtra card={card}/>
-   <p className="muted small">{t("Alleen jij en je docent kunnen dit zien. Privénotities van je docent zijn nooit zichtbaar.")}</p>
    {current?<StudentPortal key={current.id} profile={current} teacherName={teacherName(current.id)} initialTab={tab} compact/>:<SelfStudy card={card} onChanged={()=>mine.reload()}/>}
+   {current&&<small className="muted ld-foot">{t("Alleen jij en je docent kunnen dit zien. Privénotities van je docent zijn nooit zichtbaar.")}</small>}
   </>}
  </>
 }

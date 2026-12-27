@@ -3,10 +3,9 @@ import {Logo} from './Logo';
 import Link from 'next/link';
 import {usePathname,useRouter} from 'next/navigation';
 import {useEffect,useState,useSyncExternalStore} from 'react';
-import {LayoutDashboard,UsersRound,Video,CalendarDays,Sparkles,Library,Settings,BookOpen,Menu,LogOut,Presentation,Home,Route,Gamepad2,ClipboardList,Wallet,TrendingUp,PanelLeftClose,PanelLeftOpen,Globe} from 'lucide-react';
+import {LayoutDashboard,UsersRound,Video,CalendarDays,Sparkles,Library,Settings,BookOpen,Menu,LogOut,Presentation,Home,Route,Gamepad2,Wallet,TrendingUp,PanelLeftClose,PanelLeftOpen,Globe} from 'lucide-react';
 import {Bell} from './Bell';
 import {ChatButton} from './Chat';
-import {HomeworkBadge} from './OpenHomework';
 import {ChildChooser,ChildSwitch,FamilyFromUrl} from './Family';
 import {LanguagePicker} from './I18n';
 import {useAuth} from './Auth';
@@ -16,6 +15,7 @@ import {AssistantLauncher} from './Assistant';
 import {Avatar} from './Avatar';
 import {SideLanguages} from './Languages';
 import {Suspense} from 'react';
+import {useQueryParam} from '../lib/useQuery';
 import {t as tt} from '../lib/i18n';
 
 // v97: the collapsed sidebar is one shared state (localStorage + a class on <html> set before first paint by app/layout.tsx).
@@ -43,22 +43,25 @@ function Frame({children}:{children:React.ReactNode}){
  // share tabs at the top of the page; managing teachers (admin), connections and the account are under Instellingen.
  const work=[{href:'/',icon:LayoutDashboard,label:tt('Dashboard')},{href:'/agenda',icon:CalendarDays,label:tt('Agenda')},{href:'/leerlingen',icon:UsersRound,label:tt('Leerlingen')},{href:'/leerlijnen',icon:Library,label:tt('Lesmateriaal')},{href:'/agenda/proeflessen',icon:Globe,label:tt('Proeflessen')},{href:'/betalingen',icon:Wallet,label:tt('Betalingen')},{href:'/account',icon:Settings,label:tt('Instellingen')}];
  const material=[{href:'/leerlijnen',icon:Route,label:tt('Leerlijnen')},{href:'/bibliotheek',icon:Library,label:tt('Bibliotheek')},{href:'/tools',icon:Sparkles,label:tt('AI & tools')}];
- // v114: homework has its own menu item with the number of open assignments (was hidden in Mijn lessen → Huiswerk)
- const studentNav=[{href:'/',icon:Home,label:tt('Overzicht')},{href:HW_HREF,icon:ClipboardList,label:tt('Huiswerk')},{href:'/oefenen',icon:Gamepad2,label:tt('Oefenen')},{href:'/mijn-profiel',icon:BookOpen,label:tt('Mijn lessen')},{href:'/voortgang',icon:TrendingUp,label:tt('Voortgang')},{href:'/agenda',icon:CalendarDays,label:tt('Agenda')},{href:'/klaslokaal/live',icon:Video,label:tt('Klaslokaal')}];
+ // v173 (owner): one place per question. Homework is not a separate item any more: it is in the language (number of open
+ // assignments behind the language), on Overzicht and under the bell. Mijn lessen opens the lessons, not the same page as a language.
+ const studentNav=[{href:'/',icon:Home,label:tt('Overzicht')},{href:'/oefenen',icon:Gamepad2,label:tt('Oefenen')},{href:LESSONS_HREF,icon:BookOpen,label:tt('Mijn lessen')},{href:'/voortgang',icon:TrendingUp,label:tt('Voortgang')},{href:'/agenda',icon:CalendarDays,label:tt('Agenda')},{href:'/klaslokaal/live',icon:Video,label:tt('Klaslokaal')}];
+ const studentAccount=[{href:'/docenten',icon:UsersRound,label:tt('Mijn docenten')},{href:'/betalingen',icon:Wallet,label:tt('Betalingen')},{href:'/account',icon:Settings,label:tt('Instellingen')}];
  const links=mode==='teacher'?work:studentNav;
- const item=({href,icon:Icon,label}:(typeof work)[number])=><Link className={active(href)?'active':''} href={href} key={href} title={collapsed?label:undefined} aria-label={label} onClick={()=>setOpen(false)}><Icon size={18}/><span className="nl">{label}</span>{href===HW_HREF&&user&&<HomeworkBadge/>}</Link>;
+ const item=({href,icon:Icon,label}:(typeof work)[number])=><Link className={active(href)?'active':''} href={href} key={href} title={collapsed?label:undefined} aria-label={label} onClick={()=>setOpen(false)}><Icon size={18}/><span className="nl">{label}</span></Link>;
  const both=canTeach&&studentLinks.length>0;
  const meta=(user?.user_metadata||{}) as {avatar_url?:string;picture?:string};const avatar=meta.avatar_url||meta.picture||'';
  const [roomHref,setRoomHref]=useState('/klaslokaal/live');useEffect(()=>{try{const id=localStorage.getItem('teachy-last-room');if(id&&/^[0-9a-f-]{36}$/i.test(id))setRoomHref('/klaslokaal/live?student='+id)}catch{/* private mode */}},[path]);
- const [hwTab,setHwTab]=useState(false);useEffect(()=>{setHwTab(/[?&]tab=huiswerk\b/.test(window.location.search))},[path]);
- const active=(href:string)=>href==='/'?path==='/':href===HW_HREF?path==='/mijn-profiel'&&hwTab:href==='/mijn-profiel'?path.startsWith(href)&&!hwTab:href==='/agenda'?path==='/agenda'||path.startsWith('/agenda/google'):href==='/leerlijnen'?MATERIAL.test(path):href==='/account'?/^\/(account|beheer)/.test(path):path.startsWith(href);
+ const [tab,setTab]=useState<string|null>(null);
+ const active=(href:string)=>href==='/'?path==='/':href===LESSONS_HREF?path==='/mijn-profiel'&&(tab==='lessen'||tab==='analyses'):href==='/agenda'?path==='/agenda'||path.startsWith('/agenda/google'):href==='/leerlijnen'?MATERIAL.test(path):href==='/account'?/^\/(account|beheer)/.test(path):path.startsWith(href);
  function switchTo(m:'teacher'|'student'){setMode(m);setOpen(false);router.push('/')}
  return <div className={'shell'+(collapsed?' side-collapsed':'')+(mode==='teacher'?' is-teacher':'')}>
   <aside className={'side'+(open?' open':'')}>
    <div className="side-head"><Link className="brand" href="/" onClick={()=>setOpen(false)}><Logo size={34}/><span>{tt("Lingavio")}</span></Link><button type="button" className="iconbtn side-fold" onClick={()=>persist(!collapsed)} title={collapsed?tt('Menu uitklappen'):tt('Menu inklappen tot iconen')} aria-label={collapsed?tt('Menu uitklappen'):tt('Menu inklappen tot iconen')}>{collapsed?<PanelLeftOpen size={18}/>:<PanelLeftClose size={18}/>}</button></div>
    <div className="navlabel">{mode==='teacher'?tt('Docent'):tt('Mijn leeromgeving')}</div>
    <nav className="navlinks">{links.map(item)}</nav>
-   {mode!=='teacher'&&<Suspense fallback={null}><SideLanguages onNavigate={()=>setOpen(false)}/></Suspense>}
+   {mode!=='teacher'&&<Suspense fallback={null}><TabWatch onTab={setTab}/><SideLanguages onNavigate={()=>setOpen(false)}/></Suspense>}
+   {mode!=='teacher'&&<div className="side-account"><div className="navlabel">{tt('Mijn account')}</div><nav className="navlinks" aria-label={tt('Mijn account')}>{studentAccount.map(item)}</nav></div>}
    <div className="sidebottom"><Link className="sideaccount" href="/account" title={tt('Instellingen')} onClick={()=>setOpen(false)}><Avatar className="teacheravatar" userId={user?.id} name={user?.email||'?'} size={34} google={avatar}/><div className="sideuser"><strong>{mode==='teacher'?(role==='admin'?tt("Beheerder"):tt('Docent')):tt('Leerling')}</strong><small>{user?.email||''}</small></div></Link><button className="iconbtn" title={tt('Uitloggen')} aria-label={tt('Uitloggen')} onClick={()=>void supabase()?.auth.signOut()}><LogOut size={17}/></button></div>
   </aside>
   {open&&<div className="side-scrim" onClick={()=>setOpen(false)}/>}
@@ -79,12 +82,14 @@ function Frame({children}:{children:React.ReactNode}){
    </header>
    {mode==='student'&&family.length>1&&<FamilyFromUrl/>}
    {/* v131: brothers/sisters on one account: first who is learning; agenda, account and classroom are for the whole family */}
-   <div className="page">{mode==='student'&&family.length>1&&!child&&!/^\/(agenda|account|klaslokaal|meldingen)/.test(path)?<ChildChooser/>:<>{mode==='teacher'&&canTeach&&MATERIAL.test(path)&&<nav className="tabs page-tabs" aria-label={tt('Lesmateriaal')}>{material.map(({href,icon:Icon,label})=><Link key={href} href={href} aria-current={path.startsWith(href)?'page':undefined}><Icon size={15}/> {label}</Link>)}</nav>}{children}</>}</div>
+   <div className="page">{mode==='student'&&family.length>1&&!child&&!/^\/(agenda|account|klaslokaal|betalingen|meldingen)/.test(path)?<ChildChooser/>:<>{mode==='teacher'&&canTeach&&MATERIAL.test(path)&&<nav className="tabs page-tabs" aria-label={tt('Lesmateriaal')}>{material.map(({href,icon:Icon,label})=><Link key={href} href={href} aria-current={path.startsWith(href)?'page':undefined}><Icon size={15}/> {label}</Link>)}</nav>}{children}</>}</div>
   </main>
   <AssistantLauncher/>
   <nav className="bottomnav" aria-label={tt("Snelmenu")}>{links.slice(0,mode==='teacher'?3:4).map(({href,icon:Icon,label})=><Link key={href} href={href} className={active(href)?'active':''}><Icon size={20}/><span>{label}</span></Link>)}{/* v168/v170: the AI button is in this bar (phone) or in the top bar, for everybody: it never floats over a text */}{user&&<button type="button" onClick={()=>window.dispatchEvent(new Event('teachy-assistant'))} aria-label={tt('AI-assistent openen')}><Sparkles size={20}/><span>{'AI'}</span></button>}<button onClick={()=>setOpen(true)}><Menu size={20}/><span>{tt("Meer")}</span></button></nav>
  </div>
 }
 const MATERIAL=/^\/(leerlijnen|bibliotheek|tools)/;
-const HW_HREF='/mijn-profiel?tab=huiswerk';
+const LESSONS_HREF='/mijn-profiel?tab=lessen';
+/** The tab in the address (also when only the tab changes); in <Suspense>, because reading the address needs it. */
+function TabWatch({onTab}:{onTab:(t:string|null)=>void}){const tab=useQueryParam('tab');useEffect(()=>{onTab(tab)},[tab,onTab]);return null}
 export default function Nav({children}:{children:React.ReactNode}){return <Frame>{children}</Frame>}

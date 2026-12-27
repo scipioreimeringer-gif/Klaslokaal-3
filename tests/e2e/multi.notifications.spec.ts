@@ -42,7 +42,7 @@ test('v175: new homework: the list marks nothing, a click opens it and it stays 
 });
 test('v175: homework opened from the dashboard, without the bell', async ({browser}) => {
   await give(nl, 'een'); await give(nl, 'twee'); const p = await open(browser, 'studentNl'); await expect(badge(p)).toHaveText('2', {timeout: 20_000});
-  await p.locator('.hw-todo').getByRole('link', {name: TAG + 'twee'}).click(); await expect(p.locator('.wk-ready .playing')).toContainText(TAG + 'twee', {timeout: 20_000}); await expect(badge(p)).toHaveText('1');
+  await p.locator('.ov-today').getByRole('link', {name: TAG + 'twee'}).click(); await expect(p.locator('.wk-ready .playing')).toContainText(TAG + 'twee', {timeout: 20_000}); await expect(badge(p)).toHaveText('1');
   await p.locator('.wk-ready > li', {hasText: TAG + 'een'}).getByRole('button', {name: 'Start'}).click(); await expect(badge(p)).toHaveCount(0); await p.context().close();
 });
 test('v175: two students hand in at the same time; the teacher looks through the profile, only that one goes, nothing is marked', async ({browser}) => {
@@ -68,7 +68,7 @@ test('v175: read on the phone, gone on the laptop; also in another tab', async (
   const top = async () => (await phone.locator('.wk-ready .playing').boundingBox())!.y; await expect.poll(top, {message: 'the homework itself is on the screen, below the bar'}).toBeLessThan(200); await phone.waitForTimeout(400); expect(await top()).toBeGreaterThan(55); await shot(phone, 'phone-homework');
   await laptop.waitForTimeout(3100); await laptop.evaluate(() => window.dispatchEvent(new Event('focus'))); await expect(badge(laptop)).toHaveCount(0);
   await give(nl, 'tab'); await laptop.waitForTimeout(3100); for (const x of [laptop, tab]) { await x.evaluate(() => window.dispatchEvent(new Event('focus'))); await expect(badge(x)).toHaveText('1'); }
-  await laptop.locator('.hw-todo').waitFor(); await laptop.reload(); await laptop.locator('.hw-todo').getByRole('link', {name: TAG + 'tab'}).click(); await expect(badge(laptop)).toHaveCount(0, {timeout: 20_000}); await expect(badge(tab)).toHaveCount(0); await phone.context().close(); await laptop.context().close();
+  await laptop.locator('.ov-today').waitFor(); await laptop.reload(); await laptop.locator('.ov-today').getByRole('link', {name: TAG + 'tab'}).click(); await expect(badge(laptop)).toHaveCount(0, {timeout: 20_000}); await expect(badge(tab)).toHaveCount(0); await phone.context().close(); await laptop.context().close();
 });
 test('v175: homework that was deleted meanwhile: a calm text, and the notification does not come back', async ({browser}) => {
   await give(nl, 'weg'); await give(nl, 'blijft'); const p = await open(browser, 'studentNl'); await expect(badge(p)).toHaveText('2', {timeout: 20_000}); await bell(p).click(); await expect(panel(p).locator('.fresh', {hasText: 'melding weg'})).toBeVisible(); await p.waitForTimeout(500);

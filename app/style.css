@@ -2625,6 +2625,29 @@ html body .fin-part .fm-strip b{font-size:16px;font-weight:650}.fin-part .fm-str
 /* the crown above the best month filled the whole chart */
 .ec-plot .ec-bars em svg{position:static;width:13px;height:13px}
 @media(max-width:640px){.th-home>.th-head{flex-wrap:wrap}}   /* German and Spanish: the button did not fit next to the title at 360 px */
+
+/* v173: student menu — a long language name plus the homework number stays inside the menu; Mijn account like Mijn talen */
+.side-langs .navlinks{grid-template-columns:minmax(0,1fr)}
+.side-account{margin-top:10px}
+.side{overflow:hidden auto}
+
+/* v174: Overzicht of the learner (all languages) and the start page of one language */
+.ov-hi,.ld-hi{margin:0;font-size:24px;letter-spacing:-.02em}
+.ov-top,.ld-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;align-items:stretch}
+.ov-top>*,.ld-cols>*{margin:0;min-width:0}.ov-today h2{margin:0;font-size:16px}
+.ov-next{display:grid}.ov-next>.panel{margin:0;border:0;color:#fff;background:linear-gradient(135deg,var(--petrol-800),var(--petrol-600))}
+.ov-next :is(.eyebrow-dark,.nl2-count,.muted,.next-topics){color:#cfeee8}.ov-next .nl2-open,.ov-next .nl2-empty .button{background:#fff;color:var(--petrol-800);box-shadow:none}
+button.fy-row{width:100%;border:0;font:inherit;text-align:left;cursor:pointer}.fy-row:focus-visible{outline:2px solid var(--teal-500);outline-offset:2px}
+.ld-rows{grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:10px}.ld-rows .fy-row{height:100%;padding:12px 14px}
+.ov-small{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px;align-items:start}.ov-small>.card{display:grid;gap:10px;margin:0;align-content:start}.ov-small h3{display:flex;align-items:center;gap:7px;margin:0;font-size:14px}.ov-small p{margin:0}
+.ld-big{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:20px 22px;border-radius:var(--radius-lg);color:#fff;background:linear-gradient(120deg,var(--petrol-800),var(--petrol-600))}
+.ld-big.wait{min-height:112px;justify-content:center;background:var(--panel);border:1px solid var(--line)}
+.ld-big .grow{display:grid;gap:4px;flex:1 1 220px;min-width:0}html body .ld-big h3{margin:0;color:#fff;font-size:22px;line-height:1.25;overflow-wrap:anywhere}.ld-big p{margin:0;color:#dcf3ef}html body .ld-big small{color:#cfeee8}.ld-big .button.light{color:var(--petrol-800)}
+.ld-ic{display:grid;place-items:center;width:48px;height:48px;border-radius:15px;background:rgba(255,255,255,.14);flex:none}
+.ld-done{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0;color:var(--ink-2);font-size:14px}.ld-done svg{color:var(--tone-green)}
+.lang-hero>.grow{min-width:0}.lang-hero .sd-pills{margin-top:8px}.ld-foot{display:block;margin-top:14px}.lang-hero .pill .avatar{border-radius:50%}
+@media(max-width:700px){.ov-hi,.ld-hi{font-size:21px}.ld-big{padding:16px}.ld-big .button{width:100%;justify-content:center}}
+
 /* v175: notifications: unread first, mark all, everything on /meldingen */
 .bell-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.bell-allread{display:inline-flex;align-items:center;gap:5px;min-height:36px;padding:0 8px;border:0;border-radius:10px;background:none;color:var(--teal-600);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}.bell-allread:hover{background:var(--dd-hover)}
 .bell-calm{display:flex;align-items:center;gap:10px;margin:4px 6px 8px;padding:12px;border-radius:12px;background:var(--teal-50);color:var(--teal-600);font-size:14px;font-weight:650}.bell-calm svg{flex:none}

@@ -1,6 +1,6 @@
 'use client';
 // v114: the learner's open homework (published by the teacher, not handed in yet) — one light query, shared by the
-// menu badge and the "Huiswerk te doen" card on Overzicht. Same rule as the task list (lib/tasks.ts studentTasks).
+// number behind a language in the menu and the "Huiswerk te doen" card on Overzicht. Same rule as the task list (lib/tasks.ts studentTasks).
 import {useEffect,useState} from 'react';
 import Link from 'next/link';
 import {BookOpen,ArrowRight} from 'lucide-react';
@@ -8,6 +8,7 @@ import {supabase} from '../lib/supabase';
 import {useAuth} from './Auth';
 import {dueIn} from '../lib/homework';
 import {workTitle} from '../lib/work';
+import {answered} from '../lib/nextStep';
 import {forChild} from '../lib/family';
 import {homeworkHref} from '../lib/notifications';
 import {t} from '../lib/i18n';
@@ -30,14 +31,26 @@ export function useOpenHomework(){
  useEffect(()=>{if(!user||!ids.length){setRows([]);return}let live=true;const f=(r:OpenHw[])=>{if(live)setRows(r)};subs.add(f);void load(user.id,ids).then(f);return()=>{live=false;subs.delete(f)}},[user?.id,ids.join(',')]);// eslint-disable-line react-hooks/exhaustive-deps
  return rows;
 }
-export function HomeworkBadge(){const r=useOpenHomework();return r&&r.length?<span className="nav-badge" aria-label={t('{0} open',r.length)}>{r.length}</span>:null}
-/** Overzicht: what to do first. Hidden when nothing is open. */
+/** Number of open assignments of the given teacher relations (the menu shows it behind the language). */
+export function HomeworkBadge({ids}:{ids:string[]}){const r=useOpenHomework();const n=(r||[]).filter(x=>ids.includes(x.student_id)).length;return n?<span className="nav-badge" title={t('Huiswerk te doen')} aria-label={t('Huiswerk te doen')+': '+t('{0} open',n)}>{n}</span>:null}
+/** v174: the state of ONE open assignment: number of questions and how many are answered (homework_progress, v170). null = loading. */
+export function useHomeworkState(id:string|undefined){
+ const [x,setX]=useState<{id:string;total:number;done:number}|null>(null);
+ useEffect(()=>{const db=supabase();if(!id||!db)return;let off=false;
+  void Promise.all([db.from('assignments').select('items:exercises->items').eq('id',id).maybeSingle(),db.from('homework_progress').select('answers').eq('assignment_id',id).maybeSingle()])
+   .then(([a,p])=>{if(off)return;const items=(a.data as {items?:unknown}|null)?.items,total=Array.isArray(items)?items.length:0;setX({id,total,done:answered((p.data as {answers?:unknown}|null)?.answers,total)})},()=>{if(!off)setX({id,total:0,done:0})});return()=>{off=true}},[id]);
+ return x&&x.id===id?x:null;
+}
+/** When it has to be handed in, in one short text ('' without a date). */
+export const dueLabel=(due:string|null)=>{const d=dueIn(due);return !d?'':d.days<0?t('{0} dagen te laat',-d.days):d.days===0?t('Vandaag inleveren'):d.days===1?t('Morgen inleveren'):t('Nog {0} dagen',d.days)};
+export const homeworkTitle=(x:{title:string})=>x.title==='Huiswerk'?t('Huiswerk'):x.title;
+/** Oefenen: what to do first. Hidden when nothing is open. */
 export function OpenHomeworkCard({studentId}:{studentId:string}){
  const r=useOpenHomework();const mine=(r||[]).filter(x=>x.student_id===studentId);if(!mine.length)return null;
  return <section className="sd-card hw-todo tone-blue" aria-label={t('Huiswerk te doen')}>
   <h3><BookOpen size={16}/> {t('Huiswerk te doen')} <span className="hw-todo-n">{mine.length}</span></h3>
-  <ul>{mine.slice(0,3).map(h=>{const d=dueIn(h.due_at);return <li key={h.id}><Link className="hw-todo-t" href={homeworkHref(studentId,h.id)}>{h.title==='Huiswerk'?t('Huiswerk'):h.title}</Link>
-   {d&&<small className={d.days<0?'danger-text':d.days<=1?'warn-text':'muted'}>{d.days<0?t('{0} dagen te laat',-d.days):d.days===0?t('Vandaag inleveren'):d.days===1?t('Morgen inleveren'):t('Nog {0} dagen',d.days)}</small>}</li>})}</ul>
+  <ul>{mine.slice(0,3).map(h=>{const d=dueIn(h.due_at);return <li key={h.id}><Link className="hw-todo-t" href={homeworkHref(studentId,h.id)}>{homeworkTitle(h)}</Link>
+   {d&&<small className={d.days<0?'danger-text':d.days<=1?'warn-text':'muted'}>{dueLabel(h.due_at)}</small>}</li>})}</ul>
   <Link className="button" href={mine.length===1?homeworkHref(studentId,mine[0].id):`/mijn-profiel?student=${studentId}&tab=huiswerk`}>{t('Huiswerk maken')} <ArrowRight size={15}/></Link>
  </section>;
 }

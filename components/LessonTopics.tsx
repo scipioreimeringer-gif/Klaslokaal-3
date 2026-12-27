@@ -7,6 +7,7 @@ import {useCallback,useEffect,useMemo,useState} from 'react';
 import {Sel} from './Dropdown';
 import {Plus,X,Check,BookMarked,Sparkles,Hand} from 'lucide-react';
 import {supabase} from '../lib/supabase';
+import {clearNote,lessonGoalNotes,withNote} from '../lib/teacherNotes';
 import {t,getLang} from '../lib/i18n';
 import {GOAL_STATUS_LABEL,shownStatus,subjectOf,type GoalStatus} from '../lib/learning';
 import {goalTitle,recommendTopics,REC_LABEL,topicInfo,visibleGoals} from '../lib/curriculum/topics';
@@ -32,7 +33,7 @@ export function LessonTopics({studentId,lessonId,lessonDate,collapsed}:{studentI
   let lg=l;if(l.error&&/note|sub/.test(l.error.message)){setV68(false);lg=await db.from('lesson_goals').select('id,goal_id,custom_title,outcome').eq('student_id',studentId).or(filter).order('created_at') as typeof l}
   setGoals(visibleGoals((g.data||[]) as G[],subject));setProg(Object.fromEntries(((p.data||[]) as P[]).map(x=>[x.goal_id,x])));
   const cut=Date.now()-60*86400e3;setErrKeys(new Set(((m.data||[]) as {key:string;lessons_seen:number;last_seen:string|null;hidden?:boolean}[]).filter(x=>!x.hidden&&x.lessons_seen>0&&Date.parse(x.last_seen||'1970')>cut).map(x=>x.key)));
-  setRows(((lg.data||[]) as LG[]));if(lg.error)setMsg(lg.error.message);
+  setRows(withNote((lg.data||[]) as LG[],await lessonGoalNotes(db,studentId),x=>x.id));if(lg.error)setMsg(lg.error.message);
   // v71: the student's open "Graag behandelen" requests (a wish, never planned or covered automatically)
   const rq=await db.from('topic_requests').select('id,goal_id').eq('student_id',studentId).eq('status','open');setReqs(rq.error?[]:(rq.data||[]) as {id:string;goal_id:string}[])},[studentId,lessonId,lessonDate]);
  useEffect(()=>{void load()},[load]);
@@ -45,7 +46,7 @@ export function LessonTopics({studentId,lessonId,lessonDate,collapsed}:{studentI
   const rq=goalId?reqs.find(x=>x.goal_id===goalId):null;if(rq)await supabase()!.from('topic_requests').update({status:'accepted',lesson_goal_id:(r.data as {id:string}).id,updated_at:new Date().toISOString()}).eq('id',rq.id);
   setPick('');setCustom('');await load()}
  async function del(id:string){await supabase()!.from('lesson_goals').delete().eq('id',id);setRows(r=>r.filter(x=>x.id!==id))}
- async function up(id:string,p:Partial<LG>){setRows(r=>r.map(x=>x.id===id?{...x,...p}:x));const r=await supabase()!.from('lesson_goals').update(p).eq('id',id);if(r.error)setMsg(r.error.message)}
+ async function up(id:string,p:Partial<LG>){setRows(r=>r.map(x=>x.id===id?{...x,...p}:x));const r=await supabase()!.from('lesson_goals').update(p).eq('id',id);const e=r.error?r.error.message:p.note===''?await clearNote(supabase()!,{lessonGoal:id}):'';if(e)setMsg(e)}
  // covered in the lesson: an untouched topic becomes "In ontwikkeling" (teacher action); an existing assessment is never changed
  async function outcome(x:LG,o:LG['outcome']){await up(x.id,{outcome:o});
   if(o==='covered'&&x.goal_id&&(!prog[x.goal_id]||prog[x.goal_id].status==='not_started')){const now=new Date().toISOString();

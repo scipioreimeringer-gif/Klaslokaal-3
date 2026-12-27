@@ -8,6 +8,7 @@ import {Sel} from './Dropdown';
 import {Plus,Search,Target,EyeOff,Eye,Pencil,X,CalendarDays,ListChecks,Check,Hand,Dumbbell} from 'lucide-react';
 import {InfoTip} from './InfoTip';
 import {supabase} from '../lib/supabase';
+import {clearNote,goalNotes,withNote} from '../lib/teacherNotes';
 import Link from 'next/link';
 import {NT2} from '../lib/curriculum/nt2';
 const NT2_BIG=new Set(NT2.filter(t=>t.big).map(t=>t.code));
@@ -49,7 +50,8 @@ export function LearningPath({student,viewer}:{student:Student;viewer:'teacher'|
   setGoals(visibleGoals((g.data||[]) as Goal[],subject));
   // v107: practice per learning-line topic (daily challenge / games), one small query; shown next to covered + official status
   void db.from('practice_items').select('item_key,correct_count,wrong_count,last_practiced_at').eq('student_id',student.id).like('item_key','gr:tp:%').limit(500).then(r=>setItems(r.error?[]:(r.data||[]) as ItemLite[]));
-  if(teacher){const m=await db.from('memory_patterns').select('kind,key,label,status,teacher_status,lessons_seen,clean_lessons,first_seen,last_seen,last_clean,hidden').eq('student_id',student.id);setMem(m.error?[]:((m.data||[]) as MemRow[]).filter(x=>!x.hidden))}setProg(Object.fromEntries(((p.data||[]) as GoalProgress[]).map(x=>[x.goal_id,x])));
+  if(teacher){const m=await db.from('memory_patterns').select('kind,key,label,status,teacher_status,lessons_seen,clean_lessons,first_seen,last_seen,last_clean,hidden').eq('student_id',student.id);setMem(m.error?[]:((m.data||[]) as MemRow[]).filter(x=>!x.hidden))}
+  const pr=(p.data||[]) as GoalProgress[];setProg(Object.fromEntries((teacher?withNote(pr,await goalNotes(db,student.id),x=>x.goal_id):pr).map(x=>[x.goal_id,x])));
   const rq=await db.from('topic_requests').select('id,goal_id,status,lesson_goal_id').eq('student_id',student.id);setReqOk(!rq.error);setReqs(rq.error?[]:(rq.data||[]) as Req[]);
   const st=s.data as {level?:string|null;target_level?:string|null}|null;if(st){if(st.level)setLevel(st.level);setTarget(st.target_level||'')}else if(s.error&&v34Error(s.error.message))setErr(V34);
  },[subject,student.id,teacher]);
@@ -74,7 +76,9 @@ export function LearningPath({student,viewer}:{student:Student;viewer:'teacher'|
     ...change,...(statusChanged?{basis,lesson_date:today()}:{}),updated_at:t0}});
   setProg(p=>({...p,...Object.fromEntries(rows.map(r=>[r.goal_id,r as GoalProgress]))}));
   const r=await supabase()!.from('student_goal_progress').upsert(rows,{onConflict:'student_id,goal_id'});
-  if(r.error){setErr(v34Error(r.error.message)?V34:r.error.message);await load()}
+  if(r.error){setErr(v34Error(r.error.message)?V34:r.error.message);await load();return}
+  // v173: an emptied note (an empty old column alone clears nothing)
+  if(change.note==='')for(const id of ids)if(prog[id]?.note){const e=await clearNote(supabase()!,{student:student.id,goal:id});if(e){setErr(e);await load()}}
  }
  async function applyBulk(){const ids=[...sel];if(!ids.length)return;await patch(ids,{status:bulk});setMsg(tt('{0} onderwerpen op “{1}” gezet.',ids.length,GOAL_STATUS_LABEL[bulk]));setSel(new Set())}
  async function intake(){const li=LEVELS.indexOf(intakeTo as typeof LEVELS[number]);const ids=active.filter(x=>x.status==='not_started'&&LEVELS.indexOf(x.level as typeof LEVELS[number])<=li).map(x=>x.g.id);

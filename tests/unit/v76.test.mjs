@@ -49,7 +49,7 @@ test('one central session: shared card, exact resume inside a round, existing ga
   assert.ok(!/askFast|\/api\/ai/.test(dr), 'resuming never generates again');
   const learning = read('components/Learning.tsx');
   assert.match(learning, /if\(o\.step!==false\)ctx\.onStep\?\.\(ok,x\.key\);/); assert.match(learning, /export function useGameSets\(/);
-  assert.match(read('components/StudentDash.tsx'), /<RouteCard studentId=\{studentId\}/);
+  assert.match(read('components/StudentDash.tsx'), /useDayRoute\(studentId,lang,level\)/);
   assert.match(read('app/oefenen/page.tsx'), /<RouteCard key=\{rel\.id\} studentId=\{rel\.id\}/);
   assert.match(read('app/oefenen/dagelijks/page.tsx'), /mode=\{mix\?'mixed':'daily'\}/);
   const sql = read('supabase/v76.sql'); assert.match(sql, /add column if not exists route jsonb/);

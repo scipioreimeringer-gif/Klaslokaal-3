@@ -9,6 +9,7 @@ import {formatDialogue, mergeSpeakers, speakingTime, unknownLines} from '../tran
 import {parseUtterances, wordCount, errorsOf, type Topic, type HistoryItem, type RawChunk} from '../analysis/core';
 import {runPipeline, PIPELINE_VERSION, type Ask, type Store, type AnalysisV2, type Stage} from '../analysis/pipeline';
 import {checkReportWords, detectCanvasVocab, vocabSources} from './vocab';
+import {lessonGoalNotes, withNote} from '../teacherNotes';
 import {fromRecording, vocabUnit} from '../vocab/unit';
 import {grammarLabel} from '../vocab/grammar';
 import {publishable} from '../analysis/catchup';
@@ -109,7 +110,7 @@ export async function runAnalysisJob(db: SupabaseClient, analysisId: string, opt
       test || !a.lesson_id ? null : db.from('lesson_teacher_notes').select('notes').eq('lesson_id', a.lesson_id).maybeSingle().then(r => (r.data as {notes?: string} | null)?.notes || '', () => ''),
       test ? Promise.resolve('') : canvasText(db, student.id, 4000),
       // v68: '*' also reads the teacher's observation (note) and outcome when v68.sql is installed
-      db.from('lesson_goals').select('*,curriculum_goals(title)').eq('student_id', student.id).eq('lesson_date', a.lesson_date).then(r => r.error ? [] : (r.data || []) as unknown as {goal_id: string | null; custom_title: string | null; outcome?: string; note?: string; sub?: string[]; curriculum_goals: {title: string} | null}[]),
+      db.from('lesson_goals').select('*,curriculum_goals(title)').eq('student_id', student.id).eq('lesson_date', a.lesson_date).then(async r => r.error ? [] : withNote((r.data || []) as unknown as {id: string; goal_id: string | null; custom_title: string | null; outcome?: string; note?: string; sub?: string[]; curriculum_goals: {title: string} | null}[], await lessonGoalNotes(db, student.id), x => x.id)),
       loadTopics(db, student.id, subject),
       test ? Promise.resolve([] as HistoryItem[]) : db.from('lesson_analyses').select('lesson_date,final,is_test,pipeline_version').eq('student_id', student.id).eq('status', 'approved').neq('id', analysisId).order('lesson_date', {ascending: false}).limit(5)
         .then(r => ((r.data || []) as {lesson_date: string; final: AnalysisV2 | null; is_test?: boolean; pipeline_version?: number}[])

@@ -38,8 +38,8 @@ test('navigation: teacher groups, six student items, collapsible to icons, build
   assert.match(nav, /className="top-room" href=\{roomHref\}/);
   // v162 (owner): one flat list, no groups that fold open
   for (const g of ['Lesmateriaal', 'Proeflessen', 'Betalingen', 'Instellingen']) assert.ok(nav.includes(`label:tt('${g}')`), g); assert.doesNotMatch(nav, /navgroup|teachy-nav-groups/);
-  // v114: Huiswerk got its own item (2nd, so it is in the phone's bottom bar), Mijn lessen moved after Oefenen
-  assert.match(nav, /const studentNav=\[\{href:'\/'.*'Overzicht'.*HW_HREF.*'Huiswerk'.*'\/oefenen'.*'\/mijn-profiel'.*'\/voortgang'.*'\/agenda'.*'\/klaslokaal\/live'/);
+  // v173 (owner): no separate Huiswerk item; Mijn lessen opens the lessons; teachers, payments and settings are Mijn account
+  assert.match(nav, /const studentNav=\[\{href:'\/'.*'Overzicht'.*'\/oefenen'.*LESSONS_HREF.*'Mijn lessen'.*'\/voortgang'.*'\/agenda'.*'\/klaslokaal\/live'/);
   assert.ok(!/studentNav=\[[^\]]*\/taken/.test(nav), 'no separate Taken item for students');
   assert.match(nav, /title=\{collapsed\?label:undefined\}/, 'tooltips when collapsed');
   assert.ok(!nav.includes('NEXT_PUBLIC_BUILD_SHA') && read('app/account/page.tsx').includes('NEXT_PUBLIC_BUILD_SHA'));
@@ -48,9 +48,9 @@ test('navigation: teacher groups, six student items, collapsible to icons, build
 
 test('dashboards: compact, daily practice only while open, tasks from the existing task list, stats lazy', () => {
   const home = read('app/home-client.tsx');
-  assert.match(home, /<TasksMini role="student" max=\{4\}\/>/); assert.match(home, /<TasksMini role="teacher"/);
+  assert.match(read('components/StudentOverview.tsx'), /<TasksMini role="student" max=\{4\} skip=\{\['hw','lesson'\]\}\/>/, 'v174: homework and the next lesson are listed once'); assert.match(home, /<TasksMini role="teacher"/);
   assert.match(home, /\{stats&&<TeacherStats\/>\}/, 'teacher charts only load when opened');
-  assert.ok(!/ChartCard/.test(home.slice(home.indexOf('function StudentHome'))), 'no charts on the student overview');
+  assert.ok(!/ChartCard/.test(read('components/StudentOverview.tsx')), 'no charts on the student overview');
   const ov = read('components/Overview.tsx');
   assert.match(ov, /if\(d\.doneToday\)return <p className="daily-done">/, 'done today → small confirmation only');
   assert.match(ov, /useTasks\(\)/); assert.ok(!/from\('tasks'\)\.insert/.test(ov), 'no second task system');

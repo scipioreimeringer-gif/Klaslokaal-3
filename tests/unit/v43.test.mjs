@@ -121,7 +121,7 @@ test('next lessons: "DAARNA" with the next three, clickable to the classroom', (
 });
 test('unlinking: teacher and student, checked on the server, nothing deleted', () => {
   assert.match(read('app/leerlingen/page.tsx'), /t\("Weet je zeker dat je deze leerling wilt ontkoppelen\?"\)/);
-  const home = read('app/home-client.tsx');
+  const home = read('components/MyTeachers.tsx');
   assert.match(home, /rpc\('student_leave_teacher',\{target:id\}\)/);
   assert.match(read('supabase/v28.sql'), /update public\.students set user_id = null, updated_at = now\(\) where id = target and user_id = \(select auth\.uid\(\)\);/);
   const v43 = read('supabase/v43.sql').replace(/--.*$/gm, '');

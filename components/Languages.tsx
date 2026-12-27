@@ -5,11 +5,13 @@ import {usePathname} from 'next/navigation';
 import {useQueryParam} from '../lib/useQuery';
 import {loadStudents} from '../lib/data';
 import Link from 'next/link';
-import {Plus,ChevronRight,Video,X,BookOpen,Trash2} from 'lucide-react';
+import {Plus,ChevronRight,X,BookOpen,BookOpenCheck,Flame,GraduationCap,Trash2} from 'lucide-react';
 import {supabase} from '../lib/supabase';
 import {useAuth} from './Auth';
 import {useLearnerPrefs} from './LearnerPrefs';
 import {Flag} from './Flag';
+import {HomeworkBadge} from './OpenHomework';
+import {summarize,useStats} from './Progress';
 import {Avatar,usePeople} from './Avatar';
 import {LANGUAGES,LEVELS,languageName,ownLearningCards,cardStats,type LanguageCard,type SelfLanguage} from '../lib/languages';
 import type {StudentRecord} from '../lib/data';
@@ -46,7 +48,6 @@ export function LanguageCards({cards,lessons,vocab,teacherName}:{cards:LanguageC
    <div className="lang-teachers">{c.relations.length?<TeacherFaces card={c} teacherName={teacherName}/>:<span className="muted small">{t("Zelfstudie · nog geen docent")}</span>}</div>
    <div className="lang-stats"><span><b>{st.lessons}</b> {st.lessons===1?t("les"):t("lessen")}</span><span>{st.pct===null?t("Nog geen woorden"):<><b>{st.mastered}</b>/{st.words} {t("woorden beheerst")}</>}</span></div>
    {st.pct!==null&&<div className="lang-progress" role="progressbar" aria-valuenow={st.pct} aria-valuemin={0} aria-valuemax={100} aria-label={t("Woorden beheerst")}><span style={{width:st.pct+'%'}}/></div>}
-   <span className="button small light lang-open">{t("Openen")}</span>
   </Link>})}</div>
 }
 
@@ -72,11 +73,16 @@ export function AddLanguage({existing,onClose,onAdded,ready}:{existing:LanguageC
 
 /** Header of one language environment: flag, level, teachers (switch between relations). */
 export function LanguageHeader({card,current,teacherName,onPick}:{card:LanguageCard<StudentRecord>;current:StudentRecord|null;teacherName:(id:string)=>string;onPick:(id:string)=>void}){
- const people=usePeople();
+ const people=usePeople();const {d}=useStats(current?[current.id]:[]);const s=d?summarize(d,'all'):null;const name=current?teacherName(current.id):'';
  return <div className="lang-hero">
   <Flag code={card.code} size={52}/>
-  <div className="grow"><p className="eyebrow-dark">{t("MIJN TAAL")}</p><h1>{languageName(card.code)}</h1><p className="muted">{card.level?t("Niveau {0}", card.level):t("Niveau nog onbekend")} · {card.relations.length?`${card.relations.length} ${card.relations.length===1?t("docent"):t("docenten")}`:t("zelfstudie")}</p></div>
-  {current&&<Link className="button" href={'/klaslokaal/live?student='+current.id}><Video size={16}/> {t("Naar de live les")}</Link>}
+  <div className="grow"><p className="eyebrow-dark">{t("MIJN TAAL")}</p><h1>{languageName(card.code)}</h1><div className="sd-pills">
+   {/* v174: the facts of this language in one line (same data as Voortgang); before they were three separate blocks */}
+   <span className="pill"><GraduationCap size={14}/> {current?.level||card.level||t("Niveau nog onbekend")}</span>
+   {current?<span className="pill"><Avatar userId={current.teacher_id} name={name||'D'} size={18}/> {name||t("Docent")}</span>:<span className="pill">{t("zelfstudie")}</span>}
+   {s&&<><span className="pill"><BookOpenCheck size={14}/> {s.les.count} {s.les.count===1?t("les"):t("lessen")}</span><span className="pill"><BookOpen size={14}/> {t("{0} woorden",s.voc.total)}</span>
+    <span className="pill tone-gold"><Flame size={14}/> {t("{0} dagen op rij",s.st.current)}</span></>}
+  </div></div>
   {card.relations.length>1&&<div className="teacher-tabs" role="tablist" aria-label={t("Kies je docent")}>{card.relations.map(r=>{const tp=people.get(r.teacher_id);return <button key={r.id} role="tab" aria-selected={current?.id===r.id} onClick={()=>onPick(r.id)}><Avatar userId={r.teacher_id} name={teacherName(r.id)||'D'} size={26}/><span>{teacherName(r.id)||t("Docent")}</span>{tp?.teaching_languages?.length?<small>{tp.teaching_languages.map(languageName).join(', ')}</small>:null}</button>})}</div>}
  </div>
 }
@@ -131,13 +137,13 @@ export function SideLanguages({onNavigate}:{onNavigate:()=>void}){
  // v54: the ACTIVE learning language stays highlighted everywhere (practice, lessons, …) until the student picks another
  const prefs=useLearnerPrefs();const onLang=path.startsWith('/mijn-profiel');
  const active=cards.some(c=>c.code===prefs.active)?prefs.active:cards[0]?.code||'';
- const current=onLang?(taal||cards.find(c=>c.relations.some(r=>r.id===sid))?.code||active):active;
+ const current=path==='/'?''/* v174: Overzicht is about all languages */:onLang?(taal||cards.find(c=>c.relations.some(r=>r.id===sid))?.code||active):active;
  if(!cards.length&&!pendingLinks.length)return null;
  return <div className="side-langs">
   <div className="navlabel">{t('Mijn talen')}</div>
   <nav className="navlinks" aria-label={t('Mijn talen')}>
    {cards.map(c=><Link key={c.code} href={'/mijn-profiel?taal='+c.code} className={current===c.code?'active':''} aria-current={current===c.code?'page':undefined} onClick={()=>{prefs.setActive(c.code);onNavigate()}}>
-    <Flag code={c.code} size={20}/><span className="grow">{languageName(c.code)}</span>{c.relations.length>1&&<small className="side-count" title={t('{0} docenten',c.relations.length)}>{c.relations.length}</small>}{!c.relations.length&&<small className="side-self">{t('zelfstudie')}</small>}</Link>)}
+    <Flag code={c.code} size={20}/><span className="grow">{languageName(c.code)}</span>{c.relations.length>1&&<small className="side-count" title={t('{0} docenten',c.relations.length)}>{c.relations.length}</small>}{!c.relations.length?<small className="side-self">{t('zelfstudie')}</small>:<HomeworkBadge ids={c.relations.map(r=>r.id)}/>}</Link>)}
    {pendingLinks.length>0&&<Link href="/" className="side-invite" onClick={onNavigate}><span className="side-dot" aria-hidden/>{t('{0} uitnodiging(en) om te accepteren',pendingLinks.length)}</Link>}
   </nav>
  </div>
