@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {cast, planExercises, plansFor} from '../../lib/wordex/plan.ts';
-import {judge, rework, settle, writeInput, written} from '../../lib/wordex/check.ts';
+import {judge, pair, rework, settle, writeInput, written} from '../../lib/wordex/check.ts';
 import {EVERYDAY, EVERYDAY_VERBS} from '../../lib/wordex/everyday.ts';
 import {confirm, ItemSchema, itemOf, othersInput, readerSays, readInput, repairable} from '../../lib/wordex/second.ts';
 import {noPerson, pastLetter, putRight, regularPast} from '../../lib/vocab/nlverb.ts';
@@ -103,4 +103,9 @@ test('word order with a verb everybody knows and a noun of the list', () => {
   assert.equal(rework(d, {sentence: '', start: '', parts: ['op de bus'], subject: 'ik'}, 'Ik kom later, omdat ik op de tram wacht.'), null); const say = JSON.parse(writeInput([p])).items[0].write; for (const x of ['"bus"', '"tuin"', '"boek"', 'omdat']) assert.ok(say.includes(x), x);
   const j = plansFor(bus, 'nl-inversion').find(x => x.variant === 'inv-w-1'), q = written(j, {id: 0, sentence: 'Morgen neem jij de bus naar school.', subject: 'jij', noun: '', article: '', start: 'Morgen', parts: ['de bus', 'naar school'], sense: ''}, 'A2'); assert.equal(q.plan.target[0], 'neem jij de bus naar school');
   for (const v of EVERYDAY_VERBS) { const x = EVERYDAY[v]; assert.ok([...x.present.flat(), ...x.pastSg, ...x.pastPl, x.participle, x.aux].every(Boolean) && x.present.length === 4 && /^(H|Z|H\/Z)$/.test(x.aux), v); }
+});
+test('the writer mixed up the numbers: every sentence finds its own word', () => {
+  const [a, b, c] = [W.toneel, W.zenuw, W.onthoud].map(x => plansFor(x, null).find(p => p.variant === 'word')), it = (id, sentence, sense) => ({id, sentence, subject: 'ik', noun: '', article: '', start: '', parts: [], sense});
+  const l = [it(0, 'Voor een spreekbeurt ben ik altijd {zenuwachtig}.', b.senses[0]), it(1, 'Vanavond sta ik op het {toneel}.', a.senses[0]), it(2, 'Dat is niets.', '')], o = pair([a, b, c], l, 'A2');
+  assert.deepEqual(o.map(x => typeof x.d === 'string' ? x.d : x.d.plan.term), ['het toneel', 'zenuwachtig', o[2].d]); assert.equal(typeof o[2].d, 'string', 'what fits nowhere is still thrown away'); assert.equal(o[0].w, l[1]);
 });

@@ -15,7 +15,7 @@ import {cleanUse, knownVerb, USE_SYSTEM, UseSchema} from '../../../lib/wordex/ve
 import {planExercises, senses, verbOf, type Combo, type Used, type Word} from '../../../lib/wordex/plan';
 import {readyTopics} from '../../../lib/wordex/topics';
 import {confirm, ItemSchema, itemOf, othersInput, OthersSchema, othersSystem, readInput, ReadSchema, readSystem, repairable, type Item, type Others, type Read} from '../../../lib/wordex/second';
-import {reviewInput, ReviewSchema, reviewSystem, settle, solveInput, SolveSchema, solveSystem, writeInput, writeSystem, WriteSchema, rework, written, type Draft, type Exercise} from '../../../lib/wordex/check';
+import {pair, reviewInput, ReviewSchema, reviewSystem, settle, solveInput, SolveSchema, solveSystem, writeInput, writeSystem, WriteSchema, rework, written, type Draft, type Exercise} from '../../../lib/wordex/check';
 
 export const maxDuration = 300;
 const BATCH = 9; // 10 exercises = two batches side by side = six short calls
@@ -90,7 +90,7 @@ async function make(req: Request, body: Body): Promise<Response> {
     const firstCheck = async (l: Draft[]) => { const [s, r] = await Promise.all([askCheck(SolveSchema, solveSystem(level), solveInput(l), {maxTokens: 9000, effort: 'low', log, names}), askCheck(ReviewSchema, reviewSystem(level), reviewInput(l), {maxTokens: 9000, effort: 'low', log, names})]); return {s: l.map((_, i) => s.items.find(x => x.index === i)), r: l.map((_, i) => r.items.find(x => x.index === i))}; };
     const done = await Promise.allSettled(batches.map(async list => Promise.race([late, (async () => {
       const w = await askStrong(WriteSchema, writeSystem(level), writeInput(list), {maxTokens: 12000, effort: 'medium', log, names});
-      const from: typeof w.items = [], drafts = list.flatMap((p, id) => { const x = w.items.find(i => i.id === id), d = x ? written(p, x, level, nouns) : 'not written'; if (typeof d !== 'string') { from.push(x!); return [d]; } dropped.push({topic: p.topic, form: p.form, term: p.term, variant: `${p.topic || 'word'} ${p.variant}`, why: d, sentence: x?.sentence}); return []; });
+      const from: typeof w.items = [], fitted = pair(list, w.items, level, nouns), drafts = list.flatMap((p, id) => { const {d, w: x} = fitted[id]; if (typeof d !== 'string') { from.push(x!); return [d]; } dropped.push({topic: p.topic, form: p.form, term: p.term, variant: `${p.topic || 'word'} ${p.variant}`, why: d, sentence: x?.sentence}); return []; });
       if (!drafts.length) return;
       const {s, r} = await firstCheck(drafts);
       drafts.forEach((d, i) => { const e = settle(d, s[i], r[i]); if (typeof e !== 'string') { good.push({d, e}); return; }

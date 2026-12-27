@@ -175,6 +175,12 @@ export function written(p0: Plan, w: z.infer<typeof WriteSchema>['items'][number
   return {plan: verb.length ? {...p, notes: [{...p.notes[0], a: [verb[0], 'zijn']}]} : p, sentence, subject: w.subject.trim(), full: filled(sentence, p.target), sense: sense || ''};
 }
 
+/** v192: every plan with its own sentence. The writer sometimes mixes up the numbers: a plan whose sentence does not fit tries the sentences that no plan could use. */
+export function pair(plans: Plan[], items: Written[], level: string, nouns: Map<string, string> = new Map()): {d: Draft | string; w?: Written}[] {
+  const out = plans.map((p, id) => { const w = items.find(x => x.id === id); return {d: w ? written(p, w, level, nouns) : 'not written', w}; }), spare = new Set(out.flatMap(x => (typeof x.d === 'string' && x.w ? [x.w] : [])));
+  out.forEach((x, i) => { if (typeof x.d !== 'string') return; for (const w of spare) { if (w === x.w) continue; const d = written(plans[i], w, level, nouns); if (typeof d !== 'string') { spare.delete(w); out[i] = {d, w}; return; } } });
+  return out;
+}
 /** Decide with the independent answers: every other right answer gets a hint, is stored, or the exercise is thrown away. A string = why. */
 export function settle(d: Draft, s: z.infer<typeof SolveSchema>['items'][number] | undefined, r: Review | undefined): Exercise | string {
   const p = d.plan; if (!s || !r) return 'not checked';
