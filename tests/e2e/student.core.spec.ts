@@ -16,13 +16,15 @@ test('student navigation: exactly the six main items, no separate Taken', async 
   await page.goto('/betalingen'); await expect(page.getByRole('heading', {name: 'Betalingen', exact: true})).toBeVisible();
 });
 
-test('overview: header pills, route card and journey card; the learning language stays after reload', async ({page}) => {
+test('v174: overview with all languages; the page of one language has one next step and the numbers folded', async ({page}) => {
   await page.goto('/');
-  await expect(page.locator('.sd-head')).toBeVisible();
-  await expect(page.locator('.sd-daily').first()).toBeVisible();
+  await expect(page.locator('.ov-today')).toBeVisible();
+  await page.locator('.lang-card', {hasText: /Nederlands|Dutch/}).click();
+  await expect(page.locator('.ld-big:not(.wait)')).toBeVisible({timeout: 25_000});
+  await page.locator('.fold-stats summary').click();
   await expect(page.locator('.sd-journey')).toContainText('XP');
   await page.reload();
-  await expect(page.locator('.sd-pills')).toContainText(/Nederlands|Dutch/);
+  await expect(page.locator('.lang-hero')).toContainText(/Nederlands|Dutch/);
 });
 
 test('Voortgang has Statistieken, Mijn leerlijn and Werkpunten', async ({page}) => {

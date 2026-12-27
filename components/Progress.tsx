@@ -17,21 +17,25 @@ import {practiceDays} from '../lib/motivation';
 import {MilestoneList} from './Motivation';
 import {subjectOf} from '../lib/learning';
 
-type Raw={lessons:ReturnType<typeof mergeLessons>;practice:PracticeRow[];vocab:VocabRow[];assignments:{id:string;published_at:string|null}[];submitted:string[];reviewed:number;submittedAt:string[];
+type Raw={lessons:ReturnType<typeof mergeLessons>;practice:PracticeRow[];vocab:(VocabRow&{student_id:string})[];assignments:{id:string;published_at:string|null}[];submitted:string[];reviewed:number;submittedAt:string[];
  progress:{status:string;updated_at?:string|null}[];focus:{key:string;status:string}[];/* v79: measured talk time per reported lesson */talk:{date:string;st:number;te:number|null}[]};
 const today=()=>new Date().toLocaleDateString('en-CA');
 /** v74: one load per relation set for a minute — the dashboard sections and Voortgang share it (no duplicate queries). */
-const CACHE=new Map<string,{at:number;d:Raw}>();
+const CACHE=new Map<string,{at:number;d:Raw}>();const BUSY=new Map<string,Promise<{d:Raw;err:string}>>();// v174: two parts of one page asking at the same moment share one load
 
 /** All stored data needed for the statistics of these relations, loaded once (few columns, no AI). */
 export function useStats(ids:string[]){
  const key=ids.join(',');const hit=CACHE.get(key);const [d,setD]=useState<Raw|null>(hit&&Date.now()-hit.at<60e3?hit.d:null);const [err,setErr]=useState('');
- useEffect(()=>{if(!ids.length){setD(null);return}const c=CACHE.get(key);if(c&&Date.now()-c.at<60e3){setD(c.d);return}let off=false;const db=supabase()!;void(async()=>{
+ useEffect(()=>{if(!ids.length){setD(null);return}const c=CACHE.get(key);if(c&&Date.now()-c.at<60e3){setD(c.d);return}let off=false;const run=BUSY.get(key)||loadStats(key,ids).finally(()=>BUSY.delete(key));BUSY.set(key,run);
+  void run.then(r=>{if(off)return;if(r.err)setErr(r.err);setD(r.d)},()=>{if(!off)setErr(t('Er ging iets mis. Probeer het opnieuw.'))});return()=>{off=true}},[key]);// eslint-disable-line react-hooks/exhaustive-deps
+ return {d,err};
+}
+async function loadStats(key:string,ids:string[]):Promise<{d:Raw;err:string}>{const db=supabase()!;
   const [le,se,pr,vo,as,gp,ag,...fo]=await Promise.all([
    db.from('lesson_entries').select('student_id,lesson_date').in('student_id',ids).limit(5000),
    db.from('lesson_sessions').select('id,student_id,lesson_date,started_at,ended_at,joint_seconds,registered_at,lesson_id,recording_id,language').in('student_id',ids).limit(5000),
    db.from('practice_sessions').select('created_at,score,total,kind,details').in('student_id',ids).order('created_at',{ascending:false}).limit(5000),
-   db.from('vocab_items').select('status,created_at,last_practiced_at,due_at,difficult').in('student_id',ids).limit(20000),
+   db.from('vocab_items').select('student_id,status,created_at,last_practiced_at,due_at,difficult').in('student_id',ids).limit(20000),
    db.from('assignments').select('id,published_at').in('student_id',ids).limit(2000),
    db.from('student_goal_progress').select('status,updated_at,hidden').in('student_id',ids),
    db.from('lessons').select('id,student_id,starts_at,ends_at,status').in('student_id',ids).limit(5000),// v151: lesson time = the length in the agenda
@@ -39,15 +43,12 @@ export function useStats(ids:string[]){
   const talk=(await Promise.all(ids.map(id=>db.rpc('student_lesson_summaries',{sid:id}).then(r=>((r.data||[]) as {lesson_date:string;final:{student_speaking_seconds?:number|null;teacher_speaking_seconds?:number|null}|null}[]).filter(x=>x.final?.student_speaking_seconds!=null).map(x=>({date:x.lesson_date,st:x.final!.student_speaking_seconds as number,te:x.final!.teacher_speaking_seconds??null})),()=>[])))).flat();
   const pub=((as.data||[]) as {id:string;published_at:string|null}[]).filter(a=>a.published_at).map(a=>a.id);
   const sub=pub.length?await db.from('homework_submissions').select('assignment_id,feedback_published_at,submitted_at').in('assignment_id',pub).limit(5000):{data:[]};
-  if(off)return;
-  const e=[le,se,pr,vo,as].find(x=>x.error&&!/does not exist|schema cache/.test(x.error.message));if(e?.error)setErr(e.error.message);
+  const e=[le,se,pr,vo,as].find(x=>x.error&&!/does not exist|schema cache/.test(x.error.message));
   const subs=(sub.data||[]) as {assignment_id:string;feedback_published_at:string|null;submitted_at?:string}[];
-  const raw:Raw={lessons:mergeLessons((le.data||[]) as LessonLike[],se.error?null:withPlanned((se.data||[]) as SessionLike[],ag.error?[]:(ag.data||[]) as AgendaTime[])),practice:(pr.data||[]) as PracticeRow[],vocab:(vo.data||[]) as VocabRow[],
+  const raw:Raw={lessons:mergeLessons((le.data||[]) as LessonLike[],se.error?null:withPlanned((se.data||[]) as SessionLike[],ag.error?[]:(ag.data||[]) as AgendaTime[])),practice:(pr.data||[]) as PracticeRow[],vocab:(vo.data||[]) as Raw['vocab'],
    assignments:(as.data||[]) as Raw['assignments'],submitted:subs.map(s=>s.assignment_id),reviewed:subs.filter(s=>s.feedback_published_at).length,submittedAt:subs.map(s=>s.submitted_at||'').filter(Boolean),
    progress:((gp.data||[]) as {status:string;updated_at?:string|null;hidden?:boolean}[]).filter(p=>!p.hidden),focus:(fo as {key:string;status:string}[][]).flat(),talk};
-  CACHE.set(key,{at:Date.now(),d:raw});setD(raw);
- })();return()=>{off=true}},[key]);// eslint-disable-line react-hooks/exhaustive-deps
- return {d,err};
+  CACHE.set(key,{at:Date.now(),d:raw});return {d:raw,err:e?.error?.message||''};
 }
 export function summarize(d:Raw,p:Period){
  const days=practiceDays(d.practice); // v74: one definition of a practice day (local time zone) for every streak

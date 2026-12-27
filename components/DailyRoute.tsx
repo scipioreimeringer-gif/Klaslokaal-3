@@ -115,21 +115,27 @@ function RouteEnd({studentId,lang,r,mode,again}:{studentId:string;lang:string;r:
  </div>
 }
 
-/** The same route card on Overzicht and Oefenen: not started · in progress · done (green, compact). */
-export function RouteCard({studentId,lang,level}:{studentId:string;lang:string;level?:string|null}){
+/** Today's daily exercises of one relation in one state (v174: the card and the rows on Overzicht and the language page read the same).
+ *  prepare=false: only look, never have questions made (Overzicht shows several languages at once). */
+export function useDayRoute(studentId:string,lang:string,level?:string|null,prepare=true){
  const {route}=useRoute(studentId);const {d}=useDaily(studentId,level,lang);const wp=useWordPractice(studentId,lang);const [ex]=useExplainLang(lang,studentId);
  // v106: today's personal questions are prepared in the background as soon as the dashboard opens (once per day)
- useAutoPrepare(studentId,ex,wp!==undefined&&!wp.enabled/* v160: no AI questions needed */&&route!==undefined&&!!d?.hasMaterial&&!d.doneToday&&!(route&&(route.cur>0||route.pos>0)));
- const href='/oefenen/dagelijks?student='+encodeURIComponent(studentId);
+ useAutoPrepare(studentId,ex,prepare&&wp!==undefined&&!wp.enabled/* v160: no AI questions needed */&&route!==undefined&&!!d?.hasMaterial&&!d.doneToday&&!(route&&(route.cur>0||route.pos>0)));
+ const p=routeProgress(route);const started=!!route&&(route.cur>0||route.pos>0)||!!d?.doneToday;
+ const state:'wait'|'none'|'open'|'busy'|'done'=route===undefined||!d?'wait':!d.hasMaterial&&!wp?.enabled?'none':route?.done?'done':started?'busy':'open';
+ const base='/oefenen/dagelijks?student='+encodeURIComponent(studentId);const rounds=route?route.rounds.length:6;
+ return {state,p,streak:d?.streak||0,rounds,round:Math.min(p.roundsDone+1,rounds),minutes:route?routeMinutes(route):16,xpMax:route?routeXpMax(route):70,href:state==='done'?base+'&mix=1':state==='busy'?base:base+'&start=1'};
+}
+/** The same route card on Oefenen and the language page: not started · in progress · done (green, compact). */
+export function RouteCard({studentId,lang,level}:{studentId:string;lang:string;level?:string|null}){
+ const {state,p,streak,rounds,round,minutes,xpMax,href}=useDayRoute(studentId,lang,level);const started=state==='busy';
  /* v115: the waiting bar instead of a spinner (owner: fast to 80 %, then slowly) */
- if(route===undefined||!d)return <section className="sd-card sd-daily sd-wait" role="status"><small>{t('Je oefeningen van vandaag worden klaargezet…')}</small><WaitBar fast={3}/></section>;
- if(!d.hasMaterial&&!wp?.enabled)return <section className="sd-card sd-daily"><Sparkles size={20}/><p>{t('Na je eerste lessen staan hier je dagelijkse oefeningen.')}</p></section>;
- const p=routeProgress(route);const started=!!route&&(route.cur>0||route.pos>0)||!!d.doneToday;
- if(route?.done)return <section className="sd-card sd-daily done"><CheckCircle2 size={28}/><div><b>{t('Dagdoel bereikt!')}</b><p>⚡ {t('+{0} XP vandaag',p.xp)} · <Flame size={13}/> {t('{0} dagen op rij',d.streak)}</p><small>{t('Morgen staan er nieuwe oefeningen voor je klaar.')}</small>
-  <Link className="button small light" href={href+'&mix=1'}>{t('Verder oefenen')}</Link></div></section>;
- const rounds=route?route.rounds.length:6, minutes=route?routeMinutes(route):16, xpMax=route?routeXpMax(route):70;
- return <section className="sd-card sd-daily"><div className="sd-daily-top"><span className="sd-daily-ic"><Sparkles size={22}/></span><div><span className="eyebrow">{t('Dagelijkse oefeningen')}</span><h2>{started?t('Ronde {0} van {1}',Math.min(p.roundsDone+1,rounds),rounds):t('{0} korte oefenrondes',rounds)}</h2></div></div>
-  <div className="sd-daily-facts"><span><Clock3 size={14}/> {t('± {0} min',minutes)}</span><span><Zap size={14}/> {started?t('{0} van {1} XP',p.xp,xpMax):t('+{0} XP',xpMax)}</span><span><Flame size={14}/> {t('{0} dagen op rij',d.streak)}</span></div>
+ if(state==='wait')return <section className="sd-card sd-daily sd-wait" role="status"><small>{t('Je oefeningen van vandaag worden klaargezet…')}</small><WaitBar fast={3}/></section>;
+ if(state==='none')return <section className="sd-card sd-daily"><Sparkles size={20}/><p>{t('Na je eerste lessen staan hier je dagelijkse oefeningen.')}</p></section>;
+ if(state==='done')return <section className="sd-card sd-daily done"><CheckCircle2 size={28}/><div><b>{t('Dagdoel bereikt!')}</b><p>⚡ {t('+{0} XP vandaag',p.xp)} · <Flame size={13}/> {t('{0} dagen op rij',streak)}</p><small>{t('Morgen staan er nieuwe oefeningen voor je klaar.')}</small>
+  <Link className="button small light" href={href}>{t('Verder oefenen')}</Link></div></section>;
+ return <section className="sd-card sd-daily"><div className="sd-daily-top"><span className="sd-daily-ic"><Sparkles size={22}/></span><div><span className="eyebrow">{t('Dagelijkse oefeningen')}</span><h2>{started?t('Ronde {0} van {1}',round,rounds):t('{0} korte oefenrondes',rounds)}</h2></div></div>
+  <div className="sd-daily-facts"><span><Clock3 size={14}/> {t('± {0} min',minutes)}</span><span><Zap size={14}/> {started?t('{0} van {1} XP',p.xp,xpMax):t('+{0} XP',xpMax)}</span><span><Flame size={14}/> {t('{0} dagen op rij',streak)}</span></div>
   <div className="route-bar light" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={p.pct}><span style={{width:p.pct+'%'}}/></div>
-  <Link className="button light big" href={started?href:href+'&start=1'}><Play size={16}/> {started?t('Verder oefenen'):t('Nu beginnen')}</Link></section>
+  <Link className="button light big" href={href}><Play size={16}/> {started?t('Verder oefenen'):t('Nu beginnen')}</Link></section>
 }

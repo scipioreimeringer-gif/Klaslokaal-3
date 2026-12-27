@@ -1,7 +1,6 @@
 'use client';
 // v73: two compact daily start pages. Teacher: today / next lesson, open tasks, reports and requests, students; the overall
-// statistics are folded away and only load when opened. Student: welcome + active language, next lesson, daily practice
-// (only while open), my tasks, a one-line progress summary; details live in Oefenen and Voortgang.
+// statistics are folded away and only load when opened. Student: components/StudentOverview.tsx (all languages, v174).
 import {useEffect,useMemo,useState} from 'react';
 import Link from 'next/link';
 import Nav from '../components/Nav';
@@ -13,7 +12,6 @@ import {activeStudents,groupCount,homeworkProgress,isEmptySeries,lessonsPerMonth
 import {purgeExpired} from '../lib/learning';
 import {StatusChip} from '../components/Analysis';
 import {NextLessonPanel} from '../components/Agenda';
-import {StudentPayments} from '../components/Payments';
 import {rememberSpot,restoreSpot} from '../lib/backTo';
 import {TeacherFigures,StudentHighlights} from '../components/TeacherOverview';
 import {AiQuality} from '../components/AiQuality';
@@ -21,17 +19,13 @@ import {Earnings} from '../components/Earnings';
 import {FinanceOverview} from '../components/Figures';
 import {useFinance} from '../components/useFinance';
 import {useHideMoney} from '../components/MoneyFx';
-import {MyTeachers} from '../components/MyTeachers';
 import {Flag} from '../components/Flag';
 import {useDashboard} from '../components/DashData';
-import {useMyLanguageCards} from '../components/Languages';
-import {useLearnerPrefs} from '../components/LearnerPrefs';
 import {TasksMini,TopicRequestsMini} from '../components/Overview';
-import {StudentDash} from '../components/StudentDash';
+import {StudentOverview} from '../components/StudentOverview';
 import {subjectOf as langOf} from '../lib/learning';
-import {languageName,pickRelation} from '../lib/languages';
 import {type AnalysisStatus} from '../lib/analysisTypes';
-import {UsersRound,BookOpenCheck,ClipboardList,Video,Plus,ChevronRight,BookOpen,Activity,Sparkles,BarChart3} from 'lucide-react';
+import {UsersRound,BookOpenCheck,ClipboardList,Video,Plus,ChevronRight,Activity,Sparkles,BarChart3} from 'lucide-react';
 import {t, locale} from '../lib/i18n';
 
 /** The former dashboard charts (all students together) — mounted, and therefore loaded, only when opened. */
@@ -99,21 +93,4 @@ function TeacherHome(){
  </div>
 }
 
-function StudentHome(){
- const {user,studentLinks,child}=useAuth();const mine=useMyLanguageCards();const prefs=useLearnerPrefs();
- const cards=mine.cards;const code=(cards.some(c=>c.code===prefs.active)?prefs.active:cards[0]?.code)||'';const card=cards.find(c=>c.code===code);
- const rel=pickRelation(card,null);
- const meta=(user?.user_metadata||{}) as {full_name?:string;name?:string};const first=child||(meta.full_name||meta.name||'').split(' ')[0];
- return <div className="home compact-home student-home">
-  <PendingLinks/>
-  {/* v75: one compact daily start page; Voortgang keeps the extended statistics, the full learning line and all achievements */}
-  {rel?<StudentDash key={rel.id} studentId={rel.id} lang={langOf(rel)} level={rel.level||null} first={first}/>
-   :<div className="page-head"><div><h1>{first?t("Hoi {0} 👋",first):t("Welkom terug 👋")}</h1>{code&&<p className="muted"><Flag code={code} size={16}/> {languageName(code)}</p>}</div></div>}
-  <TasksMini role="student" max={4}/>
-  <StudentPayments/>
-  {studentLinks.length===0&&mine.loaded&&<div className="emptystate"><BookOpen size={30}/><strong>{t("Nog geen leerlingprofiel gekoppeld")}</strong><p>{t("Vraag je docent om je toe te voegen met het e-mailadres van dit account. De uitnodiging verschijnt dan hierboven.")}</p></div>}
-  {studentLinks.length>0&&<details className="fold-stats"><summary><UsersRound size={16}/> {t("Mijn docenten")} <span className="chip-count">{studentLinks.length}</span></summary><MyTeachers/></details>}
- </div>
-}
-
-export default function AppHome(){const {mode}=useAuth();return <Nav>{mode==='teacher'?<TeacherHome/>:<StudentHome/>}</Nav>}
+export default function AppHome(){const {mode}=useAuth();return <Nav>{mode==='teacher'?<TeacherHome/>:<StudentOverview/>}</Nav>}

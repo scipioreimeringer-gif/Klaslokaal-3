@@ -48,9 +48,9 @@ test('navigation: teacher groups, six student items, collapsible to icons, build
 
 test('dashboards: compact, daily practice only while open, tasks from the existing task list, stats lazy', () => {
   const home = read('app/home-client.tsx');
-  assert.match(home, /<TasksMini role="student" max=\{4\}\/>/); assert.match(home, /<TasksMini role="teacher"/);
+  assert.match(read('components/StudentOverview.tsx'), /<TasksMini role="student" max=\{4\} skip=\{\['hw','lesson'\]\}\/>/, 'v174: homework and the next lesson are listed once'); assert.match(home, /<TasksMini role="teacher"/);
   assert.match(home, /\{stats&&<TeacherStats\/>\}/, 'teacher charts only load when opened');
-  assert.ok(!/ChartCard/.test(home.slice(home.indexOf('function StudentHome'))), 'no charts on the student overview');
+  assert.ok(!/ChartCard/.test(read('components/StudentOverview.tsx')), 'no charts on the student overview');
   const ov = read('components/Overview.tsx');
   assert.match(ov, /if\(d\.doneToday\)return <p className="daily-done">/, 'done today → small confirmation only');
   assert.match(ov, /useTasks\(\)/); assert.ok(!/from\('tasks'\)\.insert/.test(ov), 'no second task system');
