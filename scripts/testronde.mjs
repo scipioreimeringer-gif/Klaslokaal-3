@@ -33,7 +33,7 @@ const PLAN = trial ? [['A2', [only || ['nl-past', 'nl-aux', 'nl-separable']]]] :
   ['A1', [[], ['nl-present', 'nl-article', 'nl-negation'], ['nl-modal', 'nl-adjective', 'nl-inversion']]],
   ['A2', [[], ['nl-participle', 'nl-aux', 'nl-adjective'], ['nl-past', 'nl-separable', 'nl-inversion']]],
   ['B1', [[], ['nl-subclause', 'nl-inversion', 'nl-negation'], ['nl-past', 'nl-separable', 'nl-modal']]]];
-const TRIES = trial ? 1 : 3, NEED = trial ? 16 : 140, PER_CALL = 15, made = [], refused = [], words = [], ids = [], short = [], all = [], tried = {}; let budget = 0;
+const TRIES = trial ? 1 : 3, NEED = trial ? 16 : 140, PER_CALL = 15, MOST = 180 /* a round never costs more than about $5, also when the daily limit has more room */, made = [], refused = [], words = [], ids = [], short = [], all = [], tried = {}; let budget = 0;
 const kids = {};   // v192: one learner per level: a second one with the same address is refused, so round 2 had no A1
 async function student(name) {
   if (kids[name]) return kids[name];
@@ -71,7 +71,7 @@ async function tryGroup({name, id, kind}, g) {
 try {
   const probe = await student('A1'), left = await post('/api/word-exercises', {studentId: probe, check: true}); console.log(`AI-aanroepen: ${left.used} van ${left.limit} gebruikt in 24 uur`);
   if (left.used !== null && left.limit - left.used < NEED) { console.log(`GESTOPT: een ronde kost tot ${NEED} aanroepen. Er is niets gemaakt.`); await cleanUp(); process.exit(2); }
-  budget = left.used === null ? 1000 : left.limit - left.used;
+  budget = Math.min(MOST, left.used === null ? MOST : left.limit - left.used);
   const failed = r => { for (const x of r) if (x.status === 'rejected') { console.log('FOUT', x.reason.message); short.push(x.reason.message); } };
   failed(await Promise.allSettled(PLAN.map(level)));
   // one group per learner at a time (the topics are stored with the learner), the levels side by side; grammar first

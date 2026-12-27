@@ -101,7 +101,7 @@ test('a choice never has the same answer all the time', () => {
   const neg = planExercises([W.tijd, W.station, W.fietsje, W.ziek, W.huur, W.schoon, W.toe], ['nl-negation'], 12).filter(x => x.topic).map(x => x.target[0]), geen = neg.filter(x => x === 'geen').length; assert.ok(geen >= neg.length / 3 && geen <= neg.length * 2 / 3, `${geen} of ${neg.length}`);
 });
 test('more AI calls for test rounds on the Preview only', () => {
-  const s = read('lib/server/ai.ts'); assert.match(s, /VERCEL_ENV === 'preview' \? \{\.\.\.DEFAULT_LIMITS, exercises: 400\} : DEFAULT_LIMITS/); assert.match(s, /exercises: 200 /);
+  const s = read('lib/server/ai.ts'); assert.match(s, /VERCEL_ENV === 'preview' \? \{\.\.\.DEFAULT_LIMITS, exercises: 800\} : DEFAULT_LIMITS/); assert.match(s, /exercises: 200 /);
 });
 test('the test round: 40% vocabulary, every topic and form, a verb at most twice', () => {
   const topics = {A1: ['nl-present', 'nl-article', 'nl-negation', 'nl-adjective', 'nl-modal', 'nl-inversion'], A2: ['nl-participle', 'nl-aux', 'nl-past', 'nl-separable', 'nl-adjective', 'nl-inversion'], B1: ['nl-subclause', 'nl-inversion', 'nl-negation', 'nl-past', 'nl-separable', 'nl-modal']}; let id = 0; const pool = [];
