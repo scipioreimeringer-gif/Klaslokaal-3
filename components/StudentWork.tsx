@@ -7,8 +7,9 @@ import {supabase} from '../lib/supabase';
 import {t} from '../lib/i18n';
 import {useQueryParam} from '../lib/useQuery';
 import {doneDays} from '../lib/dailyDone';
-import {attemptVerdict, findRow, GAME_LABEL, STATUS_LABEL, workRows, type Day, type Row, type WorkKind} from '../lib/work';
-import {Answers, dayText, dueText, KindChip, kindText, linesOf, Score, useWork, when, type Line} from './WorkBits';
+import {attemptVerdict, GAME_LABEL, STATUS_LABEL, workRows, type Day, type Row, type WorkKind} from '../lib/work';
+import {Answers, dayText, dueText, GoneNotice, KindChip, kindText, linesOf, Score, useWork, useWorkLink, when, type Line} from './WorkBits';
+import {useSeen, type Seen} from './useNotes';
 import {DueDate, dueStamp, dueValue, HomeworkEditor, NewHomework} from './HomeworkEditor';
 import {FeedbackForm, HomeworkFile} from './HomeworkFeedback';
 import {TopicAdvice} from './TopicAdvice';
@@ -26,6 +27,7 @@ function DayAnswers({studentId, day, onChanged}: {studentId: string; day: string
     setLines(((r.data || []) as {id: string; prompt: string | null; answer: string | null; answer2: string | null; correct: string | null; result: string; explanation: string | null}[]).map((x, i) => ({n: i, id: x.id, verdict: attemptVerdict(x.result), prompt: x.prompt || '', given: x.answer2 || x.answer || '', correct: x.correct || '', note: x.explanation || undefined})));
   }, [studentId, day]);
   useEffect(() => { void load(); }, [load]);
+  useSeen(lines ? {student: studentId, kinds: ['daily_done'], match: {day}} : null);
   if (!lines) return <div className="loader small"/>;
   if (!lines.length) return <p className="muted small">{t('De losse antwoorden van deze dag zijn niet bewaard.')}</p>;
   return <Answers lines={lines} onMark={async (l, r) => { const {error} = await supabase()!.rpc('set_attempt_result', {p_attempt: l.id, p_result: r}); if (error) return need(error); await load(); onChanged(); return null; }}/>;
@@ -36,11 +38,18 @@ function Days({studentId, days, open, onChanged}: {studentId: string; days: Day[
     {day === d.day && <div className="wk-body"><DayAnswers studentId={studentId} day={d.day} onChanged={onChanged}/>{d.games.length > 0 && <p className="muted small">{t('Daarna geoefend:')} {d.games.map(g => t(GAME_LABEL[g.kind] || g.kind) + ' ' + g.score + '/' + g.total).join(' · ')}</p>}</div>}</li>)}</ul>;
 }
 
+/** v173: which notification belongs to the row that is open (the days of a week each have their own). */
+function seenOf(r: Row, student: string): Seen | null {
+  if (r.kind === 'homework') return r.submission ? {student, kinds: ['homework_done'], ref: r.submission.assignment_id, until: r.submission.submitted_at} : null;
+  if (r.kind !== 'self') return null;
+  return r.game ? {student, kinds: ['practice_done'], match: {game: r.game, day: r.key.split(':')[2]}, until: r.at} : {student, kinds: ['practice_done'], ref: r.session!.id};
+}
 function WorkRow({r, studentId, name, open, day, onToggle, reload, onMsg}: {r: Row; studentId: string; name: string; open: boolean; day?: string; onToggle: () => void; reload: () => Promise<void>; onMsg: (m: string) => void}) {
   const a = r.assignment, el = useRef<HTMLLIElement>(null), lines = useMemo(() => (open ? linesOf(r) : []), [open, r]);
   const title = r.kind === 'daily' ? t('Week van {0}', dayText(r.week!)) : r.kind === 'unknown' ? t('Spelletjes in de week van {0}', dayText(r.week!)) : r.game ? t(r.title) : r.title === 'Huiswerk' || r.title === 'Eigen oefening' ? t(r.title) : r.title;
   const meta = r.kind === 'daily' ? t('{0} van de 7 dagen geoefend', r.days!.length) : r.kind === 'unknown' ? r.rounds === 1 ? t('1 spelletje') : t('{0} spelletjes', r.rounds!) : r.status === 'done' ? t('Gemaakt: {0}', when(r.at)) : r.status === 'concept' ? t('{0} ziet dit nog niet', name) : t('Verstuurd: {0}', when(a!.published_at!));
   useEffect(() => { if (open && day !== undefined) el.current?.scrollIntoView?.({block: 'start', behavior: 'smooth'}); }, [open, day]);
+  useSeen(open ? seenOf(r, studentId) : null);
   const mark = r.session && (r.kind === 'homework' || r.kind === 'self') && r.session.details?.items?.length ? async (l: Line, x: 'correct' | 'near' | 'wrong') => { const {error} = await supabase()!.rpc('set_answer_result', {p_session: r.session!.id, p_index: l.n, p_result: x, p_shown: l.verdict}); if (error) return need(error); await reload(); return null; } : undefined;
   return <li ref={el} className={'wk-row k-' + r.kind + (open ? ' open' : '')} data-key={r.key}>
     <button type="button" className="wk-head" aria-expanded={open} onClick={onToggle}><span className="grow"><KindChip kind={r.kind} teacher/><strong>{title}</strong><small>{meta}{a?.due_at && r.status !== 'done' && ' · ' + t('inleveren voor {0}', dueText(a.due_at))}</small></span>
@@ -61,10 +70,10 @@ function WorkRow({r, studentId, name, open, day, onToggle, reload, onMsg}: {r: R
 }
 
 export function StudentWork({studentId, name, lang, level}: {studentId: string; name: string; lang: string; level?: string | null}) {
-  const {d, err, load} = useWork(studentId), ref = useQueryParam('werk'), topicParam = useQueryParam('onderwerp');
+  const {d, err, load} = useWork(studentId), topicParam = useQueryParam('onderwerp');
   const [filter, setFilter] = useState<Filter>('all'), [open, setOpen] = useState<{key: string; day?: string} | null>(null), [msg, setMsg] = useState(''), [more, setMore] = useState(false), [fresh, setFresh] = useState<{topic?: string; auto?: boolean; n: number} | null>(topicParam ? {topic: topicParam, n: 0} : null);
   const rows = useMemo(() => (d ? workRows({...d, busy: new Set(d.busy.keys())}) : []), [d]), top = useRef<HTMLElement>(null);
-  const went = useRef(''); useEffect(() => { if (!d || !ref || went.current === ref) return; went.current = ref; const f = findRow(rows, ref); if (f) { setFilter('all'); setMore(true); setOpen({key: f.key, day: f.day || ''}); } }, [d, ref, rows]);
+  const {hit, missing} = useWorkLink(!!d && !err, rows, load); useEffect(() => { if (hit) { setFilter('all'); setMore(true); setOpen({key: hit.key, day: hit.day || ''}); } }, [hit]);
   useEffect(() => { if (fresh?.auto) top.current?.scrollIntoView?.({block: 'start', behavior: 'smooth'}); }, [fresh]);
   if (err) return <section className="card" role="alert"><p>{err}</p><button type="button" className="button" onClick={() => void load()}>{t('Opnieuw proberen')}</button></section>;
   if (!d) return <section className="card"><div className="loader small"/></section>;
@@ -72,6 +81,7 @@ export function StudentWork({studentId, name, lang, level}: {studentId: string; 
   const daily = d.sessions.filter(s => s.kind === 'daily'), week = doneDays(daily, today()), now = week[6], at = daily.find(s => (s.details?.day || new Date(s.created_at).toLocaleDateString('en-CA')) === now.day)?.created_at;
   return <section className="wk" ref={top}>
     <header className="wk-top"><h2>{t('Wat {0} heeft gemaakt', name)}</h2><button type="button" className="button" onClick={() => { setMsg(''); setFresh(fresh ? null : {n: Date.now()}); }}><Plus size={17} aria-hidden/> {t('Nieuw huiswerk geven')}</button></header>
+    {missing && <GoneNotice/>}
     {msg && <p className="notice small" role="status">{msg}</p>}
     {fresh && <NewHomework key={fresh.n} studentId={studentId} name={name} level={level} topic={fresh.topic} auto={fresh.auto} onClose={() => setFresh(null)} onDone={m => { setMsg(m); setFresh(null); void load(); }}/>}
     <div className={'wk-today' + (now.done ? ' done' : '')}><Flame size={24} aria-hidden/><div>{now.done && now.total > 0 && <b className="wk-big">{now.score}/{now.total}</b>}<strong>{now.done && at ? t('Dagelijkse oefeningen: vandaag gemaakt om {0}', when(at).split(' ').pop()!) : t('Dagelijkse oefeningen: vandaag nog niet gemaakt')}</strong><small>{t('{0} van de laatste 7 dagen geoefend', week.filter(x => x.done).length)}</small></div></div>

@@ -13,25 +13,34 @@ import {ACCEPT,FILE_TYPES,MAX_TEXT,extOf,fileProblem,isImage,shortName,sizeText,
 import {useAuth} from './Auth';
 import {Avatar} from './Avatar';
 import {usePolled} from './usePolled';
+import {noteSeen} from './useNotes';
+import {homeworkHref} from '../lib/notifications';
 
 const COLS='id,student_id,sender_id,from_teacher,body,file_path,file_name,file_size,assignment_id,created_at,read_at,assignments(title,due_at)';
 async function loadOverview():Promise<ChatOverview[]>{const {data,error}=await supabase()!.rpc('chat_overview');if(error)throw error;return (data||[]) as ChatOverview[]}
 
+/** v173: open one conversation from anywhere (a notification). */
+export const openChat=(student:string)=>window.dispatchEvent(new CustomEvent('lingavio-chat',{detail:student}));
+
 export function ChatButton(){
- const {user,mode,studentLinks,child}=useAuth();const uid=user?.id;const [open,setOpen]=useState(false);const btn=useRef<HTMLButtonElement>(null);
+ const {user,mode,studentLinks,child}=useAuth();const uid=user?.id;const [open,setOpen]=useState(false);const [start,setStart]=useState('');const btn=useRef<HTMLButtonElement>(null);
  const {data:over,failed,reload}=usePolled<ChatOverview[]>('chat',uid,loadOverview);
  const {data:students,reload:reloadStudents}=usePolled<ChatThread[]>('chat-students-'+mode,mode==='teacher'?uid:undefined,async()=>{const r=await loadStudents(supabase()!,{teacherId:uid});if(r.error)throw new Error(r.error);
   return r.data.filter(s=>s.user_id&&s.user_id!==uid&&!s.archived_at).map(s=>({id:s.id,name:s.name,sub:s.subject||'',userId:s.user_id}))});
  const threads:ChatThread[]=mode==='teacher'?students||[]:forChild(studentLinks,child).map(l=>({id:l.id,name:linkName(l)||t('Docent'),sub:l.subject||'',userId:null}));
- const close=useCallback(()=>{setOpen(false);btn.current?.focus()},[]);
+ const close=useCallback(()=>{setOpen(false);setStart('');btn.current?.focus()},[]);
+ const fresh=useRef(()=>{});fresh.current=()=>{reload();if(mode==='teacher')reloadStudents()};
+ // v173: a notification opens its own conversation (?chat= when it was opened in a new tab)
+ useEffect(()=>{const go=(id:string)=>{setStart(id);setOpen(true);fresh.current()};const on=(e:Event)=>go(String((e as CustomEvent).detail||''));window.addEventListener('lingavio-chat',on);
+  const u=new URL(window.location.href),id=u.searchParams.get('chat');if(id){u.searchParams.delete('chat');window.history.replaceState(window.history.state,'',u);go(id)}return()=>window.removeEventListener('lingavio-chat',on)},[]);
  if(failed&&!over)return null;                                                  // before v149.sql: no button that does nothing
  const n=unreadOf(over||[],threads);
  return <><button ref={btn} type="button" className="topicon" aria-haspopup="dialog" aria-expanded={open} title={t('Berichten')} aria-label={t('Berichten')+(n?` (${n})`:'')} onClick={()=>{setOpen(true);reload();if(mode==='teacher')reloadStudents()}}><MessageCircle size={18}/>{n>0&&<span className="top-count" aria-hidden>{n>99?'99+':n}</span>}</button>
-  {open&&createPortal(<ChatPanel threads={sortThreads(threads,over||[])} over={over||[]} teacher={mode==='teacher'} uid={uid!} onRead={reload} onClose={close}/>,document.body)}</>
+  {open&&createPortal(<ChatPanel key={start} start={start} threads={sortThreads(threads,over||[])} over={over||[]} teacher={mode==='teacher'} uid={uid!} onRead={reload} onClose={close}/>,document.body)}</>
 }
 
-function ChatPanel({threads,over,teacher,uid,onRead,onClose}:{threads:ChatThread[];over:ChatOverview[];teacher:boolean;uid:string;onRead:()=>void;onClose:()=>void}){
- const [picked,setPicked]=useState('');const only=threads.length===1?threads[0]:null;const cur=threads.find(x=>x.id===picked)||only;const box=useRef<HTMLElement>(null);
+function ChatPanel({start,threads,over,teacher,uid,onRead,onClose}:{start:string;threads:ChatThread[];over:ChatOverview[];teacher:boolean;uid:string;onRead:()=>void;onClose:()=>void}){
+ const [picked,setPicked]=useState(start);const only=threads.length===1?threads[0]:null;const cur=threads.find(x=>x.id===picked)||only;const box=useRef<HTMLElement>(null);
  useEffect(()=>{box.current?.focus();const k=(e:KeyboardEvent)=>{if(e.key==='Escape')onClose()};document.addEventListener('keydown',k);return()=>document.removeEventListener('keydown',k)},[onClose]);
  const line=(o?:ChatOverview)=>!o?t('Nog geen berichten'):(o.last_mine?t('Jij')+': ':'')+(o.last_body||(o.last_homework?t('Huiswerk'):o.last_file||''));
  return <div className="chat-scrim" onMouseDown={e=>{if(e.target===e.currentTarget)onClose()}}><section className="chat" role="dialog" aria-modal="true" aria-label={t('Berichten')} tabIndex={-1} ref={box}>
@@ -47,13 +56,15 @@ function ChatPanel({threads,over,teacher,uid,onRead,onClose}:{threads:ChatThread
 function Conversation({thread,teacher,uid,onRead}:{thread:ChatThread;teacher:boolean;uid:string;onRead:()=>void}){
  const sid=thread.id;const [msgs,setMsgs]=useState<ChatMessage[]|null>(null);const [limit,setLimit]=useState(50);const [urls,setUrls]=useState<Record<string,string>>({});
  const [text,setText]=useState('');const [busy,setBusy]=useState(false);const [err,setErr]=useState('');const [hw,setHw]=useState<{id:string;title:string}[]|null>(null);
- const file=useRef<HTMLInputElement>(null);const end=useRef<HTMLDivElement>(null);const asked=useRef(new Set<string>());const alive=useRef(true);const tz=browserTimeZone();
+ const file=useRef<HTMLInputElement>(null);const end=useRef<HTMLDivElement>(null);const asked=useRef(new Set<string>());const alive=useRef(true);const seen=useRef('');const tz=browserTimeZone();
  const load=useCallback(async()=>{const db=supabase()!;const {data,error}=await db.from('chat_messages').select(COLS).eq('student_id',sid).order('created_at',{ascending:false}).limit(limit);
   if(!alive.current)return;if(error){setErr(t('Berichten laden lukt nu niet. Probeer het zo opnieuw.'));return}
   const list=((data||[]) as unknown as ChatMessage[]).reverse();setMsgs(list);
   // links to private files are made beforehand: a phone blocks a tab that opens only after waiting for the server
   const need=list.map(m=>m.file_path).filter((p):p is string=>!!p&&!asked.current.has(p));
   if(need.length){need.forEach(p=>asked.current.add(p));const r=await db.storage.from('chat-files').createSignedUrls(need,6*3600);if(alive.current)setUrls(u=>({...u,...Object.fromEntries((r.data||[]).filter(x=>x.path&&x.signedUrl).map(x=>[x.path!,x.signedUrl!]))}));if(r.error)need.forEach(p=>asked.current.delete(p))}
+  // v173: the notification goes with the messages that are on the screen
+  const got=list.filter(m=>m.from_teacher!==teacher).pop();if(got&&got.id!==seen.current){seen.current=got.id;void noteSeen({student:sid,kinds:['message_new'],ref:sid,until:got.created_at})}
   if(list.some(m=>!m.read_at&&m.from_teacher!==teacher)){await db.rpc('chat_read',{sid});onRead()}
  },[sid,limit,teacher,onRead]);
  useEffect(()=>{alive.current=true;void load();const tick=()=>{if(document.visibilityState==='visible')void load()};const i=setInterval(tick,5000);document.addEventListener('visibilitychange',tick);return()=>{alive.current=false;clearInterval(i);document.removeEventListener('visibilitychange',tick)}},[load]);
@@ -67,7 +78,7 @@ function Conversation({thread,teacher,uid,onRead}:{thread:ChatThread;teacher:boo
    try{await send({file_path:path,file_name:shortName(f.name),file_size:f.size})}catch(x){await st.remove([path]);throw x}})};
  async function openHw(){if(hw){setHw(null);return}const {data}=await supabase()!.from('assignments').select('id,title').eq('student_id',sid).not('published_at','is',null).order('created_at',{ascending:false}).limit(30);setHw((data||[]) as {id:string;title:string}[])}
  const remove=(m:ChatMessage)=>{if(!confirm(t('Dit bericht verwijderen? Het verdwijnt ook bij de ander.')))return;void act(async()=>{const db=supabase()!;const {error}=await db.from('chat_messages').delete().eq('id',m.id);if(error)throw error;if(m.file_path)await db.storage.from('chat-files').remove([m.file_path]);await load()})};
- const hwHref=teacher?`/leerlingen?student=${sid}&tab=huiswerk`:`/mijn-profiel?student=${sid}&tab=huiswerk`;
+ const hwHref=(id:string)=>teacher?`/leerlingen?student=${sid}&tab=huiswerk&werk=homework%3A${id}`:homeworkHref(sid,id);
  let day='';
  return <>
   <div className="chat-body" aria-live="polite">
@@ -78,7 +89,7 @@ function Conversation({thread,teacher,uid,onRead}:{thread:ChatThread;teacher:boo
      return <div key={m.id} className="chat-item">{head&&<div className="chat-day">{new Date(m.created_at).toLocaleDateString(locale(),{weekday:'long',day:'numeric',month:'long',timeZone:tz})}</div>}
       <div className={'bubble'+(mine?' mine':'')}>
        {m.file_path&&<a className="chat-file" href={url||undefined} target="_blank" rel="noopener noreferrer">{url&&isImage(m.file_name)?<img src={url} alt={m.file_name||''} loading="lazy"/>:<><FileText size={20}/><span className="grow"><b>{m.file_name}</b><small>{sizeText(m.file_size)}</small></span></>}</a>}
-       {m.assignment_id&&(m.assignments?<Link className="chat-file" href={hwHref}><ClipboardList size={20}/><span className="grow"><b>{m.assignments.title}</b><small>{t('Huiswerk')}{m.assignments.due_at&&' · '+new Date(m.assignments.due_at).toLocaleDateString(locale(),{day:'numeric',month:'short',timeZone:tz})}</small></span></Link>:<em>{t('Dit huiswerk is niet meer beschikbaar.')}</em>)}
+       {m.assignment_id&&(m.assignments?<Link className="chat-file" href={hwHref(m.assignment_id)}><ClipboardList size={20}/><span className="grow"><b>{m.assignments.title}</b><small>{t('Huiswerk')}{m.assignments.due_at&&' · '+new Date(m.assignments.due_at).toLocaleDateString(locale(),{day:'numeric',month:'short',timeZone:tz})}</small></span></Link>:<em>{t('Dit huiswerk is niet meer beschikbaar.')}</em>)}
        {m.body?<p>{splitLinks(m.body).map((x,i)=>x.href?<a key={i} href={x.href} target="_blank" rel="noopener noreferrer">{x.text}</a>:<span key={i}>{x.text}</span>)}</p>:!m.file_path&&!m.assignment_id&&<em>{t('Dit huiswerk is niet meer beschikbaar.')}</em>}
        <small className="chat-time">{new Date(m.created_at).toLocaleTimeString(locale(),{hour:'2-digit',minute:'2-digit',timeZone:tz})}{mine&&m.read_at&&' · '+t('gelezen')}{m.sender_id===uid&&<button type="button" aria-label={t('Bericht verwijderen')} title={t('Bericht verwijderen')} onClick={()=>remove(m)}><Trash2 size={13}/></button>}</small>
       </div></div>})}</>}

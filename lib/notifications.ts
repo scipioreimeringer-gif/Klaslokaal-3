@@ -1,12 +1,14 @@
-// v149: text and link of a notification (pure, unit-tested). Rows come from triggers in supabase/v149.sql and v170.sql.
+// v149: text and link of a notification (pure, unit-tested). Rows come from triggers in supabase/v149.sql, v170.sql and v173.sql.
 import {GAME_LABEL, workTitle, type WorkKind} from './work.ts';
 
-export type NoteKind = 'lesson_planned' | 'lesson_moved' | 'lesson_cancelled' | 'homework_feedback' | 'daily_done' | 'homework_done' | 'practice_done';
+export type NoteKind = 'lesson_planned' | 'lesson_moved' | 'lesson_cancelled' | 'homework_new' | 'homework_feedback' | 'message_new' | 'words_added' | 'daily_done' | 'homework_done' | 'practice_done';
+/** v173: a kind this version does not know yet is skipped, never shown as something else. */
+export const NOTE_KINDS: readonly string[] = ['lesson_planned', 'lesson_moved', 'lesson_cancelled', 'homework_new', 'homework_feedback', 'message_new', 'words_added', 'daily_done', 'homework_done', 'practice_done'];
 export type Notification = {id: string; student_id: string | null; kind: NoteKind; ref_id: string | null;
-  data: {starts_at?: string; from?: string; count?: number; title?: string; /* v170 */ topics?: string[] | null; score?: number; total?: number; day?: string; session?: string; game?: string | null}; created_at: string; read_at: string | null};
+  data: {starts_at?: string; from?: string; count?: number; title?: string; /* v170 */ topics?: string[] | null; score?: number; total?: number; day?: string; session?: string; game?: string | null; /* v173: the homework was deleted */ gone?: boolean}; created_at: string; read_at: string | null};
 
-const ONE = {lesson_planned: 'Nieuwe les gepland', lesson_moved: 'Les verplaatst', lesson_cancelled: 'Les geannuleerd', homework_feedback: 'Feedback op je huiswerk'};
-const MORE = {lesson_planned: '{0} nieuwe lessen gepland', lesson_moved: '{0} lessen verplaatst', lesson_cancelled: '{0} lessen geannuleerd', homework_feedback: 'Feedback op je huiswerk'};
+const ONE = {lesson_planned: 'Nieuwe les gepland', lesson_moved: 'Les verplaatst', lesson_cancelled: 'Les geannuleerd'};
+const MORE = {lesson_planned: '{0} nieuwe lessen gepland', lesson_moved: '{0} lessen verplaatst', lesson_cancelled: '{0} lessen geannuleerd'};
 /** v170: a student made something: which of the three kinds; null for the other notifications. */
 export const workKindOf = (k: NoteKind): WorkKind | null => (k === 'daily_done' ? 'daily' : k === 'homework_done' ? 'homework' : k === 'practice_done' ? 'self' : null);
 /** Dutch text (translation key) with its values. `tr` translates the names the app itself gives (a game, "Huiswerk"). */
@@ -15,14 +17,34 @@ export function noteText(n: Pick<Notification, 'kind' | 'data'>, who = '', tr: (
   if (n.kind === 'daily_done') return scored ? ['{0} heeft de dagelijkse oefeningen gemaakt: {1} van {2} goed.', name, score || 0, total!] : ['{0} heeft de dagelijkse oefeningen gemaakt.', name];
   if (n.kind === 'homework_done') { const w = workTitle(title, topics?.map(topic => ({topic})), tr('Huiswerk')); return scored ? ['{0} heeft je huiswerk gemaakt: {1}, {2} van {3} goed.', name, w, score || 0, total!] : ['{0} heeft je huiswerk gemaakt: {1}.', name, w]; }
   if (n.kind === 'practice_done') { const w = game ? tr(GAME_LABEL[game] || game) : workTitle(title, null, tr('Eigen oefening')); return scored ? ['{0} heeft zelf extra geoefend: {1}, {2} van {3} goed.', name, w, score || 0, total!] : ['{0} heeft zelf extra geoefend: {1}.', name, w]; }
-  const c = count || 1; return [(c > 1 ? MORE : ONE)[n.kind], c];
+  const c = count || 1, work = () => workTitle(title, topics?.map(topic => ({topic})), tr('Huiswerk'));
+  if (n.kind === 'homework_new') return ['Nieuw huiswerk: {0}', work()];
+  if (n.kind === 'homework_feedback') return ['Feedback op je huiswerk: {0}', work()];
+  if (n.kind === 'message_new') return c > 1 ? ['{0} nieuwe berichten van {1}', c, who || tr('Onbekend')] : ['Nieuw bericht van {0}', who || tr('Onbekend')];
+  if (n.kind === 'words_added') return c > 1 ? ['{0} nieuwe woorden in je woordenlijst', c] : ['Nieuw woord in je woordenlijst'];
+  return [(c > 1 ? MORE : ONE)[n.kind], c];
 }
+/** v173: one homework of the learner; the page opens it at once. */
+export const homeworkHref = (student: string, assignment: string) => `/mijn-profiel?student=${encodeURIComponent(student)}&tab=huiswerk&werk=homework%3A${encodeURIComponent(assignment)}`;
 export function noteHref(n: Pick<Notification, 'kind' | 'ref_id' | 'student_id' | 'data'>) {
   const enc = encodeURIComponent;
-  if (n.kind === 'homework_feedback') return `/mijn-profiel?student=${enc(n.student_id || '')}&tab=huiswerk`;
+  if (n.kind === 'homework_new' || n.kind === 'homework_feedback') return homeworkHref(n.student_id || '', n.ref_id || '');
+  if (n.kind === 'words_added') return `/mijn-profiel?student=${enc(n.student_id || '')}&tab=woorden`;
+  if (n.kind === 'message_new') return '/?chat=' + enc(n.student_id || '');
   if (workKindOf(n.kind)) {
     const ref = n.kind === 'daily_done' ? 'daily:' + (n.data.day || '') : n.kind === 'homework_done' ? 'homework:' + (n.ref_id || '') : n.data.game ? `game:${n.data.game}_${n.data.day || ''}` : 'self:' + (n.ref_id || '');
     return `/leerlingen?student=${enc(n.student_id || '')}&tab=huiswerk&werk=${enc(ref)}`;
   }
-  return n.ref_id ? '/agenda?les=' + enc(n.ref_id) : '/agenda';
+  return '/agenda?les=' + enc(n.ref_id || '');
+}
+/** v173: the link of a notification in the list. The page that opens reads ?melding= and marks it once the content is there. */
+export const noteLink = (n: Notification) => { const h = noteHref(n); return n.kind === 'message_new' ? h : h + '&melding=' + encodeURIComponent(n.id); };
+/** One account can be teacher and learner: only what belongs to the profile that is open now. */
+export const notesFor = <T extends Pick<Notification, 'student_id' | 'kind'>>(list: T[], mode: string | null, mine: Set<string>): T[] =>
+  list.filter(n => NOTE_KINDS.includes(n.kind) && (mode === 'student') === (!!n.student_id && mine.has(n.student_id)));
+/** "5 minuten geleden"; after a week the date. Null = less than a minute ago. */
+export function agoText(at: string, now: number, loc: string): string | null {
+  const s = Math.max(0, (now - Date.parse(at)) / 1000), f = new Intl.RelativeTimeFormat(loc, {numeric: 'always'});
+  if (s < 60) return null; if (s < 3600) return f.format(-Math.floor(s / 60), 'minute'); if (s < 86400) return f.format(-Math.floor(s / 3600), 'hour'); if (s < 7 * 86400) return f.format(-Math.floor(s / 86400), 'day');
+  return new Date(at).toLocaleDateString(loc, {day: 'numeric', month: 'long', ...(new Date(at).getFullYear() !== new Date(now).getFullYear() ? {year: 'numeric'} : {})});
 }

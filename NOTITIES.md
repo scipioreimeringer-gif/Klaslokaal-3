@@ -337,3 +337,11 @@ Pas aan voor leerlingen na uitdrukkelijk akkoord.
 - De lijst gebruikt wat `NextLessonPanel` al laadt (60 dagen). Dubbele lessen (twee keer uit Preply, of ook in Lingavio gepland) vallen
   weg in `upcoming()` in `lib/lessons.ts`; alleen in deze lijst, de tellingen en bedragen zijn niet veranderd.
 - `Figures` = lescijfers, `FinanceOverview` = geld (met Openstaand in de strook en het oogje voor alle bedragen, `teachy-money-hide`).
+
+---
+
+## Meldingen (v173)
+- Regels in `supabase/v173.sql` (na v170): triggers maken de meldingen, `read_at` is de enige gelezen-status. Eén ongelezen melding per opdracht, gesprek of woordenlijst.
+- Gelezen = de inhoud is geopend, via de melding of een andere weg: `useSeen` in `components/useNotes.ts` (aangeroepen door huiswerk, agenda, chat en woordenlijst). Het belletje openen markeert niets. Gezien is nooit gemaakt of nagekeken.
+- Een nieuwe soort melding: soort toevoegen in de SQL-check, `NOTE_KINDS`, `noteText`/`noteHref`, het icoon in `NoteRow.tsx` en `useSeen` op de pagina die de inhoud toont.
+- Zonder v173.sql toont het belletje de oude meldingen nog wel, maar worden ze niet als gelezen opgeslagen.

@@ -10,7 +10,7 @@ async function play(page: Page) {
   await page.route('**/rest/v1/notifications*', r => r.fulfill({json: [
     {id: 'n1', student_id: nl, kind: 'lesson_cancelled', ref_id: null, data: {starts_at: iso(3000)}, created_at: iso(-5), read_at: null},
     {id: 'n2', student_id: nl, kind: 'lesson_moved', ref_id: null, data: {starts_at: iso(6000), from: iso(5000)}, created_at: iso(-90), read_at: iso(-80)}]}));
-  await page.route('**/rest/v1/rpc/{notifications_read,chat_read}', r => { calls.push(r.request().url().split('/').pop()!); return r.fulfill({status: 204, body: ''}); });
+  await page.route('**/rest/v1/rpc/{notifications_seen,notification_read,notifications_read_all,chat_read}', r => { calls.push(r.request().url().split('/').pop()!); return calls.at(-1) === 'notifications_seen' ? r.fulfill({json: []}) : r.fulfill({status: 204, body: ''}); });
   await page.route('**/rest/v1/rpc/chat_overview', r => r.fulfill({json: [{student_id: nl, last_at: iso(-50), last_body: '', last_file: 'Werkblad verleden tijd.pdf', last_homework: false, last_mine: false, unread: 2}]}));
   await page.route('**/rest/v1/chat_messages*', r => {
     if (r.request().method() !== 'POST') return r.fulfill({json: [...list].reverse()});
@@ -29,7 +29,11 @@ for (const [size, viewport] of [['phone', {width: 393, height: 852}], ['desktop'
   await expect(chat.locator('.top-count')).toHaveText('2', {timeout: 20_000}); await inside('.langpick'); const lp=(await page.locator('.langpick').boundingBox())!; expect(viewport.width-lp.x-lp.width,'top right').toBeLessThan(40); await shot(page, size + '-top');
   await bell.click(); const panel = page.locator('.bell-panel');
   await expect(panel.getByText('Les geannuleerd')).toBeVisible(); await expect(panel.getByText('Les verplaatst')).toBeVisible(); await expect(panel.getByText('Lisa Test').first()).toBeVisible();
-  await expect(panel.getByRole('link', {name: 'Alle taken'})).toHaveAttribute('href', '/taken'); await inside('.bell-panel'); await expect.poll(() => calls.includes('notifications_read')).toBe(true); await shot(page, size + '-bell');
+  await expect(panel.getByRole('link', {name: 'Alle taken'})).toHaveAttribute('href', '/taken'); await inside('.bell-panel'); await shot(page, size + '-bell');
+  // v173: looking at the list marks nothing; the button does, at once
+  expect(calls).toEqual([]); await expect(bell.locator('.top-count')).toHaveText('1'); await expect(panel.locator('.bell-row.fresh')).toHaveCount(1); await expect(panel.getByText('5 minuten geleden')).toBeVisible();
+  await panel.getByRole('button', {name: 'Alles als gelezen markeren'}).click(); await expect(bell.locator('.top-count')).toHaveCount(0); await expect(panel.getByText('Je bent helemaal bij!')).toBeVisible(); expect(calls).toEqual(['notifications_read_all']);
+  await expect(panel.getByRole('link', {name: 'Alle meldingen bekijken'})).toHaveAttribute('href', '/meldingen');
   await page.keyboard.press('Escape'); await expect(panel).toHaveCount(0);
 
   await chat.click(); const box = page.getByRole('dialog', {name: 'Berichten'}); await expect(box.locator('.chat-list button').first()).toContainText('Lisa Test'); await shot(page, size + '-list');
@@ -47,6 +51,6 @@ for (const [size, viewport] of [['phone', {width: 393, height: 852}], ['desktop'
 test('v149: before the database update there is no chat button and the bell still shows the tasks', async ({page}) => {
   const gone = (r: import('@playwright/test').Route) => r.fulfill({status: 404, json: {code: 'PGRST202', message: 'not found'}});
   await page.route('**/rest/v1/rpc/chat_overview', gone); await page.route('**/rest/v1/notifications*', gone);
-  await page.goto('/'); await page.getByRole('button', {name: /^Meldingen en taken/}).click(); await expect(page.locator('.bell-panel').getByText('Geen nieuwe meldingen.')).toBeVisible();
+  await page.goto('/'); await page.getByRole('button', {name: /^Meldingen en taken/}).click(); await expect(page.locator('.bell-panel').getByText('Meldingen laden lukt nu niet. Probeer het zo opnieuw.')).toBeVisible();
   await expect(page.getByRole('button', {name: /^Berichten/})).toHaveCount(0);
 });

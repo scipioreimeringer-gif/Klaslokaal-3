@@ -1,5 +1,6 @@
 'use client';
 // Lesson agenda (v30): planned lessons per teacher–student relation, shown in each viewer's own time zone.
+import {useArrived,useSeen} from './useNotes';
 import {Fragment,useCallback,useEffect,useMemo,useRef,useState,useSyncExternalStore} from 'react';
 import {Sel} from './Dropdown';
 import {Select,Initials} from './Select';
@@ -169,7 +170,7 @@ const usePhone=()=>useSyncExternalStore(f=>{const q=matchMedia(PHONE);q.addEvent
 function useStoredTz(){const [tz,setTz]=useState(()=>{try{return localStorage.getItem('teachy-agenda-tz')||browserTimeZone()}catch{return browserTimeZone()}});
  return [tz,(z:string)=>{setTz(z);try{if(z===browserTimeZone())localStorage.removeItem('teachy-agenda-tz');else localStorage.setItem('teachy-agenda-tz',z)}catch{}}] as const}
 
-export function AgendaView({openNew,openId,openBooking}:{openNew?:boolean;openId?:string|null;openBooking?:boolean}){
+export function AgendaView({openNew,openId,note,openBooking}:{openNew?:boolean;openId?:string|null;/** v173: the notification that was clicked */note?:string|null;openBooking?:boolean}){
  const {user,canTeach,studentLinks}=useAuth();useSyncTimeZone();const now=useNow();const [tz,setTz]=useStoredTz();
  const [view,setView]=useState<View>(()=>{try{return (localStorage.getItem('teachy-agenda-view') as View)||'week'}catch{return 'week'}});
  const [filter,setFilterState]=useState<AgendaFilter>(()=>{try{return readFilter(localStorage.getItem('teachy-agenda-filter'),true)}catch{return 'all'}});
@@ -187,7 +188,10 @@ export function AgendaView({openNew,openId,openBooking}:{openNew?:boolean;openId
  const [pform,setPform]=useState<{event?:PersonalEvent;day?:string;block?:boolean}|null>(null);
  const [showCancelled,setShowCancelled]=useState(false);
  // v45: /agenda?les=<id> opens the details of that lesson — only when I give or follow it
- useEffect(()=>{if(!openId||!/^[0-9a-f-]{36}$/i.test(openId)||!user||!loaded)return;let off=false;void supabase()?.from('lessons').select(LESSON_COLUMNS).eq('id',openId).maybeSingle().then(({data})=>{if(off||!data)return;const it=mergeAgenda(user.id,[[data as Lesson]],learnerIds)[0];if(it){setOpen(it);setAnchor(dayKey(it.starts_at,tz))}});return()=>{off=true}},[openId,user?.id,loaded]);// eslint-disable-line react-hooks/exhaustive-deps
+ // v173: also when the same lesson is clicked again in the bell; a lesson that no longer exists says so
+ const [gone,setGone]=useState(false);const [arrived,setArrived]=useState('');useArrived(!!note&&arrived===note);
+ useEffect(()=>{setGone(false);if(openId==null||!user||!loaded)return;const miss=()=>{setGone(true);setArrived(note||'')};if(!/^[0-9a-f-]{36}$/i.test(openId)){miss();return}
+  let off=false;void supabase()?.from('lessons').select(LESSON_COLUMNS).eq('id',openId).maybeSingle().then(({data,error:e})=>{if(off||e)return;const it=data?mergeAgenda(user.id,[[data as Lesson]],learnerIds)[0]:null;if(!it){miss();return}setOpen(it);setAnchor(dayKey(it.starts_at,tz));setArrived(note||'')});return()=>{off=true}},[openId,note,user?.id,loaded]);// eslint-disable-line react-hooks/exhaustive-deps
  const teacherName=(sid:string)=>linkName(studentLinks.find(x=>x.id===sid));
  const visible=applyFilter(items,shown).filter(i=>showCancelled||i.kind==='personal'||i.lesson.status!=='cancelled');
  // v111: drag an appointment to another day (same start time); the database still refuses double bookings
@@ -249,6 +253,7 @@ const [avail,setAvail]=useState(false);const [booking,setBooking]=useState(!!ope
    <div className="chipbar" role="group" aria-label={t('Weergave')}>{(['day','week','month'] as View[]).map(v=><button key={v} aria-pressed={view===v} onClick={()=>setV(v)}>{v==='day'?t('Dag'):v==='week'?t('Week'):t('Maand')}</button>)}</div>
   </div>
   {/* v124: a Lingavio lesson at the same time as an imported Preply lesson (booked before either side knew) */}
+  {gone&&<p className="notice" role="status">{t('Deze les bestaat niet meer. Misschien is die verwijderd.')}</p>}
   {loaded&&preplyClashes(items,now).map(i=>i.kind==='personal'?null:<div key={'c'+i.key} className="notice agenda-clash" role="alert"><span>{t('Let op: je Lingavio-les van {0} valt samen met een Preply-les.',fmtWhen(i.lesson,tz))}</span><button type="button" className="button small secondary" onClick={()=>setOpen(i)}>{t('Les bekijken')}</button></div>)}
   {loaded&&preply&&<PreplyPrices events={items.flatMap(i=>i.kind==='personal'&&i.event.kind==='preply'?[i.event]:[])} prices={preply} onSaved={reload}/>}
   {loaded&&canTeach&&<PeriodCards list={periods}/>}
@@ -441,6 +446,9 @@ function localToInstant(date:string,time:string,tz:string){try{const guess=Date.
 type Links={recordings:number;analysis:{id:string;status:string}|null;homework:number;notes:boolean;joint?:number;recMin?:number};
 function LessonDetail({lesson:l,rel,mode,teacherName,onClose,onEdit,onChanged}:{lesson:Lesson;rel?:StudentRecord;mode:'teacher'|'student';teacherName:(id:string)=>string;onClose:()=>void;onEdit:()=>void;onChanged:()=>void}){
  const now=useNow();const tz=browserTimeZone();const people=usePeopleTz();const st=lessonState(l,now);const lang=langOf(l,rel);
+ // v173: the notifications about this lesson are read; "moved" only for the time that is on the screen, "cancelled" only when it says so
+ useSeen({student:l.student_id,kinds:l.status==='cancelled'?['lesson_planned','lesson_moved','lesson_cancelled']:['lesson_planned'],ref:l.id});
+ useSeen(l.status==='cancelled'?null:{student:l.student_id,kinds:['lesson_moved'],ref:l.id,match:{starts_at:l.starts_at}});
  const [notes,setNotes]=useState('');const [savedNotes,setSavedNotes]=useState('');const [msg,setMsg]=useState('');const [links,setLinks]=useState<Links|null>(null);const [editTime,setEditTime]=useState(false);
  const otherTz=mode==='teacher'?(rel?.user_id?people.get(rel.user_id):undefined):people.get(l.teacher_id);
  useEffect(()=>{const k=(e:KeyboardEvent)=>{if(e.key==='Escape')onClose()};window.addEventListener('keydown',k);return()=>window.removeEventListener('keydown',k)},[onClose]);

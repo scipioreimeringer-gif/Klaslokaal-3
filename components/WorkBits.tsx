@@ -1,12 +1,14 @@
 'use client';
 // v170: the shared pieces of homework and exercises: one name, colour and icon per kind, the data, and the answers.
-import {useCallback, useEffect, useState} from 'react';
+import {useCallback, useEffect, useRef, useState} from 'react';
 import {BookOpen, CircleHelp, Flame, Pencil, Sparkles} from 'lucide-react';
 import {supabase} from '../lib/supabase';
 import {t, locale} from '../lib/i18n';
 import {judge} from '../lib/exercise';
 import {hwAnswers} from '../lib/homework';
-import {wrongFirst, type Assignment, type Row, type Session, type Submission, type Verdict, type WorkKind} from '../lib/work';
+import {findRow, wrongFirst, type Assignment, type Row, type Session, type Submission, type Verdict, type WorkKind} from '../lib/work';
+import {useQueryParam} from '../lib/useQuery';
+import {useArrived} from './useNotes';
 import {Gapped} from './ExerciseBits';
 import type {ExerciseItem} from './Learning';
 
@@ -47,6 +49,18 @@ export function useWork(studentId: string) {
   useEffect(() => { setD(null); void load(); }, [load]);
   return {d, err, load};
 }
+
+/** v173: ?werk=… → the row that must open. A link clicked while the page is already open first loads the newest data.
+ *  missing = it was deleted (never said when loading failed). `n` changes with every link, also to the same homework. */
+export function useWorkLink(ready: boolean, rows: Row[], load: () => Promise<void>) {
+  const ref = useQueryParam('werk'), note = useQueryParam('melding'), want = ref ? ref + '|' + (note || '') : '';
+  const [loaded, setLoaded] = useState(want), [hit, setHit] = useState<{key: string; day?: string; n: string} | null>(null), [missing, setMissing] = useState(false), went = useRef('');
+  useEffect(() => { if (!want || want === loaded) return; let off = false; setMissing(false); void load().then(() => { if (!off) setLoaded(want); }); return () => { off = true; }; }, [want, loaded, load]);
+  useEffect(() => { if (!ready || !want || loaded !== want || went.current === want) return; went.current = want; const f = findRow(rows, ref); setHit(f && {...f, n: want}); setMissing(!f); }, [ready, want, loaded, ref, rows]);
+  useArrived(!!want && (missing || hit?.n === want));
+  return {hit, missing};
+}
+export const GoneNotice = () => <p className="notice small" role="status">{t('Dit onderdeel bestaat niet meer. Misschien is het verwijderd.')}</p>;
 
 /* ------------------------------------------------------------------ answers */
 export type Line = {n: number; verdict: Verdict; prompt: string; passage?: string; options?: string[]; given: string; correct: string; note?: string; id?: string};
