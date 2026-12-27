@@ -38,7 +38,7 @@ test('planning: chosen grammar plus vocabulary, no topic = vocabulary only, neve
   assert.ok(planExercises(all, [], 6).every(x => x.topic === null)); assert.equal(planExercises([], ['nl-past'], 10).length, 0);
   assert.equal(planExercises([W.water], ['nl-past'], 10).length, 1, 'few words (v160: no "wateren") → fewer exercises'); assert.equal(fits(all, 'nl-separable'), 1);
   const used = [0, 1, 2].flatMap(() => plansFor(W.water, null).map(x => ({vocab_id: 'water', topic: null, variant: x.variant}))); assert.equal(planExercises([W.water], [], 10, used).length, 0, 'at most three sentences per combination');
-  assert.deepEqual(readyTopics(['nl-past', 'nl-inversion', 'x'], 'nl'), ['nl-past', 'nl-inversion']); assert.equal(TOPICS.length, 11);
+  assert.deepEqual(readyTopics(['nl-past', 'nl-inversion', 'x'], 'nl'), ['nl-past', 'nl-inversion']); assert.equal(TOPICS.filter(t => t.ready).length, 11, 'v195: more topics follow, hidden until approved');
 });
 test('sentence against the stored form: anything that does not fit is thrown away', () => {
   const past = plan(W.bellen, 'nl-past', 'past-sg'), good = S(past, 'Vorige week {belde} mijn zus de tandarts {op}.', 'mijn zus');

@@ -9,24 +9,26 @@ import {diffSpan, notAnError} from '../exercise.ts';
 import {mistakeFocus, NOT_GRAMMAR, termKeys} from '../grammarFocus.ts';
 import {posOf} from '../vocab/forms.ts';
 import {verbOf, type Word} from './plan.ts';
-import type {TopicCode} from './topics.ts';
+import {TOPICS, type TopicCode} from './topics.ts';
 
 type Err = Pick<ErrorItem, 'id' | 'original' | 'corrected' | 'category' | 'category_key' | 'repeats'>;
 export type LessonMistake = Err & {lesson_date: string};
 export type Focus = {topic: TopicCode; /** how often it was said */ count: number; last: string; original: string; corrected: string; /** words of the learner's list the mistake was made with */ words: string[]};
 
 const BY_KEY: Record<string, TopicCode> = {articles: 'nl-article', gender: 'nl-article', inversion: 'nl-inversion', subordinate_clause: 'nl-subclause', auxiliary: 'nl-aux', participle: 'nl-participle', perfect: 'nl-participle', past_tense: 'nl-past',
-  present_tense: 'nl-present', conjugation: 'nl-present', separable_verbs: 'nl-separable', modal_verbs: 'nl-modal', negation: 'nl-negation', adjectives: 'nl-adjective'};
+  present_tense: 'nl-present', conjugation: 'nl-present', separable_verbs: 'nl-separable', modal_verbs: 'nl-modal', negation: 'nl-negation', adjectives: 'nl-adjective',
+  plural: 'nl-plural', prepositions: 'nl-preposition', comparison: 'nl-comparison', demonstratives: 'nl-demonstrative', pronouns: 'nl-pronoun', possessives: 'nl-pronoun', object_pronouns: 'nl-pronoun', reflexive: 'nl-reflexive', connectors: 'nl-conjunction', relative_clause: 'nl-relative',
+  infinitive: 'nl-infinitive', questions: 'nl-question', imperative: 'nl-imperative', conditional: 'nl-conditional', pluperfect: 'nl-pluperfect', passive: 'nl-passive', er: 'nl-er'};
 /** Conjunctions that send the verb to the end; "als", "of" and "toen" too, but only after the beginning of the sentence. */
 const SUB = /(^| )(omdat|dat|terwijl|hoewel|zodat|voordat|nadat|totdat|doordat|wanneer|als|of|toen) /;
 const SUBJECT = /^(ik|jij|je|u|hij|zij|ze|wij|we|jullie|het|dit|dat|de|een|mijn|jouw|zijn|haar|ons|onze|hun|en|maar|want|dus|of|wie|wat|waar|wanneer|hoe|waarom|welke?)$/;
-/** The topic of the exercises that practises this mistake; null = not one of them (prepositions, pronunciation …). */
+/** The topic of the exercises that practises this mistake; null = not one of them (pronunciation, spelling …). */
 export function topicOf(e: Pick<Err, 'original' | 'corrected' | 'category' | 'category_key'>): TopicCode | null {
   if (NOT_GRAMMAR.has(e.category_key)) return null;
   const c = String(e.category || '').toLowerCase(), terms = termKeys(c);
   if (/moda(al|le)/.test(c)) return 'nl-modal';
   if (/scheidba/.test(c)) return 'nl-separable';
-  if (terms.includes('comparison') || /(^|[^n])voltooid verleden|plusquamperfectum/.test(c)) return null;   // "onvoltooid verleden tijd" is the ordinary past
+  if (terms.includes('comparison')) return 'nl-comparison'; if (/(^|[^n])voltooid verleden|plusquamperfectum/.test(c)) return 'nl-pluperfect'; if (terms.includes('relative_clause')) return 'nl-relative';   // "onvoltooid verleden tijd" is the ordinary past
   if (e.category_key === 'past_tense' && /voltooid|perfect/.test(c) && !/onvoltooid|imperfect/.test(c)) return 'nl-participle';
   // "word order" is a wide name: the right sentence tells which rule it was, and otherwise it is left out
   if (e.category_key === 'word_order' || e.category_key === 'sentence_structure') {
@@ -59,7 +61,7 @@ export function wordsIn(e: Pick<Err, 'original' | 'corrected'>, topic: TopicCode
 const ENOUGH = 0.25;
 /** The rules the learner makes mistakes with, most important (often and lately) first. `status` = the AI memory per category. */
 export function lessonFocus(errs: LessonMistake[], words: Word[], day: string, status: Map<string, string> = new Map()): Focus[] {
-  const mine = errs.flatMap(e => { const topic = topicOf(e); return topic ? [{...e, was: e.category_key, category_key: topic as string}] : []; }), st = new Map<string, string>();
+  const ready = new Set(TOPICS.filter(t => t.ready).map(t => t.code)), mine = errs.flatMap(e => { const topic = topicOf(e); return topic && ready.has(topic) ? [{...e, was: e.category_key, category_key: topic as string}] : []; }), st = new Map<string, string>();
   for (const k of new Set(mine.map(e => e.category_key))) { const l = [...new Set(mine.filter(e => e.category_key === k).map(e => status.get(e.was) || ''))]; st.set(k, l.includes('review') ? 'review' : l.every(x => x === 'mastered') ? 'mastered' : ''); }
   return mistakeFocus(mine, day, st).filter(f => f.score >= ENOUGH).map(f => { const items = f.items.slice().sort((a, b) => b.lesson_date.localeCompare(a.lesson_date) || (b.repeats || 1) - (a.repeats || 1)), topic = f.key as TopicCode;
     return {topic, count: f.count, last: f.last, original: items[0].original, corrected: items[0].corrected, words: [...new Set(items.flatMap(e => wordsIn(e, topic, words)))]}; });

@@ -125,8 +125,8 @@ function Exercises({studentId, lang, onMissing}: {studentId: string; lang: strin
   return <div className="we">
     <p className="muted small">{t('Je leerling ziet deze oefeningen nog niet. Kies grammatica, maak oefeningen en probeer ze zelf.')}</p>
     <h4 id="we-h">{t('Grammatica ({0} van {1})', topics.length, MAX_TOPICS)}</h4>
-    <div className="gram-pick" role="group" aria-labelledby="we-h">{TOPICS.filter(x => x.lang === lang).map(x => { const on = topics.includes(x.code);
-      return <button key={x.code} type="button" className={on ? 'on' : ''} aria-pressed={on} disabled={!on && (full || !x.ready)} onClick={() => void toggle(x.code)}>{on && <Check size={14} aria-hidden/>}<span>{t(x.title)}{!x.ready && <small className="muted"> · {t('komt later')}</small>}</span></button>; })}</div>
+    <div className="gram-pick" role="group" aria-labelledby="we-h">{TOPICS.filter(x => x.lang === lang && x.ready).map(x => { const on = topics.includes(x.code);
+      return <button key={x.code} type="button" className={on ? 'on' : ''} aria-pressed={on} disabled={!on && full} onClick={() => void toggle(x.code)}>{on && <Check size={14} aria-hidden/>}<span>{t(x.title)}</span></button>; })}</div>
     {!topics.length && <p className="muted small">{t('Niets gekozen: je leerling oefent alleen de woorden.')}</p>}
     {wrong.length > 0 && <><h4>{t('Fouten uit de les')}</h4><ul className="gram-errs">{wrong.map(f => { const on = topics.includes(f.topic); return <li key={f.topic}><b>{t(topicTitle(f.topic))}</b> <span className="muted">{f.count}×</span><small>{f.original} → <b>{f.corrected}</b></small>
       {on ? <small className="muted"><Check size={13} aria-hidden/> {t('Komt vaker terug in de oefeningen')}</small> : full ? <small className="muted">{t('Zet eerst een ander onderwerp uit om dit te oefenen.')}</small>

@@ -5,6 +5,7 @@
 import {comboKey, turnsOf, type Wrong} from './plan.ts';
 import {mixed, type Exercise} from './check.ts';
 import {GAPS, gapExercise, type Gap} from './bankGap.ts';
+import {MORE, moreExercise, type More} from './bankMore.ts';
 import type {TopicCode} from './topics.ts';
 
 /** The numbers the owner approved: all 220 ("ik vind alles goed", 27 December 2026). New sentences are not in here until the owner has read them. */
@@ -53,8 +54,8 @@ const ROWS = `1|inv|A1|Morgen|ik|een nieuwe jas|kopen|koop ik een nieuwe jas|
 export type Fixed = {nr: number; topic: 'nl-inversion' | 'nl-subclause'; level: string; start: string; subject: string; parts: string[]; inf: string; answers: string[]};
 export const BANK: Fixed[] = ROWS.split('\n').map(r => { const [nr, kind, level, start, subject, parts, inf, right, also] = r.split('|');
   return {nr: Number(nr), topic: kind === 'inv' ? 'nl-inversion' : 'nl-subclause', level, start, subject, parts: parts.split(';'), inf, answers: [right, ...(also ? also.split(';') : [])]}; });
-type Any = Fixed | Gap;
-const ALL: Any[] = [...BANK, ...GAPS];
+type Any = Fixed | Gap | More;
+const ALL: Any[] = [...BANK, ...GAPS, ...MORE];
 /** These topics only use approved sentences, never sentences of the AI. */
 export const isFixed = (t: string | null | undefined) => ALL.some(b => b.topic === t);
 const LEVELS = ['A0', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'], at = (l: string) => LEVELS.indexOf(l);
@@ -62,7 +63,7 @@ const LEVELS = ['A0', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'], at = (l: string) => L
 export const bankFor = (topic: string, level: string, ok: number[] = APPROVED) => ALL.filter(b => b.topic === topic && ok.includes(b.nr) && at(b.level) <= Math.max(1, at(level))).sort((a, b) => at(b.level) - at(a.level) || a.nr - b.nr);
 const verbIn = (b: Fixed) => b.topic === 'nl-inversion' ? b.answers[0].split(' ')[0] : b.answers[0].split(' ').pop()!;
 export function toExercise(b: Any): Exercise {
-  if ('text' in b) return gapExercise(b);
+  if ('help' in b) return moreExercise(b); if ('text' in b) return gapExercise(b);
   const verb = verbIn(b), inv = b.topic === 'nl-inversion';
   return {vocab_id: null, term: b.inf, topic: b.topic, form: 'order', variant: 'vast-' + b.nr, sentence: b.start + ' ___.', instruction: 'Maak de zin af. Gebruik alleen deze woorden.', cue: mixed(b.subject, b.parts, b.inf).join(' / '), hints: ['tegenwoordige tijd'], options: [], answers: b.answers.map(a => [a]), forms: [verb],
     notes: [inv ? {k: 'Na “{0}” komt eerst het werkwoord en dan pas “{1}”: {2}.', a: [b.start, b.subject, `${b.start} ${verb} ${b.subject}`]} : {k: 'Na “{0}” staat het werkwoord achteraan: {1}.', a: [b.start.split(' ').pop()!, verb]}], extra: {inf: b.inf}};

@@ -407,5 +407,6 @@ Pas aan voor leerlingen na uitdrukkelijk akkoord.
 ## v192 — oefeningen op basis van drie bronnen, grammatica met vaste zinnen
 - Bronnen: aangevinkte grammatica per leerling, goedgekeurde woorden en zekere fouten uit gepubliceerde lesverslagen (`lib/wordex/mistakes.ts`). Een fout over niet-aangevinkte grammatica staat als voorstel bij de docent.
 - Grammatica komt alleen uit vaste zinnen die de eigenaar goedkeurde (`lib/wordex/bank.ts`, `bankGap.ts`, `APPROVED`; 220 goedgekeurd op 27 december 2026). Woordenschat gaat nog via OpenAI. Geen testrondes meer die OpenAI-tegoed kosten.
+- De overige 15 onderwerpen (nr 221-400, `lib/wordex/bankMore.ts`) zijn geschreven maar verborgen tot de eigenaar ze goedkeurt: dan nummers in `APPROVED` en `ready: true` in `topics.ts`.
 - SQL: `supabase/v195.sql` (na v165; het nummer v192 is bij de eigenaar al gebruikt voor v194). Zonder deze stap worden vaste zinnen niet bewaard en komen er alleen woordoefeningen.
 - Leerlingen zien nog niets: `word_practice.enabled` staat uit.

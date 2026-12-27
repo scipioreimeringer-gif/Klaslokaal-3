@@ -13,6 +13,7 @@ import {viewOf} from '../../lib/wordex/steps.ts';
 import {pickDaily} from '../../lib/wordex/daily.ts';
 import {APPROVED, BANK, bankFor, isFixed, pickFixed, toExercise} from '../../lib/wordex/bank.ts';
 import {expected, GAPS, gapExercise, inflected} from '../../lib/wordex/bankGap.ts';
+import {MORE, moreExercise} from '../../lib/wordex/bankMore.ts';
 import {TOPICS} from '../../lib/wordex/topics.ts';
 import {keptMistakes, lessonFocus, topicOf} from '../../lib/wordex/mistakes.ts';
 import {objectOf, verbProblem} from '../../lib/wordex/verbs.ts';
@@ -125,8 +126,8 @@ const noun_ = (t, a) => ({id: t, term: a + ' ' + t, translation: 'the x', pos: '
 test('lesson mistakes: every mistake finds the topic that practises it, or none', () => {
   for (const [o, c, k, cat, topic] of [['de huis', 'het huis', 'articles', 'Lidwoorden', 'nl-article'], ['morgen ik ga', 'morgen ga ik', 'word_order', 'Woordvolgorde', 'nl-inversion'], ['omdat ik ben ziek', 'omdat ik ziek ben', 'word_order', 'Woordvolgorde', 'nl-subclause'],
     ['ik ga morgen niet naar huis toe', 'ik ga niet morgen naar huis toe', 'word_order', 'Woordvolgorde', null], ['ik heb gewerk', 'ik heb gewerkt', 'past_tense', 'Voltooide tijd', 'nl-participle'], ['ik werkde', 'ik werkte', 'past_tense', 'Onvoltooid verleden tijd', 'nl-past'],
-    ['ik heb geen gezien', 'ik heb niet gezien', 'x_ontkenning', 'Ontkenning', 'nl-negation'], ['ik kan te gaan', 'ik kan gaan', 'auxiliary', 'Modale hulpwerkwoorden', 'nl-modal'], ['op de school', 'naar school', 'prepositions', 'Voorzetsels', null], ['huus', 'huis', 'pronunciation', 'Uitspraak', null],
-    ['meer groot', 'groter', 'adjectives', 'Bijvoeglijke naamwoorden: vergrotende trap', null]]) assert.equal(topicOf({original: o, corrected: c, category_key: k, category: cat}), topic, o);
+    ['ik heb geen gezien', 'ik heb niet gezien', 'x_ontkenning', 'Ontkenning', 'nl-negation'], ['ik kan te gaan', 'ik kan gaan', 'auxiliary', 'Modale hulpwerkwoorden', 'nl-modal'], ['op de school', 'naar school', 'prepositions', 'Voorzetsels', 'nl-preposition'], ['huus', 'huis', 'pronunciation', 'Uitspraak', null],
+    ['meer groot', 'groter', 'adjectives', 'Bijvoeglijke naamwoorden: vergrotende trap', 'nl-comparison']]) assert.equal(topicOf({original: o, corrected: c, category_key: k, category: cat}), topic, o);
 });
 test('lesson mistakes: only certain ones the teacher kept, the word of the list, old ones fade', () => {
   const list = [noun_('huis', 'het'), noun_('tuin', 'de'), W.onthoud], final = {errors: [err('ik ga naar de huis met een tuin', 'ik ga naar het huis met een tuin', 'articles', 'Lidwoorden'), err('de tuinn', 'het tuin', 'articles', 'Lidwoorden', {status: 'rejected'}), err('ik onthield morgen', 'ik onthoud morgen', 'present_tense', 'Tegenwoordige tijd', {certainty: 'uncertain'}), err('ik onthoudde', 'ik onthield', 'past_tense', 'Verleden tijd')]};
@@ -146,7 +147,7 @@ test('lesson mistakes: the sentence of the learner never goes to the writer; the
 });
 /* fixed sentences (27 December 2026, the owner: "Ja, vaste zinnen") */
 test('fixed sentences: every row is complete, is right by its own rules and can be answered', () => {
-  assert.equal(BANK.length, 40); assert.equal(new Set(BANK.map(b => b.nr)).size, 40); assert.ok(APPROVED.every(n => n >= 1 && n <= 220));
+  assert.equal(BANK.length, 40); assert.equal(new Set(BANK.map(b => b.nr)).size, 40); assert.ok(APPROVED.every(n => n >= 1 && n <= 400));
   for (const b of BANK) { const e = toExercise(b), cue = e.cue.split(' / '); assert.deepEqual([...cue].sort(), [b.subject, ...b.parts, b.inf].sort(), b.nr); assert.ok(e.sentence.length >= 5 && e.cue.length <= 200);
     for (const a of e.answers) { assert.equal(judge(a, e), 'correct'); const at = b.topic === 'nl-inversion' ? a[0].startsWith(`${e.forms[0]} ${b.subject} `) : a[0].startsWith(b.subject + ' ') && a[0].endsWith(' ' + e.forms[0]); assert.ok(at, `${b.nr} ${a[0]}`); }
     assert.equal(judge([[b.subject, e.forms[0], ...b.parts].join(' ')], e), 'wrong', `${b.nr}: the verb in the wrong place`); assert.ok(e.notes[0].a.every(Boolean)); }
@@ -171,4 +172,12 @@ test('fixed sentences with a gap: twenty per topic, the form of the table, one c
 test('fixed sentences: the word of a lesson mistake first, then the own list', () => {
   const all = GAPS.map(b => b.nr), list = [{id: 'w1', term: 'het strand'}, {id: 'w2', term: 'de bank'}], first = w => pickFixed(['nl-article'], 'A2', 4, [], w, all, list).map(e => e.term);
   assert.equal(first([{topic: 'nl-article', words: ['w2']}])[0], 'bank'); assert.deepEqual(first([]).slice(0, 2).sort(), ['bank', 'strand']);
+});
+test('the other grammar: twelve per topic, one clear answer, hidden until the owner approves it', () => {
+  assert.equal(MORE.length, 180); assert.deepEqual(MORE.map(b => b.nr), Array.from({length: 180}, (_, i) => i + 221)); assert.equal(new Set(MORE.map(b => b.text)).size, 180);
+  const sql = read('supabase/v195.sql'); for (const x of new Set(MORE.map(b => b.topic))) { const t = TOPICS.find(y => y.code === x), nrs = MORE.filter(b => b.topic === x).map(b => b.nr); assert.equal(nrs.length, 12, x); assert.ok(sql.includes(`('${x}', 'nl', '${t.title}'`), x); assert.equal(t.ready, nrs.every(n => APPROVED.includes(n)), `${x}: shown = approved`); }
+  for (const b of MORE) { const e = moreExercise(b), a = e.answers[0]; assert.equal(judge(a, e), 'correct', b.text); assert.match(e.sentence, /[.?]$/); assert.equal(e.sentence.split('___').length, 2); assert.ok(e.notes[0].k && !/undefined/.test(JSON.stringify(e.notes)), b.text); assert.ok(e.term.length && e.sentence.length >= 5);
+    if (e.options.length) { assert.ok(e.options.includes(a[0]), b.text); for (const o of e.options.filter(x => x !== a[0])) assert.equal(judge([o], e), 'wrong'); if (/^“Let|Let op/.test(e.notes[0].k)) assert.ok(e.notes[0].a[0], b.text); }
+    else if (e.form === 'order') { assert.deepEqual(e.cue.split(' / ').sort(), [...b.help].sort()); assert.equal(a[0], b.help.join(' ')); assert.equal(judge([e.cue.replaceAll(' / ', ' ')], e), 'wrong', b.text); }
+    else { assert.ok(e.cue && a[0] !== e.cue, b.text); for (const f of e.forms.filter(x => x !== a[0])) assert.notEqual(judge([f], e), 'correct'); } }
 });
