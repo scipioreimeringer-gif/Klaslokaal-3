@@ -5,7 +5,7 @@ import {z} from 'zod';
 import {normAnswer, plainAnswer} from '../answers.ts';
 import type {Note} from '../grammar.ts';
 import {levelStyle} from '../homework/templates.ts';
-import {CONJ, verbFacts, ZIJN, type Fact, type Form, type Plan} from './plan.ts';
+import {CONJ, hash, verbFacts, ZIJN, type Fact, type Form, type Plan} from './plan.ts';
 import {EVERYDAY} from './everyday.ts';
 import {nearFor, type Near} from './near.ts';
 import {COPULA, fitsGaps, hasContext, isRole, looseDay, neverFor, tooLongAgo, verbProblem, verbTip} from './verbs.ts';
@@ -13,7 +13,7 @@ import {COPULA, fitsGaps, hasContext, isRole, looseDay, neverFor, tooLongAgo, ve
 export type Exercise = {vocab_id: string; term: string; topic: string | null; form: Form; variant: string; sentence: string; instruction: string; cue: string; hints: string[]; options: string[]; answers: string[][]; forms: string[]; notes: Note[]; extra?: Extra};
 /** v165, kept with the exercise. meaning = the one meaning that is meant here · near = good Dutch, but not what is asked · alone = only
  *  this word fits without any help · known = the check looked for verbs with the same meaning, syn = what it found · doubt = answers the check was not sure about */
-export type Extra = {meaning?: string; near?: Near[]; alone?: boolean; known?: boolean; syn?: string[][]; doubt?: string[]; /** v192: another word starts with the same letter, so the meaning is always shown */ meant?: boolean};
+export type Extra = {meaning?: string; near?: Near[]; alone?: boolean; known?: boolean; syn?: string[][]; doubt?: string[]; /** v192: word order: the infinitive among the mixed words */ inf?: string; /** v192: another word starts with the same letter, so the meaning is always shown */ meant?: boolean};
 
 export const WriteSchema = z.object({items: z.array(z.object({
   id: z.number(), sentence: z.string().describe('the complete Dutch sentence, with exactly the asked form(s) in braces'),
@@ -91,6 +91,12 @@ const PREPS = /^(op|in|aan|met|voor|naar|bij|van|over|uit|om|tot|na|tijdens|door
 const OBJ = /^(mij|me|hem|haar|ons|je|jou|het|ze|hen|hun|jullie|u)$/i, SOME = /^(een|geen|twee|drie|wat|veel)\s/i, TIME = /^(vandaag|vanavond|vanmiddag|vanmorgen|vanochtend|vannacht|morgen\w*|overmorgen|gister\w*|straks|nu|zo|elke|iedere|om \S+( \S+)? uur|(op )?(maan|dins|woens|donder|vrij|zater|zon)dag\w*|(volgende|deze|dit) \S+|in het weekend|na het \S+|na de \S+|over \S+ (minuten|uur|dagen|weken))/i;
 /** Two parts in this order sound wrong: a pronoun goes first ("mij morgen"), something not named before after the time ("vanavond een taart"). */
 const oddOrder = (a: string, b: string) => OBJ.test(b) || TIME.test(b) && !OBJ.test(a) && (SOME.test(a) || !/\s/.test(a) && !TIME.test(a));
+/** The words to choose from, mixed (the owner, 27 December 2026: in the order of the answer the learner only copies them). The same sentence always gives the same order, and never one that is right in a main or a subordinate clause. */
+export function mixed(subject: string, parts: string[], inf: string): string[] {
+  const all = [subject, ...parts, inf], perms = (l: string[]): string[][] => (l.length < 2 ? [l] : l.flatMap((x, i) => perms([...l.slice(0, i), ...l.slice(i + 1)]).map(y => [x, ...y])));
+  const right = new Set((parts.length > 1 ? [parts, [...parts].reverse()] : [parts]).flatMap(p => [[subject, ...p, inf], [inf, subject, ...p]]).map(x => x.join('/'))), free = perms(all).filter(x => !right.has(x.join('/')) && x[0] !== subject);   // not the subject first: then the rest is easy again
+  return free[hash(all.join('/')) % free.length];
+}
 /** v160: word order. The code puts the sentence together from the parts and the stored verb form; it must be exactly the
  *  written sentence. The other possible orders go along as candidates for the independent check. */
 function writtenOrder(p: Plan, w: Written, level: string, again = false): Draft | string {
@@ -115,7 +121,7 @@ function writtenOrder(p: Plan, w: Written, level: string, again = false): Draft 
   // after the verb nothing more in a subordinate clause (v165); in a main clause "komen … aan met de trein" is fine
   if (o.kind === 'inv' && o.part) parts.forEach((x, k) => { if (PREPS.test(x)) all.push(join(parts.filter((_, m) => m !== k), [x])); });   // … op om tien uur
   const notes: Note[] = o.kind === 'inv' ? [{k: 'Na “{0}” komt eerst het werkwoord en dan pas “{1}”: {2}.', a: [start, subject, `${start} ${o.verb} ${subject}`]}, ...p.notes.filter(x => !x.k.startsWith('Na “'))] : [{k: 'Na “{0}” staat het werkwoord achteraan: {1}.', a: [conj, o.verb]}];
-  return {plan: {...p, target: [target], cue: [subject, ...parts, o.inf].join(' / '), notes}, sentence: start + ' ___.', subject, full: raw.charAt(0).toUpperCase() + raw.slice(1), candidates: [...new Set(all)], odd, orders: [parts, ...(turned && !odd.length ? [turned] : [])], sense};
+  return {plan: {...p, target: [target], cue: mixed(subject, parts, o.inf).join(' / '), notes}, sentence: start + ' ___.', subject, full: raw.charAt(0).toUpperCase() + raw.slice(1), candidates: [...new Set(all)], odd, orders: [parts, ...(turned && !odd.length ? [turned] : [])], sense};
 }
 /** The one meaning that is meant: it must be one of the meanings of the word, never something new. */
 const senseOf = (p: Plan, said: string): string | null => { const list = p.senses || []; if (list.length < 2) return list[0] || ''; const k = normAnswer(said).replace(/^(the|an?) /, ''); return list.find(x => normAnswer(x) === k) ?? null; };
@@ -223,7 +229,7 @@ export function settle(d: Draft, s: z.infer<typeof SolveSchema>['items'][number]
   }
   if (p.form === 'word' && thin > 3) return 'the sentence does not lead to the word';
   if (p.verb) alone = false;   // v192: another verb nearly always fits ("bij dat bedrijf ___"), so the first letter stays
-  const extra: Extra = {...(d.sense ? {meaning: d.sense} : {}), ...(near.length ? {near} : {}), ...(vocab ? {alone} : {}), ...(meant ? {meant} : {}), ...(p.form === 'conjugate' && p.verb && d.sense ? {known: true, syn} : {}), ...(doubt.length ? {doubt: [...new Set(doubt)]} : {})};
+  const extra: Extra = {...(p.order ? {inf: p.order.inf} : {}), ...(d.sense ? {meaning: d.sense} : {}), ...(near.length ? {near} : {}), ...(vocab ? {alone} : {}), ...(meant ? {meant} : {}), ...(p.form === 'conjugate' && p.verb && d.sense ? {known: true, syn} : {}), ...(doubt.length ? {doubt: [...new Set(doubt)]} : {})};
   return {vocab_id: p.wordId, term: p.term, topic: p.topic, form: p.form, variant: p.variant, sentence: d.sentence, instruction: p.instruction, cue: cueOf(d), hints: HINT_ORDER.filter(h => hints.has(h)), options: p.options || [], answers, forms: [...new Set(p.forms.map((f: Fact) => f.f))],
     notes: vocab && d.sense ? p.notes.map((n, i) => (i ? n : {...n, a: [n.a?.[0], d.sense]})) as Note[] : p.notes, extra};
 }
@@ -266,7 +272,7 @@ const TENSE_TEXT: Record<string, string> = {'verleden tijd': 'Goede zin, maar ge
 export function nearText(raw: string[], e: Asked): Note {
   const given = strip(raw, e), hit = e.extra?.near?.find(n => same(given, n.a)), tense = (e.hints || []).find(h => TENSE_TEXT[h]);
   if (hit?.k === 'tense' && tense) return {k: TENSE_TEXT[tense]};
-  if (hit?.k === 'verb') { const v = e.form === 'order' ? String(e.cue || '').split(' / ').pop() : e.cue; return v ? {k: 'Goede zin, maar gebruik hier alleen het werkwoord “{0}”.', a: [v]} : {k: 'Goede zin, maar gebruik hier een ander woord.'}; }
+  if (hit?.k === 'verb') { const v = e.form === 'order' ? e.extra?.inf || String(e.cue || '').split(' / ').pop() /* stored before v192: the verb stood last */ : e.cue; return v ? {k: 'Goede zin, maar gebruik hier alleen het werkwoord “{0}”.', a: [v]} : {k: 'Goede zin, maar gebruik hier een ander woord.'}; }
   if (hit?.k === 'number') return {k: (e.hints || []).includes('meervoud') || e.forms.indexOf(e.answers[0][0]) > 0 ? 'Goede zin, maar gebruik hier het meervoud.' : 'Goede zin, maar gebruik hier het enkelvoud.'};
   return e.letter ? {k: 'Goede zin, maar gebruik hier een woord met de letter “{0}”.', a: [e.letter]} : {k: 'Goede zin, maar gebruik hier een ander woord.'};
 }

@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {cast, planExercises, plansFor} from '../../lib/wordex/plan.ts';
-import {judge, pair, rework, settle, writeInput, written} from '../../lib/wordex/check.ts';
+import {judge, mixed, pair, rework, settle, writeInput, written} from '../../lib/wordex/check.ts';
 import {EVERYDAY, EVERYDAY_VERBS} from '../../lib/wordex/everyday.ts';
 import {confirm, ItemSchema, itemOf, othersInput, readerSays, readInput, repairable} from '../../lib/wordex/second.ts';
 import {noPerson, pastLetter, putRight, regularPast} from '../../lib/vocab/nlverb.ts';
@@ -97,7 +97,7 @@ test('word order with a verb everybody knows and a noun of the list', () => {
   const noun = (t, a) => ({id: t, term: a + ' ' + t, translation: 'the x', pos: 'n.', grammar: {pos: 'noun', base: t, article: a, plural: t + 'en'}}), bus = noun('bus', 'de'), list = [bus, noun('tuin', 'de'), noun('boek', 'het'), verb('ontwikkelen', 'to develop', six('ontwikkel', 'ontwikkelt', 'ontwikkelen'), 'ontwikkelde', 'ontwikkelden', 'ontwikkeld')];
   const all = planExercises(list, ['nl-subclause'], 6).filter(p => p.topic); assert.ok(all.length && all.every(p => p.known), 'ontwikkelen only when there is nothing else'); assert.ok(planExercises([list[3]], ['nl-subclause'], 3).some(p => p.topic));
   const p = all.find(x => x.variant === 'sub-w-0'), at = (sentence, start, subject, parts) => written(p, {id: 0, sentence, subject, noun: '', article: '', start, parts, sense: ''}, 'B1');
-  const d = at('Ik kom later, omdat ik op de bus wacht.', 'Ik kom later, omdat', 'ik', ['op de bus']); assert.equal(d.plan.term, 'de bus'); assert.equal(d.plan.verb.inf, 'wachten'); assert.equal(d.plan.cue, 'ik / op de bus / wachten'); assert.deepEqual(d.plan.target, ['ik op de bus wacht']);
+  const d = at('Ik kom later, omdat ik op de bus wacht.', 'Ik kom later, omdat', 'ik', ['op de bus']); assert.equal(d.plan.term, 'de bus'); assert.equal(d.plan.verb.inf, 'wachten'); assert.deepEqual(d.plan.cue.split(' / ').sort(), ['ik', 'op de bus', 'wachten']); assert.deepEqual(d.plan.target, ['ik op de bus wacht']);
   const e = settle(d, {index: 0, fills: [w('ik op de bus wacht')], open: []}, {index: 0, problem: '', better: d.full, natural: 5, everyday: true, logical: true, level_ok: true, complete: true, time_ok: true}); assert.deepEqual(e.answers, [['ik op de bus wacht']], String(e));
   assert.equal(at('Ik kom later, omdat ik op de trein wacht.', 'Ik kom later, omdat', 'ik', ['op de trein']), 'word missing'); assert.equal(at('Ik kom later, omdat ik de bus mis.', 'Ik kom later, omdat', 'ik', ['de bus']), 'not the stored form', 'a verb that is not in the list');
   assert.equal(rework(d, {sentence: '', start: '', parts: ['op de bus'], subject: 'ik'}, 'Ik kom later, omdat ik op de tram wacht.'), null); const say = JSON.parse(writeInput([p])).items[0].write; for (const x of ['"bus"', '"tuin"', '"boek"', 'omdat']) assert.ok(say.includes(x), x);
@@ -108,4 +108,9 @@ test('the writer mixed up the numbers: every sentence finds its own word', () =>
   const [a, b, c] = [W.toneel, W.zenuw, W.onthoud].map(x => plansFor(x, null).find(p => p.variant === 'word')), it = (id, sentence, sense) => ({id, sentence, subject: 'ik', noun: '', article: '', start: '', parts: [], sense});
   const l = [it(0, 'Voor een spreekbeurt ben ik altijd {zenuwachtig}.', b.senses[0]), it(1, 'Vanavond sta ik op het {toneel}.', a.senses[0]), it(2, 'Dat is niets.', '')], o = pair([a, b, c], l, 'A2');
   assert.deepEqual(o.map(x => typeof x.d === 'string' ? x.d : x.d.plan.term), ['het toneel', 'zenuwachtig', o[2].d]); assert.equal(typeof o[2].d, 'string', 'what fits nowhere is still thrown away'); assert.equal(o[0].w, l[1]);
+});
+test('round 4, the owner on nr 34: the words to choose from are mixed', () => {
+  for (const [a, b, c] of [['ik', ['de prijzen'], 'vergelijken'], ['we', ['pizza', 'voor de lunch'], 'bestellen'], ["mijn collega's", ['een busje', 'voor de beurs'], 'huren'], ['jij', ['je moeder'], 'bellen']]) {
+    const m = mixed(a, b, c); assert.deepEqual([...m].sort(), [a, ...b, c].sort()); assert.deepEqual(m, mixed(a, b, c), 'always the same for one sentence'); assert.notEqual(m[0], a);
+    for (const p of [b, [...b].reverse()]) for (const x of [[a, ...p, c], [c, a, ...p]]) assert.notDeepEqual(m, x); }
 });

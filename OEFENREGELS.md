@@ -27,7 +27,7 @@ Code: `lib/wordex/` (generator `plan.ts`, controle `check.ts`, stappen `steps.ts
 1. Elk goed antwoord dat op de plek past wordt goedgekeurd, of een hint sluit het uit, of de oefening gaat weg.
 2. In een bijzin staat de persoonsvorm achteraan. Een volgorde met een zinsdeel na het werkwoord wordt nooit goedgekeurd.
 3. Bij inversie en bijzinnen kiest de generator een gewoon werkwoord dat iedereen kent (werken, eten, komen) bij een woord uit de lijst van de leerling. Een moeilijk werkwoord uit de lijst komt daar alleen als er niets anders is. (akkoord van de docent, 27 december 2026)
-4. Zinsvolgorde heeft altijd een vast begin. Twee goede volgordes worden allebei goedgekeurd.
+4. Zinsvolgorde heeft altijd een vast begin. De woorden tussen haakjes staan door elkaar, nooit in de volgorde van het antwoord. (docent bij ronde 4, nr 34) Twee goede volgordes worden allebei goedgekeurd.
 5. Woorden met dezelfde betekenis zijn ook goed (*lenen* en *uitlenen* bij "to lend"; *dutje*, *slaapje*, *tukje*).
 6. Hoofdletters en leestekens tellen niet. Een typefout is geen fout: de leerling mag het opnieuw proberen.
 7. **Derde uitkomst:** "Goede zin, maar gebruik hier …" als de zin correct Nederlands is, maar een andere tijd of een extra werkwoord heeft

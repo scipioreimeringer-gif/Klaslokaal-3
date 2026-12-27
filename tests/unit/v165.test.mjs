@@ -39,7 +39,7 @@ test('2 and 4: every exercise with a verb shows the tense, also inversion and su
   const all = Object.values(W).flatMap(w => ['nl-present', 'nl-past', 'nl-participle', 'nl-aux', 'nl-separable', 'nl-modal', 'nl-inversion', 'nl-subclause', null].flatMap(t => plansFor(w, t, ['nl-past'])));
   for (const p of all.filter(p => p.form === 'conjugate' || p.form === 'order')) assert.ok(p.tense, `${p.term} ${p.variant}`);
   const e = settle(S(plan(W.aan, 'nl-past', 'past-pl'), 'Gisteren {kwamen} wij laat {aan}.', 'wij'), [['kwamen', 'aan']]); assert.equal([e.cue, ...e.hints].join(', '), 'aankomen, verleden tijd');
-  const v = settle(S(plan(W.zwem, 'nl-inversion', 'inv-0'), 'Vanavond zwem ik in het zwembad.', 'ik', {start: 'Vanavond', parts: ['in het zwembad']}), ['zwem ik in het zwembad']); assert.deepEqual(v.hints, ['tegenwoordige tijd']); assert.equal(v.cue, 'ik / in het zwembad / zwemmen');
+  const v = settle(S(plan(W.zwem, 'nl-inversion', 'inv-0'), 'Vanavond zwem ik in het zwembad.', 'ik', {start: 'Vanavond', parts: ['in het zwembad']}), ['zwem ik in het zwembad']); assert.deepEqual(v.hints, ['tegenwoordige tijd']); assert.deepEqual(v.cue.split(' / ').sort(), ['ik', 'in het zwembad', 'zwemmen'], 'v192: mixed');
 });
 test('3 and 8: another tense or an extra verb = "Goede zin, maar …", not a mistake; wrong Dutch stays wrong', () => {
   const past = settle(S(plan(W.aan, 'nl-past', 'past-pl'), 'Gisteren {kwamen} wij laat {aan}.', 'wij'), [['kwamen', 'aan']]);

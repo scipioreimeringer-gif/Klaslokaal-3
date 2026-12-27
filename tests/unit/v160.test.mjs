@@ -21,7 +21,7 @@ const W = (p, sentence, start, subject, parts) => written(p, {id: 0, sentence, s
 const settle = (d, fills, natural = 5) => typeof d === 'string' ? d : decide(d, {index: 0, open: [], fills: fills.map(f => Array.isArray(f) ? {words: [f[0]], certain: false} : {words: [f], certain: true})}, {index: 0, problem: '', better: d.full, natural, everyday: true, logical: true, level_ok: true});
 
 test('inversion: "ik / de tandarts / opbellen. Begin met: Morgen."', () => {
-  const d = W(plan(phone, 'nl-inversion', 'inv-0'), 'Morgen bel ik de tandarts op.', 'Morgen', 'ik', ['de tandarts']); assert.equal(d.sentence, 'Morgen ___.'); assert.equal(d.plan.cue, 'ik / de tandarts / opbellen'); assert.ok(!solveInput([d]).includes('belde'));
+  const d = W(plan(phone, 'nl-inversion', 'inv-0'), 'Morgen bel ik de tandarts op.', 'Morgen', 'ik', ['de tandarts']); assert.equal(d.sentence, 'Morgen ___.'); assert.deepEqual(d.plan.cue.split(' / ').sort(), ['de tandarts', 'ik', 'opbellen'], 'v192: mixed'); assert.ok(!solveInput([d]).includes('belde'));
   const e = settle(d, ['bel ik de tandarts op']); assert.deepEqual(e.answers, [['bel ik de tandarts op']]); assert.equal(filled(e.sentence, e.answers[0]), 'Morgen bel ik de tandarts op.'); assert.deepEqual(e.notes[0].a, ['Morgen', 'ik', 'Morgen bel ik']);
   assert.equal(plan(phone, 'nl-inversion', 'inv-1').order.verb, 'bel', 'belt jij → bel jij'); assert.equal(plansFor(wrong, 'nl-inversion').length, 0, 'zich: not in this form');
   assert.ok(!plan(phone, 'nl-separable', 'inv-2'), 'v165: inversion only when inversion is chosen');
