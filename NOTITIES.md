@@ -396,7 +396,7 @@ Pas aan voor leerlingen na uitdrukkelijk akkoord.
 - Gelezen zodra de leerling de les met de feedback opent (`StudentLesson`), of als de les niet meer bestaat. `updated_at` van `lesson_shares` komt van de server.
 
 ## v194 — "Ken ik" twee keer, een maand rust (wens eigenaar 27 december 2026)
-- `supabase/v194.sql` (bij de eigenaar bekend en uitgevoerd als `v192.sql`, zelfde inhoud)` (na v183): `vocab_items.known_times`, `vocab_srs` en `record_practice_item` met ritme 1 · 30 · 60 · 120 dagen. Zonder deze SQL werkt de app, maar met het oude ritme.
+- `supabase/v194.sql` (bij de eigenaar bekend en uitgevoerd als `v192.sql`, zelfde inhoud; na v183): `vocab_items.known_times`, `vocab_srs` en `record_practice_item` met ritme 1 · 30 · 60 · 120 dagen. Zonder deze SQL werkt de app, maar met het oude ritme.
 - Rust = `resting` (`lib/wordSelect.ts`) voor woorden en `mistakeRests` (`lib/daily.ts`) voor eigen fouten. "Hele woordenbank" toont alles.
 - Knoppen: "Deze ken ik al" / "Deze fout ken ik" in de dagelijkse vragen en Fouten verbeteren, "Ken ik" in de woordenlijst van de leerling.
 - Ook A0/A1 krijgt de ronde Fouten verbeteren zodra er minstens twee eigen fouten zijn. Bij Oefenen: tot 8 eigen fouten per ronde.
