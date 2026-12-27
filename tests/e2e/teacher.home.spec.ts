@@ -1,4 +1,4 @@
-// v150: the dashboard on a phone: next lesson compact, figures in one card. Lessons are played; nothing is stored.
+// v150 → v172: the dashboard per screen size: the next lesson first, the list after it, then the figures; the money last. Lessons are played; nothing is stored.
 import {test, expect} from '@playwright/test';
 import {relations} from './db';
 
@@ -10,11 +10,18 @@ for (const [size, width, height] of [['phone', 393, 852], ['small', 360, 740], [
   await page.route('**/rest/v1/lessons*', r => r.request().method() === 'HEAD' ? r.fulfill({status: 200, headers: {'content-range': '*/28', 'access-control-allow-origin': '*', 'access-control-expose-headers': 'content-range'}})
     : r.request().method() === 'GET' ? r.fulfill({json: [L(0, -1, {status: 'completed', payment_status: 'paid', price_cents: 139547, currency: 'USD', payment_confirmed_at: new Date().toISOString()}), L(1, 37), L(2, 66), L(3, 85), L(4, 88)]}) : r.abort());
   await page.goto('/'); const hero = page.locator('.th-hero .next-lesson'), figs = page.locator('.ft-row');
-  await expect(hero.locator('.after-row')).toHaveCount(3, {timeout: 20_000}); await expect(figs.getByText('4', {exact: true})).toBeVisible(); await expect(figs.locator('.ft')).toHaveCount(4);
+  await expect(hero.locator('.up-item')).toHaveCount(3, {timeout: 20_000}); await expect(figs.getByText('4', {exact: true})).toBeVisible(); await expect(figs.locator('.ft')).toHaveCount(4);
   if (new Date().getUTCDate() > 1) await expect(figs.getByText('0 u 50 min')).toBeVisible(); // v151: a lesson of 50 minutes that ran 72 minutes counts as 50
-  await expect(hero.getByRole('link', {name: 'Klaslokaal openen'}).first()).toBeVisible(); await expect(hero.getByRole('link', {name: 'Naar de agenda'})).toHaveCount(1);
+  await expect(hero.getByRole('link', {name: 'Klaslokaal openen'}).first()).toBeVisible(); await expect(hero.getByRole('link', {name: 'Volledige agenda'})).toHaveCount(1);
   if (process.env.ZZ_SHOT) await page.screenshot({path: process.env.ZZ_SHOT + '-home-' + size + '.png'});
-  const h = (await hero.boundingBox())!, f = (await figs.boundingBox())!; if (width < 640) { expect(h.height).toBeLessThan(232); expect(f.height).toBeLessThan(330); } else expect(h.height, 'v164: a low bar').toBeLessThan(180);
-  for (const l of await page.locator('.ft b, .ft span, .next-open, .ar-when').all()) expect(await l.evaluate(e => e.scrollWidth <= e.clientWidth + 1 || getComputedStyle(e).display === 'inline'), await l.innerText()).toBe(true);
+  const top = async (s: string) => (await page.locator(s).boundingBox())!, h = await hero.boundingBox(), f = (await figs.boundingBox())!;
+  expect(h!.height, 'v172: next lesson and three rows').toBeLessThan(width < 640 ? 600 : 460); if (width < 640) expect(f.height).toBeLessThan(330);
+  expect(h!.y).toBeLessThan(f.y); expect(f.y).toBeLessThan((await top('.th-students')).y); expect((await top('.th-students')).y).toBeLessThan((await top('.fin-part')).y);
+  for (const l of await page.locator('.ft b, .ft span, .next-open, .up-when b').all()) expect(await l.evaluate(e => e.scrollWidth <= e.clientWidth + 1 || getComputedStyle(e).display === 'inline'), await l.innerText()).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  // v172: a row opens to its actions, one at a time; the whole planning unfolds per day and folds again
+  const rows = hero.locator('.up-row'); await rows.first().click(); const open = hero.locator('.up-item.open');
+  for (const n of ['Klaslokaal openen', 'Leerlingprofiel', 'Laatste lesnotities', 'Huiswerk', 'Verplaatsen of beheren']) await expect(open.getByRole('link', {name: n})).toBeVisible();
+  await rows.nth(1).click(); await expect(open).toHaveCount(1); await expect(rows.first()).toHaveAttribute('aria-expanded', 'false');
+  await expect(hero.getByRole('button', {name: 'Toon alle lessen'})).toHaveCount(0);   // there are only three
 });

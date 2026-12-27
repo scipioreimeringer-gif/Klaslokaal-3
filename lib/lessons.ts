@@ -1,6 +1,7 @@
 // Planned lessons (v30): status, time zones, calendar grid, countdown, error messages.
 // Pure functions (unit-tested); times are stored as absolute instants and shown in the viewer's own zone.
 import {t, locale} from './i18n.ts';
+import {preplyStudent} from './preply.ts';
 
 export type Lesson = {
   id: string; student_id: string; teacher_id: string; starts_at: string; ends_at: string; timezone: string;
@@ -82,10 +83,18 @@ export function nextLesson(lessons: Lesson[], now = Date.now()) {
  *  comes first (that one has a classroom). */
 export type PreplyLesson = {id: string; title: string; starts_at: string; ends_at: string};
 export type Upcoming = {key: string; starts_at: string; ends_at: string} & ({lesson: Lesson; preply?: undefined} | {preply: PreplyLesson; lesson?: undefined});
-export function upcoming(lessons: Lesson[], preply: PreplyLesson[], now = Date.now()): Upcoming[] {
+/** v172: "Bernard V." on Preply and "Bernard Visser" here are the same person: the same name, or the same first name and initial. */
+const samePerson = (a: string, b: string) => {
+  const [x, y] = [a, b].map(n => n.toLowerCase().replace(/\./g, '').trim().split(/\s+/)), i = x[x.length - 1], k = y[y.length - 1];
+  return !!x[0] && x[0] === y[0] && (x.join(' ') === y.join(' ') || x.length > 1 && y.length > 1 && (i.length === 1 || k.length === 1) && i[0] === k[0]);
+};
+/** Every lesson once: a Preply lesson that was imported twice, or that is also planned here (same student, same start), is left out. */
+export function upcoming(lessons: Lesson[], preply: PreplyLesson[], now = Date.now(), nameOf: (l: Lesson) => string = () => ''): Upcoming[] {
   const own = lessons.filter(l => l.status !== 'cancelled' && l.status !== 'completed').map(l => ({key: l.id, starts_at: l.starts_at, ends_at: l.ends_at, lesson: l}));
-  return [...own, ...preply.map(e => ({key: 'p' + e.id, starts_at: e.starts_at, ends_at: e.ends_at, preply: e}))]
-    .filter(x => Date.parse(x.ends_at) > now).sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at));
+  const at = (x: {starts_at: string}) => Date.parse(x.starts_at), seen = new Set<string>();
+  const pre = preply.filter(e => { const who = preplyStudent(e.title), k = at(e) + who.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return !own.some(o => at(o) === at(e) && samePerson(who, nameOf(o.lesson))); });
+  return [...own, ...pre.map(e => ({key: 'p' + e.id, starts_at: e.starts_at, ends_at: e.ends_at, preply: e}))]
+    .filter(x => Date.parse(x.ends_at) > now).sort((a, b) => at(a) - at(b));
 }
 
 /** v43: "Over 1 dag en 2 uur" / "Over 5 uur en 30 min" / "Over 25 minuten" / "Les bezig" — measured from the absolute

@@ -1,7 +1,7 @@
 'use client';
 // v74: the teacher's dashboard figures — registered data only (RLS: the teacher's own students). Money stays per currency
 // (never added across currencies); planned lessons are counted, never valued as income.
-import {useEffect,useState,type ReactNode} from 'react';
+import {useEffect,useState} from 'react';
 import Link from 'next/link';
 import {Target,Sparkles,GraduationCap,ClipboardCheck,Dumbbell,Pencil,Check} from 'lucide-react';
 import {supabase} from '../lib/supabase';
@@ -9,13 +9,13 @@ import {t,locale} from '../lib/i18n';
 import {useAuth} from './Auth';
 import {fmtMoney} from '../lib/billing';
 import {localDay,total,within} from '../lib/finance';
-import {useFinance} from './useFinance';
+import type {Finance} from './useFinance';
 import {Figures,hoursText} from './Figures';
 import {useHideMoney} from './MoneyFx';
 
 /** Compact figures at the top + private month goals with a progress bar. v168: counted in lib/finance.ts and lib/activity.ts, the same as on Betalingen. */
-export function TeacherFigures({children}:{children?:ReactNode}){
- const {fin}=useFinance();const loc=locale(),hide=useHideMoney();
+export function TeacherFigures({fin}:{fin:Finance|null}){
+ const loc=locale(),hide=useHideMoney();
  const {user}=useAuth();const meta=(user?.user_metadata||{}) as {teacher_goals?:{hours?:number;lessons?:number;revenue?:number;currency?:string}};
  const [goals,setGoals]=useState(meta.teacher_goals||{});const [edit,setEdit]=useState(false);
  const save=(g:typeof goals)=>{setGoals(g);setEdit(false);void supabase()?.auth.updateUser({data:{teacher_goals:g}}).catch(()=>{})};
@@ -25,7 +25,7 @@ export function TeacherFigures({children}:{children?:ReactNode}){
  if(a&&goals.hours)bars.push([t('Lesuren'),a.minutes/60,goals.hours,hoursText(a.minutes)+' / '+goals.hours+' u']);
  if(a&&goals.lessons)bars.push([t('Gegeven lessen'),a.given.length,goals.lessons,a.given.length+' / '+goals.lessons]);
  if(fin?.on&&goals.revenue&&!hide)bars.push([t('Omzet (bevestigd)'),rec/100,goals.revenue,fmtMoney({[cur]:rec},loc)+' / '+fmtMoney({[cur]:goals.revenue*100},loc)]);
- return <><Figures fin={fin} hide={hide}/>{children}<section className="t-figs">
+ return <><Figures fin={fin}/><section className="t-figs">
   {!edit&&!bars.length?<button className="t-goals-slim" onClick={()=>setEdit(true)}><Target size={15}/> {t('Mijn maanddoelen')} <small className="muted">{t('(alleen voor jou)')}</small> <Pencil size={13}/></button>:
   <div className="card t-goals"><div className="row between"><h3><Target size={15}/> {t('Mijn maanddoelen')} <small className="muted">{t('(alleen voor jou)')}</small></h3><button className="iconbtn" title={t('Doelen instellen')} aria-label={t('Doelen instellen')} onClick={()=>setEdit(e=>!e)}><Pencil size={14}/></button></div>
    {edit?<GoalForm g={goals} currency={cur} onSave={save}/>:bars.length?<div className="goal-bars">{bars.map(([l,v,goal,txt])=><div key={l} className="gbar"><div className="row between"><span>{l}</span><small className="muted">{txt}</small></div><div className="bar"><span style={{width:Math.max(0,Math.min(100,v/goal*100))+'%'}}/></div></div>)}</div>

@@ -66,6 +66,6 @@ test('hours: the list adds up to the figure', () => {
   assert.equal(Math.round(items.reduce((n, i) => n + i.seconds, 0) / 60), givenTime(ag, s, Date.parse('2026-12-01T03:00:00Z'), NOW).minutes);
 });
 test('dashboard and Betalingen use the same calculation; the old one is gone', () => {
-  for (const f of ['components/TeacherOverview.tsx', 'components/Payments.tsx']) assert.match(read(f), /useFinance\(/, f);
+  for (const f of ['app/home-client.tsx', 'components/Payments.tsx']   /* v172: loaded once on the page */) assert.match(read(f), /useFinance\(/, f);
   assert.ok(!/export function summary/.test(read('lib/billing.ts')));
 });
