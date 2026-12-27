@@ -24,9 +24,13 @@ function zip(files) {
 test('a zip with PDF and PowerPoint folders becomes one entry per lesson', async () => {
   const f = new File([zip([['PDF/A1-02 Twee.pdf', 'pdf2'], ['PowerPoint/A1-02 Twee.pptx', 'ppt2', true], ['PDF/A1-01 Eén.pdf', 'pdf1'], ['lees mij.txt', 'x']])], 'NT2 A1.zip');
   const r = await planUpload([f, new File(['kapot'], 'kapot.zip'), new File(['los'], 'B1-01 Los.pdf')]);
-  assert.deepEqual(r.lessons.map(l => [l.level, l.no, l.title, Object.keys(l.files).sort().join()]), [['A1', 1, 'Eén', 'pdf'], ['A1', 2, 'Twee', 'pdf,pptx'], ['B1', 1, 'Los', 'pdf']]);
-  assert.equal(await (await r.lessons[1].files.pdf()).text(), 'pdf2'); assert.equal(await (await r.lessons[1].files.pptx()).text(), 'ppt2');
+  assert.deepEqual(r.lessons.map(l => [l.level, l.no, l.title, Object.keys(l.files).sort().join()]), [['A1', 1, 'Eén', 'pdf'], ['A1', 2, 'Twee', 'pdf'], ['B1', 1, 'Los', 'pdf']]);
+  assert.equal(await (await r.lessons[1].files.pdf()).text(), 'pdf2');
   assert.deepEqual(r.skipped, ['lees mij.txt', 'kapot.zip']);
+});
+test('v175: lessons are shown on the site; no PowerPoint and no download', async () => {
+  const r = await planUpload([new File(['x'], 'A1-03 Alleen ppt.pptx')]); assert.equal(r.lessons.length, 0); assert.deepEqual(r.skipped, ['A1-03 Alleen ppt.pptx']);
+  const c = read('components/Library.tsx') + read('components/LibraryViewer.tsx'); assert.ok(!/createSignedUrl|window\.open|download:/.test(c)); assert.match(c, /<canvas/);
 });
 test('classroom: only the teacher has the library; the student bridge does not', () => {
   const b = read('lib/classroomBridge.ts'), student = b.slice(b.indexOf('export function createStudentBridge'));

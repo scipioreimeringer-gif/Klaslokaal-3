@@ -42,7 +42,7 @@ export async function readZip(zip: Blob): Promise<{name: string; size: number; b
   return out;
 }
 
-/** Chosen files (also zips) → one entry per lesson, PDF and PowerPoint together. `skipped`: names that are not a lesson. */
+/** Chosen files (also zips) → one entry per lesson, the PDF only (a PowerPoint in the zip is left out). `skipped`: names that are not a lesson. */
 export async function planUpload(files: File[]): Promise<{lessons: LessonUpload[]; skipped: string[]}> {
   const map = new Map<string, LessonUpload>(), skipped: string[] = [];
   const add = (name: string, size: number, blob: () => Promise<Blob>) => {
@@ -56,6 +56,7 @@ export async function planUpload(files: File[]): Promise<{lessons: LessonUpload[
       try { for (const x of await readZip(f)) add(x.name, x.size, x.blob); } catch { skipped.push(f.name); }
     } else add(f.name, f.size, async () => f);
   }
+  for (const [k, l] of map) { delete l.files.pptx; if (!l.files.pdf) { map.delete(k); skipped.push(itemLabel({level: l.level, lesson_no: l.no, title: l.title}) + '.pptx'); } }   // v175: only the pdf, shown on the site
   return {lessons: [...map.values()].sort((a, b) => order(a) < order(b) ? -1 : 1), skipped};
 }
 const order = (l: LessonUpload) => l.subject + l.level + String(l.no).padStart(3, '0');
@@ -70,11 +71,11 @@ export async function saveLesson(db: SupabaseClient, uid: string, l: LessonUploa
       if (r.error) throw r.error;
       done.push(path); paths[`${ext}_path`] = path;
     }
-    const row = {title: l.title, ...paths, ...(shared ? {shared: true} : {})};
+    const row = {title: l.title, ...paths, ...(old?.pptx_path && !paths.pptx_path ? {pptx_path: null} : {}), ...(shared ? {shared: true} : {})};
     const r = old ? await db.from('library_items').update(row).eq('id', old.id) : await db.from('library_items').insert({subject: l.subject, level: l.level, lesson_no: l.no, ...row});
     if (r.error) throw r.error;
   } catch (e) { if (done.length) await st.remove(done).catch(() => null); throw e; }
-  const gone = old ? [paths.pdf_path && old.pdf_path, paths.pptx_path && old.pptx_path].filter((x): x is string => !!x) : [];
+  const gone = old ? [paths.pdf_path && old.pdf_path, old.pptx_path].filter((x): x is string => !!x) : [];
   if (gone.length) await st.remove(gone).catch(() => null);              // otherwise the daily clean-up does it (account_files)
 }
 export async function loadLibrary(db: SupabaseClient) {
