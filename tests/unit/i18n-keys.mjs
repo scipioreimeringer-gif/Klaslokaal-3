@@ -12,6 +12,8 @@ const TFN = new Set(['t', 'tt', 'tx', 'T']);
 
 /** Texts passed to t() through a variable (tab labels, field labels, server messages). */
 export const DYNAMIC = [
+  // v170 three kinds (lib/work.ts, lib/notifications.ts, components/WorkBits.tsx)
+  'Eigen oefening', 'Dagelijks', 'Zelf geoefend', 'Concept', 'Verstuurd', 'Bezig', 'Gemaakt', 'Goed', 'Bijna goed', 'Fout', 'Je leerling', '{0} heeft de dagelijkse oefeningen gemaakt: {1} van {2} goed.', '{0} heeft de dagelijkse oefeningen gemaakt.', '{0} heeft je huiswerk gemaakt: {1}, {2} van {3} goed.', '{0} heeft je huiswerk gemaakt: {1}.', '{0} heeft zelf extra geoefend: {1}, {2} van {3} goed.', '{0} heeft zelf extra geoefend: {1}.',
   // v160 word order and expressions (lib/wordex)
   'Maak de zin af met deze woorden, in de tegenwoordige tijd.', 'Vul het ontbrekende woord van de uitdrukking in.', 'Na “{0}” komt eerst het werkwoord en dan pas “{1}”: {2}.', 'Na “{0}” staat het werkwoord achteraan: {1}.',
   // v155 word exercises (lib/wordex: topics, instructions, hints, explanations)

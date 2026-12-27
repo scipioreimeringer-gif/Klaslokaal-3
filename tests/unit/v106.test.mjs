@@ -195,7 +195,7 @@ test('loader: brand colours, no fake percentage, never claims a finished step, r
   const c = read('components/PrepLoader.tsx'), css = read('app/style.css');
   // v115: the owner asked for a waiting bar 0–100 % (fast to 80 %, then slowly) — it is the shared WaitBar
   assert.match(c, /role="status"/); assert.match(c, /<WaitBar fast=\{5\}\/>/);
-  for (const x of ['Jouw persoonlijke leerroute voorbereiden…', 'Grammatica en woordenschat combineren…', 'Je persoonlijke werkpunten selecteren…']) assert.ok(c.includes(x));
+  for (const x of ['Jouw persoonlijke oefeningen voorbereiden…', 'Grammatica en woordenschat combineren…', 'Je persoonlijke werkpunten selecteren…']) assert.ok(c.includes(x));
   assert.ok(!/klaar!|gereed|voltooid|done/i.test(c.match(/PREP_TEXTS=\[[^\]]+\]/)[0]), 'texts never say a step is done');
   assert.match(css, /prefers-reduced-motion:reduce\)\{\.prep-ring,\.prep-core,\.prep-text,\.prep-dots i\{animation:none\}/);
   assert.match(css, /#5b4fd0/); assert.match(css, /#2bb3a3/);

@@ -3,10 +3,11 @@
 // menu badge and the "Huiswerk te doen" card on Overzicht. Same rule as the task list (lib/tasks.ts studentTasks).
 import {useEffect,useState} from 'react';
 import Link from 'next/link';
-import {ClipboardList,ArrowRight} from 'lucide-react';
+import {BookOpen,ArrowRight} from 'lucide-react';
 import {supabase} from '../lib/supabase';
 import {useAuth} from './Auth';
 import {dueIn} from '../lib/homework';
+import {workTitle} from '../lib/work';
 import {forChild} from '../lib/family';
 import {t} from '../lib/i18n';
 
@@ -15,11 +16,11 @@ let cache:{key:string;at:number;rows:OpenHw[]}|null=null;const subs=new Set<(r:O
 async function load(uid:string,ids:string[]):Promise<OpenHw[]>{
  const key=uid+'|'+ids.join(',');if(cache&&cache.key===key&&Date.now()-cache.at<60e3)return cache.rows;
  const db=supabase();if(!db||!ids.length)return [];
- const [a,s]=await Promise.all([db.from('assignments').select('id,title,student_id,due_at,published_at').in('student_id',ids).not('published_at','is',null).order('created_at',{ascending:false}).limit(100),
+ const [a,s]=await Promise.all([db.from('assignments').select('id,title,student_id,due_at,published_at,sections:exercises->sections').in('student_id',ids).not('published_at','is',null).order('created_at',{ascending:false}).limit(100),
   db.from('homework_submissions').select('assignment_id').eq('student_user_id',uid).limit(1000)]);
  if(a.error)return cache?.rows||[];
  const done=new Set(((s.data||[]) as {assignment_id:string}[]).map(x=>x.assignment_id));
- const rows=((a.data||[]) as OpenHw[]).filter(x=>!done.has(x.id));cache={key,at:Date.now(),rows};subs.forEach(f=>f(rows));return rows;
+ const rows=((a.data||[]) as (OpenHw&{sections:{topic?:string}[]|null})[]).filter(x=>!done.has(x.id)).map(x=>({...x,title:workTitle(x.title,x.sections)}));cache={key,at:Date.now(),rows};subs.forEach(f=>f(rows));return rows;
 }
 /** Forget the cached list (after handing in) so the badge updates at once. */
 export function refreshOpenHomework(){cache=null}
@@ -32,9 +33,9 @@ export function HomeworkBadge(){const r=useOpenHomework();return r&&r.length?<sp
 /** Overzicht: what to do first. Hidden when nothing is open. */
 export function OpenHomeworkCard({studentId}:{studentId:string}){
  const r=useOpenHomework();const mine=(r||[]).filter(x=>x.student_id===studentId);if(!mine.length)return null;
- return <section className="sd-card hw-todo tone-teal" aria-label={t('Huiswerk te doen')}>
-  <h3><ClipboardList size={16}/> {t('Huiswerk te doen')} <span className="hw-todo-n">{mine.length}</span></h3>
-  <ul>{mine.slice(0,3).map(h=>{const d=dueIn(h.due_at);return <li key={h.id}><span className="hw-todo-t">{h.title}</span>
+ return <section className="sd-card hw-todo tone-blue" aria-label={t('Huiswerk te doen')}>
+  <h3><BookOpen size={16}/> {t('Huiswerk te doen')} <span className="hw-todo-n">{mine.length}</span></h3>
+  <ul>{mine.slice(0,3).map(h=>{const d=dueIn(h.due_at);return <li key={h.id}><span className="hw-todo-t">{h.title==='Huiswerk'?t('Huiswerk'):h.title}</span>
    {d&&<small className={d.days<0?'danger-text':d.days<=1?'warn-text':'muted'}>{d.days<0?t('{0} dagen te laat',-d.days):d.days===0?t('Vandaag inleveren'):d.days===1?t('Morgen inleveren'):t('Nog {0} dagen',d.days)}</small>}</li>})}</ul>
   <Link className="button" href={`/mijn-profiel?student=${studentId}&tab=huiswerk`}>{t('Huiswerk maken')} <ArrowRight size={15}/></Link>
  </section>;

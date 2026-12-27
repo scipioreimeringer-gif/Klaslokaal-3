@@ -68,7 +68,7 @@ export function DailyRoute({studentId,lang,level,userId,mode='daily',autoStart=f
  if(!r||!sets)return <div className="loader small"/>;
  const prog=routeProgress(r);const rd=r.rounds[r.cur];
  const head=<div className="route-head">
-  <div className="route-title"><b>{mode==='daily'?t('Dagelijkse leerroute'):t('Gemengde oefening')}</b>{!r.done&&rd&&<span className="muted">{t('Ronde {0} van {1}',r.cur+1,r.rounds.length)} · {t(ROUND_LABEL[rd.kind])}</span>}</div>
+  <div className="route-title"><b>{mode==='daily'?t('Dagelijkse oefeningen'):t('Gemengde oefening')}</b>{!r.done&&rd&&<span className="muted">{t('Ronde {0} van {1}',r.cur+1,r.rounds.length)} · {t(ROUND_LABEL[rd.kind])}</span>}</div>
   <span className="route-xp"><Zap size={14}/> {prog.xp} {t('XP')}</span>
   <Link className="iconbtn" href="/oefenen" title={t('Stoppen (je voortgang blijft bewaard)')} aria-label={t('Stoppen')}><X size={16}/></Link>
   <div className="route-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={prog.pct}><span style={{width:prog.pct+'%'}}/></div></div>;
@@ -78,7 +78,7 @@ export function DailyRoute({studentId,lang,level,userId,mode='daily',autoStart=f
   <p className="muted">{t('Volgende: {0}',t(ROUND_LABEL[nx.kind]))}</p>
   <button className="button big" autoFocus onClick={()=>setBetween(null)}>{t('Volgende ronde')} <ArrowRight size={16}/></button></div></div>}
  if(r.done)return <div className="route">{head}<RouteEnd studentId={studentId} lang={lang} r={r} mode={mode} again={()=>{setBetween(null);setSeed(s=>(s*48271+11)%2147483647);setMixed(null)}}/></div>;
- const ctx:Ctx={studentId,lang,level:lvl,ex,onStep:(ok,k)=>step(ok,rd.kind,k)};
+ const ctx:Ctx={studentId,lang,level:lvl,ex,by:mode==='daily'?'daily':'student',onStep:(ok,k)=>step(ok,rd.kind,k)};
  const from=startPos.current?.pos||0;const doneKeys=new Set(startPos.current?.dk||[]); // snapshot at the start of the round (the deck stays stable while playing)
  const items=rd.kind==='flashcards'&&startPos.current?.dk?(rd.items as Card[]).filter(c=>!doneKeys.has(c.key)):(rd.items||[]).slice(from);const quit=(label:string)=>{if(label==='')window.location.assign('/oefenen');};
  const done=(label:string)=>{if(label===''){quit('');return}finish(live.current?.rs||0,rd.n)};
@@ -111,7 +111,7 @@ function RouteEnd({studentId,lang,r,mode,again}:{studentId:string;lang:string;r:
   {!!r.words?.length&&<div className="dp-list"><h4>{t('Geoefende woorden')}</h4><ul className="chips">{[...new Set(r.words)].slice(0,10).map(x=><li key={x}>{x}</li>)}</ul></div>}
   <div className="row">{mode==='mixed'?<button className="button" onClick={again}><Shuffle size={15}/> {t('Nog een gemengde oefening')}</button>:<Link className="button" href={'/oefenen/dagelijks?student='+encodeURIComponent(studentId)+'&mix=1'}><Shuffle size={15}/> {t('Verder oefenen')}</Link>}
    <Link className="button secondary" href="/">{t('Terug naar Overzicht')}</Link></div>
-  {mode==='daily'&&<p className="muted small">{t('Morgen staat er een nieuwe leerroute voor je klaar.')}</p>}
+  {mode==='daily'&&<p className="muted small">{t('Morgen staan er nieuwe oefeningen voor je klaar.')}</p>}
  </div>
 }
 
@@ -122,13 +122,13 @@ export function RouteCard({studentId,lang,level}:{studentId:string;lang:string;l
  useAutoPrepare(studentId,ex,wp!==undefined&&!wp.enabled/* v160: no AI questions needed */&&route!==undefined&&!!d?.hasMaterial&&!d.doneToday&&!(route&&(route.cur>0||route.pos>0)));
  const href='/oefenen/dagelijks?student='+encodeURIComponent(studentId);
  /* v115: the waiting bar instead of a spinner (owner: fast to 80 %, then slowly) */
- if(route===undefined||!d)return <section className="sd-card sd-daily sd-wait" role="status"><small>{t('Je route van vandaag wordt klaargezet…')}</small><WaitBar fast={3}/></section>;
- if(!d.hasMaterial&&!wp?.enabled)return <section className="sd-card sd-daily"><Sparkles size={20}/><p>{t('Na je eerste lessen verschijnt hier je dagelijkse leerroute.')}</p></section>;
+ if(route===undefined||!d)return <section className="sd-card sd-daily sd-wait" role="status"><small>{t('Je oefeningen van vandaag worden klaargezet…')}</small><WaitBar fast={3}/></section>;
+ if(!d.hasMaterial&&!wp?.enabled)return <section className="sd-card sd-daily"><Sparkles size={20}/><p>{t('Na je eerste lessen staan hier je dagelijkse oefeningen.')}</p></section>;
  const p=routeProgress(route);const started=!!route&&(route.cur>0||route.pos>0)||!!d.doneToday;
- if(route?.done)return <section className="sd-card sd-daily done"><CheckCircle2 size={28}/><div><b>{t('Dagdoel bereikt!')}</b><p>⚡ {t('+{0} XP vandaag',p.xp)} · <Flame size={13}/> {t('{0} dagen op rij',d.streak)}</p><small>{t('Morgen staat er een nieuwe leerroute klaar.')}</small>
+ if(route?.done)return <section className="sd-card sd-daily done"><CheckCircle2 size={28}/><div><b>{t('Dagdoel bereikt!')}</b><p>⚡ {t('+{0} XP vandaag',p.xp)} · <Flame size={13}/> {t('{0} dagen op rij',d.streak)}</p><small>{t('Morgen staan er nieuwe oefeningen voor je klaar.')}</small>
   <Link className="button small light" href={href+'&mix=1'}>{t('Verder oefenen')}</Link></div></section>;
  const rounds=route?route.rounds.length:6, minutes=route?routeMinutes(route):16, xpMax=route?routeXpMax(route):70;
- return <section className="sd-card sd-daily"><div className="sd-daily-top"><span className="sd-daily-ic"><Sparkles size={22}/></span><div><span className="eyebrow">{t('DAGELIJKSE LEERROUTE')}</span><h2>{started?t('Ronde {0} van {1}',Math.min(p.roundsDone+1,rounds),rounds):t('{0} korte oefenrondes',rounds)}</h2></div></div>
+ return <section className="sd-card sd-daily"><div className="sd-daily-top"><span className="sd-daily-ic"><Sparkles size={22}/></span><div><span className="eyebrow">{t('Dagelijkse oefeningen')}</span><h2>{started?t('Ronde {0} van {1}',Math.min(p.roundsDone+1,rounds),rounds):t('{0} korte oefenrondes',rounds)}</h2></div></div>
   <div className="sd-daily-facts"><span><Clock3 size={14}/> {t('± {0} min',minutes)}</span><span><Zap size={14}/> {started?t('{0} van {1} XP',p.xp,xpMax):t('+{0} XP',xpMax)}</span><span><Flame size={14}/> {t('{0} dagen op rij',d.streak)}</span></div>
   <div className="route-bar light" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={p.pct}><span style={{width:p.pct+'%'}}/></div>
   <Link className="button light big" href={started?href:href+'&start=1'}><Play size={16}/> {started?t('Verder oefenen'):t('Nu beginnen')}</Link></section>

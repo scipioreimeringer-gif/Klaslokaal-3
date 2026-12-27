@@ -46,11 +46,11 @@ function TeacherStats(){
    <StatTile icon={UsersRound} value={d.students.length} label={t("Leerlingen")} hint={t("{0} met gekoppeld account", d.students.filter(s=>s.user_id).length)}/>
    <StatTile icon={BookOpenCheck} tone="mint" value={d.lessons.length} label={t("Gegeven lessen")} hint={t("{0} deze maand", perMonth[perMonth.length-1].value)}/>
    <StatTile icon={Activity} tone="sky" value={activeStudents(d.lessons,30)} label={t("Actieve leerlingen")} hint={t("les in de laatste 30 dagen")}/>
-   <StatTile icon={ClipboardList} tone="coral" value={hw.open} label={t("Huiswerk open")} hint={t("{0} gepubliceerd", hw.published)}/>
+   <StatTile icon={ClipboardList} tone="coral" value={hw.open} label={t("Huiswerk open")} hint={t("{0} verstuurd", hw.published)}/>
   </div>
   <div className="chart-grid">
    <ChartCard className="span2" title={t("Lesactiviteit")} subtitle={t("Gegeven lessen per maand, afgelopen 6 maanden")} empty={isEmptySeries(perMonth)} emptyText={t("Nog geen lessen. Een les telt automatisch zodra jij en je leerling minstens 2 minuten samen in het klaslokaal zijn.")} table={perMonth}><BarChart data={perMonth} color={CHART.teal}/></ChartCard>
-   <ChartCard title={t("Huiswerkvoortgang")} subtitle={t("Ingeleverd van gepubliceerd")} empty={hw.pct===null} emptyText={t("Nog geen gepubliceerd huiswerk.")}>{hw.pct!==null&&<ProgressRing pct={hw.pct} label={t("ingeleverd")} detail={t("{0} van {1} opdrachten ingeleverd", hw.submitted, hw.published)}/>}</ChartCard>
+   <ChartCard title={t("Huiswerkvoortgang")} subtitle={t("Gemaakt van verstuurd")} empty={hw.pct===null} emptyText={t("Nog geen huiswerk verstuurd.")}>{hw.pct!==null&&<ProgressRing pct={hw.pct} label={t("ingeleverd")} detail={t("{0} van {1} opdrachten ingeleverd", hw.submitted, hw.published)}/>}</ChartCard>
    <ChartCard className="span2" title={t("Nieuwe woorden")} subtitle={t("Woorden toegevoegd per maand, alle leerlingen")} empty={isEmptySeries(words)} emptyText={t("Nog geen woorden vastgelegd.")} table={words}><LineChart data={words} color={CHART.violet}/></ChartCard>
    <ChartCard title={t("Lessen per vak")} subtitle={t("Totaal")} empty={!bySubject.length} emptyText={t("Nog geen lessen.")} table={bySubject}><HBars data={bySubject} color={CHART.teal}/></ChartCard>
    <ChartCard title={t("Leerdoelen per leerling")} subtitle={t("Behandeld of beheerst · docentbeoordeling")} empty={!goalsPerStudent.length} emptyText={t("Nog geen leerdoelen bijgehouden. Zet ze in het leerlingprofiel, tab Leerdoelen.")} table={goalsPerStudent}><HBars data={goalsPerStudent} color={CHART.ochre}/></ChartCard>

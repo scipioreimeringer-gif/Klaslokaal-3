@@ -63,11 +63,10 @@ test('form: compact card, default "Vanuit mijn les", 5–30 min, all exercise ty
   assert.equal((f.match(/authedPost/g) || []).length, 1, 'one AI request path, only from go()');
   assert.ok(!/useEffect\([^)]*authedPost/.test(f), 'never on opening');
 });
-test('teacher homework tab: card always visible; manual assignment folded; student self-practice is not official homework', () => {
-  const h = read('app/huiswerk-client.tsx');
-  assert.match(h, /\{!aiSet&&<ExerciseForm studentId=\{studentId\} teacher onReady=\{setAiSet\}( initialTopic=\{topicParam\|\|undefined\})?\/>\}/);
-  assert.match(h, /<details className="hw-manual">/);
-  assert.match(h, /origin:'ai',published_at:/, 'v163: one step, no separate publishing');
+test('teacher homework tab: one editor for made and typed homework; student self-practice is not official homework', () => {
+  const h = read('components/HomeworkEditor.tsx');   // v170: one button opens one editor: exercises made by AI, or typed
+  assert.match(h, /<ExerciseForm studentId=\{studentId\} teacher /); assert.match(h, /t\('Zelf typen'\)/);
+  assert.match(h, /\.\.\.\(send \? \{published_at: new Date\(\)\.toISOString\(\)\} : \{\}\)/, 'only sending makes it visible for the student');
   assert.match(read('app/oefenen/page.tsx'), /geen officieel huiswerk van je docent/);
 });
 

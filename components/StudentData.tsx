@@ -33,7 +33,7 @@ export function ProgressCards({p}:{p:Progress}){
  return <div className="statgrid">
   <StatTile icon={BookOpenCheck} value={p.lessons} label={t("Lessen")} hint={p.lessonsThisMonth+t(" deze maand")}/>
   <StatTile icon={Languages} tone="mint" value={p.words} label={t("Woorden")} hint={t("in de woordenlijst")}/>
-  <StatTile icon={ClipboardList} tone="sky" value={`${p.homeworkDone}/${p.homeworkPublished}`} label={t("Huiswerk ingeleverd")} hint={t("van gepubliceerde opdrachten")}/>
+  <StatTile icon={ClipboardList} tone="sky" value={`${p.homeworkDone}/${p.homeworkPublished}`} label={t("Huiswerk gemaakt")} hint={t("van verstuurde opdrachten")}/>
   <StatTile icon={Clock3} tone="coral" value={p.lastLesson?new Date(p.lastLesson+'T12:00:00').toLocaleDateString(locale(),{day:'numeric',month:'short'}):'—'} label={t("Laatste les")} hint={p.lastLesson?t("opgeslagen"):t("nog geen les")}/>
  </div>
 }
@@ -45,7 +45,7 @@ export function FactsBar({p,focus}:{p:Progress;focus:string[]}){
  const facts:[typeof BookOpenCheck,React.ReactNode,string,string][]=[
   [BookOpenCheck,p.lessons,t("lessen"),t("{0} deze maand",p.lessonsThisMonth)],
   [Languages,p.words,t("woorden"),t("in de woordenlijst")],
-  [ClipboardList,`${p.homeworkDone}/${p.homeworkPublished}`,open?t("huiswerk · {0} open",open):t("huiswerk"),t("ingeleverd van gepubliceerd")],
+  [ClipboardList,`${p.homeworkDone}/${p.homeworkPublished}`,open?t("huiswerk · {0} open",open):t("huiswerk"),t("gemaakt van verstuurd")],
   [Clock3,last,t("laatste les"),p.lastLesson?t("opgeslagen"):t("nog geen les")],
  ];
  return <div className="facts">
@@ -196,7 +196,7 @@ export function StudentWorkspace({studentId,viewer,intro,student,initialTab}:{st
    <a className="tabs-live" href={'/klaslokaal/live?student='+encodeURIComponent(studentId)} title={viewer==='teacher'?t("Les starten"):t("Naar de les")}><Video size={15}/><span className="tab-lbl">{viewer==='teacher'?t("Les starten"):t("Naar de les")}</span></a></nav>
   {!b?<div className="card"><div className="loader small"/></div>:<>
   {b.error&&<div className="notice">{b.error}</div>}
-  {tab==='overzicht'&&<><div className="grid2"><section className="card"><h3><History size={16}/> {t("Laatste les")}</h3>{cards&&!cards.length&&b.progress.lastLesson?<p className="muted">{t('Laatste les in de agenda: {0}. Van deze les is geen verslag.',niceDate(b.progress.lastLesson))}</p>:<LessonCards cards={cards} viewer={viewer} lang={lang} level={ws.level} onOpen={c=>openLesson(c.key)} limit={1}/>}</section><section className="card"><h3><NotebookPen size={16}/> {t("Recente woorden")}</h3><ul className="chips">{recentWords(b).map(w=><li key={w.nl}><b>{w.nl}</b>{w.uit?<span> · {w.uit}</span>:null}</li>)}</ul>{!recentWords(b).length&&<p className="muted">{t("Nog geen woorden.")}</p>}</section></div>{viewer==="teacher"&&<section className="card"><h3><Sparkles size={16}/> {t("Dagelijkse oefening")}</h3><DailyDone studentId={studentId} teacher/><GrammarChoice studentId={studentId} subject={lang} level={ws.level}/><TeacherDailyOverview studentId={studentId}/></section>}{viewer==='teacher'&&lang==='nl'&&<WordExercises studentId={studentId} lang={lang}/>}{intro}<StudentCharts lessons={b.lessons} given={b.given} vocab={b.vocab}/></>}
+  {tab==='overzicht'&&<><div className="grid2"><section className="card"><h3><History size={16}/> {t("Laatste les")}</h3>{cards&&!cards.length&&b.progress.lastLesson?<p className="muted">{t('Laatste les in de agenda: {0}. Van deze les is geen verslag.',niceDate(b.progress.lastLesson))}</p>:<LessonCards cards={cards} viewer={viewer} lang={lang} level={ws.level} onOpen={c=>openLesson(c.key)} limit={1}/>}</section><section className="card"><h3><NotebookPen size={16}/> {t("Recente woorden")}</h3><ul className="chips">{recentWords(b).map(w=><li key={w.nl}><b>{w.nl}</b>{w.uit?<span> · {w.uit}</span>:null}</li>)}</ul>{!recentWords(b).length&&<p className="muted">{t("Nog geen woorden.")}</p>}</section></div>{viewer==="teacher"&&<section className="card"><h3><Sparkles size={16}/> {t("Dagelijkse oefeningen")}</h3><DailyDone studentId={studentId} teacher/><GrammarChoice studentId={studentId} subject={lang} level={ws.level}/><TeacherDailyOverview studentId={studentId}/></section>}{viewer==='teacher'&&lang==='nl'&&<WordExercises studentId={studentId} lang={lang}/>}{intro}<StudentCharts lessons={b.lessons} given={b.given} vocab={b.vocab}/></>}
   {tab==='lessen'&&<section className="card">{card?<LessonDetail card={card} studentId={studentId} viewer={viewer} entries={b.lessons} lang={lang} level={ws.level} onBack={()=>setLesson(null)} onHomework={()=>setTab('huiswerk')}/>:<>
    <h3>{viewer==='teacher'?t("Lessen"):t("Mijn lessen")}</h3><LessonCards cards={cards} viewer={viewer} lang={lang} level={ws.level} onOpen={c=>openLesson(c.key)}/>
    {viewer==='teacher'&&<details className="manage-reports" open={manage} onToggle={e=>setManage((e.currentTarget as HTMLDetailsElement).open)}><summary><Sparkles size={15}/> {t("Alle AI-verslagen en opnames beheren")}</summary><TeacherAnalyses studentId={studentId} lessonLang={lang}/></details>}
@@ -209,8 +209,8 @@ export function StudentWorkspace({studentId,viewer,intro,student,initialTab}:{st
    {tab==='stats'&&viewer==='teacher'&&<><section className="card"><h3><TrendingUp size={17}/> {t("Statistieken")}</h3><StatsView ids={[studentId]}/></section><section className="card"><h3><Target size={17}/> {t("Werkpunten")}</h3><Werkpunten studentId={studentId}/></section></>}
   {/* v106: what the student practised on their own — own teacher only (API + RLS) */}
   {tab==='resultaten'&&viewer==='teacher'&&<section className="card"><h3><Dumbbell size={17}/> {t("Oefenresultaten")}</h3><PracticeResults studentId={studentId}/></section>}
-  {tab==='oefenen'&&viewer==='student'&&<><section className="card"><h3><Gamepad2 size={17}/> {t("Oefenen & spelletjes")}</h3><VocabGames studentId={studentId} lang={lang} level={asLvl(ws.level)}/></section><section className="card"><h3><Sparkles size={17}/> {t("Maak mijn huiswerk")}</h3><SelfPractice studentId={studentId} level={ws.level}/></section></>}
-  {tab==='huiswerk'&&<Homework studentId={studentId} teacher={viewer==='teacher'}/>}
+  {tab==='oefenen'&&viewer==='student'&&<><section className="card"><h3><Gamepad2 size={17}/> {t("Oefenen & spelletjes")}</h3><VocabGames studentId={studentId} lang={lang} level={asLvl(ws.level)}/></section><section className="card"><h3><Sparkles size={17}/> {t("Zelf extra oefenen")}</h3><SelfPractice studentId={studentId} level={ws.level}/></section></>}
+  {tab==='huiswerk'&&<Homework studentId={studentId} teacher={viewer==='teacher'} lang={lang} level={ws.level}/>}
   {tab==='bord'&&<div className="grid2"><section className="card"><h3>{t("Whiteboard")}</h3><BoardPreview board={b.state?.board||null}/></section><section className="card"><h3>{t("Canvas")}</h3><CanvasPreview state={b.state}/></section></div>}
   {tab==='opnames'&&<section className="card"><h3>{t("Lesopnames")}</h3><RecordingList items={b.recordings} viewer={viewer} onChange={()=>void load()} onOpenAnalyses={()=>{setTab('lessen');setManage(true)}}/></section>}
   {tab==='geheugen'&&viewer==='teacher'&&<MemoryPanel studentId={studentId}/>}

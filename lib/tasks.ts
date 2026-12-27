@@ -38,7 +38,7 @@ export function teacherTasks(d: TeacherInput, now: number, tz: string): Task[] {
     const waited = now - Date.parse(s.submitted_at);
     out.push({key: 'review:' + s.id, source: 'auto', role: 'teacher', title: 'Huiswerk nakijken: {0}', arg: s.title, detail: name(s.student_id),
       priority: waited > 2 * DAY ? 'high' : 'normal', due: new Date(Date.parse(s.submitted_at) + 3 * DAY).toISOString(),
-      href: `/leerlingen?student=${enc(s.student_id)}&tab=huiswerk`, action: 'Nakijken', done: false, studentId: s.student_id});
+      href: `/leerlingen?student=${enc(s.student_id)}&tab=huiswerk&werk=homework:${enc(s.assignment_id)}`, action: 'Nakijken', done: false, studentId: s.student_id});
   }
   for (const a of d.failedReports) out.push({key: 'report:' + a.id, source: 'auto', role: 'teacher', title: 'AI-lesverslag mislukt', detail: `${name(a.student_id)} · ${a.lesson_date}`,
     priority: 'normal', due: null, href: `/leerlingen?student=${enc(a.student_id)}&tab=analyses`, action: 'Bekijken', done: false, studentId: a.student_id});

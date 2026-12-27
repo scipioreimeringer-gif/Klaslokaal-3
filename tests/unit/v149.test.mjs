@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {FILE_TYPES, fileProblem, shortName, sortThreads, splitLinks, unreadOf} from '../../lib/chat.ts';
-import {noteHref, noteTitle} from '../../lib/notifications.ts';
+import {noteHref, noteText} from '../../lib/notifications.ts';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const read = f => readFileSync(path.join(root, f), 'utf8');
 
@@ -28,8 +28,8 @@ test('conversations: newest first; unread only of the visible ones', () => {
   assert.deepEqual(sortThreads(th, over).map(x => x.id), ['c', 'a', 'b']); assert.equal(unreadOf(over, th), 2);
 });
 test('notifications: one lesson or a series, and where it leads', () => {
-  assert.deepEqual(noteTitle({kind: 'lesson_cancelled', data: {}}), ['Les geannuleerd', 1]); assert.deepEqual(noteTitle({kind: 'lesson_cancelled', data: {count: 4}}), ['{0} lessen geannuleerd', 4]);
-  assert.equal(noteHref({kind: 'lesson_moved', ref_id: 'l1', student_id: 's'}), '/agenda?les=l1'); assert.match(noteHref({kind: 'homework_feedback', ref_id: 'a', student_id: 's'}), /^\/mijn-profiel\?student=s&tab=huiswerk$/);
+  assert.deepEqual(noteText({kind: 'lesson_cancelled', data: {}}), ['Les geannuleerd', 1]); assert.deepEqual(noteText({kind: 'lesson_cancelled', data: {count: 4}}), ['{0} lessen geannuleerd', 4]);
+  assert.equal(noteHref({data: {}, kind: 'lesson_moved', ref_id: 'l1', student_id: 's'}), '/agenda?les=l1'); assert.match(noteHref({data: {}, kind: 'homework_feedback', ref_id: 'a', student_id: 's'}), /^\/mijn-profiel\?student=s&tab=huiswerk$/);
 });
 test('menu: Agenda above Leerlingen, tasks under the bell', () => {
   const nav = read('components/Nav.tsx');

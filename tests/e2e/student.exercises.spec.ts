@@ -60,6 +60,6 @@ test('v160: switched off (as it is now) → the ten questions of before', async 
 });
 test('v163: the homework tab starts the daily exercises', async ({page}) => {
   const {nl} = await relations(); await page.route('**/rest/v1/practice_sessions*', r => r.request().method() === 'GET' && r.request().url().includes('kind=eq.daily') ? r.fulfill({json: []}) : r.fallback());
-  await page.goto(`/mijn-profiel?student=${nl}&tab=huiswerk`); const box = page.locator('.hw-section'); await expect(box.getByText('Nog nooit gedaan')).toBeVisible({timeout: 25_000}); await expect(box.getByText('Zelf extra huiswerk geven')).toHaveCount(0);
-  await box.getByRole('link', {name: 'Nu beginnen'}).click(); await expect(page).toHaveURL(/oefenen\/dagelijks/);
+  await page.goto(`/mijn-profiel?student=${nl}&tab=huiswerk`); const box = page.locator('.wk-ready > li', {hasText: 'Oefeningen van vandaag'}); await expect(box).toBeVisible({timeout: 25_000}); await expect(page.getByText('Zelf extra huiswerk geven')).toHaveCount(0);
+  await box.getByRole('link', {name: 'Start', exact: true}).click(); await expect(page).toHaveURL(/oefenen\/dagelijks/);
 });

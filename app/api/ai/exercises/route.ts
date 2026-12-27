@@ -1,4 +1,5 @@
 import {z} from 'zod';
+import {topicsTitle} from '../../../../lib/work';
 import {askFast, askStrong, authUser, enforceLimit, HttpError, jsonError, langName, uiLanguage} from '../../../../lib/server/ai';
 import {studentAccess, subjectCode} from '../../../../lib/server/context';
 import {lessonMaterial} from '../../../../lib/analysis/material';
@@ -52,12 +53,13 @@ export async function POST(req: Request) {
 
     /* ---------- open answers: one batched AI check with feedback (several correct formulations accepted) ---------- */
     if (body.action === 'feedback') {
-      const items = (Array.isArray(body.items) ? body.items : []).slice(0, 12).map((x: {prompt?: string; answer?: string; given?: string; type?: string; accept?: string[]}) => ({task: TASK[String(x.type)] || 'open', prompt: String(x.prompt || '').slice(0, 400), model: String(x.answer || '').slice(0, 400), ...(Array.isArray(x.accept) && x.accept.length ? {also_correct: x.accept.slice(0, 4).map(a => String(a).slice(0, 200))} : {}), given: String(x.given || '').slice(0, 800)})).filter((x: {given: string}) => x.given.trim());
+      const items = (Array.isArray(body.items) ? body.items : []).slice(0, 12).map((x: {prompt?: string; answer?: string; given?: string; type?: string; topic?: string; accept?: string[]}) => ({task: TASK[String(x.type)] || 'open', ...(x.topic ? {practises: String(x.topic).slice(0, 80)} : {}), prompt: String(x.prompt || '').slice(0, 400), model: String(x.answer || '').slice(0, 400), ...(Array.isArray(x.accept) && x.accept.length ? {also_correct: x.accept.slice(0, 4).map(a => String(a).slice(0, 200))} : {}), given: String(x.given || '').slice(0, 800)})).filter((x: {given: string}) => x.given.trim());
       if (!items.length) return Response.json({feedback: []});
       await enforceLimit(db, user.id, 'exercises');
-      const Fb = z.object({feedback: z.array(z.object({index: z.number(), ok: z.boolean(), good: z.string(), improve: z.string(), example: z.string(), rule: z.string()}))});
+      const Fb = z.object({feedback: z.array(z.object({index: z.number(), ok: z.boolean(), near: z.boolean(), spelling: z.string(), good: z.string(), improve: z.string(), example: z.string(), rule: z.string()}))});
       const r = await askFast(Fb, `You check open answers of a ${target} learner (level ${student.level || 'A2'}). Accept every correct formulation (the model answer is only one possibility). ` +
         'v108: task "correction" = the learner rewrites the wrong sentence: ok only when the error is fixed and the sentence is correct (another correct formulation is fine); task "translation" = ok when the meaning is conveyed in correct language (other correct translations are fine). ' +
+        'v170: near = true only when the learner\'s sentence is completely right for what it practises and has just one small spelling slip (never when spelling, verb forms or endings are practised, never for a grammar mistake); then ok = true and spelling = the learner\'s own sentence with only that slip corrected. Otherwise near = false and spelling = "". ' +
         `For each: ok = correct enough; good = what went well; improve = what can be better (empty if nothing); example = a correct sentence; rule = one short grammar rule. Feedback in ${uiName}, examples in ${target}. Be kind and concrete.`,
         JSON.stringify(items.map((x: object, i: number) => ({index: i, ...x}))), {effort: 'low', maxTokens: 300 + items.length * 220, log: {db, userId: user.id, kind: 'exercises', studentId: student.id}, names: [student.name]});
       return Response.json(r);
@@ -199,7 +201,7 @@ export async function POST(req: Request) {
     async function runAll(list: Block[], avoid: Record<number, string[]> = {}) {
       const out: BlockResult[] = new Array(list.length); let next = 0;
       await Promise.all(Array.from({length: Math.min(4, list.length)}, async () => { while (next < list.length) { const k = next++; out[k] = await gen(list[k], avoid[k]); } }))
-        .catch(() => { throw new HttpError(502, 'Het huiswerk kon niet volledig worden gemaakt. Er is niets gepubliceerd; probeer het opnieuw.'); });
+        .catch(() => { throw new HttpError(502, 'Het huiswerk kon niet volledig worden gemaakt. Er is niets verstuurd; probeer het opnieuw.'); });
       return out;
     }
     const results = await runAll(blocks);
@@ -238,7 +240,7 @@ export async function POST(req: Request) {
     });
     if (!items.length) throw new HttpError(502, 'Geen oefeningen gegenereerd');
     if (one) return Response.json({section: sections[0], items, spec: blocks[0]});
-    const title = focus === 'last_lesson' ? 'Huiswerk bij de les' : focus === 'vocab' ? 'Woordenschat' : 'Huiswerk op maat';
+    const title = topicsTitle(sections.map(s => s.topic)) || 'Woordenschat';   // v170: the title is the topic
     return Response.json({title, items, sections, plan: blocks.map(b => ({i: b.i, role: b.role, type: b.type, count: b.count, topic: b.topic || null})), mode: role, level, minutes, focus});
   } catch (e) { return jsonError(e); }
 }

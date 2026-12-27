@@ -85,7 +85,7 @@ function Conversation({thread,teacher,uid,onRead}:{thread:ChatThread;teacher:boo
    <div ref={end}/>
   </div>
   {err&&<p className="notice chat-err" role="alert">{err}</p>}
-  {hw&&<div className="chat-hw"><strong>{t('Welk huiswerk wil je delen?')}</strong>{!hw.length?<p className="muted">{t('Er is nog geen gepubliceerd huiswerk voor deze leerling.')}</p>:<ul>{hw.map(h=><li key={h.id}><button type="button" disabled={busy} onClick={()=>void act(async()=>{await send({assignment_id:h.id});setHw(null)})}><ClipboardList size={16}/> {h.title}</button></li>)}</ul>}</div>}
+  {hw&&<div className="chat-hw"><strong>{t('Welk huiswerk wil je delen?')}</strong>{!hw.length?<p className="muted">{t('Er is nog geen huiswerk verstuurd naar deze leerling.')}</p>:<ul>{hw.map(h=><li key={h.id}><button type="button" disabled={busy} onClick={()=>void act(async()=>{await send({assignment_id:h.id});setHw(null)})}><ClipboardList size={16}/> {h.title}</button></li>)}</ul>}</div>}
   <form className="chat-form" onSubmit={e=>{e.preventDefault();sendText()}}>
    <input ref={file} type="file" hidden accept={ACCEPT} onChange={e=>{const f=e.target.files?.[0];e.target.value='';if(f)sendFile(f)}}/>
    <button type="button" className="iconbtn" disabled={busy} title={t('Bestand versturen')} aria-label={t('Bestand versturen')} onClick={()=>file.current?.click()}><Paperclip size={19}/></button>

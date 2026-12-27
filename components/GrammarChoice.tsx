@@ -62,7 +62,7 @@ export function GrammarChoice({studentId, subject, level}: {studentId: string; s
     const {data, error} = await supabase()!.rpc('set_daily_grammar', {p_student: studentId, p_mode: mode, p_goals: picked, p_note: note.trim()});
     setBusy(false); if (error) { setMsg(error.message); return; }
     setIds(picked); setStored(JSON.stringify([mode, picked, note.trim()]));
-    setMsg(t(data === 'tomorrow' ? 'Opgeslagen. Je leerling is vandaag al begonnen, dus dit geldt vanaf morgen.' : 'Opgeslagen. Dit geldt vanaf de volgende dagelijkse oefening.'));
+    setMsg(t(data === 'tomorrow' ? 'Opgeslagen. Je leerling is vandaag al begonnen, dus dit geldt vanaf morgen.' : 'Opgeslagen. Dit geldt vanaf de volgende dagelijkse oefeningen.'));
   }
   if (missing) return <p className="muted small">{t('Grammatica kiezen: voer eerst supabase/v145.sql uit.')}</p>;
   if (!goals) return null;
