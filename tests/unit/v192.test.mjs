@@ -87,3 +87,8 @@ test('round 4: 7 and 7 is good enough; nobody is told what he did himself', () =
   const ok = (said, sense, asks = '') => readerSays({...yes, said, sense, asks}); assert.deepEqual([ok(7, 7), ok(6, 8), ok(6, 7), ok(9, 6), ok(9, 9, 'wat?')], [true, true, false, false, false]);
   for (const s of ['a', 'b', 'c', 'd']) for (const p of cast(Array.from({length: 14}, () => plansFor(huur, 'nl-participle')[0]), s)) assert.doesNotMatch(p.who, /^(jij|jullie)$/);
 });
+test('small proof: the code chooses als or dat, and offers several times', () => {
+  const l = plansFor(huur, 'nl-subclause'); for (const c of ['als', 'dat']) assert.ok(l.some(p => p.say.includes(`conjunction "${c}"`)), c); assert.ok(l.every(p => !/undefined/.test(p.say)));
+  for (const p of cast(plansFor(huur, 'nl-inversion'), 'x')) { const t = p.when.split(' / '); assert.equal(new Set(t).size, 3); assert.ok(!/undefined/.test(p.when)); }
+  assert.ok(plansFor(huur, 'nl-inversion').every(p => p.say.includes('agreement about who') === (p.person === 1)));
+});
