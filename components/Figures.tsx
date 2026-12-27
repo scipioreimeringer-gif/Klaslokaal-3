@@ -46,7 +46,7 @@ export function Figures({fin}: {fin: Finance | null}) {
     <Tile spot="planned" tone="violet" href="/agenda?toon=gepland" icon={<CalendarCheck2 size={18}/>} value={a ? a.planned.length : wait} label={t('Geplande lessen')} more={t('Komende 14 dagen')}/>
   </div></section>;
 }
-/** v172 (owner): everything about money in one calm part at the end of the start page. children = the "Verdiend" card. */
+/** v172 (owner): everything about money in one calm part (v176: right under the next lessons). children = the "Verdiend" card. */
 export function FinanceOverview({fin, hide, children}: {fin: Finance | null; hide: boolean; children?: ReactNode}) {
   const today = localDay(fin?.now ?? Date.now()), month = today.slice(0, 7), year = today.slice(0, 4), l = fin?.ledger;
   const rec = l ? within(l.received, month) : [], own = rec.filter(x => x.source === 'lingavio'), pre = rec.filter(x => x.source === 'preply');
