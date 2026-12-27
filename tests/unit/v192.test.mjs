@@ -11,7 +11,9 @@ import {confirm, ItemSchema, itemOf, othersInput, readerSays, readInput, repaira
 import {noPerson, pastLetter, putRight, regularPast} from '../../lib/vocab/nlverb.ts';
 import {viewOf} from '../../lib/wordex/steps.ts';
 import {pickDaily} from '../../lib/wordex/daily.ts';
-import {APPROVED, BANK, bankFor, pickFixed, toExercise} from '../../lib/wordex/bank.ts';
+import {APPROVED, BANK, bankFor, isFixed, pickFixed, toExercise} from '../../lib/wordex/bank.ts';
+import {expected, GAPS, gapExercise, inflected} from '../../lib/wordex/bankGap.ts';
+import {TOPICS} from '../../lib/wordex/topics.ts';
 import {keptMistakes, lessonFocus, topicOf} from '../../lib/wordex/mistakes.ts';
 import {objectOf, verbProblem} from '../../lib/wordex/verbs.ts';
 import {choose} from '../../scripts/testronde-kies.mjs';
@@ -144,7 +146,7 @@ test('lesson mistakes: the sentence of the learner never goes to the writer; the
 });
 /* fixed sentences (27 December 2026, the owner: "Ja, vaste zinnen") */
 test('fixed sentences: every row is complete, is right by its own rules and can be answered', () => {
-  assert.equal(BANK.length, 40); assert.equal(new Set(BANK.map(b => b.nr)).size, 40); assert.ok(APPROVED.every(n => BANK.some(b => b.nr === n)));
+  assert.equal(BANK.length, 40); assert.equal(new Set(BANK.map(b => b.nr)).size, 40); assert.ok(APPROVED.every(n => n >= 1 && n <= 220));
   for (const b of BANK) { const e = toExercise(b), cue = e.cue.split(' / '); assert.deepEqual([...cue].sort(), [b.subject, ...b.parts, b.inf].sort(), b.nr); assert.ok(e.sentence.length >= 5 && e.cue.length <= 200);
     for (const a of e.answers) { assert.equal(judge(a, e), 'correct'); const at = b.topic === 'nl-inversion' ? a[0].startsWith(`${e.forms[0]} ${b.subject} `) : a[0].startsWith(b.subject + ' ') && a[0].endsWith(' ' + e.forms[0]); assert.ok(at, `${b.nr} ${a[0]}`); }
     assert.equal(judge([[b.subject, e.forms[0], ...b.parts].join(' ')], e), 'wrong', `${b.nr}: the verb in the wrong place`); assert.ok(e.notes[0].a.every(Boolean)); }
@@ -152,7 +154,21 @@ test('fixed sentences: every row is complete, is right by its own rules and can 
 test('fixed sentences: only what the owner approved, never above the level, once per learner, and in the daily set', () => {
   assert.deepEqual(pickFixed(['nl-inversion'], 'B1', 10, [], [], []), [], 'nothing approved'); const all = BANK.map(b => b.nr);
   assert.ok(bankFor('nl-subclause', 'A2', all).every(b => b.level === 'A2')); assert.equal(bankFor('nl-subclause', 'A1', all).length, 0); assert.equal(bankFor('nl-inversion', 'B1', all)[0].level, 'A2');
-  const l = pickFixed(['nl-inversion', 'nl-past'], 'A2', 10, ['vast-11'], [], all); assert.equal(l.length, 4); assert.ok(l.every(e => e.vocab_id === null && e.variant !== 'vast-11')); assert.equal(pickFixed(['nl-past'], 'A2', 10, [], [], all).length, 0);
+  const l = pickFixed(['nl-inversion', 'nl-past'], 'A2', 10, ['vast-11'], [], all); assert.equal(l.length, 4, 'past tense: none approved here'); assert.ok(l.every(e => e.vocab_id === null && e.variant !== 'vast-11')); assert.equal(pickFixed(['nl-past'], 'A2', 10, [], [], all).length, 0);
   const items = pickFixed(['nl-inversion'], 'A1', 12, [], [], all).map((e, i) => ({...e, id: 'z' + i})), d = pickDaily({items, combos: [], topics: ['nl-inversion'], count: 5, day: '2026-12-27'}); assert.equal(d.length, 5); assert.equal(new Set(d.map(x => x.variant)).size, 5);
   const route = read('app/api/word-exercises/route.ts'); assert.match(route, /topics\.filter\(x => !isFixed\(x\)\)/, 'the AI makes no word order');
+});
+test('fixed sentences with a gap: twenty per topic, the form of the table, one clear answer', () => {
+  assert.equal(GAPS.length, 180); assert.deepEqual(GAPS.map(b => b.nr), Array.from({length: 180}, (_, i) => i + 41)); assert.equal(new Set(GAPS.map(b => b.text)).size, 180); assert.ok(TOPICS.every(x => isFixed(x.code))); assert.ok(!isFixed(null));
+  for (const x of new Set(GAPS.map(b => b.topic))) assert.equal(GAPS.filter(b => b.topic === x).length, 20, x);
+  for (const b of GAPS) { const e = gapExercise(b), a = e.answers[0]; assert.equal(judge(a, e), 'correct', b.text); assert.equal((e.sentence.match(/___/g) || []).length, a.length); assert.match(e.sentence, /[.?]$/); assert.ok(!e.extra.near?.some(n => n.a.join(' ') === a.join(' ')));
+    const want = expected(b); if (want && !(b.key === 'kunnen' && b.person === 1)) assert.deepEqual(a, b.key === 'willen' && b.person === 1 ? ['wil'] : want, b.text);
+    if (e.form === 'conjugate') { assert.notEqual(a.join(' '), b.key, b.text); assert.equal(judge(a.map(() => b.key), e), 'wrong'); }
+    if (e.form === 'inflect') { assert.ok(a[0] === b.key || a[0].endsWith('e')); assert.equal(judge([a[0] === b.key ? inflected(b.key) : b.key], e), 'wrong', b.text); }
+    if (e.form === 'choice') assert.equal(judge(e.options.filter(o => o !== a[0]), e), 'wrong'); assert.ok(e.notes[0].k); }
+  const near = (nr, a) => judge(a, gapExercise(GAPS.find(b => b.nr === nr))); assert.equal(near(41, ['woonde']), 'near', 'another tense'); assert.equal(near(121, ['ga', 'opstaan']), 'near'); assert.equal(near(121, ['stond', 'op']), 'near'); assert.equal(near(101, ['was']), 'near'); assert.equal(near(101, ['heb']), 'wrong');
+});
+test('fixed sentences: the word of a lesson mistake first, then the own list', () => {
+  const all = GAPS.map(b => b.nr), list = [{id: 'w1', term: 'het strand'}, {id: 'w2', term: 'de bank'}], first = w => pickFixed(['nl-article'], 'A2', 4, [], w, all, list).map(e => e.term);
+  assert.equal(first([{topic: 'nl-article', words: ['w2']}])[0], 'bank'); assert.deepEqual(first([]).slice(0, 2).sort(), ['bank', 'strand']);
 });

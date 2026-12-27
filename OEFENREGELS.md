@@ -11,7 +11,7 @@ Code: `lib/wordex/` (generator `plan.ts`, controle `check.ts`, stappen `steps.ts
 1. Een oefening is een hele, natuurlijke zin met een goedgekeurd woord uit de woordenlijst van de leerling. Woorden worden nooit verzonnen.
 2. De woordenlijst bepaalt waar de zin over gaat, de gekozen grammatica wat er geoefend wordt.
    **Drie bronnen (eis van Scipio, 27 december 2026):** de grammatica die de docent bij de leerling aanvinkt, de goedgekeurde woorden (ook uit het canvas) en de fouten uit de lesopname. Van de fouten tellen alleen zekere fouten uit een gepubliceerd lesverslag die de docent niet heeft afgekeurd. Een fout zorgt dat het aangevinkte onderwerp vaker terugkomt, en het woord van de fout gaat voor. De zin van de leerling gaat niet naar de AI. (`lib/wordex/mistakes.ts`)
-   **Vaste zinnen bij inversie en bijzinnen (Scipio, 27 december 2026):** deze twee onderwerpen gebruiken alleen zinnen die Scipio één voor één heeft goedgekeurd, geen zinnen van de AI. Ze hoeven niet over een woord uit de lijst te gaan. (`lib/wordex/bank.ts`, `APPROVED`)
+   **Vaste zinnen bij alle grammatica (Scipio, 27 december 2026):** grammatica gebruikt alleen zinnen die Scipio heeft goedgekeurd, geen zinnen van de AI van de site. Ze hoeven niet over een woord uit de lijst te gaan; een zin met een woord van een lesfout of uit de eigen lijst gaat wel voor. (`lib/wordex/bank.ts`, `bankGap.ts`, `APPROVED`)
 3. Een Nederlander moet de zin in een gewoon gesprek kunnen zeggen. "Correct maar vreemd" is niet goed genoeg: weggooien.
 4. Oorzaak en gevolg kloppen, vooral bij *omdat*, *als* en *blij zijn*. Fout: "Mijn zus blijft binnen, omdat de buurman thee maakt."
 5. De andere woorden zijn op of onder het niveau van de leerling. Geen namen van personen.

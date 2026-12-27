@@ -1,8 +1,10 @@
-// v192: fixed sentences for the two word-order topics (the owner, 27 December 2026: "Ja, vaste zinnen"). The AI wrote hardly any
+// v192: fixed sentences for grammar (the owner, 27 December 2026: "Ja, vaste zinnen", "Ja, alle grammatica"). Here the two
+// word-order topics; the other nine are in bankGap.ts. The site's own AI costs money per learner and is no longer used for them. The AI wrote hardly any
 // ordinary sentence there (3 of 20 subordinate clauses). A learner only gets a sentence whose number is in APPROVED: the owner
 // reads them one by one. No AI, no database here. More sentences = more lines; never change a number, it is stored as "vast-<nr>".
 import {comboKey, turnsOf, type Wrong} from './plan.ts';
 import {mixed, type Exercise} from './check.ts';
+import {GAPS, gapExercise, type Gap} from './bankGap.ts';
 import type {TopicCode} from './topics.ts';
 
 /** The numbers the owner approved. Empty = nobody gets a fixed sentence yet. */
@@ -51,20 +53,27 @@ const ROWS = `1|inv|A1|Morgen|ik|een nieuwe jas|kopen|koop ik een nieuwe jas|
 export type Fixed = {nr: number; topic: 'nl-inversion' | 'nl-subclause'; level: string; start: string; subject: string; parts: string[]; inf: string; answers: string[]};
 export const BANK: Fixed[] = ROWS.split('\n').map(r => { const [nr, kind, level, start, subject, parts, inf, right, also] = r.split('|');
   return {nr: Number(nr), topic: kind === 'inv' ? 'nl-inversion' : 'nl-subclause', level, start, subject, parts: parts.split(';'), inf, answers: [right, ...(also ? also.split(';') : [])]}; });
+type Any = Fixed | Gap;
+const ALL: Any[] = [...BANK, ...GAPS];
 /** These topics only use approved sentences, never sentences of the AI. */
-export const isFixed = (t: string | null | undefined) => t === 'nl-inversion' || t === 'nl-subclause';
+export const isFixed = (t: string | null | undefined) => ALL.some(b => b.topic === t);
 const LEVELS = ['A0', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'], at = (l: string) => LEVELS.indexOf(l);
 /** What this learner may get: approved, not above the level, the own level first. */
-export const bankFor = (topic: string, level: string, ok: number[] = APPROVED) => BANK.filter(b => b.topic === topic && ok.includes(b.nr) && at(b.level) <= Math.max(1, at(level))).sort((a, b) => at(b.level) - at(a.level) || a.nr - b.nr);
+export const bankFor = (topic: string, level: string, ok: number[] = APPROVED) => ALL.filter(b => b.topic === topic && ok.includes(b.nr) && at(b.level) <= Math.max(1, at(level))).sort((a, b) => at(b.level) - at(a.level) || a.nr - b.nr);
 const verbIn = (b: Fixed) => b.topic === 'nl-inversion' ? b.answers[0].split(' ')[0] : b.answers[0].split(' ').pop()!;
-export function toExercise(b: Fixed): Exercise {
+export function toExercise(b: Any): Exercise {
+  if ('text' in b) return gapExercise(b);
   const verb = verbIn(b), inv = b.topic === 'nl-inversion';
   return {vocab_id: null, term: b.inf, topic: b.topic, form: 'order', variant: 'vast-' + b.nr, sentence: b.start + ' ___.', instruction: 'Maak de zin af. Gebruik alleen deze woorden.', cue: mixed(b.subject, b.parts, b.inf).join(' / '), hints: ['tegenwoordige tijd'], options: [], answers: b.answers.map(a => [a]), forms: [verb],
     notes: [inv ? {k: 'Na “{0}” komt eerst het werkwoord en dan pas “{1}”: {2}.', a: [b.start, b.subject, `${b.start} ${verb} ${b.subject}`]} : {k: 'Na “{0}” staat het werkwoord achteraan: {1}.', a: [b.start.split(' ').pop()!, verb]}], extra: {inf: b.inf}};
 }
-/** The fixed sentences of a new batch: the turns that these topics would have had, without what the learner already has. */
-export function pickFixed(topics: TopicCode[], level: string, count: number, have: string[], wrong: Wrong[] = [], ok: number[] = APPROVED): Exercise[] {
-  const turns = turnsOf(topics, wrong), left = new Map(turns.map(t => [t, isFixed(t) ? bankFor(t, level, ok).filter(b => !have.includes('vast-' + b.nr)) : []])), out: Exercise[] = [];
+const plain = (s: string) => s.toLowerCase().trim().replace(/^(de|het|een|zich) /, '');
+/** The fixed sentences of a new batch: the turns that these topics would have had, without what the learner already has. First
+ *  the ones with a word of a lesson mistake, then with a word of the learner's own list, then the own level. */
+export function pickFixed(topics: TopicCode[], level: string, count: number, have: string[], wrong: Wrong[] = [], ok: number[] = APPROVED, list: {id: string; term: string}[] = []): Exercise[] {
+  const own = new Set(list.map(w => plain(w.term))), slips = new Map(wrong.map(f => [f.topic, new Set(list.filter(w => f.words.includes(w.id)).map(w => plain(w.term)))]));
+  const rank = (b: Any) => { const k = 'text' in b ? b.key : b.inf; return slips.get(b.topic)?.has(k) ? 0 : k && own.has(k) ? 1 : 2; };
+  const turns = turnsOf(topics, wrong), left = new Map(turns.map(t => [t, isFixed(t) ? bankFor(t, level, ok).filter(b => !have.includes('vast-' + b.nr)).map((b, i) => ({b, i})).sort((x, y) => rank(x.b) - rank(y.b) || x.i - y.i).map(x => x.b) : []])), out: Exercise[] = [];
   for (let i = 0, turn = 0; i < count && turns.length; i++) { if (i % 4 === 3) continue; const b = left.get(turns[turn++ % turns.length])!.shift(); if (b) out.push(toExercise(b)); }
   return out;
 }
