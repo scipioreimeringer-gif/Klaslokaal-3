@@ -15,7 +15,7 @@ const row = {id: 1, op: 'upsert', lesson_id: L, event_id: null, starts_at: '2026
 
 test('"Volgende les" and "Daarna": name/avatar → profile, date/row → lesson details, classroom button kept', () => {
   const a = read('components/Agenda.tsx');
-  assert.match(a, /export const profileHref=\(l:Pick<Lesson,'student_id'>,mode:'teacher'\|'student'\)=>mode==='teacher'\?'\/leerlingen\?student='/);
+  assert.match(a, /export const profileHref=\(l:Pick<Lesson,'student_id'\|'only_student'>,mode:'teacher'\|'student'\)=>\(mode==='teacher'\?'\/leerlingen\?student='/);
   assert.match(a, /export const lessonHref=\(l:Pick<Lesson,'id'>\)=>'\/agenda\?les='\+encodeURIComponent\(l\.id\)/);
   assert.match(a, /<Link className="next-who who-link" href=\{profileHref\(next,mode\)\}/);
   assert.match(a, /<Link className="next-when when-link" href=\{lessonHref\(next\)\}/);

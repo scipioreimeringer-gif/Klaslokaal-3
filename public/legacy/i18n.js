@@ -1,7 +1,8 @@
 /* Lingavio classroom interface translations. Key = Dutch text; row = [en, pt-BR, es, fr, de].
    Generated; checked by tests/unit/i18n.test.mjs. Never applied to lesson content (canvas, notes, names). */
 window.KLAS_I18N = {
-"Les uit de bibliotheek":["Lesson from the library","Aula da biblioteca","Clase de la biblioteca","Leçon de la bibliothèque","Lektion aus der Bibliothek"],
+"Taal":["Language", "Idioma", "Idioma", "Langue", "Sprache"],
+"Bestand openen":["Open file","Abrir arquivo","Abrir archivo","Ouvrir un fichier","Datei öffnen"],
 "Pdf van dit apparaat":["PDF from this device","PDF deste dispositivo","PDF de este dispositivo","PDF de cet appareil","PDF von diesem Gerät"],
 "Zoek een les":["Search for a lesson","Buscar uma aula","Buscar una clase","Chercher une leçon","Lektion suchen"],
 "Er staan nog geen lessen in de bibliotheek.":["There are no lessons in the library yet.","Ainda não há aulas na biblioteca.","Aún no hay clases en la biblioteca.","Il n’y a pas encore de leçons dans la bibliothèque.","In der Bibliothek sind noch keine Lektionen."],

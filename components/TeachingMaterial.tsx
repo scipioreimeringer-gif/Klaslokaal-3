@@ -1,15 +1,16 @@
 'use client';
-// v182 (owner): Lesmateriaal is one page: the learning line, with the lesson slides of each level right there. A level has the
+// v182 (owner): Lesmateriaal is one page: the learning line, with the lesson slides at each topic (v179: lib/curriculum/lessons.ts). A level has the
 // same colour as on the student cards. Uploading, putting ready for a student and own goals work as before (v174, v28).
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
-import {Check,ChevronRight,Plus,Presentation,Target,Trash2,Upload,Users} from 'lucide-react';
+import {Check,Plus,Presentation,Trash2,Upload,Users} from 'lucide-react';
 import {supabase} from '../lib/supabase';
-import {t} from '../lib/i18n';
+import {getLang,t} from '../lib/i18n';
 import {useAuth} from './Auth';
 import {Sel} from './Dropdown';
 import {Flag} from './Flag';
 import {LEVELS,SKILLS,SUBJECTS,type Goal} from '../lib/learning';
-import {visibleGoals} from '../lib/curriculum/topics';
+import {goalTitle,visibleGoals} from '../lib/curriculum/topics';
+import {lessonIndex} from '../lib/curriculum/lessons';
 import {loadStudents,type StudentRecord} from '../lib/data';
 import {levelClass} from '../lib/tone';
 import {LibraryViewer} from './LibraryViewer';
@@ -52,6 +53,11 @@ export function TeachingMaterial(){
  async function delGoal(g:Goal){if(!confirm(t('Eigen leerdoel "{0}" verwijderen? De voortgang van leerlingen op dit doel wordt ook verwijderd.',g.title)))return;const r=await supabase()!.from('curriculum_goals').delete().eq('id',g.id);if(r.error)setMsg(r.error.message);await loadGoals()}
  async function rename(g:Goal,title:string){if(!title.trim()||title===g.title)return;const r=await supabase()!.from('curriculum_goals').update({title:title.trim()}).eq('id',g.id);if(r.error)setMsg(r.error.message);await loadGoals()}
  const who=students.find(s=>s.id===sid),on=lessons.filter(i=>given.has(i.id)).length;
+ const index=useMemo(()=>lessonIndex(items||[]),[items]);const rest=index.rest(subject,cur);
+ const tile=(i:LibraryItem)=><li key={i.id} className={levelClass(i.level)}>
+   <button type="button" className="mat-open" disabled={!i.pdf_path} onClick={()=>setOpen(i)}><span className="mat-no">{i.lesson_no}</span><span className="grow">{i.title}{(term||i.level!==cur)&&<small>{i.level}</small>}</span><Presentation size={18} aria-hidden/></button>
+   {sid&&<button type="button" className={'button small '+(given.has(i.id)?'':'secondary')} aria-pressed={given.has(i.id)} onClick={()=>void give([i.id],!given.has(i.id))}>{given.has(i.id)?<><Check size={14}/> {t('Klaargezet')}</>:<><Plus size={14}/> {t('Klaarzetten')}</>}</button>}
+   {i.owner_teacher===uid&&!sid&&<button type="button" className="iconbtn" title={t('Verwijderen')} aria-label={t('Verwijderen')+': '+i.title} onClick={()=>void remove(i)}><Trash2 size={15}/></button>}</li>;
  return <div className="mat">
   <div className="page-head"><div><h1>{t('Lesmateriaal')}</h1><p className="muted">{t('De leerlijn per niveau, met de lessen erbij. Klik op een les om hem te openen. In het klaslokaal vind je ze onder Slides.')}</p></div>
    <div className="lib-up"><button type="button" className="button secondary" disabled={!!busy} onClick={()=>input.current?.click()}><Upload size={16}/> {busy||t('Lessen uploaden')}</button>
@@ -64,16 +70,16 @@ export function TeachingMaterial(){
    <Sel className="field" aria-label={t('Klaarzetten voor')} value={sid} onChange={e=>setSid(e.target.value)}><option value="">{t('Klaarzetten voor…')}</option>{students.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</Sel>
    {sid&&!term&&!!lessons.length&&<button type="button" className="button secondary small" onClick={()=>void give(lessons.map(i=>i.id),on<lessons.length)}>{on<lessons.length?t('Alles van {0} klaarzetten',cur):t('Alles van {0} weghalen',cur)}</button>}</div>}
   {who&&<p className="muted lib-who"><Users size={14}/> {who.user_id?t('Wat je hier klaarzet, ziet {0} onder Lesmateriaal.',who.name):t('{0} heeft nog geen account. De lessen staan klaar zodra het account gekoppeld is.',who.name)}</p>}
-  {items&&!!lessons.length&&<ul className="mat-lessons">{lessons.map(i=><li key={i.id} className={levelClass(i.level)}>
-   <button type="button" className="mat-open" disabled={!i.pdf_path} onClick={()=>setOpen(i)}><span className="mat-no">{i.lesson_no}</span><span className="grow">{i.title}{term&&<small>{i.level}</small>}</span><Presentation size={18} aria-hidden/></button>
-   {sid&&<button type="button" className={'button small '+(given.has(i.id)?'':'secondary')} aria-pressed={given.has(i.id)} onClick={()=>void give([i.id],!given.has(i.id))}>{given.has(i.id)?<><Check size={14}/> {t('Klaargezet')}</>:<><Plus size={14}/> {t('Klaarzetten')}</>}</button>}
-   {i.owner_teacher===uid&&!sid&&<button type="button" className="iconbtn" title={t('Verwijderen')} aria-label={t('Verwijderen')+': '+i.title} onClick={()=>void remove(i)}><Trash2 size={15}/></button>}</li>)}</ul>}
-  {items&&!lessons.length&&<p className="muted mat-none">{term?t('Geen les gevonden.'):t('Bij dit niveau staan nog geen lessen. Upload een zip- of pdf-bestand; niveau en lesnummer komen uit de bestandsnaam.')}</p>}
-  {!term&&!!cur&&goals&&<details className={'card mat-goals '+levelClass(cur)} key={subject+cur} open={!!items&&!own.length||undefined}><summary><ChevronRight size={17} aria-hidden/><Target size={17} aria-hidden/><strong>{t('Leerdoelen van {0}',cur)}</strong><span className="muted">{topics.length}</span></summary>
-   {SKILLS.map(sk=>{const s=topics.filter(g=>g.skill===sk);return !s.length?null:<div key={sk} className="goal-skill"><h4>{t(sk)}</h4><ul>{s.map(g=><li key={g.id} className="mat-goal">
-     {g.owner_teacher===uid?<><input className="cell grow" aria-label={t('Eigen leerdoel')} defaultValue={g.title} onBlur={e=>void rename(g,e.target.value)}/><button type="button" className="iconbtn" title={t('Verwijderen')} aria-label={t('Verwijderen')+': '+g.title} onClick={()=>void delGoal(g)}><Trash2 size={14}/></button></>
-      :g.description?<details><summary>{g.title}</summary><p>{g.description}</p></details>:<span>{g.title}</span>}</li>)}</ul></div>})}
+  {items&&!!term&&(lessons.length?<ul className="mat-lessons">{lessons.map(tile)}</ul>:<p className="muted mat-none">{t('Geen les gevonden.')}</p>)}
+  {!term&&items&&goals&&!!cur&&<>
+   {!lessons.length&&<p className="muted mat-none">{t('Bij dit niveau staan nog geen lessen. Upload een zip- of pdf-bestand; niveau en lesnummer komen uit de bestandsnaam.')}</p>}
+   <div className={'mat-line '+levelClass(cur)}>{topics.map(g=>{const own=g.owner_teacher===uid,ls=index.of(g.code);return <section key={g.id} className="mat-topic">
+     {own?<div className="row"><input className="cell grow" aria-label={t('Eigen leerdoel')} defaultValue={g.title} onBlur={e=>void rename(g,e.target.value)}/><button type="button" className="iconbtn" title={t('Verwijderen')} aria-label={t('Verwijderen')+': '+g.title} onClick={()=>void delGoal(g)}><Trash2 size={14}/></button></div>:<h3>{goalTitle(g,null,getLang())}</h3>}
+     {!!ls.length&&<ul className="mat-lessons">{ls.map(tile)}</ul>}
+     {g.description&&<details><summary>{t('Uitleg')}</summary><p>{g.description}</p></details>}</section>})}</div>
+   {!!rest.length&&<><h3 className="mat-sub">{t('Andere lessen')}</h3><ul className={'mat-lessons '+levelClass(cur)}>{rest.map(tile)}</ul></>}
+   <details className="mat-own"><summary><Plus size={16} aria-hidden/> {t('Eigen leerdoel toevoegen')}</summary>
    <form className="row mat-add" onSubmit={e=>{e.preventDefault();void addGoal()}}><input className="field grow" placeholder={t("Titel, bijv. 'Gesprek bij de huisarts'")} aria-label={t('Eigen leerdoel toevoegen')} value={nt.title} onChange={e=>setNt({...nt,title:e.target.value})}/><input className="field grow" placeholder={t('Toelichting (optioneel)')} aria-label={t('Toelichting (optioneel)')} value={nt.description} onChange={e=>setNt({...nt,description:e.target.value})}/><Sel className="field" aria-label={t('Vaardigheid')} value={nt.skill} onChange={e=>setNt({...nt,skill:e.target.value})}>{SKILLS.map(s=><option key={s}>{s}</option>)}</Sel><button className="button secondary" type="submit"><Plus size={15}/> {t('Eigen leerdoel toevoegen')}</button></form>
-  </details>}
+   </details></>}
   {open?.pdf_path&&<LibraryViewer key={open.id} path={open.pdf_path} title={itemLabel(open)} onClose={()=>setOpen(null)}/>}
  </div>}

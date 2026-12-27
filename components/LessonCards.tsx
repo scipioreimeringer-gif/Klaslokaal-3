@@ -10,6 +10,8 @@ import {niceDate,type LessonEntry,type Recording} from '../lib/data';
 import {languageName} from '../lib/languages';
 import {Flag} from './Flag';
 import {lessonCards,type CardAnalysis,type LessonCard} from '../lib/lessonCards';
+import {LessonShareEdit} from './LessonShare';
+import {wordsOfLesson} from '../lib/lessonBook';
 import type {SessionLike} from '../lib/stats';
 import type {AnalysisV2} from '../lib/analysis/pipeline';
 import {LessonReport,LessonWords,type LessonWord} from './LessonReport';
@@ -72,25 +74,32 @@ export function LessonCards({cards,viewer,lang,level,onOpen,limit}:{cards:Lesson
 }
 
 type Hw={id:string;title:string;published_at:string|null;lesson_id?:string|null;analysis_id?:string|null;due_at?:string|null};
-/** One lesson: its own page inside "Lessen". */
-export function LessonDetail({title,card,studentId,viewer,entries,lang,level,onBack,onHomework}:{/** v175: the topic, when known */title?:string;card:LessonCard;studentId:string;viewer:'teacher'|'student';entries:LessonEntry[];lang:string;level?:string|null;onBack:()=>void;onHomework:()=>void}){
- const [words,setWords]=useState<LessonWord[]|null>(null);const [hw,setHw]=useState<Hw[]>([]);
- const entry=entries.find(e=>e.lesson_date===card.date);const L=card.language||lang;
- useEffect(()=>{let off=false;const db=supabase()!;void(async()=>{
+/** v177: the words of ONE lesson, for both lesson pages. null = loading. shared = there was another lesson on the same day. */
+export function useLessonWords(studentId:string,card:LessonCard,entry:LessonEntry|undefined,shared=false):LessonWord[]|null{
+ const [words,setWords]=useState<LessonWord[]|null>(null);const {date,lessonId}=card;
+ useEffect(()=>{let off=false;setWords(null);const db=supabase()!;void(async()=>{
   // the word list of this lesson = rows of the ONE central word list with this lesson date (no copy)
-  const v=await db.from('vocab_items').select('id,term,translation,pos').eq('student_id',studentId).eq('lesson_date',card.date).order('created_at');
+  const v=await db.from('vocab_items').select('id,term,translation,pos,lesson_id').eq('student_id',studentId).eq('lesson_date',date).order('created_at');
   const central=(v.error?[]:(v.data||[])) as (LessonWord&{id:string})[];
   // v46: words that came back in this lesson (linked through vocab_lessons; same rows of the central list)
-  const lk=await db.from('vocab_lessons').select('vocab_id').eq('student_id',studentId).eq('lesson_date',card.date);
+  const lk=await db.from('vocab_lessons').select('vocab_id').eq('student_id',studentId).eq('lesson_date',date);
   const extraIds=lk.error?[]:((lk.data||[]) as {vocab_id:string}[]).map(x=>x.vocab_id).filter(id=>!central.some(c=>c.id===id));
   if(extraIds.length){const ex=await db.from('vocab_items').select('id,term,translation,pos').in('id',extraIds.slice(0,300));if(!ex.error)central.push(...((ex.data||[]) as (LessonWord&{id:string})[]))}
   const legacy=(entry?.words||[]).map(w=>({term:w.nl,translation:w.uit||''}));
+  if(!off)setWords(central.length?wordsOfLesson(central,lessonId,shared):legacy);
+ })();return()=>{off=true}},[studentId,date,lessonId,entry,shared]);
+ return words
+}
+/** One lesson of the teacher: its own page inside "Lessen". The learner has components/StudentLesson.tsx (v177). */
+export function LessonDetail({title,card,studentId,viewer,entries,lang,level,onBack,onHomework}:{/** v175: the topic, when known */title?:string;card:LessonCard;studentId:string;viewer:'teacher'|'student';entries:LessonEntry[];lang:string;level?:string|null;onBack:()=>void;onHomework:()=>void}){
+ const [hw,setHw]=useState<Hw[]>([]);
+ const entry=entries.find(e=>e.lesson_date===card.date);const words=useLessonWords(studentId,card,entry);const L=card.language||lang;
+ useEffect(()=>{let off=false;const db=supabase()!;void(async()=>{
   let a=await db.from('assignments').select('id,title,published_at,lesson_id,analysis_id,due_at').eq('student_id',studentId);
   if(a.error&&/due_at|column/.test(a.error.message))a=await db.from('assignments').select('id,title,published_at,lesson_id,analysis_id').eq('student_id',studentId) as typeof a;
   if(off)return;
-  setWords(central.length?central:legacy);
   setHw(((a.error?[]:a.data||[]) as Hw[]).filter(x=>x.published_at||!x.analysis_id).filter(x=>(card.lessonId&&x.lesson_id===card.lessonId)||(card.analysis&&x.analysis_id===card.analysis.id)));
- })();return()=>{off=true}},[studentId,card.key,card.date,card.lessonId,card.analysis,entry]);
+ })();return()=>{off=true}},[studentId,card.lessonId,card.analysis]);
  const doc=card.analysis&&isV2(card.analysis.final)&&(viewer==='teacher'||card.status==='approved')?card.analysis.final as AnalysisV2:null;
  const rec=(card as CardX).rec||null;
  const extra=<>
@@ -107,9 +116,8 @@ export function LessonDetail({title,card,studentId,viewer,entries,lang,level,onB
     <p className="muted small">{niceDate(card.date)}{card.minutes!=null?' · '+t('{0} min',card.minutes):''}{card.recording?' · '+t('met opname'):''}</p></div></div>
    <span className={'lc-status'+(card.status==='approved'?' ok':'')}>{card.analysis&&(viewer==='teacher'||card.status==='approved')||rec?statusText(card,viewer,rec):t('AI-verslag nog niet beschikbaar')}</span>
   </div>
-  {rec&&rec.state==='no_consent'&&<ConsentAfterwards rec={rec} viewer={viewer}/>}
-  {rec&&rec.state==='failed'&&<p className="notice small">{viewer==='teacher'?t('Het AI-verslag van deze opname is mislukt. Lingavio probeert het automatisch opnieuw (maximaal 3 keer).'):t('Het AI-verslag van deze les kon nog niet worden gemaakt. Er wordt automatisch opnieuw geprobeerd.')}</p>}
-  {!card.recording&&!card.analysis&&<p className="muted small">{t('Van deze les is geen opname bewaard, daarom is er geen AI-verslag. Een verslag wordt nooit verzonnen zonder opname.')}</p>}
+  <LessonNotice card={card} viewer={viewer}/>
+  {viewer==='teacher'&&<LessonShareEdit key={card.key} studentId={studentId} lessonKey={card.key} lang={L}/>}
   {words===null?<div className="loader small"/>:doc?<LessonReport doc={doc} studentId={viewer==='student'?studentId:undefined} level={level} lessonLang={L} teacher={viewer==='teacher'} words={words} extra={extra}/>:
    <div className="lesson-report">
     <section className="lr-sec lr-mint"><h4><Languages size={16} aria-hidden/> {t('Woordenlijst van deze les')}</h4><LessonWords words={words}/></section>
@@ -123,6 +131,12 @@ export function LessonDetail({title,card,studentId,viewer,entries,lang,level,onB
 }
 
 export type CardX=LessonCard&{rec?:RecState|null};
+/** Why there is no report (yet): no consent, failed or not recorded. */
+export function LessonNotice({card,viewer}:{card:CardX;viewer:'teacher'|'student'}){const rec=card.rec||null;return <>
+  {rec&&rec.state==='no_consent'&&<ConsentAfterwards rec={rec} viewer={viewer}/>}
+  {rec&&rec.state==='failed'&&<p className="notice small">{viewer==='teacher'?t('Het AI-verslag van deze opname is mislukt. Lingavio probeert het automatisch opnieuw (maximaal 3 keer).'):t('Het AI-verslag van deze les kon nog niet worden gemaakt. Er wordt automatisch opnieuw geprobeerd.')}</p>}
+  {!card.recording&&!card.analysis&&<p className="muted small">{t('Van deze les is geen opname bewaard, daarom is er geen AI-verslag. Een verslag wordt nooit verzonnen zonder opname.')}</p>}
+ </>}
 /** v56: AI consent afterwards for an existing recording (the student for itself, the teacher for itself). The report
  *  is then made automatically (the teacher's Lingavio starts it). Consent is never assumed. */
 function ConsentAfterwards({rec,viewer}:{rec:RecState;viewer:'teacher'|'student'}){

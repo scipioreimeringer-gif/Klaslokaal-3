@@ -8,6 +8,6 @@ test('one page, old addresses lead to it, no more plans that are not there yet',
 });
 test('lessons and goals of a level together, in the colour of the level', () => {
   const s = read('components/TeachingMaterial.tsx');
-  assert.match(s, /levelClass/); assert.match(s, /<LibraryViewer/); assert.match(s, /mat-lessons/); assert.match(s, /mat-goals/); assert.match(s, /planUpload/); assert.match(s, /library_access/);
+  assert.match(s, /levelClass/); assert.match(s, /<LibraryViewer/); assert.match(s, /mat-lessons/); assert.match(s, /index\.of\(g\.code\)/); assert.match(s, /index\.rest\(subject,cur\)/); assert.match(s, /planUpload/); assert.match(s, /library_access/);
   assert.match(read('app/style.css'), /\.mat h1\{font-family:var\(--font-sans\)/);
 });

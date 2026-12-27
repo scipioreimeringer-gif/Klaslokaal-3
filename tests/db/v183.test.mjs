@@ -10,10 +10,11 @@ for (const f of [...MIGRATIONS, 'v26.sql', 'v27.sql', 'v28.sql', 'v29.sql', 'v30
 const T = '00000000-0000-0000-0000-0000000001c1', M = '00000000-0000-0000-0000-0000000001c2', T2 = '00000000-0000-0000-0000-0000000001c3', O = '00000000-0000-0000-0000-0000000001c4';
 for (const [u, r] of [[T, 'teacher'], [M, 'student'], [T2, 'teacher'], [O, 'student']]) await pg.exec(`insert into auth.users(id,email,email_confirmed_at) values ('${u}','${u}@x.nl',now()); insert into public.profiles(id,email,role) values ('${u}','${u}@x.nl','${r}') on conflict (id) do update set role=excluded.role`);
 const add = async (t, u, n) => (await pg.query(`insert into public.students(teacher_id,user_id,email,name,curriculum_subject,level) values ($1,$2,$3,$4,'nl','A2') returning id`, [t, u, u + '@x.nl', n])).rows[0].id;
-const val = await add(T, M, 'Valerie'), lars = await add(T, M, 'Lars'), piet = await add(T, O, 'Piet'), away = await add(T2, M, 'Valerie');
+const val = await add(T, M, 'Valerie'), piet = await add(T, O, 'Piet'), away = await add(T2, M, 'Valerie');
 const q = (u, t, p = []) => as(pg, u, () => pg.query(t, p));
 const fails = async (p, re) => { try { await p; return false; } catch (e) { return re.test(String(e.message)); } };
 await q(T, `select * from public.schedule_lessons($1, (now() + interval '3 days')::timestamp, 'UTC', 60, 2)`, [val]);
+const lars = (await q(T, 'select public.teacher_add_sibling($1,$2,$3,$4) id', [val, 'Lars', 'Valerie', 'A1'])).rows[0].id;
 const all = async () => (await pg.query('select * from public.lessons order by starts_at')).rows;
 const before = await all();
 await pg.exec(sql('v183.sql')); await pg.exec(sql('v183.sql'));

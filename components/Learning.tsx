@@ -247,6 +247,23 @@ export function VocabGames({studentId,lang,level,start}:{studentId:string|null;l
  </div>
 }
 
+/** v177: practise only the words of one lesson. The same games, results and spaced repetition as everywhere else. */
+export function LessonWordGames({studentId,lang,level,ids}:{studentId:string;lang:string;level:Lvl;ids:string[]}){
+ const [ex]=useExplainLang(lang);const [seed]=useState(()=>Date.now()%2147483647);const {sets,own}=useGameSets(studentId,lang,level,seed,ex);
+ const [game,setGame]=useState<'flashcards'|'quiz'|'typing'|null>(null);const [result,setResult]=useState('');
+ // a round keeps its cards: loading the words again must not change the question on the screen
+ const deck=useMemo(()=>{const mine=new Set(ids);return wordDeck((own||[]).filter(w=>mine.has(w.id)),[],level,ids.length||1,seed,{whole:0}).cards},[own,ids.join(',')]);// eslint-disable-line react-hooks/exhaustive-deps
+ if(!sets)return <div className="loader small"/>;
+ const ctx:Ctx={studentId,lang,level,ex},done=(s:string)=>{setResult(s);setGame(null)};
+ if(game==='flashcards')return <Flashcards deck={deck} ctx={ctx} onDone={done}/>;
+ if(game==='quiz')return <Quiz deck={deck} pool={sets.quizPool} extra={NO_GRAMMAR} ctx={ctx} onDone={done}/>;
+ if(game==='typing')return <Typing deck={deck} ctx={ctx} onDone={done}/>;
+ if(deck.length<2)return <p className="muted">{tt('Van deze les zijn er te weinig woorden met een vertaling om te oefenen.')}</p>;
+ return <div>{result&&<div className="game-result"><Trophy size={18}/> {result}</div>}<div className="game-grid">
+  {([['flashcards',Layers,'Flashcards','Omdraaien en zelf beoordelen'],['quiz',ListChecks,'Meerkeuzequiz','Kies de juiste vertaling'],['typing',Keyboard,'Vertaalspel','Schrijf het woord bij de betekenis']] as const).filter(g=>g[0]!=='quiz'||deck.length>=4).map(([k,Icon,title,sub])=><button key={k} type="button" className="game-tile" onClick={()=>setGame(k)}><Icon size={24}/><b>{tt(title)}</b><small>{tt(sub)}</small></button>)}</div></div>
+}
+const NO_GRAMMAR:GItem[]=[];
+
 function GameShell({title,i,n,onQuit,children,intro}:{title:string;i:number;n:number;onQuit:()=>void;children:React.ReactNode;intro?:string}){
  return <div className="game"><div className="row between"><b>{title}</b><div className="row"><span className="muted">{Math.min(i+1,n)} / {n}</span><button className="iconbtn" title={tt("Stoppen")} aria-label={tt("Stoppen")} onClick={onQuit}><X size={16}/></button></div></div>
   <div className="game-progress" role="progressbar" aria-valuemin={0} aria-valuemax={n} aria-valuenow={i} aria-label={tt('Voortgang')}><span style={{width:`${(i/Math.max(1,n))*100}%`}}/></div>{intro&&<p className="muted small pr-intro">{intro}</p>}{children}</div>

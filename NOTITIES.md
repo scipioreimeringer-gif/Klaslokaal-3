@@ -366,3 +366,20 @@ Pas aan voor leerlingen na uitdrukkelijk akkoord.
 - Volgorde: volgende les + "Daarna", Financieel overzicht, vier cijfers, daarna de rest (uitnodigingen, maanddoelen, leerlingen, taken, statistieken).
 - "Welkom terug" en de beheerdersregel zijn weg; Accounts beheren staat voor de admin in het menu, "Leerling toevoegen" in het blok Leerlingen.
 - Alleen indeling en CSS (blok v176 onderaan `app/style.css`): vanaf 1201 px staan de twee geldkaarten naast elkaar; bij een laag scherm (tot 710 px) nog iets lager.
+
+## v177 — geopende les van de leerling (fase 4 leerlingomgeving)
+- `components/StudentLesson.tsx`: samenvatting, dan "Nu oefenen" (open huiswerk, woorden van deze les, onderwerp), dan naslaan. Een blok zonder inhoud staat er niet. De docent houdt `LessonDetail`.
+- Eigen adres: `/mijn-profiel?student=…&tab=lessen&les=<sleutel>` (`address` in `StudentData.tsx`); de terugknop werkt per les.
+- Woorden per les: `useLessonWords` + `wordsOfLesson` (twee lessen op één dag lopen niet door elkaar). `LessonWordGames` gebruikt de bestaande spelletjes en herhaling.
+- Geen SQL, geen AI bij openen. Uitspraak, materiaal en docentfeedback per les hebben nog geen veld (fase 5).
+
+## v178 — feedback, uitspraak en lesmateriaal per les (fase 5 leerlingomgeving)
+- `supabase/v178.sql`: `lesson_shares` (tekst die de leerling mag lezen) en `lesson_materials` (koppeling naar `library_access`: niet meer klaargezet = ook weg bij de les). Eerst v174.
+- `components/LessonShare.tsx`: de docent vult het in op de lespagina, de leerling leest het in `StudentLesson`. Vóór de SQL ziet de leerling niets extra's.
+- Privénotities blijven in `teacher_private_notes`, `lesson_goal_notes` en `goal_progress_notes`. Meldingen openden al de juiste opdracht (v175).
+
+## v179 — lessen uit de bibliotheek bij de leerlijn (wens eigenaar 27 december 2026)
+- `lib/curriculum/lessons.ts` koppelt les en onderwerp op taal, niveau en nummer. Geen SQL en geen stap bij het uploaden. Alleen gedeelde lessen; een eigen les van een docent staat onder "Andere lessen".
+- pt, en, es, fr, de: lesnummer = onderwerpnummer. Nederlands heeft een eigen koppellijst (143 lessen); verandert de nummering van de lessen, pas dan die lijst aan.
+- Leerlijnen en het leertraject van een leerling: knop "Open les" (`components/TopicLessons.tsx`), alleen voor docenten. De pagina Leerlijnen toont nu dezelfde onderwerpen als het leertraject (`visibleGoals`).
+- Klaslokaal: "Bestand openen" (knop in de onderbalk, menu van Slides en het lege paneel; op telefoon via ⋯) opent op taal en niveau van de leerling.

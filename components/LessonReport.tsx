@@ -28,7 +28,7 @@ function Section({n,icon:Icon,title,tone,children}:{n:number;icon:typeof XCircle
  return <section className={'lr-sec lr-'+tone}><h4><span className="lr-n" aria-hidden>{n}</span><Icon size={16} aria-hidden/> {title}</h4>{children}</section>
 }
 
-function DeepDive({c,studentId,level,canPractise}:{c:Cat;studentId?:string;level?:string|null;canPractise:boolean}){
+export function DeepDive({c,studentId,level,canPractise}:{c:Cat;studentId?:string;level?:string|null;canPractise:boolean}){
  const [practise,setPractise]=useState(false);
  return <details className="lr-deep"><summary><b>{c.label}</b>{c.count>0&&<span className="tag">{tt("{0}×",c.count)}</span>}{c.recurring&&<span className="tag recurring"><Repeat2 size={12}/> {tt("Terugkerend aandachtspunt")}</span>}<ChevronDown size={15} className="lr-chev" aria-hidden/></summary>
   {c.explanation&&<p>{c.explanation}</p>}
@@ -38,7 +38,7 @@ function DeepDive({c,studentId,level,canPractise}:{c:Cat;studentId?:string;level
  </details>
 }
 
-export type LessonWord={term:string;translation?:string|null;pos?:string|null};
+export type LessonWord={id?:string;lesson_id?:string|null;term:string;translation?:string|null;pos?:string|null};
 /** Word list of ONE lesson (rows of the central word list, or the report's own list for older lessons). */
 export function LessonWords({words}:{words:LessonWord[]}){
  if(!words.length)return <p className="muted small">{tt("Nog geen woorden bij deze les.")}</p>;
@@ -58,13 +58,16 @@ export function LessonStats({doc}:{doc:AnalysisV2}){
  return <dl className="lr-stats">{items.map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
 }
 
+/** What counts of a report, for the teacher's preview and the learner's lesson page (v177). */
+export const reportCats=(doc:AnalysisV2)=>(doc.categories||[]).filter(c=>c.relevance!=='later'&&(c.count>0||c.examples.some(e=>e.certainty!=='uncertain')));
+export const reportWell=(doc:AnalysisV2)=>[...(doc.report?.went_well||[]),...(doc.positives||[]).map(p=>p.note||p.text).filter(Boolean)].slice(0,6);
 /** v44 order inside a lesson: 1 Fouten · 2 Grammatica · 3 Woordenlijst van deze les · 4 Verdieping · 5 Samenvatting en opdrachten. */
 export function LessonReport({doc,studentId,level,lessonLang,teacher=false,words,extra}:{doc:AnalysisV2;studentId?:string;level?:string|null;lessonLang?:string;teacher?:boolean;words?:LessonWord[];extra?:React.ReactNode}){
  const r=doc.report;
- const cats=(doc.categories||[]).filter(c=>c.relevance!=='later'&&(c.count>0||c.examples.some(e=>e.certainty!=='uncertain')));
+ const cats=reportCats(doc);
  const groups=groupCategories(cats,lessonLang);
  const list=words&&words.length?words:(doc.vocabulary||[]).filter(v=>v.term);
- const well=[...(r?.went_well||[]),...(doc.positives||[]).map(p=>p.note||p.text).filter(Boolean)].slice(0,6);
+ const well=reportWell(doc);
  return <div className="lesson-report">
   <LessonStats doc={doc}/>
   <Section n={1} icon={XCircle} title={tt("Fouten en verbeteringen")} tone="coral">

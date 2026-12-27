@@ -8388,6 +8388,88 @@ select to_regprocedure('public.notifications_seen(uuid,text[],uuid,timestamptz,j
   and (select count(*) from pg_trigger where tgname in ('assignment_notify','assignment_gone','chat_notify','chat_note_gone','vocab_notify')) = 5 as klaar;
 
 
+-- ===================== v178.sql =====================
+-- v178: per lesson: feedback and pronunciation points the teacher shares, and the lesson material that belongs to it.
+-- Run ONCE in the Supabase SQL Editor (TEST project first), after v174.sql. The app works before and after this file.
+-- ADDITIVE and idempotent: two new tables, nothing is changed or deleted.
+--   * lesson_shares:    text the learner may read. Notes that are only for the teacher stay in their own tables (v173).
+--   * lesson_materials: lessons of the library linked to one lesson. Only what is put ready for this learner (library_access);
+--                       no longer ready = also gone from the lesson.
+--   lesson_key = the lesson in the list "Lessen" (its session, its day or its report).
+begin;
+do $$ begin
+  if to_regclass('public.library_access') is null then raise exception 'Voer eerst supabase/v174.sql uit.'; end if;
+end $$;
+create table if not exists public.lesson_shares (
+  student_id uuid not null references public.students(id) on delete cascade,
+  lesson_key text not null check (lesson_key ~ '^[a-z0-9-]{4,90}$'),
+  feedback text not null default '' check (char_length(feedback) <= 4000),
+  pronunciation text not null default '' check (char_length(pronunciation) <= 4000),
+  updated_at timestamptz not null default now(),
+  primary key (student_id, lesson_key)
+);
+create table if not exists public.lesson_materials (
+  student_id uuid not null,
+  lesson_key text not null check (lesson_key ~ '^[a-z0-9-]{4,90}$'),
+  item_id uuid not null,
+  created_at timestamptz not null default now(),
+  primary key (student_id, lesson_key, item_id),
+  foreign key (student_id, item_id) references public.library_access(student_id, item_id) on delete cascade
+);
+create index if not exists lesson_materials_access_idx on public.lesson_materials(student_id, item_id);
+alter table public.lesson_shares enable row level security;
+alter table public.lesson_materials enable row level security;
+
+-- read: the own teacher and the linked learner; write: only the own teacher
+drop policy if exists "lesson shares read" on public.lesson_shares;
+create policy "lesson shares read" on public.lesson_shares for select to authenticated using (public.can_access_student(student_id));
+drop policy if exists "lesson shares add" on public.lesson_shares;
+create policy "lesson shares add" on public.lesson_shares for insert to authenticated with check (public.is_student_teacher(student_id));
+drop policy if exists "lesson shares change" on public.lesson_shares;
+create policy "lesson shares change" on public.lesson_shares for update to authenticated
+  using (public.is_student_teacher(student_id)) with check (public.is_student_teacher(student_id));
+drop policy if exists "lesson materials read" on public.lesson_materials;
+create policy "lesson materials read" on public.lesson_materials for select to authenticated using (public.can_access_student(student_id));
+drop policy if exists "lesson materials add" on public.lesson_materials;
+create policy "lesson materials add" on public.lesson_materials for insert to authenticated
+  with check (public.is_student_teacher(student_id) and public.library_teaches(item_id));
+drop policy if exists "lesson materials remove" on public.lesson_materials;
+create policy "lesson materials remove" on public.lesson_materials for delete to authenticated using (public.is_student_teacher(student_id));
+revoke all on public.lesson_shares, public.lesson_materials from anon, authenticated;
+grant select, insert, update on public.lesson_shares to authenticated;
+grant select, insert, delete on public.lesson_materials to authenticated;
+commit;
+
+-- Control: must say klaar = true
+select to_regclass('public.lesson_shares') is not null and to_regclass('public.lesson_materials') is not null
+  and (select count(*) from pg_policies where schemaname = 'public' and tablename in ('lesson_shares','lesson_materials')) = 6 as klaar;
+
+
+-- ===================== v183.sql =====================
+-- v183: brothers and sisters: a lesson is for both, or for one of them.
+-- Run ONCE in the Supabase SQL Editor, after v131.sql. ADDITIVE and idempotent: one new, empty column and one check.
+-- Nothing is changed or deleted: lesson, student, price, package and payment stay exactly as they are.
+-- only_student empty = for all brothers/sisters on this account (the normal case); filled = only for that child.
+alter table public.lessons add column if not exists only_student uuid references public.students(id) on delete set null;
+
+create or replace function public.lessons_only_student() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if new.only_student is not null and not exists (
+    select 1 from public.students o join public.students s on s.id = new.student_id
+     where o.id = new.only_student and o.teacher_id = s.teacher_id and (o.id = s.id or lower(o.email) = lower(s.email))) then
+    raise exception 'Not a brother or sister'; end if;
+  return new;
+end; $$;
+revoke all on function public.lessons_only_student() from public, anon, authenticated;
+drop trigger if exists lessons_only_student on public.lessons;
+create trigger lessons_only_student before insert or update of only_student, student_id on public.lessons
+  for each row when (new.only_student is not null) execute function public.lessons_only_student();
+
+notify pgrst, 'reload schema';
+select exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'lessons' and column_name = 'only_student') as klaar;
+
+
 -- ===================== standard API privileges (like older Supabase projects) =====================
 do $g$ declare r text; begin
   foreach r in array array['anon','authenticated','service_role'] loop
