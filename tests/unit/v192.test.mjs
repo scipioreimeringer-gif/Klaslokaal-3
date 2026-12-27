@@ -24,8 +24,9 @@ test('nr 11 and 13: a word with the same meaning is right too', () => {
   const d = D.toneel(), e = first(d, [{...w('podium'), same: false}]); assert.equal(judge(['podium'], confirm(e, d, yes, {...none, same: [w('podium')]})), 'correct', 'also when the first check only called it a good sentence');
   const maybe = confirm(first(d), d, yes, {...none, same: [w('podium', false)]}); assert.equal(judge(['podium'], maybe), 'near'); assert.deepEqual(maybe.extra.doubt, ['podium']);
 });
-test('nr 12: another word with the same first letter → thrown away', () => {
-  const d = D.onthoud(); assert.equal(confirm(first(d), d, yes, {...none, open: [w('opschrijven')]}), 'another word with the same first letter fits'); assert.equal(typeof confirm(first(d), d, yes, {...none, open: [w('noteren')]}), 'object');
+test('nr 12: another word with the same first letter → the meaning stays on the screen', () => {
+  const d = D.onthoud(), c = confirm(first(d), d, yes, {...none, open: [w('opschrijven')]}), v = viewOf(c, 1); assert.deepEqual([v.cue, v.letter, viewOf(c, 3).cue], ['to remember', 'o', 'to remember']); assert.equal(judge(['opschrijven'], {...c, letter: 'o'}), 'near', 'never marked wrong');
+  assert.equal(first(d, [{...w('opschrijven'), same: false}]).extra.meant, true); assert.equal(viewOf(confirm(first(d), d, yes, {...none, open: [w('noteren')]}), 1).cue, '', 'another letter: only the letter');
 });
 test('nr 15 and 31: with a verb the first letter always stays', () => {
   const d = D.onthoud(), e = confirm(first(d), d, yes, none); assert.equal(e.extra.alone, false); assert.equal(viewOf(e, 3).letter, 'o'); const n = D.toneel(); assert.equal(viewOf(confirm(first(n), n, yes, none), 3).letter, '', 'a noun without another answer: only the sentence'); assert.equal(viewOf(confirm(first(n), n, yes, {...none, open: [w('station')]}), 3).letter, 't');

@@ -57,7 +57,7 @@ export function confirm(e: Exercise, d: Draft, r: Read | undefined, o: Others | 
   if (!r) return 'not checked'; if (!readerSays(r)) return 'the second reader would not say this';
   if (!itemOf(d).others) return e; if (!o) return 'not checked';
   const p = d.plan, vocab = p.form === 'word' || p.form === 'expression', x = e.extra || {}, key = (w: string[]) => normAnswer(w.join(' ')), target = key(p.target), inf = p.verb?.inf || '';
-  let near: Near[] = [...(x.near || [])], alone = x.alone; const answers = [...e.answers], syn = [...(x.syn || [])], doubt = [...(x.doubt || [])];
+  let near: Near[] = [...(x.near || [])], alone = x.alone, meant = x.meant; const answers = [...e.answers], syn = [...(x.syn || [])], doubt = [...(x.doubt || [])];
   const has = (l: string[][], k: string) => l.some(a => key(a) === k), own = (k: string) => p.forms.some(f => normAnswer(f.f) === k), clean = (l: Others['same']) => l.map(w => ({words: w.words.map(y => y.trim()), certain: w.certain})).filter(w => w.words.some(Boolean));
   const nearly = (k: Near['k'], a: string[]) => { if (a.length === p.target.length && a[0] && !near.some(n => key(n.a) === key(a))) near.push({k, a}); };
   for (const w of clean(o.same)) {
@@ -71,10 +71,10 @@ export function confirm(e: Exercise, d: Draft, r: Read | undefined, o: Others | 
   }
   if (vocab) for (const w of clean(o.open)) {
     const k = key(w.words); if (has(answers, k) || w.words.length !== p.target.length) continue; if (own(k)) { nearly('number', w.words); continue; }
-    alone = false; if (w.certain && p.form === 'word' && k[0] === target[0]) return 'another word with the same first letter fits';
+    alone = false; if (w.certain && p.form === 'word' && k[0] === target[0]) meant = true;
     nearly('word', w.words);
   }
-  return {...e, answers, extra: {...x, ...(near.length ? {near} : {}), ...(vocab ? {alone} : {known: true, syn}), ...(doubt.length ? {doubt: [...new Set(doubt)]} : {})}};
+  return {...e, answers, extra: {...x, ...(near.length ? {near} : {}), ...(vocab ? {alone} : {known: true, syn}), ...(meant ? {meant} : {}), ...(doubt.length ? {doubt: [...new Set(doubt)]} : {})}};
 }
 
 /** A sentence that the editor would say differently: its own version is worth another look. Not for word order, where the parts are fixed. */

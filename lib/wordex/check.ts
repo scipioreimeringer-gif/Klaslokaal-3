@@ -12,7 +12,7 @@ import {COPULA, fitsGaps, hasContext, isRole, looseDay, neverFor, tooLongAgo, ve
 export type Exercise = {vocab_id: string; term: string; topic: string | null; form: Form; variant: string; sentence: string; instruction: string; cue: string; hints: string[]; options: string[]; answers: string[][]; forms: string[]; notes: Note[]; extra?: Extra};
 /** v165, kept with the exercise. meaning = the one meaning that is meant here · near = good Dutch, but not what is asked · alone = only
  *  this word fits without any help · known = the check looked for verbs with the same meaning, syn = what it found · doubt = answers the check was not sure about */
-export type Extra = {meaning?: string; near?: Near[]; alone?: boolean; known?: boolean; syn?: string[][]; doubt?: string[]};
+export type Extra = {meaning?: string; near?: Near[]; alone?: boolean; known?: boolean; syn?: string[][]; doubt?: string[]; /** v192: another word starts with the same letter, so the meaning is always shown */ meant?: boolean};
 
 export const WriteSchema = z.object({items: z.array(z.object({
   id: z.number(), sentence: z.string().describe('the complete Dutch sentence, with exactly the asked form(s) in braces'),
@@ -165,7 +165,7 @@ export function settle(d: Draft, s: z.infer<typeof SolveSchema>['items'][number]
   const read = (l: (z.infer<typeof Fill> & {same?: boolean})[]) => l.map(f => ({words: f.words.map(x => x.trim()), certain: f.certain, same: f.same === true, k: normAnswer(f.words.join(' '))})).filter((f, i, a) => f.k && a.findIndex(x => x.k === f.k) === i);
   const own = [p.target, ...p.also], isOwn = (k: string) => own.some(o => normAnswer(o.join(' ')) === k), fills = read(s.fills), target = normAnswer(p.target.join(' ')), vocab = p.form === 'word' || p.form === 'expression';
   if (!fills.some(f => f.k === target)) return 'the check gives another answer';
-  const near: Near[] = nearFor(p, d.sentence, d.subject, d.orders || []), isNear = (k: string) => near.some(x => normAnswer(x.a.join(' ')) === k), doubt: string[] = [], syn: string[][] = [], answers = [...own], hints = new Set<string>(hintsOf(p)); let alone = true, thin = 0;
+  const near: Near[] = nearFor(p, d.sentence, d.subject, d.orders || []), isNear = (k: string) => near.some(x => normAnswer(x.a.join(' ')) === k), doubt: string[] = [], syn: string[][] = [], answers = [...own], hints = new Set<string>(hintsOf(p)); let alone = true, thin = 0, meant = false;
   const sure = /^(zij|ze)$/i.test(d.subject), verbWords = new Set(p.forms.flatMap(f => tokens(f.f))), stem = normAnswer(p.cue.replace(/^zich /, '')).slice(0, 2), T = p.fact?.tense, N = p.fact?.n, number = N === 'pl' ? 'meervoud' : 'enkelvoud';
   // v167: a second right answer has one word for every gap and is a word people use here
   const inf = p.verb?.inf || '', usable = (w: string[]) => fitsGaps(w, p.target) && !neverFor(inf, w), other = (w: string[]) => { const a = [...w, ...p.target.slice(w.length).map(() => '')]; if (a.length === p.target.length && a[0] && !near.some(x => normAnswer(x.a.join(' ')) === normAnswer(a.join(' ')))) near.push({k: 'word', a}); };
@@ -192,13 +192,13 @@ export function settle(d: Draft, s: z.infer<typeof SolveSchema>['items'][number]
   for (const o of read(s.open).filter(f => !answers.some(a => normAnswer(a.join(' ')) === f.k))) {
     if (vocab && o.words.length === p.target.length) {
       if (p.forms.some(f => normAnswer(f.f) === o.k)) { if (!near.some(x => normAnswer(x.a.join(' ')) === o.k)) near.push({k: 'number', a: o.words}); continue; }
-      alone = false; if (o.certain) thin++; if (o.certain && o.k[0] === target[0] && p.form === 'word') return 'another word with the same first letter fits';
+      alone = false; if (o.certain) thin++; if (o.certain && o.k[0] === target[0] && p.form === 'word') meant = true;   // v192: the letter alone does not decide: the meaning stays, instead of throwing the sentence away
       if (!near.some(x => normAnswer(x.a.join(' ')) === o.k)) near.push({k: 'word', a: o.words}); if (!o.certain) doubt.push(o.words.join(' … '));
     } else if (p.form === 'conjugate' && p.verb && d.sense && o.certain && o.same && !isNear(o.k) && !p.forms.some(f => normAnswer(f.f) === o.k) && syn.length < 4) { if (usable(o.words)) syn.push(o.words); else other(o.words); }
   }
   if (p.form === 'word' && thin > 3) return 'the sentence does not lead to the word';
   if (p.verb) alone = false;   // v192: another verb nearly always fits ("bij dat bedrijf ___"), so the first letter stays
-  const extra: Extra = {...(d.sense ? {meaning: d.sense} : {}), ...(near.length ? {near} : {}), ...(vocab ? {alone} : {}), ...(p.form === 'conjugate' && p.verb && d.sense ? {known: true, syn} : {}), ...(doubt.length ? {doubt: [...new Set(doubt)]} : {})};
+  const extra: Extra = {...(d.sense ? {meaning: d.sense} : {}), ...(near.length ? {near} : {}), ...(vocab ? {alone} : {}), ...(meant ? {meant} : {}), ...(p.form === 'conjugate' && p.verb && d.sense ? {known: true, syn} : {}), ...(doubt.length ? {doubt: [...new Set(doubt)]} : {})};
   return {vocab_id: p.wordId, term: p.term, topic: p.topic, form: p.form, variant: p.variant, sentence: d.sentence, instruction: p.instruction, cue: cueOf(d), hints: HINT_ORDER.filter(h => hints.has(h)), options: p.options || [], answers, forms: [...new Set(p.forms.map((f: Fact) => f.f))],
     notes: vocab && d.sense ? p.notes.map((n, i) => (i ? n : {...n, a: [n.a?.[0], d.sense]})) as Note[] : p.notes, extra};
 }

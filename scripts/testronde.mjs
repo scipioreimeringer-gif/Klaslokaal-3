@@ -33,7 +33,7 @@ const PLAN = trial ? [['A2', [only || ['nl-past', 'nl-aux', 'nl-separable']]]] :
   ['A1', [[], ['nl-present', 'nl-article', 'nl-negation'], ['nl-modal', 'nl-adjective', 'nl-inversion']]],
   ['A2', [[], ['nl-participle', 'nl-aux', 'nl-adjective'], ['nl-past', 'nl-separable', 'nl-inversion']]],
   ['B1', [[], ['nl-subclause', 'nl-inversion', 'nl-negation'], ['nl-past', 'nl-separable', 'nl-modal']]]];
-const TRIES = trial ? 1 : 3, NEED = trial ? 16 : 140, PER_CALL = 15, made = [], refused = [], words = [], ids = [], short = [], tried = {}; let budget = 0;
+const TRIES = trial ? 1 : 3, NEED = trial ? 16 : 140, PER_CALL = 15, made = [], refused = [], words = [], ids = [], short = [], all = [], tried = {}; let budget = 0;
 const kids = {};   // v192: one learner per level: a second one with the same address is refused, so round 2 had no A1
 async function student(name) {
   if (kids[name]) return kids[name];
@@ -54,22 +54,29 @@ function pick(level) {
 async function level([name, groups]) {
   const id = await student(name), terms = pick(name); for (let i = 0; i < terms.length; i += 20) await Promise.all([terms.slice(i, i + 10), terms.slice(i + 10, i + 20)].filter(l => l.length).map(l => post('/api/vocab/level', {studentId: id, terms: l})));
   const have = (await db.from('vocab_items').select('id,term,pos,grammar').eq('student_id', id)).data || [], kind = new Map(have.map(x => [x.id, posOf(x.grammar, x.pos) || ''])); words.push(...have.map(x => x.term));
-  for (const topics of groups) {
+  // v192: every group gets its first try before a group gets a second one, so that vocabulary cannot use up all the calls
+  const state = groups.map(topics => ({topics, got: [], stop: false})); all.push({name, id, kind, state});
+}
+async function tryGroup({name, id, kind}, g) {
+  const {topics, got} = g; {
     const t = await db.rpc('set_practice_topics', {p_student: id, p_topics: topics}); if (t.error) throw t.error;
-    const got = [], enough = () => topics.length ? topics.every(c => got.filter(e => e.topic === c).length >= 2) && (!topics.includes('nl-aux') || got.some(e => answerClass(e) === 'zijn')) : got.length >= 10 && ['noun', 'verb', 'adjective'].every(k => got.some(e => e.kind === k)) && got.some(e => e.form === 'expression');
-    for (let n = 0; n < TRIES && !enough() && budget >= PER_CALL; n++) {
+    const enough = () => topics.length ? topics.every(c => got.filter(e => e.topic === c).length >= 2) && (!topics.includes('nl-aux') || got.some(e => answerClass(e) === 'zijn')) : got.length >= 10 && ['noun', 'verb', 'adjective'].every(k => got.some(e => e.kind === k)) && got.some(e => e.form === 'expression');
+    if (!enough() && budget >= PER_CALL) {
       budget -= PER_CALL;
       const r = await post('/api/word-exercises', {studentId: id, count: 10}); got.push(...r.exercises.map(e => ({...e, level: name, kind: e.form === 'expression' ? 'expression' : kind.get(e.vocab_id)}))); refused.push(...r.dropped); for (const [k, v] of Object.entries(r.tried || {})) tried[k] = (tried[k] || 0) + v;
-      if (!r.saved) short.push('niet opgeslagen: v165.sql ontbreekt'); if (r.few && !r.made) break;
+      if (!r.saved) short.push('niet opgeslagen: v165.sql ontbreekt'); if (r.few && !r.made) g.stop = true;
     }
-    made.push(...got);
   }
 }
 try {
   const probe = await student('A1'), left = await post('/api/word-exercises', {studentId: probe, check: true}); console.log(`AI-aanroepen: ${left.used} van ${left.limit} gebruikt in 24 uur`);
   if (left.used !== null && left.limit - left.used < NEED) { console.log(`GESTOPT: een ronde kost tot ${NEED} aanroepen. Er is niets gemaakt.`); await cleanUp(); process.exit(2); }
   budget = left.used === null ? 1000 : left.limit - left.used;
-  const r = await Promise.allSettled(PLAN.map(level)); for (const x of r) if (x.status === 'rejected') { console.log('FOUT', x.reason.message); short.push(x.reason.message); }
+  const failed = r => { for (const x of r) if (x.status === 'rejected') { console.log('FOUT', x.reason.message); short.push(x.reason.message); } };
+  failed(await Promise.allSettled(PLAN.map(level)));
+  // one group per learner at a time (the topics are stored with the learner), the levels side by side; grammar first
+  for (let n = 0; n < TRIES; n++) failed(await Promise.allSettled(all.map(async s => { for (const g of [...s.state].reverse()) if (!g.stop) await tryGroup(s, g).catch(e => { g.stop = true; throw e; }); })));
+  made.push(...all.flatMap(s => s.state.flatMap(g => g.got)));
 } finally { await cleanUp(); }
 const list = trial ? made : choose(made), SUM = Object.values(SIZE).reduce((a, b) => a + b, 0); if (!trial && list.length < SUM) short.push(`${list.length} van ${SUM} oefeningen`);
 

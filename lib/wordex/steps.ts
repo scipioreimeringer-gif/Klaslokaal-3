@@ -11,7 +11,7 @@ export type View = {step: Step; cue: string; hints: string[]; /** shown in front
 const first = (s: string) => [...String(s || '')][0] || '';
 export function viewOf(e: Exercise, right: number | null | undefined): View {
   const step = stepOf(right), x = e.extra || {}, base: View = {step, cue: e.cue, hints: e.hints, letter: '', instruction: e.instruction, answers: e.answers, loose: false}, letter = first(e.answers[0]?.[0]);
-  if (e.form === 'word') return step === 'a' ? base : {...base, cue: '', hints: [], letter: step === 'c' && x.alone ? '' : letter};
+  if (e.form === 'word') return step === 'a' ? base : x.meant ? {...base, letter} /* v192: goed o___: onthouden or opschrijven */ : {...base, cue: '', hints: [], letter: step === 'c' && x.alone ? '' : letter};
   // an expression always shows what the whole expression means
   if (e.form === 'expression') return {...base, letter: step === 'c' && x.alone ? '' : letter};
   // a verb the learner knows well: the meaning instead of the infinitive, and verbs that mean the same are right too

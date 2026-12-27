@@ -89,7 +89,7 @@ test('13: in a set of ten the same person and time word at most twice, never the
 test('14: adjectives of the list are used too', () => { const p = planExercises(Object.values(W), [], 8); assert.ok(p.some(x => ['moe', 'duur'].includes(x.wordId))); assert.ok(new Set(p.slice(0, 4).map(x => x.wordId)).size === 4); });
 test('15: a separate check asks for every other right answer: stored, "not wrong", or thrown away', () => {
   assert.match(solveSystem('A2'), /Which correct answers fit in this place\?/); const d = S(plan(W.tandarts, null, 'word'), 'Ik heb kiespijn. Morgen ga ik naar de {tandarts}.', 'ik'); assert.ok(!solveInput([d]).includes('tandarts')); assert.equal(JSON.parse(solveInput([d])).items[0].letter, 't');
-  assert.equal(settle(d, ['tandarts'], ['therapeut']), 'another word with the same first letter fits'); assert.equal(settle(d, ['tandarts'], ['dokter', 'praktijk', 'apotheek', 'buurvrouw']), 'the sentence does not lead to the word'); assert.equal(settle(d, ['dokter']), 'the check gives another answer');
+  assert.equal(settle(d, ['tandarts'], ['therapeut']).extra.meant, true, 'v192: no longer thrown away, the meaning stays on the screen'); assert.equal(settle(d, ['tandarts'], ['dokter', 'praktijk', 'apotheek', 'buurvrouw']), 'the sentence does not lead to the word'); assert.equal(settle(d, ['dokter']), 'the check gives another answer');
   const e = settle(d, ['tandarts'], ['dokter', maybe('apotheek')]); assert.equal(e.extra.alone, false); assert.equal(judge(['dokter'], e), 'near'); assert.deepEqual(e.extra.doubt, ['apotheek']); assert.equal(settle(d, ['tandarts']).extra.alone, true);
 });
 test('16: the check has its own model; prices of the bigger model are known', () => {

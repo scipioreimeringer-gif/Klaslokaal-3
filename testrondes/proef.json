@@ -45,5 +45,6 @@
 {"nr": "ok-3", "level": "B1", "expect": "goed", "item": {"full": "Afgelopen vrijdag waarschuwden de buren ons in de hal voor de gladde trap.", "sentence": "Afgelopen vrijdag waarschuwden de buren ons in de hal voor de gladde trap.", "cue": "", "hints": [], "letter": "", "others": false, "fixed": ""}},
 {"nr": "ok-4", "level": "A1", "expect": "goed", "item": {"full": "Mijn moeder is niet groot, maar wel sterk.", "sentence": "Mijn moeder is niet groot, maar wel sterk.", "cue": "", "hints": [], "letter": "", "others": false, "fixed": "the negation"}},
 {"nr": "ok-5", "level": "A2", "expect": "goed", "item": {"full": "Ik heb kiespijn. Morgen ga ik naar de tandarts.", "sentence": "Ik heb kiespijn. Morgen ga ik naar de tandarts.", "cue": "", "hints": [], "letter": "", "others": false, "fixed": ""}},
-{"nr": "ok-6", "level": "A1", "expect": "goed", "item": {"full": "De buren hebben geen tijd voor koffie.", "sentence": "De buren hebben geen tijd voor koffie.", "cue": "", "hints": [], "letter": "", "others": false, "fixed": "the negation"}}
+{"nr": "ok-6", "level": "A1", "expect": "goed", "item": {"full": "De buren hebben geen tijd voor koffie.", "sentence": "De buren hebben geen tijd voor koffie.", "cue": "", "hints": [], "letter": "", "others": false, "fixed": "the negation"}},
+{"nr": "r3-27", "level": "B1", "expect": "goed", "find": ["steunen"], "item": {"full": "Willen jullie de actie ondersteunen met geld?", "sentence": "Willen jullie de actie ___ met geld?", "cue": "to support", "hints": ["heel werkwoord"], "letter": "o", "others": true, "fixed": ""}}
 ]
