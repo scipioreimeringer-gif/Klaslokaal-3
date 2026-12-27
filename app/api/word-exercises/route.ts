@@ -75,7 +75,7 @@ async function make(req: Request, body: Body): Promise<Response> {
     const combos = (sc.error ? [] : sc.data || []) as Combo[], until = new Date(Date.now() + 4 * 864e5).toISOString().slice(0, 10);   // repetitions of the next days get a new sentence first
     // v192: mistakes from the published lesson reports; they only decide the choice of grammar and word, and do not go to the AI
     const wrong = topics.length ? await loadFocus(db, sid, words, lang, new Date().toISOString().slice(0, 10)) : [];
-    // v192: grammar uses sentences the owner approved, never the AI; before v192.sql they cannot be stored
+    // v192: grammar uses sentences the owner approved, never the AI; before v195.sql they cannot be stored
     let fixed = pickFixed(topics, level, count, old.map(x => x.variant), wrong, undefined, words);
     if (stored && fixed.length) { const w = await db.from('word_exercises').insert(fixed.map(e => ({...e, student_id: sid, lang, level}))); if (w.error) fixed = []; }
     const want = count - fixed.length;

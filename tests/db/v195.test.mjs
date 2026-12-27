@@ -1,4 +1,4 @@
-// v192: a fixed sentence of a grammar topic belongs to no word.
+// v195: a fixed sentence of a grammar topic belongs to no word.
 import {PGlite} from '@electric-sql/pglite';
 import {pgcrypto} from '@electric-sql/pglite/contrib/pgcrypto';
 import {readdirSync} from 'node:fs';
@@ -10,7 +10,7 @@ const pg = new PGlite({extensions: {pgcrypto}});
 await pg.exec(SUPABASE_EMULATION); await pg.exec('create role service_role');
 const versions = readdirSync(root + '/supabase').filter(f => /^v\d+\.sql$/.test(f)).sort((a, b) => parseInt(a.slice(1)) - parseInt(b.slice(1)));
 for (const f of [...MIGRATIONS, ...versions]) await pg.exec(sql(f));
-const last = (await pg.exec(sql('v192.sql'))).at(-1); ok(last.rows[0].klaar === true, 'twice = safe, ends with klaar = true');
+const last = (await pg.exec(sql('v195.sql'))).at(-1); ok(last.rows[0].klaar === true, 'twice = safe, ends with klaar = true');
 const [T, T2, U, U2, A] = ['a1', 'a2', 'b1', 'b2', 'c1'].map(x => '00000000-0000-0000-0000-0000000192' + x);
 for (const [id, n, role] of [[T, 't', 'teacher'], [T2, 't2', 'teacher'], [U, 's', 'student'], [U2, 's2', 'student'], [A, 'adm', 'admin']]) {
   await pg.query(`insert into auth.users(id,email,email_confirmed_at) values ($1,$2,now())`, [id, n + '@x.test']);
@@ -32,4 +32,4 @@ ok(await answer(U, e, true) === null && (await one(`select used_on from public.w
 ok((await one(`select count(*)::int n from public.word_schedule where student_id=$1`, [s])).n === 0, 'no repetition of a word');
 const v = (await q(T, `insert into public.word_exercises(student_id,vocab_id,lang,term,topic,form,variant,sentence,instruction,answers) values ($1,$2,'nl','opbellen','nl-past','conjugate','past-sg','Gisteren ___ ik zus ___.','Vul in','[["belde","op"]]') returning id`, [s, w]))[0].id;
 ok(await answer(U, v, true) !== null && (await one(`select step from public.word_schedule where student_id=$1 and vocab_id=$2`, [s, w])).step === 1, 'an exercise with a word works as before');
-console.log(`v192: ${passes} passed, ${failures} failed`); process.exit(failures ? 1 : 0);
+console.log(`v195: ${passes} passed, ${failures} failed`); process.exit(failures ? 1 : 0);

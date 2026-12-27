@@ -1,4 +1,4 @@
--- v192: exercises with a fixed sentence that the owner approved (word order: inversion and subordinate clauses). Such an
+-- v195: exercises with a fixed sentence that the owner approved (word order: inversion and subordinate clauses). Such an
 -- exercise belongs to a grammar topic and not to one word, so vocab_id may be empty. Additive and safe to run again; run
 -- v165.sql first. Students still see nothing: word_practice.enabled stays false.
 do $$ begin if not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'word_schedule' and column_name = 'missed') then raise exception 'Voer eerst supabase/v165.sql uit.'; end if; end $$;
