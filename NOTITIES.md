@@ -411,3 +411,8 @@ Pas aan voor leerlingen na uitdrukkelijk akkoord.
 - v196 (28 dec): de rest van de leerlijn (A1 t/m C1), 39 onderwerpen en 492 zinnen (nr 401-892, `lib/wordex/bankRest.ts`), plus de 180 van `bankMore.ts` (nr 221-400): alles verborgen tot akkoord. Dan: nummers in APPROVED, `ready: true` in topics.ts, `supabase/v196.sql` uitvoeren (na v195). Een goed gemaakte vaste zin komt niet terug; één onderwerp is na 1 tot 4 dagen op.
 - SQL: `supabase/v195.sql` (na v165; het nummer v192 is bij de eigenaar al gebruikt voor v194). Zonder deze stap worden vaste zinnen niet bewaard en komen er alleen woordoefeningen.
 - Leerlingen zien nog niets: `word_practice.enabled` staat uit.
+
+## v198 — leerlingdashboard: elke dag oefenen staat voorop (wens eigenaar 27 december 2026)
+- Volgorde: dagelijkse oefeningen (groot, links), volgende les (rechts), open huiswerk, dan "Mijn voortgang" met vier cijfers. Schermdelen in `components/StudentToday.tsx`.
+- Mijn talen, betalingen en docenten staan niet meer op het dashboard, wel in het menu. Alleen een onbetaalde les geeft nog een regel. "Taal toevoegen" staat in het menu en opent Instellingen.
+- De cijfers komen uit `useStats` en `motivationOf` (zelfde als Voortgang). Geen SQL, geen AI.

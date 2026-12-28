@@ -8,7 +8,7 @@ test('menu: Mijn lessen and a language no longer open the same view; account ite
   assert.match(nav, /studentAccount=\[\{href:'\/docenten'.*\{href:'\/betalingen'.*\{href:'\/account'/);
   assert.match(nav, /<Suspense fallback=\{null\}><TabWatch/, 'reading the address stays inside Suspense');
   assert.match(read('app/betalingen/page.tsx'), /mode==='teacher'\?<PaymentsPage\/>/, 'the page of the teacher is unchanged');
-  assert.match(read('components/StudentOverview.tsx'), /<MyTeachers compact\/>/, 'one list of teachers, used twice');
+  assert.match(read('app/docenten/page.tsx'), /<MyTeachers/, 'v198: the teachers are on their own page, not on the dashboard');
 });
 test('notes: shown from the teacher table; a text still in the old column wins', () => {
   const rows = withNote([{id: 'a', note: ''}, {id: 'b', note: 'oud'}, {id: 'c'}], new Map([['a', 'x'], ['b', 'y']]), r => r.id);
