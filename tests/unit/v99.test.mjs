@@ -38,7 +38,7 @@ test('French uses "vous" throughout (no mixed tu/vous)', () => {
 
 test('classroom recording notice: full text in every language and the Spanish fragment fits after "Solo se graba audio"', () => {
   const w = {}; new Function('window', read('public/legacy/i18n.js'))(w);
-  const r = w.KLAS_I18N['opgenomen: jouw microfoon en die van je leerling. Je leerling krijgt eerst een verzoek en moet zelf toestemming geven. Tijdens de opname zien jullie allebei een rode indicator en kan ieder van jullie de opname stoppen.'];
+  const r = w.KLAS_I18N['opgenomen, en alleen de microfoon van je leerling. Jouw stem wordt niet opgenomen. Je leerling krijgt eerst een verzoek en moet zelf toestemming geven. Tijdens de opname zien jullie allebei een rode indicator en kan ieder van jullie de opname stoppen.'];
   assert.ok(r.every(x => x.length > 150), 'no truncated translation');
-  assert.match(r[2], /^: tu micrófono/);
+  assert.match(r[2], /^, y solo el micrófono de tu alumno/);
 });

@@ -48,7 +48,7 @@ export type TeachyBridge = {
   switchStudent(id: string): void;
   /** v58: lessonDate / lessonId are fixed when the recording STARTS (a recording saved later, e.g. after the tab was
    *  closed, keeps its own lesson); without them: today and the lesson of this classroom session. */
-  uploadRecording(blob: Blob, meta: {durationSeconds: number; teacherConsentAt: string; studentConsentAt: string; aiTeacherAt?: string | null; aiStudentAt?: string | null; lessonDate?: string | null; lessonId?: string | null}, tracks?: RecordingTracks): Promise<{ok: boolean; error?: string; analysis?: string}>;
+  uploadRecording(blob: Blob, meta: {durationSeconds: number; teacherConsentAt: string; studentConsentAt: string; aiTeacherAt?: string | null; aiStudentAt?: string | null; lessonDate?: string | null; lessonId?: string | null; /** v199: the file holds only the student's microphone */ studentOnly?: boolean}, tracks?: RecordingTracks): Promise<{ok: boolean; error?: string; analysis?: string}>;
   /** v104 teacher only: the lesson numbers of this student exactly as on the lesson cards ("Les 12"), for the Canvas page menu. */
   lessonNumbers?(): Promise<{date: string; startedAt: string | null; number: number}[]>;
   /** v58 teacher only: the planned lesson of this classroom session (if any). */
@@ -254,7 +254,9 @@ export function createTeacherBridge(db: SupabaseClient, opts: {teacherId: string
       const ai = !!(meta.aiTeacherAt && meta.aiStudentAt);
       // Separate speaker tracks (only useful for the AI analysis; uploaded only with AI consent).
       const trackPaths: {teacher_track_path?: string; student_track_path?: string} = {};
-      if (ai && tracks) for (const who of ['teacher', 'student'] as const) {
+      // v199: only the student was recorded → that one file IS the student's track (also when AI consent is given later).
+      if (meta.studentOnly) trackPaths.student_track_path = path;
+      else if (ai && tracks) for (const who of ['teacher', 'student'] as const) {
         const t = tracks[who]; if (!t || !t.size) continue;
         const p = `${stem}-${who}.${ext}`;
         const u = await db.storage.from('recordings').upload(p, t, {contentType: (t.type || type).split(';')[0], upsert: false});
@@ -267,12 +269,12 @@ export function createTeacherBridge(db: SupabaseClient, opts: {teacherId: string
       };
       let row = await db.from('lesson_recordings').insert({
         ...base, lesson_date: day, ...(lessonId ? {lesson_id: lessonId} : {}),
-        ...(ai ? {ai_consent_teacher_at: meta.aiTeacherAt, ai_consent_student_at: meta.aiStudentAt, ...trackPaths} : {}),
+        ...trackPaths, ...(ai ? {ai_consent_teacher_at: meta.aiTeacherAt, ai_consent_student_at: meta.aiStudentAt} : {}),
       }).select('id').single();
       let v28 = true;
-      if (row.error && lessonId && /lesson_id/.test(row.error.message)) row = await db.from('lesson_recordings').insert({...base, lesson_date: day, ...(ai ? {ai_consent_teacher_at: meta.aiTeacherAt, ai_consent_student_at: meta.aiStudentAt, ...trackPaths} : {})}).select('id').single(); // v30 not run yet
+      if (row.error && lessonId && /lesson_id/.test(row.error.message)) row = await db.from('lesson_recordings').insert({...base, lesson_date: day, ...trackPaths, ...(ai ? {ai_consent_teacher_at: meta.aiTeacherAt, ai_consent_student_at: meta.aiStudentAt} : {})}).select('id').single(); // v30 not run yet
       if (row.error && isMissingMigration(row.error)) { v28 = false; row = await db.from('lesson_recordings').insert(base).select('id').single(); } // v28.sql not run yet
-      const extra = Object.values(trackPaths);
+      const extra = Object.values(trackPaths).filter(p => p !== path);
       if (!v28 && extra.length) await db.storage.from('recordings').remove(extra);
       if (row.error) { await db.storage.from('recordings').remove([path, ...extra]); return {ok: false, error: row.error.message}; }
       if (!ai) return {ok: true};

@@ -53,7 +53,9 @@ export function splitLong(utts: Utterance[], max = 220): Utterance[] {
   return out.map((u, i) => ({...u, id: 'u' + (i + 1)}));
 }
 export const wordCount = (s: string) => (String(s).match(/[\p{L}\p{N}'’-]+/gu) || []).length;
-export const speakersKnown = (u: Utterance[]) => u.some(x => x.speaker === 'teacher') && u.some(x => x.speaker === 'student');
+/** v199: a transcript with only the student (the teacher is not recorded): every line is certainly the student's. */
+export const studentOnly = (u: Utterance[]) => u.length > 0 && u.every(x => x.speaker === 'student');
+export const speakersKnown = (u: Utterance[]) => studentOnly(u) || (u.some(x => x.speaker === 'teacher') && u.some(x => x.speaker === 'student'));
 
 export type Chunk = {index: number; ids: string[]; contextIds: string[]; words: number};
 /** Split on utterance boundaries into chunks of ~maxWords. The last `context` utterances of the previous

@@ -422,3 +422,9 @@ Pas aan voor leerlingen na uitdrukkelijk akkoord.
 - Volgorde: dagelijkse oefeningen (groot, links), volgende les (rechts), open huiswerk, dan "Mijn voortgang" met vier cijfers. Schermdelen in `components/StudentToday.tsx`.
 - Mijn talen, betalingen en docenten staan niet meer op het dashboard, wel in het menu. Alleen een onbetaalde les geeft nog een regel. "Taal toevoegen" staat in het menu en opent Instellingen.
 - De cijfers komen uit `useStats` en `motivationOf` (zelfde als Voortgang). Geen SQL, geen AI.
+
+## v199 — alleen de microfoon van de leerling opnemen (wens eigenaar 28 december 2026)
+- De opname bevat alleen het geluid van de leerling. De stem van de docent wordt niet opgenomen, bewaard of uitgeschreven. Eén bestand: `student_track_path` = `storage_path` (zo herkent `isStudentOnly` het). Geen SQL.
+- Uitschrijven kost daardoor de helft (één spoor in plaats van twee). De fouten blijven "zeker": elke regel is van de leerling (`studentOnly` in `lib/analysis/core.ts`).
+- Het verslag mist de vragen, uitleg en verbeteringen van de docent. "Behandeld" en nieuwe woorden komen uit lesdoelen, notities, bord en wat de leerling zelf zegt. Spreektijd van de docent wordt niet meer gemeten.
+- Oude opnames (met docentspoor) en geïmporteerde audio werken zoals voorheen.
