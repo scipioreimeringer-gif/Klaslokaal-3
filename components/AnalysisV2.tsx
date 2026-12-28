@@ -126,7 +126,7 @@ export function TeacherAnalysisV2({a,onChange,lessonLang}:{a:V2Row;onChange:()=>
    <label className="stack"><span className="label">{tt("Voorstel volgende les (alleen voor jou)")}</span><textarea className="field" rows={3} value={rep?.next_lesson||''} onChange={e=>setReport({next_lesson:e.target.value})}/></label>
   </div>
 
-  <h4>{tt("Foutenanalyse")} <small className="muted">{tt("(gegroepeerd per regel, max. 2 voorbeelden · alleen letterlijke zinnen van de leerling ·")} {doc.speakers_separated?tt("sprekers gescheiden"):tt("sprekers niet gescheiden: tellingen zijn een schatting")})</small></h4>
+  <h4>{tt("Foutenanalyse")} <small className="muted">{tt("(gegroepeerd per regel, max. 2 voorbeelden · alleen letterlijke zinnen van de leerling ·")} {doc.student_only?tt("alleen de leerling is opgenomen"):doc.speakers_separated?tt("sprekers gescheiden"):tt("sprekers niet gescheiden: tellingen zijn een schatting")})</small></h4>
   {main.length?main.map(c=><CategoryCard key={c.key} c={c} teacher onChange={x=>setCat(c.key,x)} onDelete={()=>setCat(c.key,null)}/>):<p className="muted">{tt("Geen relevante fouten gevonden.")}</p>}
   {!!later.length&&<details className="later"><summary>{tt("Voor later ({0}) — geen zwakte, nog niet behandelde stof",later.length)}</summary>{later.map(c=><CategoryCard key={c.key} c={c} teacher onChange={x=>setCat(c.key,x)} onDelete={()=>setCat(c.key,null)}/>)}</details>}
   {doc.later_note&&<p className="muted small-print">{doc.later_note}</p>}

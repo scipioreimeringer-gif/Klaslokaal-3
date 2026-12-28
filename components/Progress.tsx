@@ -151,7 +151,7 @@ export function ProgressHub({student,initial}:{student:React.ComponentProps<type
 
 /** v79: talk time over several lessons — only lessons whose recording had separate tracks (measured, not estimated). */
 function TalkTiles({talk}:{talk:{date:string;st:number;te:number|null}[]}){
- if(!talk.length)return <p className="muted small">{t('Spreektijd: nog niet gemeten (alleen bij opnames met AI-verslag en aparte sporen).')}</p>;
+ if(!talk.length)return <p className="muted small">{t('Spreektijd: nog niet gemeten (alleen bij opnames met AI-verslag).')}</p>;
  const avg=Math.round(talk.reduce((a,b)=>a+b.st,0)/talk.length/60);const both=talk.filter(x=>x.te!==null&&x.st+(x.te||0)>0);
  const share=both.length?Math.round(both.reduce((a,b)=>a+b.st/(b.st+(b.te||0)),0)/both.length*100):null;
  const last=[...talk].sort((a,b)=>b.date.localeCompare(a.date))[0];
