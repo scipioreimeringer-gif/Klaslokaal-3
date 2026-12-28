@@ -3355,6 +3355,7 @@ export const M: Record<string, [string, string, string, string, string]> = {
  "Het wordt gedaan: it is made.": ["It is done by somebody: it is made.","É feito por alguém: it is made.","Lo hace alguien: it is made.","C’est fait par quelqu’un : it is made.","Es wird gemacht: it is made."],
  "Maak de vraag af met deze woorden in de goede vorm.": ["Finish the question with these words in the right form.","Complete a pergunta com estas palavras na forma certa.","Completa la pregunta con estas palabras en la forma correcta.","Complétez la question avec ces mots à la bonne forme.","Vervollständige die Frage mit diesen Wörtern in der richtigen Form."],
  // v199 end
+ "Zinnen en grammatica": ["Sentences and grammar","Frases e gramática","Frases y gramática","Phrases et grammaire","Sätze und Grammatik"],
  // v197 grammar of Brazilian Portuguese (lib/wordex/bankPt.ts, topics.ts)
  "Tegenwoordige tijd: regelmatig": ["Present tense: regular","Presente: verbos regulares","Presente: regular","Présent : verbes réguliers","Präsens: regelmäßig"],
  "Tegenwoordige tijd: onregelmatig": ["Present tense: irregular","Presente: verbos irregulares","Presente: irregular","Présent : verbes irréguliers","Präsens: unregelmäßig"],
