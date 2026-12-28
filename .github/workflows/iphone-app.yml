@@ -40,7 +40,13 @@ jobs:
           sleep 12; xcrun simctl io "$id" screenshot link.png
       - name: Does it show the sign-in page?
         working-directory: mobile
-        run: swift read-screen.swift link.png; swift read-screen.swift start.png Google
+        run: |
+          HOMEBREW_NO_AUTO_UPDATE=1 brew install -q tesseract
+          for p in link start; do
+            tesseract $p.png $p --psm 11 >/dev/null 2>&1
+            echo "::notice title=$p::$(tr -s '\n ' ' ' < $p.txt | cut -c1-600)"
+          done
+          grep -qi google start.txt || { echo '::error::the sign-in page is not on the screen'; exit 1; }
       - uses: actions/upload-artifact@v4
         if: always()
         with:
