@@ -443,3 +443,9 @@ Pas aan voor leerlingen na uitdrukkelijk akkoord.
 
 ## v205 — na het nakijken staat het hele woord er (melding eigenaar 28 december 2026)
 - Staat de eerste letter al klaar en typt de leerling alleen de rest ("alar"), dan toont het scherm na het nakijken het hele woord ("falar"), ook bij een fout antwoord (`whole` in `lib/wordex/check.ts`). Het nakijken zelf is niet veranderd. Geldt voor alle talen. Geen SQL.
+
+## v207 — elke dag zes korte rondes, woorden komen vanzelf (wens eigenaar 28 december 2026)
+- Staat de schakelaar per leerling aan, dan maakt `lib/wordex/session.ts` de dag: flashcards, woorden, een ronde per grammaticaonderwerp, eigen lesfouten of koppelen. De rondes staan in `daily_runs.route`; het scherm is `components/WordSession.tsx` binnen `DailyRoute.tsx`. Schakelaar uit = de oude dagelijkse vragen.
+- `/api/word-exercises/fill` vult de voorraad aan zonder AI: wachtende canvaswoorden, dan woorden van het niveau (`source = 'level'`), dan vaste zinnen. 463 Nederlandse woordzinnen, nr 2001-2463 (`bankNlWords.ts`). De betekenis van niveauwoorden komt uit de lijst, `/api/vocab/gloss` slaat ze over.
+- Nieuwe woorden van canvas en lesverslag gaan nu standaard direct in de woordenlijst; de keuze "eerst goedkeuren" per leerling blijft gelden. De oude AI-route `/api/word-exercises` staat er nog, maar geen knop gebruikt hem.
+- SQL: `supabase/v207.sql` (na v196). Zonder die SQL vult de voorraad zich niet aan.

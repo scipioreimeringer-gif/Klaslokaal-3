@@ -28,8 +28,10 @@ const LEAD: Record<string, string> = {nl: 'In het Nederlands: ___', pt: 'Em port
 const rowsOf = (lang: string): WordRow[] => (lang === 'nl' ? NL_WORDS : FIXED_LANGS[lang] ? FIXED_LANGS[lang].words.filter(b => FIXED_LANGS[lang].approved.includes(b.nr)) : []);
 /** The word itself, without the article: "de kaas" is asked as "kaas". */
 const core = (term: string) => term.trim().replace(/\s+/g, ' ').replace(/^(de|het|een|zich|the|an?|to|os?|as?|uma?) (?=\S)/i, '');
+/** A meaning stands without its article ("turtle", not "the turtle"): for a noun in any language, otherwise only de and het. */
+const bare = (term: string, meaning: string) => meaning.replace(/^(de|het|een|the|os?|as?|uma?) \S/i.test(term.trim()) ? /^(the|an?|de|het|een|os?|as?|uma?|el|los|las?|una?|les?|une|der|die|das|eine?) (?=\S)/i : /^(de|het) (?=\S)/i, '');
 /** The meaning without what gives the answer away: "the hotel" is no help for "het hotel". */
-export const clue = (term: string, translation: string) => translation.split(/\s*;\s*/).map(x => x.trim()).filter(x => x && termKey(core(x)) !== termKey(core(term))).join('; ').slice(0, 200);
+export const clue = (term: string, translation: string) => translation.split(/\s*;\s*/).map(x => x.trim()).filter(x => x && termKey(core(x)) !== termKey(core(term))).map(x => bare(term, x)).join('; ').slice(0, 200);
 const found = new Map<string, Map<string, unknown>>();
 function sentences(lang: string): Map<string, unknown> {
   if (!found.has(lang)) found.set(lang, new Map(lang === 'pt' ? PT_WORDS.map(b => [termKey(core(b.word)), b]) : rowsOf(lang).flatMap(b => [b.word, ...(FIXED_LANGS[lang]?.same(b.word, '') || [])].map(x => [termKey(core(x)), b] as const))));

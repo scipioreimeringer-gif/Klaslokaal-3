@@ -8910,8 +8910,8 @@ notify pgrst, 'reload schema';
 select to_regclass('public.calendar_feeds') is not null and to_regprocedure('public.calendar_feed(text)') is not null as klaar;
 
 
--- ===================== v206.sql =====================
--- v206: words come into the daily exercises by themselves (the owner, 28 December 2026). Additive and safe to run again; run
+-- ===================== v207.sql =====================
+-- v207: words come into the daily exercises by themselves (the owner, 28 December 2026). Additive and safe to run again; run
 -- v196.sql first. Nothing is deleted and no student is switched on here.
 --   1. words of the canvas go straight into the list, unless the teacher chose "eerst goedkeuren" (vocab_merge, same as v148 with another default)
 --   2. practice_words: proposals of the canvas that still wait, and a few words of the student's level when there are too few
@@ -8951,7 +8951,7 @@ begin
   if not public.is_student_teacher(p_student) then raise exception 'Not authorized'; end if;
   src := case when p_source in ('canvas','ai','error','teacher','student','lesson') then p_source else 'lesson' end;
   select l.id into lid from public.lessons l where l.id = p_lesson_id and l.student_id = p_student;
-  -- found by AI → straight into the list (v206: the default), unless this teacher chose to approve first
+  -- found by AI → straight into the list (v207: the default), unless this teacher chose to approve first
   wait := src in ('canvas', 'ai', 'error') and not coalesce((select p.auto_add from public.vocab_prefs p join public.students s on s.teacher_id = p.teacher_id where s.id = p_student), true);
   for it in select * from jsonb_array_elements(coalesce(p_items, '[]'::jsonb)) loop
     vid := null; st := null;
