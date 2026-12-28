@@ -2850,3 +2850,7 @@ html body .dh .dh-go:hover{background:#ffd873}.dh .dh-go:active{transform:transl
 @media(max-width:640px){.student-home,.student-home .ov-top{gap:12px}.dh{padding:20px 18px;min-height:0}.dh-buddy{position:absolute;right:10px;top:12px;width:84px}.dh .dh-kick{padding-right:88px}html body .dh h2{padding-right:84px;font-size:24px}html body .dh .dh-go{width:100%;justify-content:center}
  .mf-grid{gap:10px}.mf-tile{padding:14px;gap:8px}.mf-tile>b{font-size:28px}.mf-tile.tone-gold{grid-column:1/-1}.mf-grid>:last-child{grid-column:1/-1}.student-home .ov-next .nl2-empty{padding:4px}}
 @media(prefers-reduced-motion:reduce){.dh-buddy,.dh.done .dh-buddy{animation:none}.mf-tile,html body .dh .dh-go{transition:none}.mf-tile:hover{transform:none}}
+
+/* === v202: on a phone the calendar panels stand in the page, so the menu below never covers their last button === */
+@media(max-width:700px){.gcal-pop{position:static;width:100%}}
+.apple-pop>.linklike{justify-self:start}
