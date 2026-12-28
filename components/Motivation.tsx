@@ -23,7 +23,7 @@ export function useWeekGoal(lang:string){
 type Raw=NonNullable<ReturnType<typeof useStats>['d']>;
 export function motivationOf(d:Raw,goal:number){
  const days=practiceDays(d.practice);const s=summarize(d,'all');
- const xp=xpOf({practice:d.practice,homeworkDone:s.hw.done,lessons:s.les.count,goal});
+ const xp=xpOf({practice:d.practice,homeworkDone:s.hw.done,lessons:d.lessons.length/* v212: XP only for lessons in the classroom, as before */,goal});
  const ms=milestones({lessonDates:d.lessons.map(l=>l.lesson_date),lessonMinutes:d.lessons.filter(l=>lessonSeconds(l.session)).map(l=>({date:l.lesson_date,minutes:Math.round(lessonSeconds(l.session)/60)})),
   homeworkDates:d.submittedAt,practisedWords:s.voc.practised,masteredDates:d.progress.filter(p=>p.status==='mastered').map(p=>p.updated_at||'').filter(Boolean),goalWeeks:goalWeeks(days,goal)});
  return {s,xp,week:weekProgress(days,goal,today()),ms,days};

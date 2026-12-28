@@ -1,7 +1,8 @@
 // v175: "Mijn lessen" of the learner in three groups (pure, unit-tested): planned, done and cancelled. A done lesson is a
-// registered lesson (card) or a past lesson of the agenda on a day without one (lib/stats lessonsGiven uses the same rule).
+// registered lesson (card) or a past lesson of the agenda without one (withoutClass in lib/stats: the same rule as every count).
 import type {LessonCard} from './lessonCards.ts';
 import {topicsTitle} from './work.ts';
+import {withoutClass} from './stats.ts';
 
 export type Planned = {id: string; starts_at: string; ends_at: string; status: string};
 export type BookGoal = {lesson_date: string; title: string};
@@ -29,7 +30,7 @@ export const wordsOfLesson = <W extends {lesson_id?: string | null}>(rows: W[], 
 export function lessonBook<C extends LessonCard>(i: {cards: C[]; agenda: Planned[]; goals: BookGoal[]; homework: BookHw[]; words: Map<string, number>; now: number; dayOf: (iso: string) => string}): Book<C> {
   const topics = (day: string) => i.goals.filter(g => g.lesson_date === day).map(g => g.title), titled = (l: Planned) => ({...l, title: topicsTitle(topics(i.dayOf(l.starts_at)))});
   const hw = (lesson: string | null, analysis: string | null) => homeworkState(homeworkOf(i.homework, lesson, analysis));
-  const out: Book<C> = {upcoming: [], done: [], cancelled: []}, days = new Set(i.cards.map(c => c.date)), linked = new Set(i.cards.map(c => c.lessonId).filter(Boolean));
+  const out: Book<C> = {upcoming: [], done: [], cancelled: []}, past: Planned[] = [];
   for (const c of i.cards) {
     // the topics the teacher planned come first; otherwise what the published report says was treated
     const doc = docOf(c), own = topics(c.date), list = own.length ? own : (doc?.covered || []).map(x => x.label || ''), plan = i.agenda.find(l => l.id === c.lessonId);
@@ -38,7 +39,10 @@ export function lessonBook<C extends LessonCard>(i: {cards: C[]; agenda: Planned
   for (const l of i.agenda) {
     if (l.status === 'cancelled' || l.status === 'no_show') { out.cancelled.push(titled(l)); continue; }
     if (l.status === 'scheduled' && Date.parse(l.ends_at) > i.now) { out.upcoming.push(titled(l)); continue; }
-    const day = i.dayOf(l.starts_at); if (linked.has(l.id) || days.has(day)) continue;
+    past.push(l);
+  }
+  for (const l of withoutClass(past, i.cards.map(c => ({day: c.date, lesson: c.lessonId})), l => i.dayOf(l.starts_at))) {
+    const day = i.dayOf(l.starts_at);
     out.done.push({key: 'plan-' + l.id, date: day, startedAt: l.starts_at, minutes: Math.round((Date.parse(l.ends_at) - Date.parse(l.starts_at)) / 60000), card: null, title: topicsTitle(topics(day)), topic: topics(day)[0] || '', words: i.words.get(day) || 0, homework: hw(l.id, null), summary: ''});
   }
   out.upcoming.sort((a, b) => a.starts_at.localeCompare(b.starts_at)); out.cancelled.sort((a, b) => b.starts_at.localeCompare(a.starts_at));

@@ -1934,7 +1934,7 @@ html:has(.pub){scroll-behavior:smooth}
 .lp-class-float{position:absolute;right:16px;bottom:16px;display:flex;align-items:center;gap:9px;padding:11px 20px;border-radius:999px;background:linear-gradient(135deg,#5a4fd6,#7a6cf0);color:#fff;font-size:14.5px;font-weight:700;box-shadow:0 12px 26px rgba(90,79,214,.35)}
 @media(max-width:1180px){.lp-class-tabs span{padding:8px 9px;font-size:12.5px}.lp-class-tabs span svg{display:none}.lp-class-tabs span.on svg{display:inline}}
 @media(max-width:640px){.lp-class-body{grid-template-columns:1fr;padding:12px 12px 68px}.lp-class-videos{grid-template-columns:1fr 1fr}.lp-class-tabs{overflow-x:auto}.lp-class-float{font-size:13px;padding:9px 16px}}
-@media(min-width:961px){.lp-hero-in.pub-wrap{width:min(1280px,100% - 40px);grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:44px}}
+@media(min-width:961px){.lp-hero-in.pub-wrap{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:40px}}/* v212: as wide as the header, so the title starts under the logo */
 @media(min-width:641px){.lp-class-body{grid-template-columns:.72fr 1.28fr}.lp-class-tabs span{flex:1 1 auto;justify-content:center;overflow:hidden;text-overflow:ellipsis}}
 @media(max-width:640px){.lp-class-tabs{scrollbar-width:none}.lp-class-tabs span{flex:none}.lp-class-tabs span svg{display:none}}
 
@@ -2890,3 +2890,15 @@ html body .route-between .button{justify-self:center}
 .route-again{display:grid;justify-items:center;gap:10px;width:100%;padding:14px;border-radius:14px;background:#fdf6ea}.route-again p{margin:0}.route-redo{margin:0;font-size:17px}
 .rem-open{display:inline-flex;align-items:center;gap:6px;justify-self:start}.route-end .rem-open{justify-self:center}
 .rem{display:grid;gap:10px;padding:14px 16px;border:1px solid #dfe8e9;border-radius:14px;background:#fff;text-align:left}.rem p{margin:0}.rem label{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-weight:600}.rem input{width:auto}
+/* === v212: calmer screens: one card for the daily exercises, four numbers first, room for text on a phone === */
+.statgrid.compact.four{grid-template-columns:repeat(4,minmax(0,1fr))}.stats-view>.period{margin-bottom:14px}.stats-view>.fold-stats{margin-top:14px}.oef-choose .game-tile{max-width:480px}.stats-view+.ms-all{margin-top:20px}
+.we-switch{display:flex;align-items:flex-start;gap:10px;margin:14px 0 6px;padding:12px 14px;border-radius:12px;background:#eef8f6;cursor:pointer}.we-switch input{flex:none;width:18px;height:18px;margin:2px 0 0;accent-color:#0f8f86}.we-switch span{display:grid;gap:2px}.we-switch small{font-size:13.5px}
+.we-how{margin:4px 0 12px}.we-how>summary{display:inline-flex;align-items:center;min-height:36px;cursor:pointer;color:#0d6e69;font-weight:600;font-size:14px}
+.we-try{margin-top:16px}.we-in{padding:4px 14px 14px}
+.gt-later{display:flex;align-items:flex-start;gap:8px;margin:14px 0 0;padding:11px 14px;border-radius:12px;background:var(--tone-violet-bg);color:var(--ink-2);font-size:14px}.gt-later svg{flex:none;margin-top:3px;color:var(--tone-violet)}
+@media(max-width:900px){.statgrid.compact.four{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){
+ .teachers .studentrow-main{flex:1 1 calc(100% - 110px)}.teachers .studentrow .iconbtn{order:1}.teachers .studentrow .button{order:2;flex:1 1 100%;margin-left:0;min-height:42px;justify-content:center}
+ .lvl-list li>.grow{flex:1 1 calc(100% - 50px)}.lvl-list li>.trs{flex:1 1 100%}.lvl-list li>.trs .trs-btn{width:100%;min-height:42px}
+}
+@media(min-width:900px){.lp-class-tabs span:not(.on) svg{display:none}.lp-class-tabs span.on svg{flex:none}}

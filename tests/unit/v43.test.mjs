@@ -131,7 +131,7 @@ test('dashboard: counts from registered lessons, words from the real word list; 
   const home = read('app/home-client.tsx');
   // v73: the loader moved to components/DashData.tsx; the student's numbers come from components/Progress.tsx (word bank rows)
   assert.match(read('components/DashData.tsx'), /lessons:mergeLessons\(\(l\.data\|\|\[\]\) as LessonLike\[\],sessions\)/);
-  assert.match(read('components/Progress.tsx'), /lessons:mergeLessons\(\(le\.data\|\|\[\]\) as LessonLike\[\]/);
+  assert.match(read('components/Progress.tsx'), /lessons=mergeLessons\(\(le\.data\|\|\[\]\) as LessonLike\[\]/);
   assert.match(read('lib/data.ts'), /progressOf\(mergeLessons\(L, sessions\)/);
   assert.match(read('components/Charts.tsx'), /\(empty\?' is-empty':''\)/);
 });

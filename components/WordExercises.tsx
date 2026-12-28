@@ -1,7 +1,7 @@
 'use client';
 // v155/v160: word exercises made in advance. Teacher: choose the grammar, make exercises, look at them with every
 // right answer, try them as the learner would. A student sees them only when the teacher switches them on for that student (word_practice.enabled).
-import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import {useCallback, useEffect, useMemo, useRef, useState, type ReactNode} from 'react';
 import {ArrowRight, Check, Flag, Lightbulb, Play, Plus, RotateCcw, Sparkles, Trash2, X} from 'lucide-react';
 import {supabase} from '../lib/supabase';
 import {t, tIn} from '../lib/i18n';
@@ -70,12 +70,14 @@ export function WordPlayer({items, lang, studentId, from = 0, onClose, onReport,
   </div>;
 }
 
-/** The card on the student's page. Before supabase/v155.sql has been run there is no card at all. */
-export function WordExercises({studentId, lang}: {studentId: string; lang: string}) {
-  const [off, setOff] = useState(false); if (!hasTopics(lang) || off) return null;
-  return <section className="card"><h3><Sparkles size={16}/> {t('Nieuwe oefeningen (proef)')}</h3><Exercises studentId={studentId} lang={lang} onMissing={() => setOff(true)}/></section>;
+/** v212: the settings of the daily exercises, in the one card "Dagelijkse oefeningen" on the teacher's page of a learner.
+ *  `earlier` = the settings of the questions the AI writes: only shown while the learner gets those (switched off here, a language
+ *  without grammar lines, or before supabase/v155.sql). */
+export function WordExercises({studentId, lang, earlier}: {studentId: string; lang: string; earlier: ReactNode}) {
+  const [off, setOff] = useState(false); if (!hasTopics(lang) || off) return <>{earlier}</>;
+  return <Exercises studentId={studentId} lang={lang} earlier={earlier} onMissing={() => setOff(true)}/>;
 }
-function Exercises({studentId, lang, onMissing}: {studentId: string; lang: string; onMissing: () => void}) {
+function Exercises({studentId, lang, earlier, onMissing}: {studentId: string; lang: string; earlier: ReactNode; onMissing: () => void}) {
   const [words, setWords] = useState<Word[] | null>(null), [topics, setTopics] = useState<string[]>([]), [rows, setRows] = useState<Row[]>([]), [wrong, setWrong] = useState<Focus[]>([]), [size, setSize] = useState<number | null>(null), [live, setLive] = useState(false);
   const [busy, setBusy] = useState(false), [msg, setMsg] = useState(''), [err, setErr] = useState(''), [play, setPlay] = useState<Row[] | null>(null), [all, setAll] = useState(false), [level, setLevel] = useState('A1'), [step, setStep] = useState(-1), [openLevels, setOpenLevels] = useState<Set<string>>(new Set()), unfolded = useRef(false);
   const load = useCallback(async () => {
@@ -124,9 +126,11 @@ function Exercises({studentId, lang, onMissing}: {studentId: string; lang: strin
       {e.status === 'reported' && <button type="button" className="linklike small" onClick={() => void put(e, 'active')}><RotateCcw size={13} aria-hidden/> {t('Weer gebruiken')}</button>}
       <button type="button" className="linklike small" onClick={() => void put(e, 'removed')}><Trash2 size={13} aria-hidden/> {t('Verwijderen')}</button></div></li>;
   if (play) return <WordPlayer items={play} lang={lang} studentId={studentId} onClose={() => setPlay(null)} onReport={report}/>;
-  return <div className="we">
-    <p className="muted small">{t(live ? 'Je leerling krijgt deze oefeningen nu als dagelijkse oefeningen.' : 'Je leerling ziet deze oefeningen nog niet. Kies grammatica en probeer ze zelf.')}</p>
-    <label className="row small"><input type="checkbox" checked={live} onChange={e => void show(e.target.checked)}/> <b>{t('Laten zien aan deze leerling')}</b></label>
+  const how = <details className="we-how"><summary>{t('Hoe komen de woorden erin?')}</summary>
+    <p className="muted small">{t('Een nieuw woord krijgt de betekenis en de eerste letter, daarna één van de twee en na drie keer goed zo min mogelijk hulp. Kan je leerling het dan nog, dan is het beheerst en komt het na een maand nog eens terug.')}</p>
+    <p className="muted small">{t('Woorden komen vanzelf in de oefeningen: eerst die van het canvas en uit de les. Zijn dat er te weinig, dan komen er woorden van niveau {0} bij.', level)}</p></details>;
+  const onOff = <label className="we-switch"><input type="checkbox" checked={live} onChange={e => void show(e.target.checked)}/> <span><b>{t('Vaste, gecontroleerde zinnen')}</b><small className="muted">{t(live ? 'Je kiest hieronder de grammatica. Staat dit uit, dan maakt de AI elke dag de vragen.' : 'Nu maakt de AI elke dag de vragen. Zet dit aan om zelf de grammatica te kiezen.')}</small></span></label>;
+  const settings = <>
     <h4 id="we-h">{t('Grammatica ({0} van {1})', topics.length, MAX_TOPICS)}</h4>
     {LEVELS.map(level => ({level, list: TOPICS.filter(x => x.lang === lang && x.ready && x.level === level)})).filter(g => g.list.length).map(g => { const n = g.list.filter(x => topics.includes(x.code)).length; return <details key={g.level} className="gram-fold" open={openLevels.has(g.level)} onToggle={e => { const o = e.currentTarget.open; setOpenLevels(s => { if (s.has(g.level) === o) return s; const x = new Set(s); if (o) x.add(g.level); else x.delete(g.level); return x; }); }}>
       <summary><b id={'we-' + g.level}>{g.level}</b> <span className="muted small">{t('{0} onderwerpen', g.list.length)}{n > 0 && <> · <b className="on">{t('{0} gekozen', n)}</b></>}</span></summary>
@@ -139,15 +143,17 @@ function Exercises({studentId, lang, onMissing}: {studentId: string; lang: strin
     {chosen.map(c => ({c, from: startsAbove(c, level)})).filter(x => x.from).map(({c, from}) => <p key={'up-' + c} className="muted small">{t('“{0}” begint op niveau {1}, je leerling staat op {2}. Je leerling krijgt de makkelijkste zinnen van dit onderwerp.', t(topicTitle(c)), from!, level)}</p>)}
     {few.map(c => <p key={c} className="notice small">{t(isFixed(c) ? 'Voor “{0}” zijn er nog geen goedgekeurde zinnen.' : 'Voor “{0}” zijn er nog geen passende goedgekeurde woorden.', t(topicTitle(c)))}</p>)}
     <p className="small">{t('{0} goedgekeurde woorden', words.length)} · {t('{0} beheerst', words.filter(w => w.status === 'mastered').length)}</p>
-    <p className="muted small">{t('Een nieuw woord krijgt de betekenis en de eerste letter, daarna één van de twee en na drie keer goed zo min mogelijk hulp. Kan je leerling het dan nog, dan is het beheerst en komt het na een maand nog eens terug.')}</p>
-    <p className="muted small">{t('Woorden komen vanzelf in de oefeningen: eerst die van het canvas en uit de les. Zijn dat er te weinig, dan komen er woorden van niveau {0} bij.', level)}</p>
+    {how}
     <div className="row wrap"><button type="button" className="button small" disabled={busy} onClick={() => void tryOut()}><Play size={14}/> {busy ? t('Even klaarzetten…') : t('Proberen als leerling')}</button>
       <Sel value={step} onChange={e => setStep(Number(e.target.value))} aria-label={t('Hoe goed kent de leerling de woorden?')}><option value={-1}>{t('Zoals je leerling ze nu kent')}</option><option value={0}>{t('Nieuw: betekenis en eerste letter')}</option><option value={1}>{t('Eén keer goed: alleen de eerste letter')}</option><option value={3}>{t('Drie keer goed: alleen de zin')}</option></Sel></div>
     {size === null ? <p className="muted small">{t('Herhaling en aantal per dag: voer eerst supabase/{0}.sql uit.', 'v160')}</p>
       : <div className="row wrap small"><label className="row">{t('Lengte per dag')} <Sel value={lengthOf(size).per} onChange={e => void resize(Number(e.target.value))} aria-label={t('Lengte per dag')}>{LENGTHS.map(l => <option key={l.per} value={l.per}>{t(l.label)}</option>)}</Sel></label>
         <span className="muted">{t('Per dag: 5 flashcards, {0} woorden, {1} zinnen per onderwerp en fouten uit de les.', lengthOf(size).words, lengthOf(size).grammar)}</span></div>}
-    {msg && <p className="notice small" role="status">{msg}</p>}{err && <p className="notice small" role="alert">{err}</p>}
+    {msg && <p className="notice small" role="status">{msg}</p>}
     {reported.length > 0 && <><h4>{t('Gemeld: bekijk deze')} <span className="tag">{reported.length}</span></h4><ul className="we-list">{reported.map(item)}</ul></>}
     {active.length > 0 && <><h4>{t('Oefeningen')} <span className="tag">{active.length}</span></h4><ul className="we-list">{(all ? active : active.slice(0, 10)).map(item)}</ul>{active.length > 10 && !all && <button type="button" className="linklike small" onClick={() => setAll(true)}>{t('Alle {0} tonen', active.length)}</button>}</>}
+  </>;
+  return <div className="we">{onOff}{err && <p className="notice small" role="alert">{err}</p>}
+    {live ? settings : <>{earlier}<details className="gram-fold we-try"><summary><b>{t('Eerst zelf kiezen en proberen')}</b></summary><div className="we-in">{settings}</div></details></>}
   </div>;
 }
