@@ -38,6 +38,9 @@ jobs:
           sleep 25; xcrun simctl io "$id" screenshot start.png
           xcrun simctl openurl "$id" 'lingavio://login/privacy?code=test' || true
           sleep 12; xcrun simctl io "$id" screenshot link.png
+      - name: Does it show the sign-in page?
+        working-directory: mobile
+        run: swift read-screen.swift link.png; swift read-screen.swift start.png Google
       - uses: actions/upload-artifact@v4
         if: always()
         with:
