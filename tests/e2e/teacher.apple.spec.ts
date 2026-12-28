@@ -8,7 +8,7 @@ test('v202: connect, copy the private link, names off by default, disconnect; al
   await bar.getByRole('button', {name: 'Verbind met Apple Agenda'}).click({timeout: 25_000}); const pop = bar.locator('.apple-pop');
   await expect(pop).toContainText('Nog één stap'); expect(sent).toEqual([{p_on: true, p_names: false}]);
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']); await pop.getByRole('button', {name: 'Link kopiëren'}).click(); await expect(pop.getByRole('button', {name: 'Link gekopieerd'})).toBeVisible();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`${baseURL}/api/calendar/feed/${token}.ics`);
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`${baseURL!.replace('https:', 'webcal:')}/api/calendar/feed/${token}.ics`);
   for (const [n, w, h] of [['pc', 1440, 900], ['telefoon', 375, 812]] as const) {
     await page.setViewportSize({width: w, height: h}); await pop.scrollIntoViewIfNeeded(); await page.waitForTimeout(300); const b = (await pop.boundingBox())!;
     expect(b.x >= 0 && b.x + b.width <= w, n + ': fits').toBe(true); expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), n).toBe(true);

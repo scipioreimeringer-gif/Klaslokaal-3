@@ -9,7 +9,8 @@ import {t,locale} from '../lib/i18n';
 
 type Feed={on:boolean;token?:string;names?:boolean;read_at?:string|null};
 const isApple=()=>typeof navigator!=='undefined'&&/iPhone|iPad|iPod|Macintosh|Mac OS X/.test(navigator.userAgent);
-const link=(token:string,scheme=window.location.protocol)=>`${scheme}//${window.location.host}/api/calendar/feed/${token}.ics`;
+// webcal: = subscribe (keeps itself up to date); with https: an iPhone would import the lessons once
+const link=(token:string)=>`webcal://${window.location.host}/api/calendar/feed/${token}.ics`;
 
 export function AppleCalendar(){
  const [f,setF]=useState<Feed|null>(null),[open,setOpen]=useState(false),[busy,setBusy]=useState(false),[msg,setMsg]=useState(''),[copied,setCopied]=useState(false);
@@ -19,7 +20,7 @@ export function AppleCalendar(){
  if(!f)return null;                                                         // database update not run: the agenda works as before
  async function set(on:boolean,names:boolean):Promise<Feed|null>{setBusy(true);setMsg('');const r=await supabase()!.rpc('set_calendar_feed',{p_on:on,p_names:names});setBusy(false);
   if(r.error){setMsg(t('Dat lukte niet. Probeer het opnieuw.'));return null}setF(r.data as Feed);return r.data as Feed}
- const connect=async()=>{const r=await set(true,false);if(!r?.token)return;setOpen(true);if(isApple())window.location.href=link(r.token,'webcal:')};
+ const connect=async()=>{const r=await set(true,false);if(!r?.token)return;setOpen(true);if(isApple())window.location.href=link(r.token)};
  const off=async()=>{if(!confirm(t('Apple Agenda ontkoppelen?')+'\n\n'+t('De link stopt meteen. Je lessen in Lingavio blijven staan. Haal daarna in Apple Agenda ook de agenda “Lingavio” weg.')))return;if(await set(false,false)){setOpen(false);setCopied(false)}};
  if(!f.on||!f.token)return <div className="gcal-bar"><span className="gcal-chip off"><CalendarCheck2 size={14} aria-hidden/> {t('Apple Agenda niet verbonden')}</span>
   <button type="button" className="button small secondary" disabled={busy} onClick={()=>void connect()}><Link2 size={14}/> {t('Verbind met Apple Agenda')}</button>{msg&&<small className="danger-text" role="alert">{msg}</small>}</div>;
@@ -28,11 +29,11 @@ export function AppleCalendar(){
    {f.read_at?<Check size={14} aria-hidden/>:<CalendarPlus size={14} aria-hidden/>} {f.read_at?t('Apple Agenda verbonden'):t('Apple Agenda: nog één stap')}
    {f.read_at&&<span className="gcal-sub">{t('laatst opgehaald: {0}',new Date(f.read_at).toLocaleString(locale(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))}</span>}</button>
   {open&&<div className="gcal-pop apple-pop">
-   {apple?<><p className="small">{t('Tik op de knop en kies in Apple Agenda “Abonneer”.')}</p><a className="button small" href={link(token,'webcal:')}><CalendarPlus size={14}/> {t('Openen in Apple Agenda')}</a></>
+   {apple?<><p className="small">{t('Tik op de knop en kies in Apple Agenda “Abonneer”.')}</p><a className="button small" href={link(token)}><CalendarPlus size={14}/> {t('Openen in Apple Agenda')}</a></>
     :<p className="small"><strong>{t('Nog één stap op je iPhone, iPad of Mac')}</strong><br/>{t('Open Lingavio daar, ga naar Agenda en tik op “Apple Agenda”. Of kopieer de link en stuur hem naar jezelf.')}</p>}
    <button type="button" className="button small secondary" onClick={()=>void copySoon(Promise.resolve(link(token))).then(ok=>{setCopied(ok);if(!ok)setMsg(t('Kopiëren lukte niet.'))})}>{copied?<Check size={14}/>:<Copy size={14}/>} {copied?t('Link gekopieerd'):t('Link kopiëren')}</button>
    <small className="muted">{t('Deze link is privé: wie hem heeft, ziet je lestijden. Deel hem met niemand.')}</small>
-   <label className="row small"><input type="checkbox" checked={!!f.names} disabled={busy} onChange={e=>void set(true,e.target.checked)}/> <span>{t('Toon ook namen en de link naar het klaslokaal')}<br/><small className="muted">{t('Uit: je ziet alleen de tijd en de taal van de les.')}</small></span></label>
+   <label className="row small"><input type="checkbox" checked={!!f.names} disabled={busy} onChange={e=>{const now=f,names=e.target.checked;setF({...f,names});void set(true,names).then(r=>{if(!r)setF(now)})}}/> <span>{t('Toon ook namen en de link naar het klaslokaal')}<br/><small className="muted">{t('Uit: je ziet alleen de tijd en de taal van de les.')}</small></span></label>
    <small className="muted">{t('Apple haalt wijzigingen zelf op. Een nieuwe of verzette les kan daardoor later verschijnen. In Lingavio klopt je agenda altijd.')}</small>
    <button type="button" className="linklike danger-text" disabled={busy} onClick={()=>void off()}><Unplug size={13}/> {t('Ontkoppelen')}</button>
   </div>}{msg&&<small className="danger-text" role="alert">{msg}</small>}</div>;
