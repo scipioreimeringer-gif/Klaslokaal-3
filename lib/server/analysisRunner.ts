@@ -91,7 +91,7 @@ export async function runAnalysisJob(db: SupabaseClient, analysisId: string, opt
       const hint = subject.length === 2 ? subject : undefined; let note = '';
       const only = !!r && isStudentOnly(r);
       if (r && only) {
-        // v199: only the student was recorded: one transcription (half the cost), never repeated as an unknown speaker
+        // v200: only the student was recorded: one transcription (half the cost), never repeated as an unknown speaker
         const b = await download(db, r.storage_path, r.mime_type);
         if (b) { const t = await transcribe(b, 'leerling.' + ext(r.mime_type), hint, log); note = t.reason || '';
           if (t.text !== null) { transcript = formatDialogue(studentLines(t.segments), 400000); studentSeconds = speakingTime(t.segments); if (!transcript) note = 'Geen spraak van de leerling gevonden in de opname.'; } }

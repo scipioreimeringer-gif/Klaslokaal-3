@@ -64,7 +64,7 @@ export type AnalysisV2 = {
   vocabulary: {term: string; translation: string; kind?: 'word' | 'expression'; status?: 'introduced' | 'practised' | 'difficult'}[];
   checklist_suggestions: Suggestion[];
   homework: {assignment_id: string | null; items: number; skipped_reason: string | null} | null;
-  speakers_separated: boolean; /** v199: the teacher was not recorded */ student_only?: boolean; student_utterances: number; chunks: number; dropped_unverified: number;
+  speakers_separated: boolean; /** v200: the teacher was not recorded */ student_only?: boolean; student_utterances: number; chunks: number; dropped_unverified: number;
   source_quality: 'good' | 'partial' | 'poor'; quality_note: string; explanation_language: string;
   steps: {merged: boolean; synthesis: boolean; homework: boolean};
   /** v72: correct-but-unnatural phrasings (never errors), suspected transcription mistakes left out, method/run info */
@@ -119,7 +119,7 @@ export async function runPipeline(ctx: Context, ask: Ask, store: Store): Promise
   const topicList = topics.map(t => `${toAlias.get(t.id)} [${t.level}] ${t.title} — ${STATUS_NL[t.status]}`).join('\n');
   const chunks = chunkUtterances(utts, ctx.chunkWords || 900, 4); // v72: smaller parts, more context → complete and never cut off
   const explainIn = levelIndex(ctx.level) === 0 ? ctx.uiName : ctx.targetName; // A0: interface language, otherwise the target language
-  const alone = studentOnly(utts); // v199
+  const alone = studentOnly(utts); // v200
   let draft = await store.loadDraft();
 
   /* 1. chunk analyses — each stored separately; only missing/failed ones (under the attempt limit) run */

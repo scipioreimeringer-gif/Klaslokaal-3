@@ -1,4 +1,4 @@
-// v199: only the student's microphone is recorded and transcribed.
+// v200: only the student's microphone is recorded and transcribed.
 import test from 'node:test'; import assert from 'node:assert/strict'; import {readFileSync} from 'node:fs';
 import {formatDialogue, isStudentOnly, studentLines} from '../../lib/transcript.ts';
 import {parseUtterances, speakersKnown, studentOnly} from '../../lib/analysis/core.ts';
