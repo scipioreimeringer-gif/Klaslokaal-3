@@ -15,7 +15,7 @@ import {cleanUse, knownVerb, USE_SYSTEM, UseSchema} from '../../../lib/wordex/ve
 import {planExercises, senses, verbOf, type Combo, type Used, type Word} from '../../../lib/wordex/plan';
 import {isFixed, pickFixed} from '../../../lib/wordex/bank';
 import {loadFocus} from '../../../lib/wordex/mistakes';
-import {pickWordsPt} from '../../../lib/wordex/bankPt';
+import {ownWords} from '../../../lib/wordex/langs';
 import {readyTopics, TOPICS} from '../../../lib/wordex/topics';
 import {confirm, ItemSchema, itemOf, othersInput, OthersSchema, othersSystem, readInput, ReadSchema, readSystem, repairable, type Item, type Others, type Read} from '../../../lib/wordex/second';
 import {pair, reviewInput, ReviewSchema, reviewSystem, settle, solveInput, SolveSchema, solveSystem, writeInput, writeSystem, WriteSchema, rework, written, type Draft, type Exercise} from '../../../lib/wordex/check';
@@ -80,9 +80,10 @@ async function make(req: Request, body: Body): Promise<Response> {
     let fixed = pickFixed(topics, level, count, old.map(x => x.variant), wrong, undefined, words);
     if (stored && fixed.length) { const w = await db.from('word_exercises').insert(fixed.map(e => ({...e, student_id: sid, lang, level}))); if (w.error) fixed = []; }
     const want = count - fixed.length;
-    // v197: Portuguese has fixed sentences for the words too, so nothing goes to the AI
-    if (lang === 'pt') {
-      let own = pickWordsPt(words.map(w => ({...w, translation: w.translation || ''})), want, old, combos.filter(c => !c.topic && !c.done_at && c.due_on <= until).map(c => c.vocab_id));
+    // v197, v199: Portuguese and English have fixed sentences for the words too, so nothing goes to the AI
+    const pickOwn = ownWords(lang);
+    if (pickOwn) {
+      let own = pickOwn(words.map(w => ({...w, translation: w.translation || ''})), want, old, combos.filter(c => !c.topic && !c.done_at && c.due_on <= until).map(c => c.vocab_id));
       if (stored && own.length) { const w = await db.from('word_exercises').insert(own.map(e => ({...e, student_id: sid, lang, level}))); if (w.error) own = []; }
       const all = [...fixed, ...own]; return Response.json({made: all.length, asked: count, saved: stored, exercises: all, dropped: [], few: all.length < count});
     }

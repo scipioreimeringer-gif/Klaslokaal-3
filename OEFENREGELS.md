@@ -101,6 +101,7 @@ Code: `lib/wordex/` (generator `plan.ts`, controle `check.ts`, stappen `steps.ts
 - Leerlingen zien de oefeningen pas als de docent uitdrukkelijk akkoord geeft. Geen AI-aanroep per klik van de leerling.
 - Alleen fictieve leerlingen en de testomgeving. Geen namen of contactgegevens naar de AI.
 - Braziliaans Portugees (v197) heeft dezelfde opzet met eigen grammatica: 32 onderwerpen, niet uit het Nederlands vertaald. Alleen vaste zinnen, ook bij woorden. Vormen met tu, vós en Europees Portugees worden niet gevraagd.
+- Engels (v199) heeft dezelfde opzet met eigen grammatica: 60 onderwerpen, A1 t/m C1, niet uit het Nederlands vertaald. Alleen vaste zinnen, ook bij woorden. Britse spelling; Amerikaanse spelling en korte of lange vormen (don't, do not) zijn ook goed.
 - Andere talen krijgen later dezelfde opzet met passende grammatica.
 
 ## Feedbackrondes

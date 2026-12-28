@@ -3,8 +3,11 @@
 export type TopicCode = 'nl-present' | 'nl-past' | 'nl-participle' | 'nl-aux' | 'nl-separable' | 'nl-modal' | 'nl-article' | 'nl-adjective' | 'nl-negation' | 'nl-inversion' | 'nl-subclause'
   | 'nl-plural' | 'nl-preposition' | 'nl-comparison' | 'nl-demonstrative' | 'nl-pronoun' | 'nl-reflexive' | 'nl-conjunction' | 'nl-relative' | 'nl-infinitive' | 'nl-question' | 'nl-imperative' | 'nl-conditional' | 'nl-pluperfect' | 'nl-passive' | 'nl-er'
   | 'nl-personal' | 'nl-ask' | 'nl-going' | 'nl-gladly' | 'nl-clock' | 'nl-diminutive' | 'nl-placeorder' | 'nl-modalpast' | 'nl-timeconj' | 'nl-verbprep' | 'nl-preppron' | 'nl-relprep' | 'nl-progressive' | 'nl-letting' | 'nl-needing' | 'nl-indirect' | 'nl-doubleinf' | 'nl-indefinite' | 'nl-signal' | 'nl-wordform' | 'nl-passiveperf' | 'nl-reduced' | 'nl-participial' | 'nl-nominal' | 'nl-particle' | 'nl-passivemodal' | 'nl-reference' | 'nl-collocation' | 'nl-irrealis' | 'nl-midfield' | 'nl-relwhat' | 'nl-supposition' | 'nl-dtspelling' | 'nl-linking' | 'nl-focus' | 'nl-modalperf' | 'nl-pairs' | 'nl-agreement' | 'nl-register'
-  | 'pt-present' | 'pt-irregular' | 'pt-serestar' | 'pt-article' | 'pt-plural' | 'pt-adjective' | 'pt-contraction' | 'pt-possessive' | 'pt-demonstrative' | 'pt-question' | 'pt-negation' | 'pt-future' | 'pt-gerund' | 'pt-perfect' | 'pt-imperfect' | 'pt-pastchoice' | 'pt-reflexive' | 'pt-comparison' | 'pt-object' | 'pt-imperative' | 'pt-porpara' | 'pt-conjunction' | 'pt-subjunctive' | 'pt-futuresubj' | 'pt-imperfectsubj' | 'pt-conditional' | 'pt-relative' | 'pt-passive' | 'pt-pluperfect' | 'pt-personalinf' | 'pt-verbprep' | 'pt-crase';
+  | 'pt-present' | 'pt-irregular' | 'pt-serestar' | 'pt-article' | 'pt-plural' | 'pt-adjective' | 'pt-contraction' | 'pt-possessive' | 'pt-demonstrative' | 'pt-question' | 'pt-negation' | 'pt-future' | 'pt-gerund' | 'pt-perfect' | 'pt-imperfect' | 'pt-pastchoice' | 'pt-reflexive' | 'pt-comparison' | 'pt-object' | 'pt-imperative' | 'pt-porpara' | 'pt-conjunction' | 'pt-subjunctive' | 'pt-futuresubj' | 'pt-imperfectsubj' | 'pt-conditional' | 'pt-relative' | 'pt-passive' | 'pt-pluperfect' | 'pt-personalinf' | 'pt-verbprep' | 'pt-crase'
+  | 'en-be' | 'en-present' | 'en-dont' | 'en-ask' | 'en-article' | 'en-plural' | 'en-possessive' | 'en-demonstrative' | 'en-thereis' | 'en-can' | 'en-continuous' | 'en-question' | 'en-frequency' | 'en-placetime' | 'en-objectpron' | 'en-howmuch' | 'en-past' | 'en-didnt' | 'en-simplecont' | 'en-pastcont' | 'en-perfect' | 'en-forsince' | 'en-future' | 'en-comparison' | 'en-obligation' | 'en-geruinf' | 'en-relative' | 'en-firstcond' | 'en-phrasal' | 'en-connector' | 'en-adverb' | 'en-perfectpast' | 'en-perfectcont' | 'en-pastperfect' | 'en-secondcond' | 'en-passive' | 'en-reported' | 'en-deduction' | 'en-usedto' | 'en-tags' | 'en-indirect' | 'en-verbprep' | 'en-indefinite' | 'en-thirdcond' | 'en-futureperf' | 'en-passiveadv' | 'en-pastmodal' | 'en-wish' | 'en-causative' | 'en-reporting' | 'en-participle' | 'en-linking' | 'en-wordform' | 'en-inversion' | 'en-cleft' | 'en-subjunctive' | 'en-condadv' | 'en-collocation' | 'en-perfinf' | 'en-nounprep';
 export type Topic = {code: TopicCode; lang: string; title: string; /** false = not shown yet */ ready: boolean; /** where it stands in the learning line: groups the list of the teacher */ level: string};
+/** v199: the one switch for English: false = nobody sees it, neither teacher nor learner. The owner said yes on 28 December 2026. */
+export const EN_ON: boolean = true;
 export const TOPICS: Topic[] = [
   {code: 'nl-present', lang: 'nl', title: 'Tegenwoordige tijd', ready: true, level: 'A1'}, {code: 'nl-past', lang: 'nl', title: 'Verleden tijd', ready: true, level: 'A2'},
   {code: 'nl-participle', lang: 'nl', title: 'Voltooid deelwoord', ready: true, level: 'A2'}, {code: 'nl-aux', lang: 'nl', title: 'Hebben of zijn', ready: true, level: 'A2'},
@@ -100,6 +103,67 @@ export const TOPICS: Topic[] = [
   {code: 'pt-personalinf', lang: 'pt', title: 'Persoonlijke infinitief', ready: true, level: 'B1'},
   {code: 'pt-verbprep', lang: 'pt', title: 'Werkwoorden met een vast voorzetsel', ready: true, level: 'B1'},
   {code: 'pt-crase', lang: 'pt', title: 'A of à', ready: true, level: 'B2'},
+  // v199: English (bankEn.ts); needs v199.sql
+  {code: 'en-be', lang: 'en', title: 'Am, is of are', ready: EN_ON, level: 'A1'},
+  {code: 'en-present', lang: 'en', title: 'Present simple: I work, she works', ready: EN_ON, level: 'A1'},
+  {code: 'en-dont', lang: 'en', title: 'Ontkenning met don’t en doesn’t', ready: EN_ON, level: 'A1'},
+  {code: 'en-ask', lang: 'en', title: 'Vragen met do en does', ready: EN_ON, level: 'A1'},
+  {code: 'en-article', lang: 'en', title: 'A, an, the of geen lidwoord', ready: EN_ON, level: 'A1'},
+  {code: 'en-plural', lang: 'en', title: 'Meervoud', ready: EN_ON, level: 'A1'},
+  {code: 'en-possessive', lang: 'en', title: 'My, your, his, her en ’s', ready: EN_ON, level: 'A1'},
+  {code: 'en-demonstrative', lang: 'en', title: 'This, that, these of those', ready: EN_ON, level: 'A1'},
+  {code: 'en-thereis', lang: 'en', title: 'There is en there are', ready: EN_ON, level: 'A1'},
+  {code: 'en-can', lang: 'en', title: 'Can, can’t en could', ready: EN_ON, level: 'A1'},
+  {code: 'en-continuous', lang: 'en', title: 'Present continuous: nu bezig', ready: EN_ON, level: 'A1'},
+  {code: 'en-question', lang: 'en', title: 'Vraagwoorden', ready: EN_ON, level: 'A1'},
+  {code: 'en-frequency', lang: 'en', title: 'Always, never en often: plaats in de zin', ready: EN_ON, level: 'A1'},
+  {code: 'en-placetime', lang: 'en', title: 'In, on of at', ready: EN_ON, level: 'A1'},
+  {code: 'en-objectpron', lang: 'en', title: 'Me, him, her, us en them', ready: EN_ON, level: 'A1'},
+  {code: 'en-howmuch', lang: 'en', title: 'Much, many, some, any en few', ready: EN_ON, level: 'A1'},
+  {code: 'en-past', lang: 'en', title: 'Past simple', ready: EN_ON, level: 'A2'},
+  {code: 'en-didnt', lang: 'en', title: 'Past simple: vragen en ontkenning', ready: EN_ON, level: 'A2'},
+  {code: 'en-simplecont', lang: 'en', title: 'Present simple of continuous', ready: EN_ON, level: 'A2'},
+  {code: 'en-pastcont', lang: 'en', title: 'Past continuous', ready: EN_ON, level: 'A2'},
+  {code: 'en-perfect', lang: 'en', title: 'Present perfect', ready: EN_ON, level: 'A2'},
+  {code: 'en-forsince', lang: 'en', title: 'For, since, ago, already en yet', ready: EN_ON, level: 'A2'},
+  {code: 'en-future', lang: 'en', title: 'Toekomst: going to, will en afspraken', ready: EN_ON, level: 'A2'},
+  {code: 'en-comparison', lang: 'en', title: 'Vergelijken: bigger en the best', ready: EN_ON, level: 'A2'},
+  {code: 'en-obligation', lang: 'en', title: 'Have to, must en should', ready: EN_ON, level: 'A2'},
+  {code: 'en-geruinf', lang: 'en', title: 'To do of doing', ready: EN_ON, level: 'A2'},
+  {code: 'en-relative', lang: 'en', title: 'Who, which, that, whose en where', ready: EN_ON, level: 'A2'},
+  {code: 'en-firstcond', lang: 'en', title: 'First conditional: if it rains', ready: EN_ON, level: 'A2'},
+  {code: 'en-phrasal', lang: 'en', title: 'Phrasal verbs', ready: EN_ON, level: 'A2'},
+  {code: 'en-connector', lang: 'en', title: 'Because, so, but en although', ready: EN_ON, level: 'A2'},
+  {code: 'en-adverb', lang: 'en', title: 'Quick of quickly, good of well', ready: EN_ON, level: 'A2'},
+  {code: 'en-perfectpast', lang: 'en', title: 'Present perfect of past simple', ready: EN_ON, level: 'B1'},
+  {code: 'en-perfectcont', lang: 'en', title: 'Present perfect continuous', ready: EN_ON, level: 'B1'},
+  {code: 'en-pastperfect', lang: 'en', title: 'Past perfect', ready: EN_ON, level: 'B1'},
+  {code: 'en-secondcond', lang: 'en', title: 'Second conditional: if I had time', ready: EN_ON, level: 'B1'},
+  {code: 'en-passive', lang: 'en', title: 'Lijdende vorm', ready: EN_ON, level: 'B1'},
+  {code: 'en-reported', lang: 'en', title: 'Indirecte rede', ready: EN_ON, level: 'B1'},
+  {code: 'en-deduction', lang: 'en', title: 'Must, might en can’t: vermoeden', ready: EN_ON, level: 'B1'},
+  {code: 'en-usedto', lang: 'en', title: 'Used to en be used to', ready: EN_ON, level: 'B1'},
+  {code: 'en-tags', lang: 'en', title: 'Question tags: isn’t it?', ready: EN_ON, level: 'B1'},
+  {code: 'en-indirect', lang: 'en', title: 'Indirecte vragen: I don’t know where it is', ready: EN_ON, level: 'B1'},
+  {code: 'en-verbprep', lang: 'en', title: 'Werkwoorden met een vast voorzetsel', ready: EN_ON, level: 'B1'},
+  {code: 'en-indefinite', lang: 'en', title: 'Somebody, anybody, nobody en everybody', ready: EN_ON, level: 'B1'},
+  {code: 'en-thirdcond', lang: 'en', title: 'Third en mixed conditional', ready: EN_ON, level: 'B2'},
+  {code: 'en-futureperf', lang: 'en', title: 'Future continuous en future perfect', ready: EN_ON, level: 'B2'},
+  {code: 'en-passiveadv', lang: 'en', title: 'Lijdende vorm: gevorderd', ready: EN_ON, level: 'B2'},
+  {code: 'en-pastmodal', lang: 'en', title: 'Should have, must have en can’t have', ready: EN_ON, level: 'B2'},
+  {code: 'en-wish', lang: 'en', title: 'Wish, if only en would rather', ready: EN_ON, level: 'B2'},
+  {code: 'en-causative', lang: 'en', title: 'Have something done: laten doen', ready: EN_ON, level: 'B2'},
+  {code: 'en-reporting', lang: 'en', title: 'Deny, suggest, refuse en advise', ready: EN_ON, level: 'B2'},
+  {code: 'en-participle', lang: 'en', title: 'Deelwoordzinnen: walking home, I …', ready: EN_ON, level: 'B2'},
+  {code: 'en-linking', lang: 'en', title: 'Moeilijke verbindingswoorden', ready: EN_ON, level: 'B2'},
+  {code: 'en-wordform', lang: 'en', title: 'Woordvorming', ready: EN_ON, level: 'B2'},
+  {code: 'en-inversion', lang: 'en', title: 'Inversie', ready: EN_ON, level: 'B2'},
+  {code: 'en-cleft', lang: 'en', title: 'Nadruk: what I need is …', ready: EN_ON, level: 'B2'},
+  {code: 'en-subjunctive', lang: 'en', title: 'Subjunctive: suggest that he go', ready: EN_ON, level: 'C1'},
+  {code: 'en-condadv', lang: 'en', title: 'Voorwaarden: had I known, provided that', ready: EN_ON, level: 'C1'},
+  {code: 'en-collocation', lang: 'en', title: 'Vaste verbindingen', ready: EN_ON, level: 'C1'},
+  {code: 'en-perfinf', lang: 'en', title: 'To have done en having done', ready: EN_ON, level: 'C1'},
+  {code: 'en-nounprep', lang: 'en', title: 'Naamwoorden met een vast voorzetsel', ready: EN_ON, level: 'C1'},
 ];
 export const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1'];
 export const MAX_TOPICS = 3;
@@ -109,4 +173,5 @@ export const readyTopics = (codes: string[], lang: string) => TOPICS.filter(t =>
 export const hasTopics = (lang: string) => TOPICS.some(t => t.lang === lang && t.ready);
 /** The hints a learner can tap, with their short explanation. */
 export const HINTS: Record<string, string> = {'meervoud': 'Meer dan één persoon of ding.', 'enkelvoud': 'Eén persoon of ding.', 'verleden tijd': 'Het is al gebeurd.', 'tegenwoordige tijd': 'Het gebeurt nu, straks of altijd.', 'voltooide tijd': 'Met hebben of zijn, zoals: ik heb gewerkt.', 'heel werkwoord': 'De vorm uit het woordenboek, zoals: werken.',
-  'pretérito perfeito': 'Eén keer gebeurd en klaar: ontem eu trabalhei.', 'pretérito imperfeito': 'Zo was het vroeger, vaak of een tijd lang: eu trabalhava.', 'você': 'De beleefde vorm, zoals in: fale mais devagar.', 'presente do subjuntivo': 'Na een wens of twijfel: espero que você venha.', 'futuro do subjuntivo': 'Na se of quando, over later: quando eu tiver tempo.', 'imperfeito do subjuntivo': 'Als het niet echt zo is: se eu tivesse tempo.', 'futuro do pretérito': 'Wat er zou gebeuren: eu gostaria.'};
+  'pretérito perfeito': 'Eén keer gebeurd en klaar: ontem eu trabalhei.', 'pretérito imperfeito': 'Zo was het vroeger, vaak of een tijd lang: eu trabalhava.', 'você': 'De beleefde vorm, zoals in: fale mais devagar.', 'presente do subjuntivo': 'Na een wens of twijfel: espero que você venha.', 'futuro do subjuntivo': 'Na se of quando, over later: quando eu tiver tempo.', 'imperfeito do subjuntivo': 'Als het niet echt zo is: se eu tivesse tempo.', 'futuro do pretérito': 'Wat er zou gebeuren: eu gostaria.',
+  'present simple': 'Altijd, vaak of een feit: she works.', 'past simple': 'Gebeurd en klaar: she worked.', 'present continuous': 'Nu bezig: she is working.', 'past continuous': 'Toen bezig: she was working.', 'present perfect': 'Gebeurd tot nu toe: she has worked.', 'present perfect continuous': 'Al een tijd bezig: she has been working.', 'past perfect': 'Al eerder gebeurd: she had worked.', 'toekomst met will': 'Later: she will work.', 'toekomst met going to': 'Een plan: she is going to work.', 'future continuous': 'Op dat moment bezig: she will be working.', 'future perfect': 'Voor dat moment klaar: she will have finished.', 'lijdende vorm': 'Het wordt gedaan: it is made.'};
