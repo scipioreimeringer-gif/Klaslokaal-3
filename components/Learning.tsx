@@ -229,7 +229,7 @@ export function VocabGames({studentId,lang,level,start}:{studentId:string|null;l
  if(game==='conjugate')return <TypeGame title={tt("Werkwoorden vervoegen")} intro={tt("Schrijf de juiste vorm van het werkwoord. Je ziet het hele werkwoord, de tijd en de persoon.")} kind="conjugate" items={sets.conjugate} ctx={ctx} onDone={done} conj/>;
  if(game==='errors')return <TypeGame title={tt("Fouten verbeteren")} intro={tt("Schrijf de hele zin opnieuw, zonder fout.")} kind="errors" items={sets.errors} ctx={ctx} onDone={done} long/>;
  const fromBank=sets.words.fromBank;
- // v196: the bar shows how much went well; a game that was never played says so
+ // v197: the bar shows how much went well; a game that was never played says so
  const info=(k:GameKind)=>{const p=prog[k];return p?<span className="gt-stat">{p.pct!==null&&<i className="gt-bar" aria-hidden><i style={{width:p.pct+'%'}}/></i>}<small className="pr-stat">{p.pct!==null?tt('{0}% goed',p.pct)+' · ':''}{tt('{0}× geoefend',p.sessions)}{p.last?' · '+new Date(p.last).toLocaleDateString(locale(),{day:'numeric',month:'short'}):''}</small></span>:<span className="gt-stat"><small className="gt-new">{tt('Nog niet geoefend')}</small></span>};
  const often=[...new Set(Object.values(prog).flatMap(p=>p.often))].slice(0,8);
  const tile=(k:GameKind,icon:React.ReactNode,title:string,sub:string,ok:boolean,why:string)=><button key={k} className={'game-tile gt-'+k} disabled={!ok} onClick={()=>setGame(k)}><span className="gt-ic" aria-hidden>{icon}</span><b>{title}</b><small>{ok?sub:why}</small>{ok&&info(k)}</button>;

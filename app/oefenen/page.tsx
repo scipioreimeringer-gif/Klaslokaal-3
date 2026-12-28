@@ -56,7 +56,7 @@ function Page(){
    {/* v114: one clear start (open homework, then the daily route); every other choice under "Zelf een oefening kiezen" */}
    {rel&&<OpenHomeworkCard studentId={rel.id}/>}
    {rel&&<div className="sd-top oef-top"><RouteCard key={rel.id} studentId={rel.id} level={full?.level||level} lang={code}/><ForYouCard key={'fy'+rel.id} studentId={rel.id} lang={code} level={level}/></div>}
-   {/* v196 (owner): no fold any more; the exercises stand on the page at once */}
+   {/* v197 (owner): no fold any more; the exercises stand on the page at once */}
    <section className="card games-card oef-choose" aria-labelledby="kies"><div className="oef-head"><span className="oef-badge"><Gamepad2 size={22} aria-hidden/></span><div><h2 id="kies">{t('Zelf een oefening kiezen')}</h2><p className="muted">{t('Spelletjes met je woorden of oefeningen over een onderwerp')}</p></div><span className="tag">{languageName(code)} · {level}</span></div>
     <VocabGames key={code+'|'+level+'|'+(rel?.id||'self')} studentId={rel?.id||null} lang={code} level={level} start={spel}/></section>
    {/* v71: "Oefenen" from Mijn leerlijn opens this existing generator with that grammar topic as focus */}
