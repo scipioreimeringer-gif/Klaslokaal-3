@@ -2863,3 +2863,18 @@ html body .route-between .button{justify-self:center}
 @media(max-width:640px){.dp-page:has(.route) .page-head h1{display:none}.route .game{gap:10px}.route .flipcard{height:150px}}
 .route div.drill-result p{display:block}.route .drill-result p svg{vertical-align:-3px}
 @media(max-width:640px){.route .game:has(.flipcard) .pr-intro{display:none}}
+
+/* === v211: the listen button, and for the teacher what was practised and what often goes wrong === */
+.listen{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:6px 14px;border:1px solid #c9dfe0;border-radius:999px;background:#fff;color:#0d5c63;font-size:14px;font-weight:600;cursor:pointer}
+.listen:hover{background:#eef7f7}.listen.on{background:#0d5c63;border-color:#0d5c63;color:#fff}.listen:focus-visible{outline:2px solid #13A89E;outline-offset:2px}
+.dp-feedback .listen,.drill-result .listen{justify-self:start;margin:4px 0}
+.prv{display:grid;gap:10px;margin-bottom:16px}.prv h4,.prv p,.prv .chips{margin:0}.prv h4{font-size:15px}.prv h4 small{font-weight:500}.prv .linklike{justify-self:start}
+.prv-wrong{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px;margin:0;padding:0;list-style:none}
+.prv-wrong li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-content:start;padding:12px 14px;border-radius:12px;background:#fdf6ea}
+.prv-wrong small{grid-column:1/-1;font-size:13.5px;line-height:1.45;overflow-wrap:anywhere}.prv-n{color:#8f5a0a;font-size:13px;font-weight:600}
+.gram-fold{border:1px solid #dfe8e9;border-radius:12px;margin-bottom:8px;background:#fff}.gram-fold>summary{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px;cursor:pointer;list-style:none}.gram-fold>summary::-webkit-details-marker{display:none}
+.gram-fold>summary::after{content:"";width:8px;height:8px;margin-left:auto;border-right:2px solid #5b6b76;border-bottom:2px solid #5b6b76;transform:rotate(45deg) translateY(-2px)}.gram-fold[open]>summary::after{transform:rotate(225deg)}.gram-fold>summary:focus-visible{outline:2px solid #13A89E;outline-offset:2px;border-radius:12px}
+.gram-fold>summary .on{color:#0d5c63}.gram-fold .gram-pick{padding:4px 12px 12px}
+.route-again{display:grid;justify-items:center;gap:10px;width:100%;padding:14px;border-radius:14px;background:#fdf6ea}.route-again p{margin:0}.route-redo{margin:0;font-size:17px}
+.rem-open{display:inline-flex;align-items:center;gap:6px;justify-self:start}.route-end .rem-open{justify-self:center}
+.rem{display:grid;gap:10px;padding:14px 16px;border:1px solid #dfe8e9;border-radius:14px;background:#fff;text-align:left}.rem p{margin:0}.rem label{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-weight:600}.rem input{width:auto}

@@ -5,7 +5,7 @@
 // a new login or another device continues exactly there; nothing is generated again when a route is resumed.
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import Link from 'next/link';
-import {Sparkles,Play,Flame,Zap,CheckCircle2,ArrowRight,X,Clock3,Shuffle,PartyPopper} from 'lucide-react';
+import {Sparkles,Play,Flame,Zap,CheckCircle2,ArrowRight,X,Clock3,Shuffle,PartyPopper,RotateCcw} from 'lucide-react';
 import {t} from '../lib/i18n';
 import {supabase} from '../lib/supabase';
 import {useExplainLang} from './ExplainLang';
@@ -13,7 +13,9 @@ import {useGameSets,Flashcards,Quiz,Typing,TypeGame,Match,type Ctx,type GameSets
 import {DailyPlayer,useDaily,useAutoPrepare} from './DailyPractice';
 import {WordDaily,useWordPractice} from './WordDaily';
 import {endSession,startSession,WordRound} from './WordSession';
-import type {Row} from './WordExercises';
+import {WordPlayer,type Row} from './WordExercises';
+import {Reminder} from './Reminder';
+import {toRedo} from '../lib/wordex/session';
 import {isWx,lastWx} from '../lib/wordex/session';
 import {topicTitle} from '../lib/wordex/topics';
 import {useStats} from './Progress';
@@ -27,7 +29,7 @@ import {WaitBar} from './PrepLoader';
 
 const today=()=>new Date().toLocaleDateString('en-CA');
 const lsKey=(sid:string,day:string)=>'teachy-route-'+sid+'-'+day;
-type R=RouteState&{rs?:number;topics?:string[];words?:string[];/* v207: words and topics that went wrong in the exercise rounds */miss?:string[];missed?:string[];/* v106: cards of the current round already done (flashcards come back inside a round) */dk?:string[]};
+type R=RouteState&{rs?:number;topics?:string[];words?:string[];/* v207: words and topics that went wrong in the exercise rounds */miss?:string[];missed?:string[];/* v211: the exercises that went wrong, and whether they were done again */redo?:string[];redone?:boolean;/* v106: cards of the current round already done (flashcards come back inside a round) */dk?:string[]};
 
 /** Today's route of one relation: the server copy (daily_runs.route) first, this device as fallback. */
 export function useRoute(studentId:string){
@@ -58,18 +60,19 @@ export function DailyRoute({studentId,lang,level,userId,mode='daily',autoStart=f
  const r=mode==='daily'?daily.route:mixed;
  const save=(x:R)=>mode==='daily'?daily.save(x):setMixed(x);
  const [ex]=useExplainLang(lang,studentId);const wp=useWordPractice(studentId,lang); // v160: the new exercises replace the ten questions once they are switched on
+ const [again,setAgain]=useState(false); // v211
  const [between,setBetween]=useState<{name:string;score:number;total:number;xp:number}|null>(null);const planning=useRef(false);
  // plan once: today's route is stored and reused; a mixed practice gets a fresh plan (new seed) every time
  useEffect(()=>{if(!sets)return;
   if(mode==='daily'&&daily.route===null&&wp){const old=()=>save(planRoute(day,available(sets),{level:lvl,ownErrors:sets.errors.filter(x=>x.source==='own').length}));
    // v207: with the new exercises the whole session is planned at once: cards, words, a round per grammar topic, mistakes of the lesson
-   if(!wp.enabled)old();else if(!planning.current){planning.current=true;void startSession({studentId,lang,perDay:wp.per_day,day,sets,own:own||[]}).catch(()=>null).then(async x=>{if(x)save(x);else if(!await daily.reload())old()})}}
+   if(!wp.enabled)old();else if(!planning.current){planning.current=true;void startSession({studentId,lang,perDay:wp.per_day,day,ex,sets,own:own||[]}).catch(()=>null).then(async x=>{if(x)save(x);else if(!await daily.reload())old()})}}
   if(mode==='mixed'&&!mixed)setMixed(planRoute(day,available(sets),{level:lvl,mixed:true}))},[sets,daily.route,mixed,wp]);// eslint-disable-line react-hooks/exhaustive-deps
  const startPos=useRef<{cur:number;pos:number;dk?:string[]}|null>(null);
  if(r&&(!startPos.current||startPos.current.cur!==r.cur))startPos.current={cur:r.cur,pos:r.pos,dk:r.dk};
  const live=useRef(r);live.current=r;
- function step(ok:boolean,kind:RoundKind,key?:string,miss?:string){const x=live.current;if(!x||x.done)return;if(kind==='match'&&!ok)return;
-  const next={...x,pos:x.pos+1,rs:(x.rs||0)+(ok?1:0),...(key?{dk:[...(x.dk||[]),key]}:{}),...(miss?{miss:[...(x.miss||[]),miss]}:{})};live.current=next;save(next)}
+ function step(ok:boolean,kind:RoundKind,key?:string,miss?:string,redo?:string){const x=live.current;if(!x||x.done)return;if(kind==='match'&&!ok)return;
+  const next={...x,pos:x.pos+1,rs:(x.rs||0)+(ok?1:0),...(key?{dk:[...(x.dk||[]),key]}:{}),...(miss?{miss:[...(x.miss||[]),miss]}:{}),...(redo?{redo:[...(x.redo||[]),redo]}:{})};live.current=next;save(next)}
  function finish(score:number,total:number,first=false,topics?:string[]){const x=live.current;if(!x||x.done)return;const rd=x.rounds[x.cur];
   const xp=roundXp(rd.kind,total,first||isWx(rd.kind)&&x.cur===lastWx(x));const cur=x.cur+1;const done=cur>=x.rounds.length;
   if(isWx(rd.kind)&&x.cur===lastWx(x)){const nums=x.rounds.map((y,i)=>isWx(y.kind)?i===x.cur?{score,total}:x.res[i]:null).filter(Boolean) as {score:number;total:number}[],miss=[...new Set(x.miss||[])];
@@ -90,7 +93,10 @@ export function DailyRoute({studentId,lang,level,userId,mode='daily',autoStart=f
   {between.xp>0&&<p className="xp-earned"><Zap size={15}/> {t('+{0} XP',between.xp)}</p>}
   <p className="muted">{t('Volgende: {0}',roundName(nx))}</p>
   <button className="button big" autoFocus onClick={()=>setBetween(null)}>{t('Volgende ronde')} <ArrowRight size={16}/></button></div></div>}
- if(r.done)return <div className="route">{head}<RouteEnd studentId={studentId} lang={lang} r={r} mode={mode} again={()=>{setBetween(null);setSeed(s=>(s*48271+11)%2147483647);setMixed(null)}}/></div>;
+ const redo=r.done&&mode==='daily'&&!r.redone?toRedo<Row>(r):[];
+ // v211: the mistakes of today once more, at once. Nothing is stored: the first answer counts and decides when it comes back
+ if(again&&redo.length)return <div className="route">{head}<h3 className="route-redo">{t('Je fouten van vandaag, nog een keer')}</h3><WordPlayer items={redo} lang={lang} studentId={studentId} onEnd={()=>{setAgain(false);if(live.current)save({...live.current,redone:true})}} onReport={async e=>{const x=await supabase()!.rpc('report_word_exercise',{p_id:e.id,p_note:''});if(x.error)throw new Error(x.error.message)}}/></div>;
+ if(r.done)return <div className="route">{head}<RouteEnd studentId={studentId} lang={lang} r={r} mode={mode} redo={redo.length} onRedo={()=>setAgain(true)} again={()=>{setBetween(null);setSeed(s=>(s*48271+11)%2147483647);setMixed(null)}}/></div>;
  const ctx:Ctx={studentId,lang,level:lvl,ex,by:mode==='daily'?'daily':'student',onStep:(ok,k)=>step(ok,rd.kind,k)};
  const from=startPos.current?.pos||0;const doneKeys=new Set(startPos.current?.dk||[]); // snapshot at the start of the round (the deck stays stable while playing)
  const items=rd.kind==='flashcards'&&startPos.current?.dk?(rd.items as Card[]).filter(c=>!doneKeys.has(c.key)):(rd.items||[]).slice(from);const quit=(label:string)=>{if(label==='')window.location.assign('/oefenen');};
@@ -101,7 +107,7 @@ export function DailyRoute({studentId,lang,level,userId,mode='daily',autoStart=f
  return <div className="route">{head}
   {rd.kind==='daily'?wp===undefined?<div className="loader small"/>:(old=>wp.enabled?<WordDaily studentId={studentId} lang={lang} userId={userId} perDay={wp.per_day} autoStart={autoStart} old={old} onRoundDone={(s,tot,first,topics)=>finish(s,tot,first,topics)}/>:old)(<DailyPlayer studentId={studentId} level={level} lang={lang} userId={userId} autoStart={autoStart} onRoundDone={(s,tot,first,topics)=>finish(s,tot,first,topics)}/>)
   :isWx(rd.kind)?<WordRound key={key} items={rd.items as Row[]} from={from} lang={lang} studentId={studentId} day={day} carded={new Set(r.rounds.filter(x=>x.kind==='flashcards').flatMap(x=>(x.items as Card[]).map(c=>c.vocabId||'')))}
-    onStep={ok=>{const e=(rd.items as Row[])[live.current?.pos||0];step(ok,rd.kind,undefined,ok||!e?undefined:e.topic?'#'+e.topic:e.term)}} onDone={()=>finish(live.current?.rs||0,rd.n,false,rd.topic?[t(topicTitle(rd.topic))]:[])}/>
+    onStep={ok=>{const e=(rd.items as Row[])[live.current?.pos||0];step(ok,rd.kind,undefined,ok||!e?undefined:e.topic?'#'+e.topic:e.term,ok||!e?undefined:e.id)}} onDone={()=>finish(live.current?.rs||0,rd.n,false,rd.topic?[t(topicTitle(rd.topic))]:[])}/>
   :rd.kind==='flashcards'?<Flashcards key={key} deck={items as Card[]} ctx={ctx} onDone={done}/>
   :rd.kind==='typing'?<Typing key={key} deck={items as Card[]} ctx={ctx} onDone={done}/>
   :rd.kind==='quiz'?<Quiz key={key} deck={items as Card[]} pool={sets.quizPool} extra={sets.gquiz.slice(0,2)} ctx={ctx} onDone={done}/>
@@ -114,7 +120,7 @@ export function DailyRoute({studentId,lang,level,userId,mode='daily',autoStart=f
 
 function AutoNext({go}:{go:()=>void}){const once=useRef(false);useEffect(()=>{if(!once.current){once.current=true;go()}},[go]);return <div className="loader small"/>}
 
-function RouteEnd({studentId,lang,r,mode,again}:{studentId:string;lang:string;r:R;mode:'daily'|'mixed';again:()=>void}){
+function RouteEnd({studentId,lang,r,mode,again,redo,onRedo}:{redo:number;onRedo:()=>void;studentId:string;lang:string;r:R;mode:'daily'|'mixed';again:()=>void}){
  const {d}=useStats([studentId]);const [goal]=useWeekGoal(lang);const m=useMemo(()=>d?motivationOf(d,goal):null,[d,goal]);
  const answered=r.res.reduce((a,b)=>a+b.total,0),correct=r.res.reduce((a,b)=>a+b.score,0),xp=r.res.reduce((a,b)=>a+b.xp,0);const lv=m?levelOf(m.xp.total):null;
  return <div className="route-end">
@@ -122,11 +128,14 @@ function RouteEnd({studentId,lang,r,mode,again}:{studentId:string;lang:string;r:
   <h2>{mode==='daily'?t('Dagdoel bereikt!'):t('Gemengde oefening klaar!')}</h2>
   <div className="route-end-nums"><span><b>{answered}</b><small>{t('vragen beantwoord')}</small></span><span><b>{correct}</b><small>{t('goed')}</small></span><span className="tone-violet"><b>+{xp}</b><small>{t('XP')}</small></span>{m&&<span className="tone-gold"><b>{m.s.st.current}</b><small>{t('dagen op rij')}</small></span>}</div>
   {lv&&<div className="route-lv"><small>{t('Level {0}',lv.level)} · {t('Nog {0} XP tot level {1}',lv.toNext,lv.level+1)}</small><div className="bar"><span style={{width:(lv.into/lv.need*100)+'%'}}/></div></div>}
+  {redo>0&&<div className="route-again"><p>{redo===1?t('Eén oefening ging nog niet goed.'):t('{0} oefeningen gingen nog niet goed.',redo)}</p><button type="button" className="button" autoFocus onClick={onRedo}><RotateCcw size={15} aria-hidden/> {t('Nog een keer doen')}</button></div>}
+  {r.redone&&<p className="small" role="status"><CheckCircle2 size={15} className="ok-ic" aria-hidden/> {t('Je hebt je fouten nog een keer geoefend.')}</p>}
   {!!r.topics?.length&&<div className="dp-list"><h4>{t('Geoefende grammatica')}</h4><ul className="chips">{[...new Set(r.topics)].slice(0,6).map(x=><li key={x}>{x}</li>)}</ul></div>}
   {!!r.words?.length&&<div className="dp-list"><h4>{t('Geoefende woorden')}</h4><ul className="chips">{[...new Set(r.words)].slice(0,10).map(x=><li key={x}>{x}</li>)}</ul></div>}
-  <div className="row">{mode==='mixed'?<button className="button" onClick={again}><Shuffle size={15}/> {t('Nog een gemengde oefening')}</button>:<Link className="button" href={'/oefenen/dagelijks?student='+encodeURIComponent(studentId)+'&mix=1'}><Shuffle size={15}/> {t('Verder oefenen')}</Link>}
+  <div className="row">{mode==='mixed'?<button className="button" onClick={again}><Shuffle size={15}/> {t('Nog een gemengde oefening')}</button>:<Link className={'button'+(redo?' secondary':'')} href={'/oefenen/dagelijks?student='+encodeURIComponent(studentId)+'&mix=1'}><Shuffle size={15}/> {t('Verder oefenen')}</Link>}
    <Link className="button secondary" href="/">{t('Terug naar Overzicht')}</Link></div>
   {mode==='daily'&&<p className="muted small">{t('Morgen staan er nieuwe oefeningen voor je klaar.')}</p>}
+  {mode==='daily'&&<Reminder/>}
  </div>
 }
 

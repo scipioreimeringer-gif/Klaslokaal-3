@@ -1,7 +1,7 @@
 'use client';
 // v155/v160: word exercises made in advance. Teacher: choose the grammar, make exercises, look at them with every
 // right answer, try them as the learner would. A student sees them only when the teacher switches them on for that student (word_practice.enabled).
-import {useCallback, useEffect, useMemo, useState} from 'react';
+import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {ArrowRight, Check, Flag, Lightbulb, Play, Plus, RotateCcw, Sparkles, Trash2, X} from 'lucide-react';
 import {supabase} from '../lib/supabase';
 import {t, tIn} from '../lib/i18n';
@@ -21,6 +21,8 @@ import {Gapped} from './ExerciseBits';
 import {bankLevel} from '../lib/wordex/levelWords';
 import {lengthOf, LENGTHS} from '../lib/wordex/session';
 import {readSession} from './WordSession';
+import {Listen} from './Listen';
+import {inOwnLanguage} from '../lib/wordex/meanings';
 
 export type Row = Exercise & {id: string; used_on?: string | null; /** v165: how often the word itself was right in a row (steps.ts) */ right?: number; status: 'active' | 'reported'; reported_by?: string | null; report_note?: string; created_at: string};
 
@@ -34,13 +36,13 @@ function Hint({name, ex, lang, after}: {name: string; ex: string; lang: string; 
 /** One exercise after the other. No AI: the right answers are stored with the exercise. */
 export function WordPlayer({items, lang, studentId, from = 0, onClose, onReport, onAnswer, onEnd}: {items: Row[]; lang: string; studentId: string; /** v160: continue here after a refresh */ from?: number; onClose?: () => void; onReport: (e: Row) => Promise<void>; onAnswer?: (e: Row, mark: Mark, given: string[]) => void; /** v160: instead of the end screen */ onEnd?: () => void}) {
   const [ex, setEx] = useExplainLang(lang, studentId), [i, setI] = useState(from), [given, setGiven] = useState<string[]>([]), [mark, setMark] = useState<Mark | null>(null), [score, setScore] = useState(0), [reported, setReported] = useState(false), [helped, setHelped] = useState(0), [near, setNear] = useState<Note | null>(null);
-  const q = items[i], tx = (k: string, ...a: unknown[]) => tIn(ex, k, ...a);
+  const raw = items[i], q = raw && inOwnLanguage(raw, lang, ex) /* v211: the meaning in the language of the learner */, tx = (k: string, ...a: unknown[]) => tIn(ex, k, ...a);
   if (!q) return <div className="we-player" role="status"><h4>{t('{0} van {1} goed', score, items.length)}</h4>{onClose && <button type="button" className="button" onClick={onClose}>{t('Sluiten')}</button>}</div>;
   const v = viewOf(q, q.right), asked = {...q, answers: v.answers, letter: v.letter}, help = helpFor(q, v), shown = help.slice(0, helped);
   const parts = gapParts(q.sentence), gaps = parts.length - 1, done = mark === 'correct' || mark === 'wrong' || mark === 'shown', full = Array.from({length: gaps}, (_, n) => given[n] || ''), ready = full.every((x, n) => x.trim() || v.loose && n > 0);
-  function check(a: string[]) { const m = judge(a, asked); setGiven(a); setMark(m); setNear(m === 'near' ? nearText(a, asked) : null); if (m === 'typo' || m === 'near') return; if (m === 'correct') setScore(s => s + 1); onAnswer?.(q, m, a); }
+  function check(a: string[]) { const m = judge(a, asked); setGiven(a); setMark(m); setNear(m === 'near' ? nearText(a, asked) : null); if (m === 'typo' || m === 'near') return; if (m === 'correct') setScore(s => s + 1); onAnswer?.(raw, m, a); }
   // the last help is the word itself: not counted as right, and it comes back tomorrow
-  function more() { const n = helped + 1; setHelped(n); if (help[n - 1]?.k === 'word') { setMark('shown'); onAnswer?.(q, 'shown', []); } }
+  function more() { const n = helped + 1; setHelped(n); if (help[n - 1]?.k === 'word') { setMark('shown'); onAnswer?.(raw, 'shown', []); } }
   function next() { if (onEnd && i + 1 >= items.length) { onEnd(); return; } setI(n => n + 1); setGiven([]); setMark(null); setNear(null); setHelped(0); setReported(false); }
   const cue = (v.cue || v.hints.length > 0) && <span className="we-cue">({v.cue}{v.hints.map((h, n) => <span key={h}>{(v.cue || n) ? ', ' : ''}<Hint name={h} ex={ex} lang={lang} after={n === v.hints.length - 1 ? ')' : ''}/></span>)}{v.hints.length ? '' : ')'}</span>;
   return <div className="we-player">
@@ -56,13 +58,14 @@ export function WordPlayer({items, lang, studentId, from = 0, onClose, onReport,
       {mark === 'near' && near && <p className="dp-hintbox" role="status"><b>{tx(near.k, ...(near.a || []))}</b> {tx('Probeer het nog een keer. Dit telt niet als fout.')}</p>}
       {!done && shown.length > 0 && <p className="we-help" role="status">{shown.map(h => <span key={h.k}>{h.k === 'meaning' ? tx('Betekenis: {0}', h.text) : tx('Eerste letter: {0}', h.text)}</span>)}</p>}
       {!done && <div className="row wrap">{!q.options.length && <button type="submit" className="button" disabled={!ready}>{t('Controleren')}</button>}
-        {helped < help.length ? <button type="button" className="button secondary" onClick={more}><Lightbulb size={15} aria-hidden/> {help[helped].k === 'word' ? t('Hulp: toon het woord') : t('Hulp')}</button> : <button type="button" className="linklike" onClick={() => { setMark('wrong'); onAnswer?.(q, 'wrong', []); }}>{t('Weet ik niet')}</button>}</div>}
+        {helped < help.length ? <button type="button" className="button secondary" onClick={more}><Lightbulb size={15} aria-hidden/> {help[helped].k === 'word' ? t('Hulp: toon het woord') : t('Hulp')}</button> : <button type="button" className="linklike" onClick={() => { setMark('wrong'); onAnswer?.(raw, 'wrong', []); }}>{t('Weet ik niet')}</button>}</div>}
       {done && <div className={'dp-feedback ' + (mark === 'correct' ? 'ok' : 'bad')} role="status"><b>{mark === 'correct' ? tx('Goed!') : mark === 'shown' ? tx('Dit is het woord. Morgen komt het terug.') : tx('Nog niet helemaal.')}</b>
         {mark !== 'correct' && <p className="dp-right">{tx('Goed is:')} <b>{filled(q.sentence, q.answers[0])}</b></p>}
+        <Listen text={/^los-/.test(q.variant) ? q.term : filled(q.sentence, (mark === 'correct' && q.answers.find(a => judge(given, {...asked, answers: [a], extra: {}}) === 'correct')) || q.answers[0])} lang={lang}/>
         {q.form === 'order' && q.answers.length > 1 && <p className="small">{tx('Ook goed:')} {q.answers.filter(a => mark !== 'correct' ? a !== q.answers[0] : judge(given, {...q, answers: [a], extra: {}}) !== 'correct').map(a => filled(q.sentence, a)).join(' · ')}</p>}
         {mark !== 'correct' && <NoteList className="dp-notes" notes={q.notes.slice(0, 1)} ex={ex}/>}
         <button type="button" className="button" autoFocus onClick={next}>{i + 1 < items.length ? <>{t('Doorgaan')} <ArrowRight size={15}/></> : t('Afronden')}</button></div>}
-      <p className="we-report">{reported ? <span className="muted small" role="status">{tx('Gemeld. Je docent bekijkt deze oefening.')}</span> : <button type="button" className="linklike small" onClick={() => void onReport(q).then(() => setReported(true))}><Flag size={13} aria-hidden/> {tx('Deze oefening klopt niet')}</button>}</p>
+      <p className="we-report">{reported ? <span className="muted small" role="status">{tx('Gemeld. Je docent bekijkt deze oefening.')}</span> : <button type="button" className="linklike small" onClick={() => void onReport(raw).then(() => setReported(true))}><Flag size={13} aria-hidden/> {tx('Deze oefening klopt niet')}</button>}</p>
     </form>
   </div>;
 }
@@ -74,7 +77,7 @@ export function WordExercises({studentId, lang}: {studentId: string; lang: strin
 }
 function Exercises({studentId, lang, onMissing}: {studentId: string; lang: string; onMissing: () => void}) {
   const [words, setWords] = useState<Word[] | null>(null), [topics, setTopics] = useState<string[]>([]), [rows, setRows] = useState<Row[]>([]), [wrong, setWrong] = useState<Focus[]>([]), [size, setSize] = useState<number | null>(null), [live, setLive] = useState(false);
-  const [busy, setBusy] = useState(false), [msg, setMsg] = useState(''), [err, setErr] = useState(''), [play, setPlay] = useState<Row[] | null>(null), [all, setAll] = useState(false), [level, setLevel] = useState('A1'), [step, setStep] = useState(-1);
+  const [busy, setBusy] = useState(false), [msg, setMsg] = useState(''), [err, setErr] = useState(''), [play, setPlay] = useState<Row[] | null>(null), [all, setAll] = useState(false), [level, setLevel] = useState('A1'), [step, setStep] = useState(-1), [openLevels, setOpenLevels] = useState<Set<string>>(new Set()), unfolded = useRef(false);
   const load = useCallback(async () => {
     const db = supabase()!;
     const [v, s, e, c, p, st] = await Promise.all([db.from('vocab_items').select('id,term,translation,pos,grammar,lang,source,status').eq('student_id', studentId).not('approved_at', 'is', null).limit(2000),
@@ -82,12 +85,15 @@ function Exercises({studentId, lang, onMissing}: {studentId: string; lang: strin
       db.from('word_schedule').select('vocab_id').eq('student_id', studentId).limit(1), db.from('word_practice').select('per_day,enabled').eq('student_id', studentId).maybeSingle(),
       db.from('students').select('level').eq('id', studentId).maybeSingle()]);
     if (v.error || s.error || e.error) { onMissing(); return; }
+    const picked = readyTopics((s.data || []).map(x => String(x.topic)), lang);
     setLevel(bankLevel(st.data?.level));
+    // v211: only the level of the learner and the levels with a choice are open; after that the teacher decides
+    if (!unfolded.current) { unfolded.current = true; setOpenLevels(new Set([bankLevel(st.data?.level), ...TOPICS.filter(x => picked.includes(x.code)).map(x => x.level)])); }
     setSize(c.error || p.error ? null : Number(p.data?.per_day) || PER_DAY);   // null = before v160.sql
     setLive(!p.error && !!p.data?.enabled);
     const list = practisable((v.data || []) as (Word & {lang: string | null; source: string | null})[], lang).filter(w => !w.lang || w.lang === lang);
     setWrong(await loadFocus(db, studentId, list, lang, new Date().toLocaleDateString('en-CA')));   // v192: mistakes from the published lesson reports
-    setWords(list); setTopics(readyTopics((s.data || []).map(x => String(x.topic)), lang)); setRows(((e.data || []) as Row[]).map(latest));
+    setWords(list); setTopics(picked); setRows(((e.data || []) as Row[]).map(latest));
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [studentId, lang]);
   useEffect(() => { if (hasTopics(lang)) void load(); }, [load, lang]);
@@ -122,9 +128,10 @@ function Exercises({studentId, lang, onMissing}: {studentId: string; lang: strin
     <p className="muted small">{t(live ? 'Je leerling krijgt deze oefeningen nu als dagelijkse oefeningen.' : 'Je leerling ziet deze oefeningen nog niet. Kies grammatica en probeer ze zelf.')}</p>
     <label className="row small"><input type="checkbox" checked={live} onChange={e => void show(e.target.checked)}/> <b>{t('Laten zien aan deze leerling')}</b></label>
     <h4 id="we-h">{t('Grammatica ({0} van {1})', topics.length, MAX_TOPICS)}</h4>
-    {LEVELS.map(level => ({level, list: TOPICS.filter(x => x.lang === lang && x.ready && x.level === level)})).filter(g => g.list.length).map(g => <div key={g.level} className="gram-level"><b className="muted small" id={'we-' + g.level}>{g.level}</b>
+    {LEVELS.map(level => ({level, list: TOPICS.filter(x => x.lang === lang && x.ready && x.level === level)})).filter(g => g.list.length).map(g => { const n = g.list.filter(x => topics.includes(x.code)).length; return <details key={g.level} className="gram-fold" open={openLevels.has(g.level)} onToggle={e => { const o = e.currentTarget.open; setOpenLevels(s => { if (s.has(g.level) === o) return s; const x = new Set(s); if (o) x.add(g.level); else x.delete(g.level); return x; }); }}>
+      <summary><b id={'we-' + g.level}>{g.level}</b> <span className="muted small">{t('{0} onderwerpen', g.list.length)}{n > 0 && <> · <b className="on">{t('{0} gekozen', n)}</b></>}</span></summary>
       <div className="gram-pick" role="group" aria-labelledby={'we-h we-' + g.level}>{g.list.map(x => { const on = topics.includes(x.code);
-        return <button key={x.code} type="button" className={on ? 'on' : ''} aria-pressed={on} disabled={!on && full} onClick={() => void toggle(x.code)}>{on && <Check size={14} aria-hidden/>}<span>{t(x.title)}</span></button>; })}</div></div>)}
+        return <button key={x.code} type="button" className={on ? 'on' : ''} aria-pressed={on} disabled={!on && full} onClick={() => void toggle(x.code)}>{on && <Check size={14} aria-hidden/>}<span>{t(x.title)}</span></button>; })}</div></details>; })}
     {!topics.length && <p className="muted small">{t('Niets gekozen: je leerling oefent alleen de woorden.')}</p>}
     {wrong.length > 0 && <><h4>{t('Fouten uit de les')}</h4><ul className="gram-errs">{wrong.map(f => { const on = topics.includes(f.topic); return <li key={f.topic}><b>{t(topicTitle(f.topic))}</b> <span className="muted">{f.count}×</span><small>{f.original} → <b>{f.corrected}</b></small>
       {on ? <small className="muted"><Check size={13} aria-hidden/> {t('Komt vaker terug in de oefeningen')}</small> : full ? <small className="muted">{t('Zet eerst een ander onderwerp uit om dit te oefenen.')}</small>
