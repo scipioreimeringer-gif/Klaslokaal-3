@@ -9,7 +9,7 @@ import {practisable} from '../lib/vocab/unit';
 import {gapParts} from '../lib/exercise';
 import {fits, type Word} from '../lib/wordex/plan';
 import {filled, judge, nearText, whole, type Exercise, type Mark} from '../lib/wordex/check';
-import {helpFor, viewOf} from '../lib/wordex/steps';
+import {helpFor, viewOf, wordsAsked} from '../lib/wordex/steps';
 import type {Note} from '../lib/grammar';
 import {hasTopics, HINTS, LEVELS, MAX_TOPICS, readyTopics, TOPICS, topicTitle, type TopicCode} from '../lib/wordex/topics';
 import {ExplainLangSelect, NoteList, useExplainLang} from './ExplainLang';
@@ -45,7 +45,7 @@ export function WordPlayer({items, lang, studentId, from = 0, onClose, onReport,
   return <div className="we-player">
     <div className="row between wrap"><small className="muted">{t('Vraag {0} van {1}', i + 1, items.length)}</small><span className="row"><ExplainLangSelect value={ex} onChange={setEx}/>{onClose && <button type="button" className="iconbtn" aria-label={t('Sluiten')} title={t('Sluiten')} onClick={onClose}><X size={16}/></button>}</span></div>
     <form key={q.id} onSubmit={e => { e.preventDefault(); if (!done && ready) check(full); }}>
-      <p className="dp-sub">{tx(v.instruction)}</p>
+      <p className="dp-sub">{tx(v.instruction)}{!done && wordsAsked(q) > 0 && <> <b>{tx('Het antwoord bestaat uit {0} woorden.', wordsAsked(q))}</b></>}</p>
       {q.form === 'order' && cue}
       <div className="we-sentence">{parts.map((p, n) => <span key={n}>{q.form === 'order' && !done && n === gaps ? '' : p}{n < gaps && (done ? <b className={mark === 'correct' ? 'ok' : 'bad'}>{mark === 'shown' ? q.answers[0][n] : whole(given, asked)[n] || (v.loose && mark === 'correct' ? '' : '…')}</b>
         : q.options.length ? <span className="gap"><span className="sr-only">{t('(invulplek)')}</span></span>

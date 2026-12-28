@@ -100,7 +100,7 @@ Code: `lib/wordex/` (generator `plan.ts`, controle `check.ts`, stappen `steps.ts
 
 - Leerlingen zien de oefeningen pas als de docent uitdrukkelijk akkoord geeft. Geen AI-aanroep per klik van de leerling.
 - Alleen fictieve leerlingen en de testomgeving. Geen namen of contactgegevens naar de AI.
-- Braziliaans Portugees (v197) heeft dezelfde opzet met eigen grammatica: 32 onderwerpen, niet uit het Nederlands vertaald. Alleen vaste zinnen, ook bij woorden. Vormen met tu, vós en Europees Portugees worden niet gevraagd.
+- Braziliaans Portugees (v197, v206) heeft dezelfde opzet met eigen grammatica: 67 onderwerpen van A1 tot en met C1, niet uit het Nederlands vertaald. Alleen vaste zinnen, ook bij woorden. Vormen met tu, vós en Europees Portugees worden niet gevraagd.
 - Engels (v199) heeft dezelfde opzet met eigen grammatica: 60 onderwerpen, A1 t/m C1, niet uit het Nederlands vertaald. Alleen vaste zinnen, ook bij woorden. Britse spelling; Amerikaanse spelling en korte of lange vormen (don't, do not) zijn ook goed.
 - **Elke dag zes korte rondes (v207, wens docent 28 december 2026):** 5 flashcards, 6 woorden invullen, 3 zinnen per gekozen grammaticaonderwerp (hoogstens 3 onderwerpen) en 3 fouten uit de eigen lessen; zijn er minder dan zes rondes, dan komt woorden koppelen erbij. Ongeveer 12 minuten. De docent kiest per leerling Kort, Gewoon of Lang.
 - **Woorden komen vanzelf (v207):** eerst woorden van het canvas en uit de les, bij te weinig woorden van het niveau van de leerling. Elke dag minstens 2 nieuwe. Weigert de docent een woord, dan komt het niet terug. Kiest de docent "eerst goedkeuren", dan wachten woorden van het canvas daarop.

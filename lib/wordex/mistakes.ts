@@ -28,10 +28,14 @@ const BY_KEY_PT: Record<string, TopicCode> = {articles: 'pt-article', gender: 'p
   object_pronouns: 'pt-object', pronouns: 'pt-object', imperative: 'pt-imperative', por_para: 'pt-porpara', connectors: 'pt-conjunction', conjunctions: 'pt-conjunction', subjunctive: 'pt-subjunctive', conditional: 'pt-conditional', relative_clause: 'pt-relative', relative_pronoun: 'pt-relative',
   passive: 'pt-passive', pluperfect: 'pt-pluperfect', infinitive: 'pt-personalinf', regencia: 'pt-verbprep', prepositions: 'pt-verbprep', crase: 'pt-crase'};
 const CONTRACTED = /^(d[oa]s?|n[oa]s?|a[oà]s?|ao|aos|à|às|pel[oa]s?|n?d?ess[ea]s?|n?um|n?uma)$/;
+const NAMED_PT: [RegExp, TopicCode][] = [[/diminutiv|verkleinwoord/, 'pt-diminutive'], [/superlativ|overtreffende/, 'pt-superlative'], [/\bsaber\b.*\bconhecer\b/, 'pt-know'], [/\ba gente\b/, 'pt-pronoun'], [/discurso indireto|indirecte rede/, 'pt-reported'], [/colocação pronominal/, 'pt-clitic'],
+  [/futuro do presente/, 'pt-futuresimple'], [/verbos? moda(l|is)/, 'pt-modal'], [/perfeito composto/, 'pt-perfcomp'], [/\bmuito\b.*\bmuitos?\b/, 'pt-much'], [/\bbem\b.*\bbom\b|\bbom\b.*\bbem\b/, 'pt-adverb'], [/^horas$|dizer as horas/, 'pt-time']];
 function topicOfPt(e: Pick<Err, 'original' | 'corrected' | 'category' | 'category_key'>): TopicCode | null {
   if (NOT_GRAMMAR.has(e.category_key)) return null;
   const c = String(e.category || '').toLowerCase(), to = diffSpan(e.original, e.corrected).to.split(' ').filter(Boolean), was = diffSpan(e.original, e.corrected).from.split(' ').filter(Boolean);
   if (/ser\s*(e|en|x|×|\/|ou|of|vs\.?)\s*estar/.test(c)) return 'pt-serestar'; if (/\bcrase\b/.test(c)) return 'pt-crase'; if (/\bpor\b.*\bpara\b/.test(c)) return 'pt-porpara'; if (/contraç|samentrekking/.test(c)) return 'pt-contraction';
+  // v206: only names that can mean one topic
+  for (const [name, topic] of NAMED_PT) if (name.test(c)) return topic;
   if (/futuro do subjuntivo/.test(c)) return 'pt-futuresubj'; if (/imperfeito do subjuntivo/.test(c)) return 'pt-imperfectsubj'; if (/subjuntivo|subjunctive/.test(c)) return 'pt-subjunctive';
   if (/imperfeito/.test(c) && !/perfeito\s*(x|×|e|of|ou|versus|vs)/.test(c)) return 'pt-imperfect'; if (/perfeito/.test(c) && !/imperfeito|mais-que/.test(c)) return 'pt-perfect'; if (/gerúndio|gerund/.test(c)) return 'pt-gerund';
   if (e.category_key === 'prepositions') return [...to, ...was].some(x => /^(por|pel[oa]s?)$/.test(x)) && [...to, ...was].some(x => /^(para|pra|pro)$/.test(x)) ? 'pt-porpara' : to.length === 1 && CONTRACTED.test(to[0]) ? 'pt-contraction' : 'pt-verbprep';
