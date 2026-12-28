@@ -47,6 +47,14 @@ jobs:
             echo "::notice title=$p::$(tr -s '\n ' ' ' < $p.txt | cut -c1-600)"
           done
           grep -qi google start.txt || { echo '::error::the sign-in page is not on the screen'; exit 1; }
+      - name: Does the version for a real iPhone build too? (the same step as in testflight.yml)
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -archivePath build/App.xcarchive CURRENT_PROJECT_VERSION=${{ github.run_number }} CODE_SIGNING_ALLOWED=NO -quiet archive
+          plutil -lint ios/ExportOptions.plist
+          p=build/App.xcarchive/Products/Applications/App.app
+          echo "::notice title=iphone::$(plutil -extract CFBundleIdentifier raw $p/Info.plist) $(plutil -extract CFBundleShortVersionString raw $p/Info.plist) build $(plutil -extract CFBundleVersion raw $p/Info.plist) $(du -sh $p | cut -f1)"
+          test -f $p/public/index.html && test -f $p/PrivacyInfo.xcprivacy
+        working-directory: mobile
       - uses: actions/upload-artifact@v4
         if: always()
         with:

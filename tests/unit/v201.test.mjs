@@ -26,3 +26,10 @@ test('the app says why it asks for camera, microphone and speech', () => {
   const p = read('mobile/ios/App/App/Info.plist');
   for (const k of ['NSCameraUsageDescription', 'NSMicrophoneUsageDescription', 'NSSpeechRecognitionUsageDescription']) assert.match(p, new RegExp('<key>' + k + '</key>\\s*<string>[^<]{30,}'));
 });
+test('sending to TestFlight happens only by hand and from main, and the key is never in the code', () => {
+  const w = read('.github/workflows/testflight.yml');
+  assert.match(w, /^on: workflow_dispatch$/m);
+  assert.match(w, /if: github\.ref == 'refs\/heads\/main'/);
+  for (const k of ['APPLE_TEAM_ID', 'ASC_ISSUER_ID', 'ASC_KEY_ID', 'ASC_KEY_P8']) assert.ok(w.includes('${{ secrets.' + k + ' }}'), k);
+  assert.doesNotMatch(w + read('mobile/ios/ExportOptions.plist'), /BEGIN PRIVATE KEY/);
+});

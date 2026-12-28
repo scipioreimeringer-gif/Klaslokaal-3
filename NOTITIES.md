@@ -449,6 +449,7 @@ Pas aan voor leerlingen na uitdrukkelijk akkoord.
 - Inloggen gaat via het browservenster van iOS en komt terug op `lingavio://login`. In Supabase bij Redirect URLs toevoegen: `lingavio://login/**`.
 - Alleen in de app: dagelijkse herinnering bij Instellingen (op de telefoon zelf gepland) en de knop "Inloggen met een wachtwoord" voor Apples keurders. Beheer zit niet in de app.
 - Proefbouw zonder Apple-account: GitHub Actions `iphone-app` (simulator, met schermfoto's).
+- Naar TestFlight: GitHub Actions `testflight`, alleen met de hand en vanaf `main`. Vraagt vier geheimen in GitHub (staan bovenin het bestand); de databasewaarden leest hij van www.lingavio.com. Nog nooit gedraaid: dat kan pas met het Apple-account.
 
 ## v203 — gekozen grammatica geeft altijd oefeningen (melding eigenaar 28 december 2026)
 - Koos de docent een onderwerp dat boven het niveau van de leerling begint, dan kwamen er 0 oefeningen, met de onjuiste melding dat er geen goedgekeurde zinnen zijn. Nu krijgt de leerling de makkelijkste zinnen van dat onderwerp (`bankFor`) en ziet de docent vanaf welk niveau het onderwerp begint (`startsAbove`). Geldt voor Nederlands, Portugees en Engels. Geen SQL.
