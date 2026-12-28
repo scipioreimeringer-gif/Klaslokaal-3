@@ -425,7 +425,7 @@ Pas aan voor leerlingen na uitdrukkelijk akkoord.
 
 ## v199 — dagelijkse oefeningen voor Engels (wens eigenaar 28 december 2026)
 - Zelfde opzet als Portugees: aangevinkte grammatica, eigen woorden en fouten uit gepubliceerde lesverslagen. 60 onderwerpen (A1 tot en met C1) met 720 vaste zinnen, nr 7001-7720, en 100 zinnen bij woorden, nr 8001-8100 (`lib/wordex/bankEn.ts`). Niets gaat naar OpenAI.
-- **Verborgen**: `EN_ON = false` in `lib/wordex/topics.ts`. Docent en leerling zien niets tot de eigenaar akkoord geeft. Dan eerst `supabase/v199.sql` (na v195), daarna `EN_ON = true`.
+- Aan sinds het akkoord van de eigenaar (28 december 2026): `EN_ON = true` in `lib/wordex/topics.ts`; `false` verbergt Engels weer voor iedereen. SQL: `supabase/v199.sql` (na v195). Een leerling ziet niets zolang de oefeningen voor die leerling uit staan.
 - Volgende taal: een bestand zoals `bankEn.ts` (zinnen, regels, werkwoordsvormen), een regel in `lib/wordex/langs.ts`, de onderwerpen in `topics.ts`, een functie in `mistakes.ts`, vertalingen en SQL. `lib/wordex/fixed.ts` blijft gelijk.
 - Een andere tijd die ook een goede zin geeft, wordt niet fout gerekend ("Goede zin, maar ..."). Korte en lange vormen (don't, do not) zijn allebei goed. Geen moedertaalspreker heeft de zinnen gelezen.
 
