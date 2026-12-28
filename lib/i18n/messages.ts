@@ -3217,6 +3217,7 @@ export const M: Record<string, [string, string, string, string, string]> = {
  "Deze fout ken ik": ["I know this mistake","Este erro eu já sei","Este error ya lo sé","Je connais cette erreur","Diesen Fehler kenne ich"],
  "Terug op {0}": ["Back on {0}","Volta em {0}","Vuelve el {0}","De retour le {0}","Wieder am {0}"],
  "Nog één keer “Ken ik” op een later moment": ["One more “I know it” at a later moment","Mais um “Já sei” em outro momento","Un “Lo sé” más en otro momento","Encore un « Je sais » plus tard","Später noch einmal „Kenne ich“"],
+ "Zinnen en grammatica": ["Sentences and grammar","Frases e gramática","Frases y gramática","Phrases et grammaire","Sätze und Grammatik"],
  // v197 grammar of Brazilian Portuguese (lib/wordex/bankPt.ts, topics.ts)
  "Tegenwoordige tijd: regelmatig": ["Present tense: regular","Presente: verbos regulares","Presente: regular","Présent : verbes réguliers","Präsens: regelmäßig"],
  "Tegenwoordige tijd: onregelmatig": ["Present tense: irregular","Presente: verbos irregulares","Presente: irregular","Présent : verbes irréguliers","Präsens: unregelmäßig"],

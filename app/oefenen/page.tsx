@@ -2,7 +2,7 @@
 import {Suspense,useEffect,useState} from 'react';
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
-import {Gamepad2,Sparkles,Settings2,SlidersHorizontal} from 'lucide-react';
+import {Gamepad2,Sparkles,Settings2} from 'lucide-react';
 import {OpenHomeworkCard} from '../../components/OpenHomework';
 import Nav from '../../components/Nav';
 import {useMyStudentProfiles} from '../../components/StudentPortal';
@@ -53,15 +53,14 @@ function Page(){
    </section>
    <TeacherTabs card={card} current={rel} teacherName={teacherName} onPick={id=>router.push('/oefenen?student='+id)}/>
    {/* v76: the SAME daily route as on Overzicht (one session, one source) + personal recommendations with mixed practice */}
-   {/* v114: one clear start (open homework, then the daily route); every other choice behind "Zelf een oefening kiezen" */}
+   {/* v114: one clear start (open homework, then the daily route); every other choice under "Zelf een oefening kiezen" */}
    {rel&&<OpenHomeworkCard studentId={rel.id}/>}
    {rel&&<div className="sd-top oef-top"><RouteCard key={rel.id} studentId={rel.id} level={full?.level||level} lang={code}/><ForYouCard key={'fy'+rel.id} studentId={rel.id} lang={code} level={level}/></div>}
-   <details className="card oef-more" open><summary><SlidersHorizontal size={17} aria-hidden/> <span><b>{t('Zelf een oefening kiezen')}</b><small className="muted">{t('Spelletjes met je woorden of oefeningen over een onderwerp')}</small></span></summary>
-   <section className="games-card"><h3><Gamepad2 size={17}/> {t("Kies je eigen oefening")} <span className="tag">{languageName(code)} · {level}</span></h3>
+   {/* v199 (owner): no fold any more; the exercises stand on the page at once */}
+   <section className="card games-card oef-choose" aria-labelledby="kies"><div className="oef-head"><span className="oef-badge"><Gamepad2 size={22} aria-hidden/></span><div><h2 id="kies">{t('Zelf een oefening kiezen')}</h2><p className="muted">{t('Spelletjes met je woorden of oefeningen over een onderwerp')}</p></div><span className="tag">{languageName(code)} · {level}</span></div>
     <VocabGames key={code+'|'+level+'|'+(rel?.id||'self')} studentId={rel?.id||null} lang={code} level={level} start={spel}/></section>
    {/* v71: "Oefenen" from Mijn leerlijn opens this existing generator with that grammar topic as focus */}
-   {rel&&<section className="oef-self" id="zelf"><h3><Sparkles size={17}/> {t("Zelf oefeningen laten maken")}</h3><p className="muted">{t("Zelfgemaakte oefeningen; dit is geen officieel huiswerk van je docent.")}</p><SelfPractice key={rel.id+'|'+(onderwerp||'')} studentId={rel.id} level={level} topic={onderwerp||undefined}/></section>}
-   </details>
+   {rel&&<section className="card oef-self" id="zelf"><div className="oef-head"><span className="oef-badge"><Sparkles size={22} aria-hidden/></span><div><h2>{t("Zelf oefeningen laten maken")}</h2><p className="muted">{t("Zelfgemaakte oefeningen; dit is geen officieel huiswerk van je docent.")}</p></div></div><SelfPractice key={rel.id+'|'+(onderwerp||'')} studentId={rel.id} level={level} topic={onderwerp||undefined}/></section>}
   </>}
  </>
 }
