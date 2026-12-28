@@ -12,6 +12,7 @@ const first = (s: string) => [...String(s || '')][0] || '';
 export function viewOf(e: Exercise, right: number | null | undefined): View {
   const step = stepOf(right), x = e.extra || {}, base: View = {step, cue: e.cue, hints: e.hints, letter: '', instruction: e.instruction, answers: e.answers, loose: false}, letter = first(e.answers[0]?.[0]);
   // v192: a new word gets the most help (meaning and first letter). Later less: only the letter, or only the meaning when the letter does not decide (goed o___: onthouden or opschrijven)
+  if (e.form === 'word' && x.first) return {...base, letter};   // v207: without a sentence only both together tell which word
   if (e.form === 'word') return step === 'a' ? {...base, letter} : x.meant ? base : {...base, cue: '', hints: [], letter: step === 'c' && x.alone ? '' : letter};
   // an expression always shows what the whole expression means
   if (e.form === 'expression') return {...base, letter: step === 'c' && x.alone ? '' : letter};
