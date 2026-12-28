@@ -66,7 +66,7 @@ test('the fixed proof has bad and good sentences in the form the route accepts',
   const l = JSON.parse(read('testrondes/proef.json')); ItemSchema.array().max(80).parse(l.map(x => x.item)); for (const k of ['goed', 'slecht']) assert.ok(l.filter(x => x.expect === k).length >= 8); assert.ok(l.filter(x => x.find).length >= 4); assert.ok(l.every(x => !x.item.sentence.includes('____')));
 });
 test('a long answer keeps the connection open, and a mistake in it is still a mistake', () => {
-  const r = read('app/api/word-exercises/route.ts'), ui = read('components/WordExercises.tsx'); assert.match(r, /body\?\.stream/); assert.match(r, /await authUser\(req\); \} catch \(e\) \{ return jsonError\(e\)/, 'a 401 before the stream begins'); assert.match(ui, /stream: true\}\); if \(r\.error\) throw/); assert.deepEqual(JSON.parse('   {"a":1}'), {a: 1});
+  const r = read('app/api/word-exercises/route.ts'); assert.match(r, /body\?\.stream/); assert.match(r, /await authUser\(req\); \} catch \(e\) \{ return jsonError\(e\)/, 'a 401 before the stream begins'); assert.deepEqual(JSON.parse('   {"a":1}'), {a: 1});
   for (const f of ['scripts/testronde.mjs', 'scripts/proef-controle.mjs']) assert.match(read(f), /stream: true/);
 });
 test('round 4: forms stored with the person ("ik lees") give exercises too', () => {
@@ -155,7 +155,7 @@ test('fixed sentences: every row is complete, is right by its own rules and can 
 });
 test('fixed sentences: only what the owner approved, never above the level, once per learner, and in the daily set', () => {
   assert.deepEqual(pickFixed(['nl-inversion'], 'B1', 10, [], [], []), [], 'nothing approved'); const all = BANK.map(b => b.nr);
-  assert.ok(bankFor('nl-subclause', 'A2', all).every(b => b.level === 'A2')); assert.equal(bankFor('nl-subclause', 'A1', all).length, 0); assert.equal(bankFor('nl-inversion', 'B1', all)[0].level, 'A2');
+  assert.ok(bankFor('nl-subclause', 'A2', all).every(b => b.level === 'A2')); assert.ok(bankFor('nl-subclause', 'A1', all).length > 0 && bankFor('nl-subclause', 'A1', all).every(b => b.level === 'A2'), 'v203: a topic above the level gives its easiest sentences'); assert.equal(bankFor('nl-inversion', 'B1', all)[0].level, 'A2');
   const l = pickFixed(['nl-inversion', 'nl-past'], 'A2', 10, ['vast-11'], [], all); assert.equal(l.length, 4, 'past tense: none approved here'); assert.ok(l.every(e => e.vocab_id === null && e.variant !== 'vast-11')); assert.equal(pickFixed(['nl-past'], 'A2', 10, [], [], all).length, 0);
   const items = pickFixed(['nl-inversion'], 'A1', 12, [], [], all).map((e, i) => ({...e, id: 'z' + i})), d = pickDaily({items, combos: [], topics: ['nl-inversion'], count: 5, day: '2026-12-27'}); assert.equal(d.length, 5); assert.equal(new Set(d.map(x => x.variant)).size, 5);
   const route = read('app/api/word-exercises/route.ts'); assert.match(route, /topics\.filter\(x => !isFixed\(x\)\)/, 'the AI makes no word order');

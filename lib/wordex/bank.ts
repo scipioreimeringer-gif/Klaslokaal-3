@@ -65,8 +65,14 @@ const ALL: Any[] = [...BANK, ...GAPS, ...MORE, ...REST, ...PT_BANK, ...Object.va
 /** These topics only use approved sentences, never sentences of the AI. */
 export const isFixed = (t: string | null | undefined) => ALL.some(b => b.topic === t);
 const LEVELS = ['A0', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'], at = (l: string) => LEVELS.indexOf(l);
-/** What this learner may get: approved, not above the level, the own level first. */
-export const bankFor = (topic: string, level: string, ok: number[] = APPROVED) => ALL.filter(b => b.topic === topic && ok.includes(b.nr) && at(b.level) <= Math.max(1, at(level))).sort((a, b) => at(b.level) - at(a.level) || a.nr - b.nr);
+/** What this learner may get: approved, not above the level, the own level first. v203: when the teacher chose a topic that starts
+ *  above the level of the learner, the learner gets its easiest level: the choice of the teacher counts. */
+export function bankFor(topic: string, level: string, ok: number[] = APPROVED): Any[] {
+  const all = ALL.filter(b => b.topic === topic && ok.includes(b.nr)), top = Math.max(1, at(level), Math.min(...all.map(b => at(b.level))));
+  return all.filter(b => at(b.level) <= top).sort((a, b) => at(b.level) - at(a.level) || a.nr - b.nr);
+}
+/** v203: the level where a topic starts, when that is above the level of the learner; otherwise null. */
+export const startsAbove = (topic: string, level: string): string | null => { const low = bankFor(topic, level).at(-1)?.level; return low && at(low) > Math.max(1, at(level)) ? low : null; };
 const verbIn = (b: Fixed) => b.topic === 'nl-inversion' ? b.answers[0].split(' ')[0] : b.answers[0].split(' ').pop()!;
 export function toExercise(b: Any): Exercise {
   if ('fx' in b) return fixedExercise(b, FIXED_LANGS[b.fx]); if ('pt' in b) return ptExercise(b); if ('mode' in b) return restExercise(b); if ('help' in b) return moreExercise(b); if ('text' in b) return gapExercise(b);

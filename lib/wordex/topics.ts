@@ -168,6 +168,8 @@ export const TOPICS: Topic[] = [
 export const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1'];
 export const MAX_TOPICS = 3;
 export const topicTitle = (code: string | null | undefined) => TOPICS.find(t => t.code === code)?.title || 'Woordenschat';
+/** v204: only the topics of this language. After another lesson language was chosen the old choice is still in the database;
+ *  it must not fill the three places. The next choice replaces it (set_practice_topics allows one language). */
 export const readyTopics = (codes: string[], lang: string) => TOPICS.filter(t => t.ready && t.lang === lang && codes.includes(t.code)).map(t => t.code);
 /** Are there exercises for this lesson language that a teacher can choose? */
 export const hasTopics = (lang: string) => TOPICS.some(t => t.lang === lang && t.ready);

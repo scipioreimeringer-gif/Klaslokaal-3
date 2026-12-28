@@ -1,0 +1,101 @@
+// v207: the daily session (pure, unit-tested, no AI, no database). The owner, 28 December 2026: words come by themselves, first
+// those of the canvas and otherwise words of the learner's level; a session of about six short rounds: flashcards, filling in
+// words, three sentences per grammar topic and the mistakes of the lesson; words and sentences come back over time.
+import {loadBank, termKey, type BankItem} from '../wordbank/index.ts';
+import type {RouteState, Round, RoundKind} from '../route.ts';
+import {NL_WORDS} from './bankNlWords.ts';
+import {ptWordExercise, PT_WORDS} from './bankPt.ts';
+import type {Exercise} from './check.ts';
+import {pickDaily} from './daily.ts';
+import {fixedWord, type FixedLang, type WordRow} from './fixed.ts';
+import {FIXED_LANGS} from './langs.ts';
+import {bankLevel} from './levelWords.ts';
+import {hash, type Combo, type Wrong} from './plan.ts';
+
+/** How long a session is: the number the teacher chose (word_practice.per_day) stands for short, normal or long. */
+export const LENGTHS = [{per: 5, label: 'Kort', words: 4, grammar: 2}, {per: 10, label: 'Gewoon', words: 6, grammar: 3}, {per: 15, label: 'Lang', words: 8, grammar: 4}];
+export const lengthOf = (perDay: number) => LENGTHS[perDay < 8 ? 0 : perDay < 13 ? 1 : 2];
+export const FLASH = 5, ERRORS = 3, MATCH = 5, ROUNDS = 6, NEW_A_DAY = 2;
+/** A known word comes back after a month, a fixed sentence at the earliest after two days (the longest ago first). */
+export const WORD_REST = 30, SENTENCE_REST = 2;
+const DAY = 864e5, minus = (day: string, n: number) => new Date(Date.parse(day) - n * DAY).toISOString().slice(0, 10);
+
+export type OwnWord = {id: string; term: string; translation: string; status?: string | null; source?: string | null; pos?: string | null; created_at?: string | null};
+
+/* ---- one exercise for a word ---- */
+const NL: FixedLang = {lang: 'nl', rules: {}, rows: [], words: NL_WORDS, approved: NL_WORDS.map(b => b.nr), verb: () => '', names: {}, allows: () => false, same: () => [], forms: () => [], slips: () => [], small: /^(de|het|een) /, common: new Set()};
+const LEAD: Record<string, string> = {nl: 'In het Nederlands: ___', pt: 'Em português: ___', en: 'In English: ___'};
+const rowsOf = (lang: string): WordRow[] => (lang === 'nl' ? NL_WORDS : FIXED_LANGS[lang] ? FIXED_LANGS[lang].words.filter(b => FIXED_LANGS[lang].approved.includes(b.nr)) : []);
+/** The word itself, without the article: "de kaas" is asked as "kaas". */
+const core = (term: string) => term.trim().replace(/\s+/g, ' ').replace(/^(de|het|een|zich|the|an?|to|os?|as?|uma?) (?=\S)/i, '');
+/** A meaning stands without its article ("turtle", not "the turtle"): for a noun in any language, otherwise only de and het. */
+const bare = (term: string, meaning: string) => meaning.replace(/^(de|het|een|the|os?|as?|uma?) \S/i.test(term.trim()) ? /^(the|an?|de|het|een|os?|as?|uma?|el|los|las?|una?|les?|une|der|die|das|eine?) (?=\S)/i : /^(de|het) (?=\S)/i, '');
+/** The meaning without what gives the answer away: "the hotel" is no help for "het hotel". */
+export const clue = (term: string, translation: string) => translation.split(/\s*;\s*/).map(x => x.trim()).filter(x => x && termKey(core(x)) !== termKey(core(term))).map(x => bare(term, x)).join('; ').slice(0, 200);
+const found = new Map<string, Map<string, unknown>>();
+function sentences(lang: string): Map<string, unknown> {
+  if (!found.has(lang)) found.set(lang, new Map(lang === 'pt' ? PT_WORDS.map(b => [termKey(core(b.word)), b]) : rowsOf(lang).flatMap(b => [b.word, ...(FIXED_LANGS[lang]?.same(b.word, '') || [])].map(x => [termKey(core(x)), b] as const))));
+  return found.get(lang)!;
+}
+/** The fixed sentence for this word; without one (most words of the canvas) the meaning and the first letter. null = nothing to ask. */
+export function wordExercise(lang: string, w: OwnWord): Exercise | null {
+  const translation = w.translation.trim(), meaning = clue(w.term, translation), row = sentences(lang).get(termKey(core(w.term)));
+  if (row) {
+    const e = lang === 'pt' ? ptWordExercise(row as Parameters<typeof ptWordExercise>[0], w) : fixedWord(row as WordRow, w, FIXED_LANGS[lang] || NL);
+    return {...e, cue: meaning, extra: {alone: false, ...(meaning ? {meaning, ...(e.extra?.meant ? {meant: true} : {})} : {})}, notes: meaning ? e.notes : []};
+  }
+  const word = core(w.term);
+  if (!LEAD[lang] || !meaning || word.length > 40 || word.split(' ').length > 5 || /[/;,()[\]…]|\.\.|\d/.test(word)) return null;
+  return {vocab_id: w.id, term: w.term.slice(0, 200), topic: null, form: 'word', variant: 'los-1', sentence: LEAD[lang], instruction: 'Schrijf het woord bij deze betekenis.', cue: meaning, hints: [], options: [], answers: [[word]], forms: [], extra: {meaning, meant: true, first: true, alone: false}, notes: [{k: '{0} = {1}', a: [w.term, translation]}]};
+}
+
+/* ---- which words today ---- */
+const FROM: Record<string, number> = {canvas: 0, lesson: 1, ai: 1, error: 1, teacher: 2, student: 3, level: 5};
+/** Repetition first, but always a few new ones; new ones from the canvas first, words of the level last. */
+export function wordsOfToday(o: {words: OwnWord[]; schedule: Combo[]; count: number; day: string}): {due: OwnWord[]; fresh: OwnWord[]; /** words of the level that are still needed */ short: number} {
+  const by = new Map(o.words.map(w => [w.id, w])), plan = o.schedule.filter(c => !c.topic), known = new Set(plan.map(c => c.vocab_id)), rested = minus(o.day, WORD_REST);
+  const due = plan.filter(c => by.has(c.vocab_id) && (c.done_at ? c.done_at.slice(0, 10) <= rested : c.due_on <= o.day)).sort((a, b) => Number(!!a.done_at) - Number(!!b.done_at) || a.due_on.localeCompare(b.due_on)).map(c => by.get(c.vocab_id)!);
+  const fresh = o.words.filter(w => !known.has(w.id) && w.status !== 'mastered').map((w, i) => ({w, i})).sort((a, b) => (FROM[a.w.source || ''] ?? 4) - (FROM[b.w.source || ''] ?? 4) || String(b.w.created_at || '').localeCompare(String(a.w.created_at || '')) || a.i - b.i).map(x => x.w);
+  const room = Math.max(Math.min(NEW_A_DAY, o.count), o.count - due.length), fill = fresh.slice(0, room), back = due.slice(0, o.count - fill.length);
+  return {due: back, fresh: fill, short: room - fill.length};
+}
+/** New words of the learner's own level that are not in the list yet; is that level finished, then of the next one and at last of the ones below. */
+export async function wordsForLevel(lang: string, level: string | null | undefined, have: string[], n: number, seed = ''): Promise<{term: string; translation: string; pos: string | null}[]> {
+  if (n < 1) return [];
+  const bank: BankItem[] = await loadBank(lang), known = new Set(have.map(x => termKey(core(x)))), levels = ['A1', 'A2', 'B1', 'B2'], from = levels.indexOf(bankLevel(level));
+  const list = bank.length ? bank.filter(w => w.cat !== 'saying' && w.cat !== 'proverb').map(w => ({term: w.term, translation: w.en, level: w.level as string, pos: w.cat === 'verb' || w.cat === 'adjective' || w.cat === 'expression' ? w.cat : /^(de|het|os?|as?) /.test(w.term) ? 'noun' : null}))
+    : rowsOf(lang).map(b => ({term: b.word, translation: b.mean, level: b.level, pos: null}));
+  const said = (w: {term: string}) => (sentences(lang).has(termKey(core(w.term))) ? 0 : 1);   // words with a sentence first
+  return [...levels.slice(from), ...levels.slice(0, from).reverse()].flatMap(l => list.filter(w => w.level === l && w.translation && !known.has(termKey(core(w.term)))).sort((a, b) => said(a) - said(b) || hash(a.term + seed) - hash(b.term + seed))).filter(w => wordExercise(lang, {id: '', ...w})).slice(0, n).map(({term, translation, pos}) => ({term, translation, pos}));
+}
+
+/* ---- the sentences of one topic ---- */
+type Stocked = {id: string; vocab_id: string | null; topic: string | null; form: string; variant?: string; status?: string; used_on?: string | null; sentence?: string; answers?: string[][]};
+export function topicOfToday<T extends Stocked>(o: {items: T[]; topic: string; count: number; day: string; seed: string; schedule: Combo[]; wrong?: Wrong[]}): T[] {
+  const mine = o.items.filter(e => e.topic === o.topic && !e.used_on && (e.status || 'active') === 'active');
+  const first = pickDaily({items: mine, combos: o.schedule, topics: [o.topic], count: o.count, day: o.day, seed: o.seed, wrong: o.wrong}), has = new Set(first.map(e => e.id));
+  return [...first, ...mine.filter(e => !has.has(e.id)).sort((a, b) => hash(a.id + o.seed + o.day) - hash(b.id + o.seed + o.day))].slice(0, o.count);
+}
+/** Sentences that may come back because the topic has nothing new left: the longest ago first. */
+export const sentencesBack = (items: Stocked[], topic: string, n: number, day: string) => items.filter(e => e.topic === topic && !e.vocab_id && e.used_on && e.used_on <= minus(day, SENTENCE_REST) && (e.status || 'active') === 'active').sort((a, b) => a.used_on!.localeCompare(b.used_on!)).slice(0, Math.max(0, n)).map(e => e.id);
+
+/* ---- the rounds ---- */
+type Need = {flash: unknown[]; words: unknown[]; grammar: {topic: string; items: unknown[]}[]; match: unknown[]; errors: unknown[]};
+/** Flashcards → words → grammar (one round per topic) → pairs when there is room → mistakes of the lesson. Empty rounds are left out. */
+export function planSession(day: string, x: Need): RouteState {
+  const round = (kind: RoundKind, items: unknown[], topic?: string): Round[] => (items.length ? [{kind, n: items.length, items, ...(topic ? {topic} : {})}] : []);
+  const flash = x.flash.length > 1 ? round('flashcards', x.flash.slice(0, FLASH)) : [], errors = round('errors', x.errors.slice(0, ERRORS)), body = [...round('words', x.words), ...x.grammar.flatMap(g => round('grammar', g.items, g.topic))];
+  const match = x.match.length > 2 && flash.length + body.length + errors.length < ROUNDS ? round('match', x.match.slice(0, MATCH)) : [];
+  return {v: 1, day, rounds: [...flash, ...body, ...match, ...errors], cur: 0, pos: 0, res: [], done: false};
+}
+/** The rounds with exercises that are written down together as today's daily exercises. */
+export const isWx = (k: RoundKind) => k === 'words' || k === 'grammar';
+export const lastWx = (r: Pick<RouteState, 'rounds'>) => r.rounds.reduce((n, x, i) => (isWx(x.kind) ? i : n), -1);
+/** Today's exercises out of what is ready: the same for the learner and for the teacher who tries them. */
+export function sessionItems<T extends Stocked>(o: {items: T[]; words: OwnWord[]; schedule: Combo[]; topics: string[]; perDay: number; day: string; seed: string; wrong?: Wrong[]}): {words: T[]; fresh: OwnWord[]; grammar: {topic: string; items: T[]}[]} {
+  const size = lengthOf(o.perDay), stock = new Map<string, T>();
+  for (const e of o.items) if (e.vocab_id && !e.topic && !e.used_on && (e.status || 'active') === 'active' && !stock.has(e.vocab_id)) stock.set(e.vocab_id, e);
+  const w = wordsOfToday({words: o.words.filter(x => stock.has(x.id)), schedule: o.schedule, count: size.words, day: o.day});
+  return {words: [...w.due, ...w.fresh].map(x => stock.get(x.id)!).sort((a, b) => hash(a.id + o.day) - hash(b.id + o.day)), fresh: w.fresh,
+    grammar: o.topics.map(topic => ({topic, items: topicOfToday({items: o.items, topic, count: size.grammar, day: o.day, seed: o.seed, schedule: o.schedule, wrong: o.wrong})})).filter(g => g.items.length)};
+}

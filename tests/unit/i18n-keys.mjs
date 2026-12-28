@@ -12,6 +12,8 @@ const TFN = new Set(['t', 'tt', 'tx', 'T']);
 
 /** Texts passed to t() through a variable (tab labels, field labels, server messages). */
 export const DYNAMIC = [
+  // v207 the daily session (lib/wordex/session.ts, app/api/word-exercises/fill)
+  'Schrijf het woord bij deze betekenis.', 'Voer eerst supabase/v207.sql uit.', 'Kort', 'Gewoon', 'Lang', 'Woorden invullen',
   // v175 notifications (lib/notifications.ts)
   'Nieuw huiswerk: {0}', 'Feedback op je huiswerk: {0}', 'Nieuw bericht van {0}', '{0} nieuwe berichten van {1}', 'Nieuw woord in je woordenlijst', '{0} nieuwe woorden in je woordenlijst', 'Onbekend',
   // v170 three kinds (lib/work.ts, lib/notifications.ts, components/WorkBits.tsx)

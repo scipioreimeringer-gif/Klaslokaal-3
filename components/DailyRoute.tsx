@@ -12,18 +12,22 @@ import {useExplainLang} from './ExplainLang';
 import {useGameSets,Flashcards,Quiz,Typing,TypeGame,Match,type Ctx,type GameSets} from './Learning';
 import {DailyPlayer,useDaily,useAutoPrepare} from './DailyPractice';
 import {WordDaily,useWordPractice} from './WordDaily';
+import {endSession,startSession,WordRound} from './WordSession';
+import type {Row} from './WordExercises';
+import {isWx,lastWx} from '../lib/wordex/session';
+import {topicTitle} from '../lib/wordex/topics';
 import {useStats} from './Progress';
 import {motivationOf,useWeekGoal} from './Motivation';
 import {asLvl} from '../lib/practice';
 import {seedOf} from '../lib/daily';
 import {levelOf} from '../lib/motivation';
-import {planRoute,roundXp,routeProgress,routeMinutes,routeXpMax,ROUND_LABEL,type RouteState,type RoundKind} from '../lib/route';
+import {planRoute,roundXp,routeProgress,routeMinutes,routeXpMax,ROUND_LABEL,type RouteState,type Round,type RoundKind} from '../lib/route';
 import type {Card,TItem} from '../lib/practice';
 import {WaitBar} from './PrepLoader';
 
 const today=()=>new Date().toLocaleDateString('en-CA');
 const lsKey=(sid:string,day:string)=>'teachy-route-'+sid+'-'+day;
-type R=RouteState&{rs?:number;topics?:string[];words?:string[];/* v106: cards of the current round already done (flashcards come back inside a round) */dk?:string[]};
+type R=RouteState&{rs?:number;topics?:string[];words?:string[];/* v207: words and topics that went wrong in the exercise rounds */miss?:string[];missed?:string[];/* v106: cards of the current round already done (flashcards come back inside a round) */dk?:string[]};
 
 /** Today's route of one relation: the server copy (daily_runs.route) first, this device as fallback. */
 export function useRoute(studentId:string){
@@ -33,12 +37,14 @@ export function useRoute(studentId:string){
   let srv=!r.error&&r.data?(r.data as {route:R|null}).route:null;
   let loc:R|null=null;try{loc=JSON.parse(localStorage.getItem(lsKey(studentId,day))||'null')}catch{/* private mode */}
   if(loc&&srv&&(loc.cur>srv.cur||(loc.cur===srv.cur&&loc.pos>srv.pos)))srv=loc; // the furthest copy wins (offline answers)
-  setRoute(srv||loc||null)},[studentId,day]);
+  setRoute(srv||loc||null);return srv||loc||null},[studentId,day]);
  useEffect(()=>{void load()},[load]);
  const save=useCallback((next:R)=>{setRoute(next);try{localStorage.setItem(lsKey(studentId,day),JSON.stringify(next))}catch{/* private mode */}
   void supabase()!.from('daily_runs').update({route:next,updated_at:new Date().toISOString()}).eq('student_id',studentId).eq('day',day).then(()=>undefined,()=>undefined)},[studentId,day]);
  return {route,save,reload:load,day};
 }
+/** v207: a grammar round is called after its topic. */
+const roundName=(r:Pick<Round,'kind'|'topic'>)=>r.topic?t(topicTitle(r.topic)):t(ROUND_LABEL[r.kind]);
 function available(s:GameSets):Partial<Record<RoundKind,unknown[]>>{
  const W=s.words.cards;
  return {flashcards:W.slice(0,5),typing:W.slice(5,9).length>=3?W.slice(5,9):W.slice(0,4),quiz:W.slice(0,6),conjugate:s.conjugate,match:s.pairs.cards,sentence:s.sentence,errors:s.errors};
@@ -47,35 +53,42 @@ function available(s:GameSets):Partial<Record<RoundKind,unknown[]>>{
 export function DailyRoute({studentId,lang,level,userId,mode='daily',autoStart=false}:{studentId:string;lang:string;level?:string|null;userId:string;mode?:'daily'|'mixed';autoStart?:boolean}){
  const day=today();const lvl=asLvl(level||'A1');
  const [seed,setSeed]=useState(()=>mode==='daily'?seedOf(studentId+'|'+day)%2147483647:Date.now()%2147483647);
- const {sets}=useGameSets(studentId,lang,lvl,seed);
+ const {sets,own}=useGameSets(studentId,lang,lvl,seed);
  const daily=useRoute(studentId);const [mixed,setMixed]=useState<R|null>(null);
  const r=mode==='daily'?daily.route:mixed;
  const save=(x:R)=>mode==='daily'?daily.save(x):setMixed(x);
  const [ex]=useExplainLang(lang,studentId);const wp=useWordPractice(studentId,lang); // v160: the new exercises replace the ten questions once they are switched on
- const [between,setBetween]=useState<{kind:RoundKind;score:number;total:number;xp:number}|null>(null);
+ const [between,setBetween]=useState<{name:string;score:number;total:number;xp:number}|null>(null);const planning=useRef(false);
  // plan once: today's route is stored and reused; a mixed practice gets a fresh plan (new seed) every time
- useEffect(()=>{if(!sets)return;if(mode==='daily'&&daily.route===null)save(planRoute(day,available(sets),{level:lvl,ownErrors:sets.errors.filter(x=>x.source==='own').length}));if(mode==='mixed'&&!mixed)setMixed(planRoute(day,available(sets),{level:lvl,mixed:true}))},[sets,daily.route,mixed]);// eslint-disable-line react-hooks/exhaustive-deps
+ useEffect(()=>{if(!sets)return;
+  if(mode==='daily'&&daily.route===null&&wp){const old=()=>save(planRoute(day,available(sets),{level:lvl,ownErrors:sets.errors.filter(x=>x.source==='own').length}));
+   // v207: with the new exercises the whole session is planned at once: cards, words, a round per grammar topic, mistakes of the lesson
+   if(!wp.enabled)old();else if(!planning.current){planning.current=true;void startSession({studentId,lang,perDay:wp.per_day,day,sets,own:own||[]}).catch(()=>null).then(async x=>{if(x)save(x);else if(!await daily.reload())old()})}}
+  if(mode==='mixed'&&!mixed)setMixed(planRoute(day,available(sets),{level:lvl,mixed:true}))},[sets,daily.route,mixed,wp]);// eslint-disable-line react-hooks/exhaustive-deps
  const startPos=useRef<{cur:number;pos:number;dk?:string[]}|null>(null);
  if(r&&(!startPos.current||startPos.current.cur!==r.cur))startPos.current={cur:r.cur,pos:r.pos,dk:r.dk};
  const live=useRef(r);live.current=r;
- function step(ok:boolean,kind:RoundKind,key?:string){const x=live.current;if(!x||x.done)return;if(kind==='match'&&!ok)return;
-  const next={...x,pos:x.pos+1,rs:(x.rs||0)+(ok?1:0),...(key?{dk:[...(x.dk||[]),key]}:{})};live.current=next;save(next)}
+ function step(ok:boolean,kind:RoundKind,key?:string,miss?:string){const x=live.current;if(!x||x.done)return;if(kind==='match'&&!ok)return;
+  const next={...x,pos:x.pos+1,rs:(x.rs||0)+(ok?1:0),...(key?{dk:[...(x.dk||[]),key]}:{}),...(miss?{miss:[...(x.miss||[]),miss]}:{})};live.current=next;save(next)}
  function finish(score:number,total:number,first=false,topics?:string[]){const x=live.current;if(!x||x.done)return;const rd=x.rounds[x.cur];
-  const xp=roundXp(rd.kind,total,first);const cur=x.cur+1;const done=cur>=x.rounds.length;
-  const words=rd.kind==='flashcards'||rd.kind==='match'||rd.kind==='typing'?(rd.items as Card[]).map(c=>c.term):[];
+  const xp=roundXp(rd.kind,total,first||isWx(rd.kind)&&x.cur===lastWx(x));const cur=x.cur+1;const done=cur>=x.rounds.length;
+  if(isWx(rd.kind)&&x.cur===lastWx(x)){const nums=x.rounds.map((y,i)=>isWx(y.kind)?i===x.cur?{score,total}:x.res[i]:null).filter(Boolean) as {score:number;total:number}[],miss=[...new Set(x.miss||[])];
+   void endSession({studentId,userId,day,route:x,score:nums.reduce((a,b)=>a+b.score,0),total:nums.reduce((a,b)=>a+b.total,0),wrong:miss.filter(m=>!m.startsWith('#')),grammar:miss.filter(m=>m.startsWith('#')).map(m=>topicTitle(m.slice(1)))}).catch(()=>undefined)}
+  const words=rd.kind==='words'?(rd.items as Row[]).map(c=>c.term):rd.kind==='flashcards'||rd.kind==='match'||rd.kind==='typing'?(rd.items as Card[]).map(c=>c.term):[];
   const next:R={...x,cur,pos:0,rs:0,dk:[],done,res:[...x.res,{score,total,xp}],topics:[...(x.topics||[]),...(topics||[])],words:[...(x.words||[]),...words]};
-  live.current=next;save(next);setBetween({kind:rd.kind,score,total,xp})}
+  live.current=next;save(next);setBetween({name:roundName(rd),score,total,xp})}
+ if(!r&&mode==='daily'&&wp?.enabled)return <div className="route" role="status"><p className="muted">{t('Je oefeningen van vandaag worden klaargezet…')}</p><WaitBar fast={3}/></div>;
  if(!r||!sets)return <div className="loader small"/>;
  const prog=routeProgress(r);const rd=r.rounds[r.cur];
  const head=<div className="route-head">
-  <div className="route-title"><b>{mode==='daily'?t('Dagelijkse oefeningen'):t('Gemengde oefening')}</b>{!r.done&&rd&&<span className="muted">{t('Ronde {0} van {1}',r.cur+1,r.rounds.length)} · {t(ROUND_LABEL[rd.kind])}</span>}</div>
+  <div className="route-title"><b>{mode==='daily'?t('Dagelijkse oefeningen'):t('Gemengde oefening')}</b>{!r.done&&rd&&<span className="muted">{t('Ronde {0} van {1}',r.cur+1,r.rounds.length)} · {roundName(rd)}</span>}</div>
   <span className="route-xp"><Zap size={14}/> {prog.xp} {t('XP')}</span>
   <Link className="iconbtn" href="/oefenen" title={t('Stoppen (je voortgang blijft bewaard)')} aria-label={t('Stoppen')}><X size={16}/></Link>
   <div className="route-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={prog.pct}><span style={{width:prog.pct+'%'}}/></div></div>;
  if(between&&!r.done){const nx=r.rounds[r.cur];return <div className="route">{head}<div className="route-between">
-  <CheckCircle2 size={30} className="ok-ic"/><h3>{t(ROUND_LABEL[between.kind])}: {t('{0} van {1} goed',between.score,between.total)}</h3>
+  <CheckCircle2 size={30} className="ok-ic"/><h3>{between.name}: {t('{0} van {1} goed',between.score,between.total)}</h3>
   {between.xp>0&&<p className="xp-earned"><Zap size={15}/> {t('+{0} XP',between.xp)}</p>}
-  <p className="muted">{t('Volgende: {0}',t(ROUND_LABEL[nx.kind]))}</p>
+  <p className="muted">{t('Volgende: {0}',roundName(nx))}</p>
   <button className="button big" autoFocus onClick={()=>setBetween(null)}>{t('Volgende ronde')} <ArrowRight size={16}/></button></div></div>}
  if(r.done)return <div className="route">{head}<RouteEnd studentId={studentId} lang={lang} r={r} mode={mode} again={()=>{setBetween(null);setSeed(s=>(s*48271+11)%2147483647);setMixed(null)}}/></div>;
  const ctx:Ctx={studentId,lang,level:lvl,ex,by:mode==='daily'?'daily':'student',onStep:(ok,k)=>step(ok,rd.kind,k)};
@@ -87,6 +100,8 @@ export function DailyRoute({studentId,lang,level,userId,mode='daily',autoStart=f
  if(rd.kind!=='daily'&&!items.length)return <div className="route">{head}<AutoNext go={()=>finish(live.current?.rs||0,rd.n)}/></div>;
  return <div className="route">{head}
   {rd.kind==='daily'?wp===undefined?<div className="loader small"/>:(old=>wp.enabled?<WordDaily studentId={studentId} lang={lang} userId={userId} perDay={wp.per_day} autoStart={autoStart} old={old} onRoundDone={(s,tot,first,topics)=>finish(s,tot,first,topics)}/>:old)(<DailyPlayer studentId={studentId} level={level} lang={lang} userId={userId} autoStart={autoStart} onRoundDone={(s,tot,first,topics)=>finish(s,tot,first,topics)}/>)
+  :isWx(rd.kind)?<WordRound key={key} items={rd.items as Row[]} from={from} lang={lang} studentId={studentId} day={day} carded={new Set(r.rounds.filter(x=>x.kind==='flashcards').flatMap(x=>(x.items as Card[]).map(c=>c.vocabId||'')))}
+    onStep={ok=>{const e=(rd.items as Row[])[live.current?.pos||0];step(ok,rd.kind,undefined,ok||!e?undefined:e.topic?'#'+e.topic:e.term)}} onDone={()=>finish(live.current?.rs||0,rd.n,false,rd.topic?[t(topicTitle(rd.topic))]:[])}/>
   :rd.kind==='flashcards'?<Flashcards key={key} deck={items as Card[]} ctx={ctx} onDone={done}/>
   :rd.kind==='typing'?<Typing key={key} deck={items as Card[]} ctx={ctx} onDone={done}/>
   :rd.kind==='quiz'?<Quiz key={key} deck={items as Card[]} pool={sets.quizPool} extra={sets.gquiz.slice(0,2)} ctx={ctx} onDone={done}/>
@@ -124,7 +139,7 @@ export function useDayRoute(studentId:string,lang:string,level?:string|null,prep
  const p=routeProgress(route);const started=!!route&&(route.cur>0||route.pos>0)||!!d?.doneToday;
  const state:'wait'|'none'|'open'|'busy'|'done'=route===undefined||!d?'wait':!d.hasMaterial&&!wp?.enabled?'none':route?.done?'done':started?'busy':'open';
  const base='/oefenen/dagelijks?student='+encodeURIComponent(studentId);const rounds=route?route.rounds.length:6;
- return {state,p,streak:d?.streak||0,rounds,round:Math.min(p.roundsDone+1,rounds),minutes:route?routeMinutes(route):16,xpMax:route?routeXpMax(route):70,href:state==='done'?base+'&mix=1':state==='busy'?base:base+'&start=1'};
+ return {state,p,streak:d?.streak||0,rounds,round:Math.min(p.roundsDone+1,rounds),minutes:route?routeMinutes(route):wp?.enabled?12:16,xpMax:route?routeXpMax(route):wp?.enabled?40:70,href:state==='done'?base+'&mix=1':state==='busy'?base:base+'&start=1'};
 }
 /** The same route card on Oefenen and the language page: not started · in progress · done (green, compact). */
 export function RouteCard({studentId,lang,level}:{studentId:string;lang:string;level?:string|null}){
