@@ -5,7 +5,7 @@ import {BookOpen, Check, Flame, Target} from 'lucide-react';
 import {supabase} from '../lib/supabase';
 import {t, locale} from '../lib/i18n';
 import {advice, DAYS, hasEnough, topicScores, withTopic, type Goal, type Session, type TopicScore} from '../lib/work';
-import {hasTopics, TOPICS} from '../lib/wordex/topics';
+import {hasTopics, readyTopics, TOPICS} from '../lib/wordex/topics';
 import type {AttemptRow} from '../lib/practiceResults';
 import type {GrammarMode} from '../lib/dailyGrammar';
 
@@ -22,7 +22,7 @@ export function TopicAdvice({studentId, lang, sessions, name, onHomework}: {stud
       db.from('curriculum_goals').select('id,code,title').eq('subject', lang).limit(1000), db.from('daily_grammar').select('mode,goal_ids,note').eq('student_id', studentId).maybeSingle(),
       db.from('word_practice').select('enabled').eq('student_id', studentId).maybeSingle(), db.from('student_topics').select('topic').eq('student_id', studentId)]);
     setErr(!!a.error); setRows(a.error ? [] : (a.data || []) as AttemptRow[]); setGoals((g.data || []) as Goal[]);
-    if (!w.error && w.data?.enabled && hasTopics(lang)) setActive({way: 'words', ids: (s.data || []).map(x => String(x.topic))});
+    if (!w.error && w.data?.enabled && hasTopics(lang)) setActive({way: 'words', ids: readyTopics((s.data || []).map(x => String(x.topic)), lang)});
     else if (d.error) setActive(null);
     else { const x = d.data as {mode: GrammarMode; goal_ids: string[]; note: string} | null; setActive({way: 'line', mode: x?.mode || 'ai', note: x?.note || '', ids: x && x.mode !== 'ai' ? x.goal_ids : []}); }
   }, [studentId, lang]);

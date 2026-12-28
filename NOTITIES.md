@@ -437,3 +437,6 @@ Pas aan voor leerlingen na uitdrukkelijk akkoord.
 
 ## v203 — gekozen grammatica geeft altijd oefeningen (melding eigenaar 28 december 2026)
 - Koos de docent een onderwerp dat boven het niveau van de leerling begint, dan kwamen er 0 oefeningen, met de onjuiste melding dat er geen goedgekeurde zinnen zijn. Nu krijgt de leerling de makkelijkste zinnen van dat onderwerp (`bankFor`) en ziet de docent vanaf welk niveau het onderwerp begint (`startsAbove`). Geldt voor Nederlands, Portugees en Engels. Geen SQL.
+
+## v204 — onderwerpen per taal (melding eigenaar 28 december 2026)
+- Kreeg een leerling een andere lestaal, dan hielden de onderwerpen van de vorige taal de drie plaatsen bezet en was er niets aan te vinken. Nu tellen alleen onderwerpen en klaarstaande oefeningen van de huidige taal (`readyTopics`, `lang`). Een nieuwe keuze vervangt de oude in de database. Geen SQL.

@@ -78,7 +78,7 @@ function Exercises({studentId, lang, onMissing}: {studentId: string; lang: strin
   const load = useCallback(async () => {
     const db = supabase()!;
     const [v, s, e, c, p, st, every, asked, bank] = await Promise.all([db.from('vocab_items').select('id,term,translation,pos,grammar,lang,source,status').eq('student_id', studentId).not('approved_at', 'is', null).limit(2000),
-      db.from('student_topics').select('topic').eq('student_id', studentId), db.from('word_exercises').select('*').eq('student_id', studentId).neq('status', 'removed').order('created_at', {ascending: false}).limit(500),
+      db.from('student_topics').select('topic').eq('student_id', studentId), db.from('word_exercises').select('*').eq('student_id', studentId).eq('lang', lang).neq('status', 'removed').order('created_at', {ascending: false}).limit(500),
       db.from('word_schedule').select('vocab_id,topic,step,due_on,done_at').eq('student_id', studentId).limit(3000), db.from('word_practice').select('per_day,enabled').eq('student_id', studentId).maybeSingle(),
       db.from('students').select('level').eq('id', studentId).maybeSingle(), db.from('vocab_items').select('term').eq('student_id', studentId).limit(3000), db.from('vocab_suggestions').select('term').eq('student_id', studentId).limit(3000), loadBank(lang)]);
     if (v.error || s.error || e.error) { onMissing(); return; }
@@ -87,7 +87,7 @@ function Exercises({studentId, lang, onMissing}: {studentId: string; lang: strin
     setLive(!p.error && !!p.data?.enabled);
     const list = practisable((v.data || []) as (Word & {lang: string | null; source: string | null})[], lang).filter(w => !w.lang || w.lang === lang);
     setWrong(await loadFocus(db, studentId, list, lang, new Date().toLocaleDateString('en-CA')));   // v192: mistakes from the published lesson reports
-    setWords(list); setTopics((s.data || []).map(x => String(x.topic))); setRows((e.data || []) as Row[]);
+    setWords(list); setTopics(readyTopics((s.data || []).map(x => String(x.topic)), lang)); setRows((e.data || []) as Row[]);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [studentId, lang]);
   useEffect(() => { if (hasTopics(lang)) void load(); }, [load, lang]);
