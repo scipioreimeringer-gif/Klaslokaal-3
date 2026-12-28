@@ -8,6 +8,7 @@ import {authedPost} from '../lib/learning';
 import {logPractice} from '../lib/practiceLog';
 import type {Card} from '../lib/practice';
 import type {RouteState} from '../lib/route';
+import {latest} from '../lib/wordex/bank';
 import {rightOf} from '../lib/wordex/daily';
 import {filled, type Mark} from '../lib/wordex/check';
 import {loadFocus} from '../lib/wordex/mistakes';
@@ -25,7 +26,7 @@ export async function readSession(db: SupabaseClient, studentId: string, lang: s
     db.from('word_schedule').select('vocab_id,topic,step,due_on,done_at').eq('student_id', studentId).limit(5000), db.from('vocab_items').select('id,term,translation,example,pos,grammar,status,source,created_at').eq('student_id', studentId).not('approved_at', 'is', null).order('created_at', {ascending: false}).limit(3000)]);
   const bad = e.error || s.error || c.error || v.error; if (bad) throw new Error(bad.message);
   const words = (v.data || []) as Vocab[], schedule = (c.data || []) as Combo[], topics = readyTopics((s.data || []).map(x => String(x.topic)), lang), wrong = topics.length ? await loadFocus(db, studentId, words, lang, day) : [];
-  const right = rightOf(schedule), x = sessionItems({items: (e.data || []) as Row[], words, schedule, topics, perDay, day, seed: studentId, wrong}), row = (y: Row): Row => ({...y, right: right.get(y.vocab_id || '') || 0});   // frozen with the set, so a refresh shows the same help
+  const right = rightOf(schedule), x = sessionItems({items: ((e.data || []) as Row[]).map(latest), words, schedule, topics, perDay, day, seed: studentId, wrong}), row = (y: Row): Row => ({...y, right: right.get(y.vocab_id || '') || 0});   // frozen with the set, so a refresh shows the same help
   return {words: x.words.map(row), fresh: x.fresh as Vocab[], grammar: x.grammar.map(g => ({topic: g.topic, items: g.items.map(row)})), problem};
 }
 /** Today's route, stored at once so that every device has the same one. null = there is nothing to practise, or the day has begun already. */

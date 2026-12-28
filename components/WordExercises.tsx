@@ -14,7 +14,7 @@ import type {Note} from '../lib/grammar';
 import {hasTopics, HINTS, LEVELS, MAX_TOPICS, readyTopics, TOPICS, topicTitle, type TopicCode} from '../lib/wordex/topics';
 import {ExplainLangSelect, NoteList, useExplainLang} from './ExplainLang';
 import {PER_DAY} from '../lib/wordex/daily';
-import {bankFor, isFixed, startsAbove} from '../lib/wordex/bank';
+import {bankFor, isFixed, startsAbove, latest} from '../lib/wordex/bank';
 import {loadFocus, type Focus} from '../lib/wordex/mistakes';
 import {Sel} from './Dropdown';
 import {Gapped} from './ExerciseBits';
@@ -86,7 +86,7 @@ function Exercises({studentId, lang, onMissing}: {studentId: string; lang: strin
     setLive(!p.error && !!p.data?.enabled);
     const list = practisable((v.data || []) as (Word & {lang: string | null; source: string | null})[], lang).filter(w => !w.lang || w.lang === lang);
     setWrong(await loadFocus(db, studentId, list, lang, new Date().toLocaleDateString('en-CA')));   // v192: mistakes from the published lesson reports
-    setWords(list); setTopics(readyTopics((s.data || []).map(x => String(x.topic)), lang)); setRows((e.data || []) as Row[]);
+    setWords(list); setTopics(readyTopics((s.data || []).map(x => String(x.topic)), lang)); setRows(((e.data || []) as Row[]).map(latest));
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [studentId, lang]);
   useEffect(() => { if (hasTopics(lang)) void load(); }, [load, lang]);

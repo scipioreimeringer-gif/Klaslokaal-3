@@ -455,3 +455,7 @@ Pas aan voor leerlingen na uitdrukkelijk akkoord.
 - `/api/word-exercises/fill` vult de voorraad aan zonder AI: wachtende canvaswoorden, dan woorden van het niveau (`source = 'level'`), dan vaste zinnen. 463 Nederlandse woordzinnen, nr 2001-2463 (`bankNlWords.ts`). De betekenis van niveauwoorden komt uit de lijst, `/api/vocab/gloss` slaat ze over.
 - Nieuwe woorden van canvas en lesverslag gaan nu standaard direct in de woordenlijst; de keuze "eerst goedkeuren" per leerling blijft gelden. De oude AI-route `/api/word-exercises` staat er nog, maar geen knop gebruikt hem.
 - SQL: `supabase/v207.sql` (na v196). Zonder die SQL vult de voorraad zich niet aan.
+
+## v208 — Nederlands B2 moeilijker (28 december 2026)
+- 107 van de 146 B2-zinnen hadden maar twee antwoorden. Ze zijn herschreven met drie antwoorden en zinnen over werk en nieuws, onder hetzelfde nummer. Engels en Portugees hadden dit probleem niet. Geen SQL.
+- Een zin die al klaarstaat bij een leerling volgt voortaan de bank (`latest` in `lib/wordex/bank.ts`): na herschrijven ziet de leerling de nieuwe tekst.
