@@ -184,7 +184,6 @@ export function useGameSets(studentId:string|null,lang:string,level:Lvl,seed:num
   if(!studentId){setOwn([]);setErrs([]);setSessions([]);return}
   const r=await loadVocab(db,studentId);r.items=practisable(r.items,lang); /* v113: words and expressions only */setDue(r.items.filter(i=>i.translation&&new Date(i.due_at).getTime()<=Date.now()).length);
   const gl=await loadGlosses(db,studentId,ex);const shown=withMeaning(r.items.filter(i=>i.translation||gl.glosses[i.id]),gl,level); // v95: A1 translation, from A2 meaning + translation as help
-  setOwn(practiceOrder(shown).map(i=>({...i,grammar:(i as {grammar?:unknown}).grammar as never}))); // v106: + spaced-repetition fields for the shared word selector
   // own mistakes: only those the teacher approved (never "for later" material), each unique mistake once
   const [s,ps]=await Promise.all([db.rpc('student_lesson_summaries',{sid:studentId}),db.from('practice_items').select('item_key,streak,due_at').eq('student_id',studentId).like('item_key','err:%').limit(3000)]);const seen=new Set<string>();
   const st=new Map(((ps.data||[]) as {item_key:string;streak:number;due_at:string}[]).map(x=>[x.item_key,x])); // v194: known twice = rests a month
@@ -192,6 +191,8 @@ export function useGameSets(studentId:string|null,lang:string,level:Lvl,seed:num
    .filter(e=>{const k=(e.original+'|'+e.corrected).toLowerCase();if(seen.has(k))return false;seen.add(k);return true})
    .filter(e=>!mistakeRests(st.get(e.key))).map(e=>({...e,later:(st.get(e.key)?.streak||0)>0&&new Date(st.get(e.key)!.due_at).getTime()>Date.now()})));
   setFocusKeys((await focusKeysOf(db,studentId)).focus); // v68: learning-line topics in development / recent lesson topics first
+  // v209: the words last: the sets are made (and today's route is planned) as soon as they are there, so the mistakes must be known by then
+  setOwn(practiceOrder(shown).map(i=>({...i,grammar:(i as {grammar?:unknown}).grammar as never}))); // v106: + spaced-repetition fields for the shared word selector
   const p=await db.from('practice_sessions').select('kind,score,total,created_at,details').eq('student_id',studentId).in('kind',GAME_KINDS).order('created_at',{ascending:false}).limit(300);
   setSessions(p.error?[]:(p.data||[]) as SessionRow[])},[studentId,lang,ex,level]);
  useEffect(()=>{setOwn(null);void load()},[load]);

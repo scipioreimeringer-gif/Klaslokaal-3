@@ -459,3 +459,10 @@ Pas aan voor leerlingen na uitdrukkelijk akkoord.
 ## v208 — Nederlands B2 moeilijker (28 december 2026)
 - 107 van de 146 B2-zinnen hadden maar twee antwoorden. Ze zijn herschreven met drie antwoorden en zinnen over werk en nieuws, onder hetzelfde nummer. Engels en Portugees hadden dit probleem niet. Geen SQL.
 - Een zin die al klaarstaat bij een leerling volgt voortaan de bank (`latest` in `lib/wordex/bank.ts`): na herschrijven ziet de leerling de nieuwe tekst.
+
+## v209 — Dagelijkse oefeningen nagelopen (28 december 2026)
+- Vijf dagen gespeeld met een nagemaakte leerling in drie talen, op telefoon en computer. Geen SQL.
+- **De ronde met lesfouten kwam nooit:** de dag werd gepland voordat de lesfouten geladen waren. `useGameSets` zet de woorden nu als laatste.
+- Een zin verklapt het antwoord van een latere zin niet meer (`hideAnswers` in `lib/wordex/session.ts`); zinnen die elkaar verklapten zijn herschreven. Ook 30 Nederlandse, 3 Portugese en 1 Engelse woordzin verbeterd.
+- C1: 12 van de 24 keuzes met twee antwoorden hebben er nu drie. De andere 12 gaan over enkelvoud of meervoud; daar zijn er maar twee.
+- Telefoon: de knoppen onder een flashcard vielen achter het menu. Binnen de dagelijkse route één titel, balk en kruisje. Zachte kleur bij een fout, ook bij lesfouten. De tijd ("tegenwoordige tijd") staat bij Portugees en Engels in de uitlegtaal.

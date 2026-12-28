@@ -11,7 +11,7 @@ import {fits, type Word} from '../lib/wordex/plan';
 import {filled, judge, nearText, whole, type Exercise, type Mark} from '../lib/wordex/check';
 import {helpFor, viewOf, wordsAsked} from '../lib/wordex/steps';
 import type {Note} from '../lib/grammar';
-import {hasTopics, HINTS, LEVELS, MAX_TOPICS, readyTopics, TOPICS, topicTitle, type TopicCode} from '../lib/wordex/topics';
+import {hasTopics, HINTS, namesInDutch, LEVELS, MAX_TOPICS, readyTopics, TOPICS, topicTitle, type TopicCode} from '../lib/wordex/topics';
 import {ExplainLangSelect, NoteList, useExplainLang} from './ExplainLang';
 import {PER_DAY} from '../lib/wordex/daily';
 import {bankFor, isFixed, startsAbove, latest} from '../lib/wordex/bank';
@@ -25,9 +25,10 @@ import {readSession} from './WordSession';
 export type Row = Exercise & {id: string; used_on?: string | null; /** v165: how often the word itself was right in a row (steps.ts) */ right?: number; status: 'active' | 'reported'; reported_by?: string | null; report_note?: string; created_at: string};
 
 /** A hint in brackets; a tap shows what it means in the learner's own language. */
-function Hint({name, ex, after}: {name: string; ex: string; after: string}) {
+function Hint({name, ex, lang, after}: {name: string; ex: string; lang: string; after: string}) {
   const [open, setOpen] = useState(false), own = tIn(ex, name);
-  return <><button type="button" className="we-hint" aria-expanded={open} onClick={() => setOpen(o => !o)}>{name}</button>{after}{open && <span className="we-hint-text" role="status">{own !== name ? `${name} = ${own}. ` : ''}{tIn(ex, HINTS[name] || '')}</span>}</>;
+  const shown = namesInDutch(lang) ? name : own;
+  return <><span className="we-keep"><button type="button" className="we-hint" aria-expanded={open} onClick={() => setOpen(o => !o)}>{shown}</button>{after}</span>{open && <span className="we-hint-text" role="status">{own !== shown ? `${name} = ${own}. ` : ''}{tIn(ex, HINTS[name] || '')}</span>}</>;
 }
 
 /** One exercise after the other. No AI: the right answers are stored with the exercise. */
@@ -41,7 +42,7 @@ export function WordPlayer({items, lang, studentId, from = 0, onClose, onReport,
   // the last help is the word itself: not counted as right, and it comes back tomorrow
   function more() { const n = helped + 1; setHelped(n); if (help[n - 1]?.k === 'word') { setMark('shown'); onAnswer?.(q, 'shown', []); } }
   function next() { if (onEnd && i + 1 >= items.length) { onEnd(); return; } setI(n => n + 1); setGiven([]); setMark(null); setNear(null); setHelped(0); setReported(false); }
-  const cue = (v.cue || v.hints.length > 0) && <span className="we-cue">({v.cue}{v.hints.map((h, n) => <span key={h}>{(v.cue || n) ? ', ' : ''}<Hint name={h} ex={ex} after={n === v.hints.length - 1 ? ')' : ''}/></span>)}{v.hints.length ? '' : ')'}</span>;
+  const cue = (v.cue || v.hints.length > 0) && <span className="we-cue">({v.cue}{v.hints.map((h, n) => <span key={h}>{(v.cue || n) ? ', ' : ''}<Hint name={h} ex={ex} lang={lang} after={n === v.hints.length - 1 ? ')' : ''}/></span>)}{v.hints.length ? '' : ')'}</span>;
   return <div className="we-player">
     <div className="row between wrap"><small className="muted">{t('Vraag {0} van {1}', i + 1, items.length)}</small><span className="row"><ExplainLangSelect value={ex} onChange={setEx}/>{onClose && <button type="button" className="iconbtn" aria-label={t('Sluiten')} title={t('Sluiten')} onClick={onClose}><X size={16}/></button>}</span></div>
     <form key={q.id} onSubmit={e => { e.preventDefault(); if (!done && ready) check(full); }}>

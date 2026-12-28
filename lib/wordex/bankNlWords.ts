@@ -5,7 +5,7 @@
 import type {WordRow} from './fixed.ts';
 
 const ROWS = `2001|A1|Ik lees een {boek} over dieren.
-2002|A1|Ik wil graag een boterham met {kaas}.
+2002|A1|Een muis eet graag {kaas}.
 2003|A1|Deze jas kost 300 euro. Dat is te {duur}.
 2004|A1|Ik ga douchen. Waar is de {badkamer}?
 2005|A1|Het is dertig graden. Ik heb het {warm}.
@@ -21,7 +21,7 @@ const ROWS = `2001|A1|Ik lees een {boek} over dieren.
 2015|A1|Ik kan het niet kopen. Ik heb geen {geld} bij me.
 2016|A1|In juli gaan we op {vakantie} naar Spanje.
 2017|A1|Ik ben moe. Ik ga {slapen}.
-2018|A1|Ik heb dorst. Mag ik een glas {water}?
+2018|A1|Ik heb dorst. Mag ik een glas {water}?|*
 2019|A1|We hebben geen melk meer. Ik ga naar de {supermarkt}.
 2020|A1|In de les moet je veel Nederlands {praten}.
 2021|A1|Zullen we pizza eten? Goed {idee}!
@@ -33,7 +33,7 @@ const ROWS = `2001|A1|Ik lees een {boek} over dieren.
 2027|A1|Het {kind} is vijf jaar en gaat al naar school.
 2028|A1|Het eten staat op {tafel}.
 2029|A1|Mijn zus rijdt graag op haar {paard}.
-2030|A1|Jan is twee meter. Hij is heel {lang}.
+2030|A1|Mijn broer is twee meter. Hij is heel {lang}.
 2031|A1|Ik hou van je met heel mijn {hart}.
 2032|A1|Mag ik dit cadeau nu {openen}?
 2033|A1|Onze {kat} vangt muizen.
@@ -48,15 +48,15 @@ const ROWS = `2001|A1|Ik lees een {boek} over dieren.
 2042|A1|Ik eet brood bij het {ontbijt}, om acht uur 's ochtends.
 2043|A1|We gaan niet met de trein, maar met de {auto}.
 2044|A1|Op vakantie slapen we in een {hotel}.
-2045|A1|We wonen in een groot {huis} met een tuin.
+2045|A1|Ons {huis} heeft vier kamers.
 2046|A1|De {lucht} is blauw. Er zijn geen wolken.
-2047|A1|Ik ben {blij}, want ik heb een nieuwe baan.
-2048|A1|Mijn vader en {moeder} wonen in Utrecht.
+2047|A1|Ik ben {blij}, want ik heb morgen een dag vrij.
+2048|A1|Een baby drinkt melk bij zijn {moeder}.
 2049|A1|Het is slecht {weer}. Het regent de hele dag.
 2050|A1|Een roos is een mooie rode {bloem}.
 2051|A1|Ik wil Nederlands {leren}, want ik woon in Nederland.
 2052|A1|Hoe laat is het? Er hangt een {klok} aan de muur.
-2053|A1|Amsterdam is een {groot} dorp, zeggen veel mensen.
+2053|A1|Dit huis is te {groot} voor ons. We hebben maar twee kamers nodig.
 2054|A1|Ik eet elke dag fruit: een {appel} of een banaan.
 2055|A1|Een {varken} is roze en woont op de boerderij.
 2056|A1|Ik zoek een huis, want ik wil in Den Haag {wonen}.
@@ -71,12 +71,12 @@ const ROWS = `2001|A1|Ik lees een {boek} over dieren.
 2065|A1|Friet maak je van een grote {aardappel}.
 2066|A1|Ik heb het hele huis gepoetst. Alles is nu {schoon}.
 2067|A1|Ik heb dorst. Ik wil iets {drinken}.
-2068|A1|Ik heb geen auto. Ik ga elke dag {fietsen} naar mijn werk.
+2068|A1|Het is mooi weer. Zullen we een rondje {fietsen}?
 2069|A1|Om twaalf uur eten we een broodje als {lunch}.
 2070|A1|Ik heb vandaag geen tijd. Ik heb het erg {druk}.
 2071|A1|Ik schrijf een e-mail op mijn {computer}.
 2072|A1|Ik moet morgen van negen tot vijf {werken}.
-2073|A1|De bakker verkoopt vers {brood}.
+2073|A1|Ik snijd het {brood} en doe er boter op.
 2074|A1|De kinderen spelen buiten met een {bal}.
 2075|A1|Op zaterdag en zondag is het {weekend}.
 2076|A1|Kan ik hier met mijn pas {betalen}?
@@ -85,19 +85,19 @@ const ROWS = `2001|A1|Ik lees een {boek} over dieren.
 2079|A1|De kat zoekt een {muis}.
 2080|A1|Mijn telefoon is oud. Ik wil een {nieuw} toestel.
 2081|A1|Deze tas is zwaar. Kun je me {helpen}?
-2082|A1|Ik ga met mijn dochter naar het zwembad, want zij wil leren {zwemmen}.
+2082|A1|Kun jij al goed {zwemmen}? Het water is hier diep.
 2083|A1|Ik ben blij met mijn nieuwe {baan} bij een groot bedrijf.
 2084|A1|Ik wil vanavond pasta {koken}.
 2085|A1|'s Avonds kijken we naar een film op de {televisie}.
 2086|A1|Ik ga naar de winkel, want ik wil een jas {kopen}.
-2087|A1|Tom is een goede {vriend} van mij. Ik ken hem al tien jaar.
+2087|A1|Hij is een goede {vriend} van mij. Ik ken hem al tien jaar.
 2088|A1|Kaarten is een leuk {spel} voor vier mensen.
 2089|A1|Hij is verdrietig. Er loopt een {traan} over zijn gezicht.
 2090|A1|We vliegen naar Spanje. Het {vliegtuig} vertrekt om tien uur.
 2091|A1|De {soep} is nog heet. Eet hem met een lepel.
 2092|A1|Mijn zus heeft een {baby} van twee maanden.
-2093|A1|Wat een {lekker} eten! Mag ik nog een beetje?
-2094|A1|Een aap eet graag een gele {banaan}.
+2093|A1|Deze soep is heel {lekker}! Mag ik nog een beetje?
+2094|A1|Een {banaan} is geel en krom.
 2095|A1|Ik heb slecht geslapen. Ik ben erg {moe}.
 2096|A1|In Nederland gaan veel mensen met de {fiets} naar school.
 2097|A1|De koeien eten {gras}.
@@ -112,7 +112,7 @@ const ROWS = `2001|A1|Ik lees een {boek} over dieren.
 2106|A1|Ik heb koorts. Ik ben {ziek} en blijf in bed.
 2107|A1|Een schildpad loopt heel {langzaam}.
 2108|A1|Hij speelt {gitaar} en zij zingt.
-2109|A1|Het feest was heel {leuk}. We hebben veel gedanst.
+2109|A1|Het feest was heel {leuk}. We hebben veel gedanst.|*
 2110|A1|Drink je je thee met {suiker}?
 2111|A1|Ik kan mijn andere {schoen} niet vinden. Ik heb er maar één.
 2112|A1|Een {konijn} heeft lange oren en eet wortels.
@@ -123,7 +123,7 @@ const ROWS = `2001|A1|Ik lees een {boek} over dieren.
 2117|A1|Ik wil mijn tanden poetsen, maar waar is mijn {tandenborstel}?
 2118|A1|Ik woon in een drukke {straat} met veel winkels.
 2119|A1|De {trein} naar Utrecht vertrekt van spoor vijf.
-2120|A1|Ik wil een nieuwe jas kopen. Waar is een goede {winkel}?
+2120|A1|Deze {winkel} is op zondag dicht.
 2121|A1|Ze is altijd vrolijk en heeft een mooie {lach}.
 2122|A1|Het is koud buiten. Doe je {jas} aan!
 2123|A1|De kinderen willen buiten {spelen}.
@@ -131,7 +131,7 @@ const ROWS = `2001|A1|Ik lees een {boek} over dieren.
 2125|A1|De kinderen leren lezen op {school}.
 2126|A1|We wandelen graag in het {bos}, tussen de bomen.
 2127|A1|Ik ga mijn moeder {bellen}. Waar is mijn telefoon?
-2128|A1|Ik kan je niet bellen. Mijn {telefoon} is kapot.
+2128|A1|Stuur me maar een bericht. Mijn {telefoon} staat altijd aan.
 2129|A1|Ik moet mijn {hond} drie keer per dag uitlaten.
 2130|A1|De bus is er nog niet. We moeten nog even {wachten}.
 2131|A1|In de bioscoop draait een spannende {film}.
@@ -144,7 +144,7 @@ const ROWS = `2001|A1|Ik lees een {boek} over dieren.
 2138|A1|De trein rijdt heel {snel}: 300 kilometer per uur.
 2139|A1|Ik begrijp het niet. Mag ik een {vraag} stellen?
 2140|A1|Een hart is het symbool van de {liefde}.
-2141|A1|Mijn {vader} en moeder komen zondag eten.
+2141|A1|Mijn moeder kookt en mijn {vader} doet de afwas.
 2142|A1|Er is muziek op het feest. Zullen we {dansen}?
 2143|A1|De {vis} zwemt in het water.
 2144|A1|Om zes uur is het {avondeten} klaar.
@@ -152,8 +152,8 @@ const ROWS = `2001|A1|Ik lees een {boek} over dieren.
 2146|A1|Ik wil dit boek graag {lezen}.
 2147|A1|Er is iemand bij de {deur}. Doe jij open?
 2148|A1|Ik eet een {boterham} met kaas.
-2149|A1|Bah, dit bord is {vies}. Kun je het afwassen?
-2150|A1|Elke ochtend drink ik een kop {koffie} met melk.
+2149|A1|Bah, deze soep is {vies}! Er zit veel te veel zout in.
+2150|A1|Elke ochtend drink ik een kop {koffie}.
 2151|A2|Ik wil graag nieuwe mensen {ontmoeten}, want ik ken hier nog niemand.
 2152|A2|Zeg maar wat je ervan vindt. Je mag {eerlijk} zijn.
 2153|A2|Vandaag is er een grote {kans} op regen.|*
@@ -202,7 +202,7 @@ const ROWS = `2001|A1|Ik lees een {boek} over dieren.
 2196|A2|Pas op, dat {mes} is scherp!
 2197|A2|De zoon van mijn zus is mijn {neef}.
 2198|A2|In de hoek van de kamer zit een grote {spin} in haar web.
-2199|A2|Anna is mijn beste {vriendin}. We kennen elkaar van school.
+2199|A2|Ze is mijn beste {vriendin}. We kennen elkaar van school.
 2200|A2|Ik zoek werk. Ik ga {solliciteren} bij een hotel.
 2201|A2|Voor een nieuw paspoort moet je naar het {gemeentehuis}.
 2202|A2|Bij de {grens} tussen de twee landen moesten we ons paspoort laten zien.
@@ -214,8 +214,8 @@ const ROWS = `2001|A1|Ik lees een {boek} over dieren.
 2208|A2|Schrijf het op, anders ga ik het {vergeten}.
 2209|A2|Op vrijdag drinken we na het werk een {borrel} met de collega's.
 2210|A2|Mijn oma en {opa} zijn al vijftig jaar getrouwd.
-2211|A2|Zet de melk in de {koelkast}, anders wordt ze zuur.
-2212|A2|Mijn opa en {oma} passen op de kinderen.
+2211|A2|Zet de melk in de {koelkast}, anders wordt hij zuur.
+2212|A2|Mijn {oma} is de moeder van mijn vader.
 2213|A2|Het regent. Neem je {paraplu} mee.
 2214|A2|Fotograferen is mijn {hobby}. Ik doe het elk weekend.
 2215|A2|Een fiets is erg {handig} in de stad.
@@ -228,10 +228,10 @@ const ROWS = `2001|A1|Ik lees een {boek} over dieren.
 2222|A2|Het hotel was prima. We zijn erg {tevreden}.
 2223|A2|Ze werkt bij een groot {bedrijf} met vijfhonderd werknemers.
 2224|A2|In de {herfst} vallen de bladeren van de bomen.
-2225|A2|Het was een {gezellig} feest met al onze vrienden.
+2225|A2|Het was een {gezellig} feest met al onze vrienden.|*
 2226|A2|Mijn vader is {boos}, omdat ik te laat thuiskwam.
 2227|A2|Toen hij uit de gevangenis kwam, kon hij eindelijk van zijn {vrijheid} genieten.
-2228|A2|Als ik later oud ben, wil ik de hele wereld rond {reizen}.
+2228|A2|Later wil ik naar verre landen {reizen}.
 2229|A2|Ober, mogen we het {menu} zien? We willen iets bestellen.
 2230|A2|Ik zet de {wekker} op zes uur, want ik moet vroeg opstaan.
 2231|A2|We zwemmen in de zomer in een {meer} in het bos.
@@ -256,7 +256,7 @@ const ROWS = `2001|A1|Ik lees een {boek} over dieren.
 2250|A2|Ik lunch elke dag met een {collega} van mijn werk.
 2251|A2|Een {slang} heeft geen poten.
 2252|A2|De vloer is vies. Waar staat de {stofzuiger}?
-2253|A2|Het is {beleefd} om "u" te zeggen tegen oude mensen.
+2253|A2|Het is {beleefd} om "u" te zeggen tegen oude mensen.|*
 2254|A2|Zolang er leven is, is er {hoop}.
 2255|A2|Ik had vannacht een rare {droom}: ik kon vliegen.
 2256|A2|Mijn vader leest elke ochtend het nieuws in de {krant}.
@@ -268,7 +268,7 @@ const ROWS = `2001|A1|Ik lees een {boek} over dieren.
 2262|A2|Sorry dat ik te laat ben. Er stond een lange {file} op de snelweg.
 2263|A2|Hij heeft {angst} voor spinnen.
 2264|A2|Wat zit er in dat pakje? Ik ben zo {nieuwsgierig}!
-2265|A2|Eet je bord leeg. Verse {groente} is gezond, vooral spinazie.
+2265|A2|Eet elke dag verse {groente}, zoals spinazie en wortels.
 2266|A2|Bak de eieren in een {pan} met een beetje boter.
 2267|A2|Ze huilt, want ze is {verdrietig}.
 2268|A2|We hebben aardige {buren}. Ze wonen boven ons.
@@ -323,7 +323,7 @@ const ROWS = `2001|A1|Ik lees een {boek} over dieren.
 2317|B1|Ik wil je {waarschuwen}: de weg is hier erg glad.
 2318|B1|Elke ochtend drink ik eerst koffie. Dat is een vaste {gewoonte}.
 2319|B1|Zonnepanelen zijn een {duurzaam} alternatief voor gas.
-2320|B1|Als manager heb je veel {verantwoordelijkheid}.
+2320|B1|Als manager heb je veel {verantwoordelijkheid}.|*
 2321|B1|De ober was heel vriendelijk, dus we gaven hem een {fooi}.
 2322|B1|Vanaf de berg zie je een prachtig {landschap} met bossen en meren.
 2323|B1|Voor deze taart heb je maar vier {ingrediënten} nodig: meel, eieren, boter en suiker.
@@ -379,7 +379,7 @@ const ROWS = `2001|A1|Ik lees een {boek} over dieren.
 2373|B1|Volgens de {huisregels} mag je hier na tien uur geen muziek draaien.
 2374|B1|Een {gezin} met twee kinderen betaalt hier minder.
 2375|B1|Haar bezoek was heel {onverwacht}. We wisten van niets.
-2376|B1|Met een goede controle kun je veel fouten {voorkomen}.
+2376|B1|Met een goede controle kun je veel fouten {voorkomen}.|*
 2377|B1|Mijn ouders hebben me tijdens mijn studie altijd willen {ondersteunen}.
 2378|B1|Ik kan op alle dagen werken. Ik ben heel {flexibel}.
 2379|B1|Een hond of een kat is een {huisdier}.
@@ -430,7 +430,7 @@ const ROWS = `2001|A1|Ik lees een {boek} over dieren.
 2424|B2|Op zijn 67e ging hij met {pensioen}.
 2425|B2|Ze vond haar baan via haar {netwerk} van oud-collega's.
 2426|B2|Dat alle Nederlanders gierig zijn, is een {vooroordeel}.
-2427|B2|Haar ervaring gaf de doorslag. Die was {doorslaggevend} bij de keuze.
+2427|B2|Beide kandidaten waren goed, maar haar ervaring was {doorslaggevend}.
 2428|B2|Iemand met veel {empathie} kan zich goed in een ander verplaatsen.
 2429|B2|Door het gebruik van gif neemt de {biodiversiteit} op het platteland af.
 2430|B2|Als je de regels overtreedt, moet je de {consequentie} aanvaarden.
@@ -446,7 +446,7 @@ const ROWS = `2001|A1|Ik lees een {boek} over dieren.
 2440|B2|Je hoeft me niet te bedanken. Dat ik je help, is toch {vanzelfsprekend}?
 2441|B2|Door de aanhoudende {droogte} zijn de oogsten mislukt.
 2442|B2|Onderweg luister ik naar een {podcast} over geschiedenis.
-2443|B2|Pompoen is een typische {seizoensgroente}: je eet haar vooral in de herfst.
+2443|B2|Pompoen is een typische {seizoensgroente}: je eet hem vooral in de herfst.
 2444|B2|Voor één vergunning moest ik tien formulieren invullen. Wat een {bureaucratie}!
 2445|B2|De minister reageerde {terughoudend} en wilde nog geen conclusies trekken.
 2446|B2|Omdat ze allebei werken, gaan de kinderen drie dagen naar de {kinderopvang}.

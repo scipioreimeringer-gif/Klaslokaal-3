@@ -890,7 +890,7 @@ const WORDS = `8001|A1|I'm tired. I want to go to {bed}.|Ik ben moe. Ik wil naar
 8040|A1|We need milk. I'll {buy} some at the supermarket.|We hebben melk nodig. Ik koop wel wat bij de supermarkt.|kopen|*
 8041|A1|The film was very {long}. It took three hours.|De film was erg lang. Hij duurde drie uur.|lang|
 8042|A1|This soup isn't {hot}. Can you warm it up?|Deze soep is niet heet. Kun je hem opwarmen?|heet|*
-8043|A1|I'm {hungry}. Is there anything to eat?|Ik heb honger. Is er iets te eten?|hongerig|
+8043|A1|I'm {hungry}. What's for dinner?|Ik heb honger. Is er iets te eten?|hongerig|
 8044|A1|I've worked all day. I'm very {tired}.|Ik heb de hele dag gewerkt. Ik ben erg moe.|moe|*
 8045|A1|My grandfather is ninety. He is very {old}.|Mijn opa is negentig. Hij is heel oud.|oud|
 8046|A1|A Ferrari is very {expensive}. I can't buy one.|Een Ferrari is heel duur. Ik kan er geen kopen.|duur|

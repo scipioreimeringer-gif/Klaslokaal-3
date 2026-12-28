@@ -2854,3 +2854,12 @@ html body .dh .dh-go:hover{background:#ffd873}.dh .dh-go:active{transform:transl
 /* === v202: on a phone the calendar panels stand in the page, so the menu below never covers their last button === */
 @media(max-width:700px){.gcal-pop{position:static;width:100%}}
 .apple-pop>.linklike{justify-self:start}
+
+/* === v209: daily exercises: one title, one bar and one cross (the round's own), so the buttons of a card fit on a phone; calm colour for a mistake === */
+.we-keep{white-space:nowrap}.we-keep .we-hint{white-space:normal}
+.route .game>.row.between>b,.route .game>.row.between .iconbtn,.route .game>.game-progress{display:none}
+.route .drill-result.wrong{background:#fdf3e3;color:#8f5a0a}
+html body .route-between .button{justify-self:center}
+@media(max-width:640px){.dp-page:has(.route) .page-head h1{display:none}.route .game{gap:10px}.route .flipcard{height:150px}}
+.route div.drill-result p{display:block}.route .drill-result p svg{vertical-align:-3px}
+@media(max-width:640px){.route .game:has(.flipcard) .pr-intro{display:none}}

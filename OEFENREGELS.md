@@ -106,6 +106,7 @@ Code: `lib/wordex/` (generator `plan.ts`, controle `check.ts`, stappen `steps.ts
 - **Woorden komen vanzelf (v207):** eerst woorden van het canvas en uit de les, bij te weinig woorden van het niveau van de leerling. Elke dag minstens 2 nieuwe. Weigert de docent een woord, dan komt het niet terug. Kiest de docent "eerst goedkeuren", dan wachten woorden van het canvas daarop.
 - **Woord zonder vaste zin (v207):** de betekenis en de eerste letter, zonder zin. Kost niets. Gekozen door Claude; de docent kan dit veranderen.
 - **Terugkomen (v207):** een woord na 3, 7 en 16 dagen en daarna na een maand; een vaste zin op zijn vroegst na 2 dagen, de langst geleden zin eerst. Niets hiervan gaat naar OpenAI.
+- **Niets verklappen (v209):** in een ronde staat het antwoord van een zin nooit in een zin die eerder kwam. Twee woordzinnen mogen elkaar niet allebei verklappen.
 - Andere talen krijgen later dezelfde opzet met passende grammatica.
 
 ## Feedbackrondes
