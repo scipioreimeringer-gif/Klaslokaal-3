@@ -3357,6 +3357,7 @@ export const M: Record<string, [string, string, string, string, string]> = {
  "Maak de vraag af met deze woorden in de goede vorm.": ["Finish the question with these words in the right form.","Complete a pergunta com estas palavras na forma certa.","Completa la pregunta con estas palabras en la forma correcta.","Complétez la question avec ces mots à la bonne forme.","Vervollständige die Frage mit diesen Wörtern in der richtigen Form."],
  // v199 end
  "Zinnen en grammatica": ["Sentences and grammar","Frases e gramática","Frases y gramática","Phrases et grammaire","Sätze und Grammatik"],
+ "Het antwoord bestaat uit {0} woorden.": ["The answer has {0} words.","A resposta tem {0} palavras.","La respuesta tiene {0} palabras.","La réponse compte {0} mots.","Die Antwort besteht aus {0} Wörtern."],
  // v206 Brazilian Portuguese up to C1 (lib/wordex/bankPtMore.ts, topics.ts)
  "Tem en há: hebben en er is": ["Tem and há: to have and there is","Ter e haver: tem e há","Tem y há: tener y hay","Tem et há : avoir et il y a","Tem und há: haben und es gibt"],
  "Eu, você, a gente en nós": ["Eu, você, a gente and nós","Eu, você, a gente e nós","Eu, você, a gente y nós","Eu, você, a gente et nós","Eu, você, a gente und nós"],

@@ -2,9 +2,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {bankFor} from '../../lib/wordex/bank.ts';
-import {PT_BANK, ptExercise} from '../../lib/wordex/bankPt.ts';
+import {PT_BANK, PT_WORDS, ptExercise, ptWordExercise} from '../../lib/wordex/bankPt.ts';
 import {judge, nearText} from '../../lib/wordex/check.ts';
 import {topicOf} from '../../lib/wordex/mistakes.ts';
+import {wordsAsked} from '../../lib/wordex/steps.ts';
 import {formsOf} from '../../lib/wordex/ptverb.ts';
 import {TOPICS} from '../../lib/wordex/topics.ts';
 const PT = TOPICS.filter(t => t.lang === 'pt'), at = s => ptExercise(PT_BANK.find(b => b.text.includes(s)));
@@ -22,4 +23,8 @@ test('futuro do presente: the forms, and the present is a good sentence in anoth
 test('lesson mistakes find the new topics by their name', () => {
   for (const [cat, topic] of [['Diminutivo', 'pt-diminutive'], ['Saber x conhecer', 'pt-know'], ['Concordância com a gente', 'pt-pronoun'], ['Discurso indireto', 'pt-reported'], ['Futuro do presente', 'pt-futuresimple'], ['Futuro do subjuntivo', 'pt-futuresubj'], ['Pretérito perfeito', 'pt-perfect'], ['Pretérito perfeito composto', 'pt-perfcomp']])
     assert.equal(topicOf({original: 'a', corrected: 'b', category: cat, category_key: 'other'}, 'pt'), topic, cat);
+});
+test('an answer of more words says so before the learner types', () => {
+  const n = w => wordsAsked(ptWordExercise(PT_WORDS.find(x => x.word === w), {id: 'x', term: w, translation: 'y'}));
+  assert.deepEqual(['fim de semana', 'dar certo', 'churrasco'].map(n), [3, 2, 0]); assert.equal(wordsAsked(at('{chegará}')), 0);
 });

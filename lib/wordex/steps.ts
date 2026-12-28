@@ -19,6 +19,8 @@ export function viewOf(e: Exercise, right: number | null | undefined): View {
   if (e.form === 'conjugate' && step === 'c' && x.meaning && x.known) return {...base, cue: x.meaning, instruction: 'Vul het goede werkwoord in, in de goede vorm.', answers: [...e.answers, ...(x.syn || []).filter(a => fitsGaps(a, e.answers[0]))], loose: [...(x.near || []).map(n => n.a), ...(x.syn || [])].some(a => a.some(y => !y))};   // v167: one word for every gap; bellen for opbellen is "Goede zin, maar …"
   return base;
 }
+/** v206: "fim de semana" behind the letter f: the learner must know that the answer is three words. 0 = one word, nothing to say. */
+export const wordsAsked = (e: Pick<Exercise, 'form' | 'answers'>) => { const n = e.form === 'word' && e.answers[0]?.length === 1 ? e.answers[0][0].trim().split(/\s+/).length : 1; return n > 1 ? n : 0; };
 export type Help = {k: 'meaning' | 'letter' | 'word'; text: string};
 /** The button "Hulp": the meaning, then the first letter, then the word; what is on the screen already is left out. */
 export function helpFor(e: Exercise, v: View): Help[] {
