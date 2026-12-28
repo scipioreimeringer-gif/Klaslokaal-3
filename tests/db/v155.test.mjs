@@ -22,7 +22,7 @@ const s2 = (await one(`insert into public.students(teacher_id,name,email,user_id
 
 // topics
 const set = (u, sid, t) => q(u, `select public.set_practice_topics($1,$2) n`, [sid, t]), topics = async (u, sid) => (await q(u, `select topic from public.student_topics where student_id=$1 order by topic`, [sid])).map(x => x.topic).join();
-ok((await q(U, `select count(*)::int n from public.practice_topics where lang='nl'`))[0].n === 11, 'eleven Dutch topics, stored per language');
+ok((await q(U, `select count(*)::int n from public.practice_topics where lang='nl'`))[0].n >= 11, 'at least the eleven Dutch topics of v155 (v195 adds more), stored per language');
 await set(T, s, ['nl-past', 'nl-article', 'nl-past']); ok(await topics(T, s) === 'nl-article,nl-past', 'teacher chooses; double = once');
 await set(T, s, ['nl-past', 'nl-modal', 'nl-aux']); ok(await topics(U, s) === 'nl-aux,nl-modal,nl-past', 'another choice replaces the old one; the student may read it');
 ok(await fails(() => set(T, s, ['nl-past', 'nl-modal', 'nl-aux', 'nl-article']), /At most 3/), 'never more than 3');

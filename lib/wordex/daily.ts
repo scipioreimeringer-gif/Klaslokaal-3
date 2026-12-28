@@ -1,7 +1,7 @@
 // v160: today's word exercises (pure, unit-tested, no AI). Repetition first, then new combinations; every exercise is a
 // sentence the learner has not seen. Which day a combination comes back is decided by the database (answer_word_exercise).
 import {comboKey, hash, turnsOf, type Combo, type Wrong} from './plan.ts';
-import {keyOf, wordOf} from './bank.ts';
+import {keyOf, saidVariant, wordOf} from './bank.ts';
 import {varied} from './variety.ts';
 
 export const PER_DAY = 10, PER_DAY_CHOICES = [5, 8, 10, 12, 15, 20];
@@ -13,7 +13,7 @@ export const rightOf = (combos: Combo[]) => new Map(combos.filter(c => !c.topic)
  *  avoided. Not enough material → a shorter set. A topic that is no longer chosen waits. A mastered
  *  word stays away; only when a chosen topic has nothing else, it helps with grammar it was never practised with. */
 export function pickDaily<T extends Item>(o: {items: T[]; combos: Combo[]; topics: string[]; count: number; day: string; seed?: string; mastered?: Set<string>; /** v192: mistakes from the lesson (mistakes.ts) */ wrong?: Wrong[]}): T[] {
-  const turns = turnsOf(o.topics, o.wrong), slips = new Set((o.wrong || []).flatMap(f => f.words.map(w => comboKey(w, f.topic)))), slip = (k: string) => (slips.has(k) ? 0 : 1);
+  const turns = turnsOf(o.topics, o.wrong), slips = new Set((o.wrong || []).flatMap(f => f.words.map(w => comboKey(w, f.topic)))), slip = (k: string) => (slips.has(k) || (stock.get(k) || []).some(e => !e.vocab_id && saidVariant(e, o.wrong)) ? 0 : 1);   // also the fixed sentence with the words of the mistake
   const on = (t: string | null) => !t || o.topics.includes(t), stock = new Map<string, T[]>(), seed = (o.seed || '') + o.day;
   for (const e of o.items) if (!e.used_on && (e.status || 'active') === 'active' && on(e.topic)) { const k = keyOf(e); stock.set(k, [...(stock.get(k) || []), e]); }
   const known = new Map(o.combos.map(c => [comboKey(c.vocab_id, c.topic), c])), out: T[] = [], words = new Map<string, number>();

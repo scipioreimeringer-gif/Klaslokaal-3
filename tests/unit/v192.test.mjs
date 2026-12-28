@@ -13,7 +13,9 @@ import {viewOf} from '../../lib/wordex/steps.ts';
 import {pickDaily} from '../../lib/wordex/daily.ts';
 import {APPROVED, BANK, bankFor, isFixed, pickFixed, toExercise} from '../../lib/wordex/bank.ts';
 import {expected, GAPS, gapExercise, inflected} from '../../lib/wordex/bankGap.ts';
-import {TOPICS} from '../../lib/wordex/topics.ts';
+import {MORE, moreExercise} from '../../lib/wordex/bankMore.ts';
+import {REST, restExercise} from '../../lib/wordex/bankRest.ts';
+import {LEVELS, TOPICS} from '../../lib/wordex/topics.ts';
 import {keptMistakes, lessonFocus, topicOf} from '../../lib/wordex/mistakes.ts';
 import {objectOf, verbProblem} from '../../lib/wordex/verbs.ts';
 import {choose} from '../../scripts/testronde-kies.mjs';
@@ -125,8 +127,8 @@ const noun_ = (t, a) => ({id: t, term: a + ' ' + t, translation: 'the x', pos: '
 test('lesson mistakes: every mistake finds the topic that practises it, or none', () => {
   for (const [o, c, k, cat, topic] of [['de huis', 'het huis', 'articles', 'Lidwoorden', 'nl-article'], ['morgen ik ga', 'morgen ga ik', 'word_order', 'Woordvolgorde', 'nl-inversion'], ['omdat ik ben ziek', 'omdat ik ziek ben', 'word_order', 'Woordvolgorde', 'nl-subclause'],
     ['ik ga morgen niet naar huis toe', 'ik ga niet morgen naar huis toe', 'word_order', 'Woordvolgorde', null], ['ik heb gewerk', 'ik heb gewerkt', 'past_tense', 'Voltooide tijd', 'nl-participle'], ['ik werkde', 'ik werkte', 'past_tense', 'Onvoltooid verleden tijd', 'nl-past'],
-    ['ik heb geen gezien', 'ik heb niet gezien', 'x_ontkenning', 'Ontkenning', 'nl-negation'], ['ik kan te gaan', 'ik kan gaan', 'auxiliary', 'Modale hulpwerkwoorden', 'nl-modal'], ['op de school', 'naar school', 'prepositions', 'Voorzetsels', null], ['huus', 'huis', 'pronunciation', 'Uitspraak', null],
-    ['meer groot', 'groter', 'adjectives', 'Bijvoeglijke naamwoorden: vergrotende trap', null]]) assert.equal(topicOf({original: o, corrected: c, category_key: k, category: cat}), topic, o);
+    ['ik heb geen gezien', 'ik heb niet gezien', 'x_ontkenning', 'Ontkenning', 'nl-negation'], ['ik kan te gaan', 'ik kan gaan', 'auxiliary', 'Modale hulpwerkwoorden', 'nl-modal'], ['op de school', 'naar school', 'prepositions', 'Voorzetsels', 'nl-preposition'], ['huus', 'huis', 'pronunciation', 'Uitspraak', null],
+    ['meer groot', 'groter', 'adjectives', 'Bijvoeglijke naamwoorden: vergrotende trap', 'nl-comparison']]) assert.equal(topicOf({original: o, corrected: c, category_key: k, category: cat}), topic, o);
 });
 test('lesson mistakes: only certain ones the teacher kept, the word of the list, old ones fade', () => {
   const list = [noun_('huis', 'het'), noun_('tuin', 'de'), W.onthoud], final = {errors: [err('ik ga naar de huis met een tuin', 'ik ga naar het huis met een tuin', 'articles', 'Lidwoorden'), err('de tuinn', 'het tuin', 'articles', 'Lidwoorden', {status: 'rejected'}), err('ik onthield morgen', 'ik onthoud morgen', 'present_tense', 'Tegenwoordige tijd', {certainty: 'uncertain'}), err('ik onthoudde', 'ik onthield', 'past_tense', 'Verleden tijd')]};
@@ -146,7 +148,7 @@ test('lesson mistakes: the sentence of the learner never goes to the writer; the
 });
 /* fixed sentences (27 December 2026, the owner: "Ja, vaste zinnen") */
 test('fixed sentences: every row is complete, is right by its own rules and can be answered', () => {
-  assert.equal(BANK.length, 40); assert.equal(new Set(BANK.map(b => b.nr)).size, 40); assert.ok(APPROVED.every(n => n >= 1 && n <= 220));
+  assert.equal(BANK.length, 40); assert.equal(new Set(BANK.map(b => b.nr)).size, 40); assert.ok(APPROVED.every(n => n >= 1 && n <= 892));
   for (const b of BANK) { const e = toExercise(b), cue = e.cue.split(' / '); assert.deepEqual([...cue].sort(), [b.subject, ...b.parts, b.inf].sort(), b.nr); assert.ok(e.sentence.length >= 5 && e.cue.length <= 200);
     for (const a of e.answers) { assert.equal(judge(a, e), 'correct'); const at = b.topic === 'nl-inversion' ? a[0].startsWith(`${e.forms[0]} ${b.subject} `) : a[0].startsWith(b.subject + ' ') && a[0].endsWith(' ' + e.forms[0]); assert.ok(at, `${b.nr} ${a[0]}`); }
     assert.equal(judge([[b.subject, e.forms[0], ...b.parts].join(' ')], e), 'wrong', `${b.nr}: the verb in the wrong place`); assert.ok(e.notes[0].a.every(Boolean)); }
@@ -171,4 +173,34 @@ test('fixed sentences with a gap: twenty per topic, the form of the table, one c
 test('fixed sentences: the word of a lesson mistake first, then the own list', () => {
   const all = GAPS.map(b => b.nr), list = [{id: 'w1', term: 'het strand'}, {id: 'w2', term: 'de bank'}], first = w => pickFixed(['nl-article'], 'A2', 4, [], w, all, list).map(e => e.term);
   assert.equal(first([{topic: 'nl-article', words: ['w2']}])[0], 'bank'); assert.deepEqual(first([]).slice(0, 2).sort(), ['bank', 'strand']);
+});
+test('the other grammar: twelve per topic, one clear answer, hidden until the owner approves it', () => {
+  assert.equal(MORE.length, 180); assert.deepEqual(MORE.map(b => b.nr), Array.from({length: 180}, (_, i) => i + 221)); assert.equal(new Set(MORE.map(b => b.text)).size, 180);
+  const sql = read('supabase/v195.sql'); for (const x of new Set(MORE.map(b => b.topic))) { const t = TOPICS.find(y => y.code === x), nrs = MORE.filter(b => b.topic === x).map(b => b.nr); assert.equal(nrs.length, 12, x); assert.ok(sql.includes(`('${x}', 'nl', '${t.title}'`), x); assert.equal(t.ready, nrs.every(n => APPROVED.includes(n)), `${x}: shown = approved`); }
+  for (const b of MORE) { const e = moreExercise(b), a = e.answers[0]; assert.equal(judge(a, e), 'correct', b.text); assert.match(e.sentence, /[.?]$/); assert.equal(e.sentence.split('___').length, 2); assert.ok(e.notes[0].k && !/undefined/.test(JSON.stringify(e.notes)), b.text); assert.ok(e.term.length && e.sentence.length >= 5);
+    if (e.options.length) { assert.ok(e.options.includes(a[0]), b.text); for (const o of e.options.filter(x => x !== a[0])) assert.equal(judge([o], e), 'wrong'); if (/^“Let|Let op/.test(e.notes[0].k)) assert.ok(e.notes[0].a[0], b.text); }
+    else if (e.form === 'order') { assert.deepEqual(e.cue.split(' / ').sort(), [...b.help].sort()); assert.equal(a[0], b.help.join(' ')); assert.equal(judge([e.cue.replaceAll(' / ', ' ')], e), 'wrong', b.text); }
+    else { assert.ok(e.cue && a[0] !== e.cue, b.text); for (const f of e.forms.filter(x => x !== a[0])) assert.notEqual(judge([f], e), 'correct'); } }
+});
+test('plural and prepositions: the lesson mistake comes first, today too; the rule is not a typing slip; the right answer is not always first', () => {
+  const all = MORE.map(b => b.nr), wrong = [{topic: 'nl-plural', words: [], said: ['Ik heb twee huizen gezien.', 'Mijn kinderen zijn thuis.']}, {topic: 'nl-preposition', words: [], said: ['Ik wacht op de trein.']}];
+  const l = pickFixed(['nl-plural', 'nl-preposition'], 'A2', 10, [], wrong, all); assert.deepEqual(l.slice(0, 3).map(e => e.variant), ['vast-227', 'vast-239', 'vast-223']);
+  assert.ok(!pickFixed(['nl-preposition'], 'A2', 1, [], [{topic: 'nl-preposition', words: [], said: ['Dat boek ligt op tafel.']}], all).some(e => e.variant === 'vast-239'), 'another verb with "op"');
+  const items = pickFixed(['nl-plural', 'nl-preposition'], 'A2', 30, [], [], all).map((e, i) => ({...e, id: 'z' + i}));
+  for (const seed of ['a', 'b', 'c', 'd']) { const d = pickDaily({items, combos: [], topics: ['nl-plural', 'nl-preposition'], count: 10, day: '2026-12-27', seed, wrong}).map(x => x.variant); for (const v of ['vast-227', 'vast-223', 'vast-239']) assert.ok(d.includes(v), v + ' today'); }
+  const as = (nr, a) => judge([a], moreExercise(MORE.find(b => b.nr === nr))); for (const [nr, a] of [[227, 'huisen'], [221, 'zusen'], [225, 'brooden'], [231, 'fotos'], [246, 'sneler'], [250, 'lekkerer']]) assert.equal(as(nr, a), 'wrong', a); assert.equal(as(231, 'foto’s'), 'correct');
+  for (const x of new Set(MORE.map(b => b.topic))) { const c = MORE.filter(b => b.topic === x).map(moreExercise).filter(e => e.options.length); if (c.length) assert.ok(c.filter(e => e.options[0] === e.answers[0][0]).length <= c.length * 0.7, x); }
+});
+test('v196: the rest of the grammar, A1 to C1: twelve per topic, one clear answer, an explanation in every language, hidden until approved', () => {
+  assert.equal(REST.length, 492); assert.deepEqual(REST.map(b => b.nr), Array.from({length: 492}, (_, i) => i + 401)); assert.equal(new Set([...MORE, ...REST].map(b => b.text.includes('{}') ? b.text + b.parts : b.text)).size, 672);
+  const sql = read('supabase/v196.sql'), first = {};
+  for (const x of new Set(REST.map(b => b.topic))) { const t = TOPICS.find(y => y.code === x), nrs = [...MORE, ...REST].filter(b => b.topic === x).map(b => b.nr); assert.ok(nrs.length >= 12, x); assert.equal(t.ready, nrs.every(n => APPROVED.includes(n)), x); if (!MORE.some(b => b.topic === x)) assert.ok(sql.includes(`('${x}', 'nl', '${t.title}'`), x); assert.ok(LEVELS.includes(t.level)); }
+  assert.ok(TOPICS.every(x => isFixed(x.code)));
+  for (const b of REST) { const e = restExercise(b), at = b.nr + ' ' + b.text; assert.match(e.sentence, /[.?]$/, at); assert.equal(e.sentence.split('___').length, 2, at); assert.ok(e.term && e.sentence.length >= 5, at);
+    for (const a of e.answers) assert.equal(judge(a, e), 'correct', at); assert.equal(new Set(e.answers.map(a => a[0])).size, e.answers.length);
+    for (const n of e.notes) { assert.ok(n.k && !/undefined/.test(JSON.stringify(n)), at); assert.ok(n.a.every(Boolean), at + ': no explanation of the word'); }
+    if (b.mode === 'choice') { assert.ok(e.options.includes(e.answers[0][0]) && new Set(e.options).size === b.parts.length, at); for (const o of e.options) if (o !== e.answers[0][0]) assert.equal(judge([o], e), 'wrong', at); (first[b.topic] ??= []).push(e.options[0] === e.answers[0][0]); }
+    else if (b.mode === 'order') { assert.deepEqual(e.cue.split(' / ').sort(), [...b.parts].sort(), at); assert.equal(judge([e.cue.replaceAll(' / ', ' ')], e), 'wrong', at); for (const a of e.answers) assert.deepEqual(a[0].split(' ').sort(), e.answers[0][0].split(' ').sort(), at); }
+    else { assert.ok(e.cue && !e.answers.some(a => a[0] === e.cue) || b.topic === 'nl-going', at); for (const f of e.forms) if (!e.answers.some(a => a[0].toLowerCase() === f)) assert.equal(judge([f], e), 'wrong', at + f); } }
+  for (const [x, l] of Object.entries(first)) if (l.length > 4) { const n = l.filter(Boolean).length; assert.ok(n >= 1 && n <= l.length * 0.8, `${x}: right answer first ${n} of ${l.length}`); }
 });
