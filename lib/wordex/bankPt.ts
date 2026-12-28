@@ -85,18 +85,18 @@ const ROWS = `5001|present|A1|Eu {moro} em São Paulo.|morar;0|Ik woon in São P
 5034|serestar|A2|Essa mesa {é} de madeira.|é;está|Deze tafel is van hout.
 5035|serestar|A2|Meus vizinhos {são} portugueses.|são;estão|Mijn buren zijn Portugees.
 5036|serestar|A2|Meu filho {está} com febre.|está;é|Mijn zoon heeft koorts.
-5037|article|A1|Onde está {o} livro?|o;a|Waar is het boek?
-5038|article|A1|Abre {a} janela, por favor.|a;o|Doe het raam open, alsjeblieft.
-5039|article|A1|Eu não entendo {o} problema.|o;a|Ik begrijp het probleem niet.
-5040|article|A1|Machuquei {a} mão.|a;o|Ik heb mijn hand bezeerd.
-5041|article|A1|Você viu {as} chaves?|as;os|Heb je de sleutels gezien?
-5042|article|A1|Eu compro {os} ovos na feira.|os;as|Ik koop de eieren op de markt.
-5043|article|A1|Hoje {o} dia está bonito.|o;a|Het is mooi weer vandaag.
-5044|article|A1|Coloca {o} leite na geladeira, por favor.|o;a|Zet de melk in de koelkast, alsjeblieft.
-5045|article|A2|Qual é {a} cor do seu carro?|a;o|Wat is de kleur van je auto?
-5046|article|A2|Vamos ver {o} mapa.|o;a|Laten we op de kaart kijken.
-5047|article|A2|Como foi {a} viagem?|a;o|Hoe was de reis?
-5048|article|A2|Você já viu {o} programa novo?|o;a|Heb je het nieuwe programma al gezien?
+5037|article|A1|Onde está {o} livro?|o;a;os|Waar is het boek?
+5038|article|A1|Abre {a} janela, por favor.|a;o;as|Doe het raam open, alsjeblieft.
+5039|article|A1|Eu não entendo {o} problema.|o;a;os|Ik begrijp het probleem niet.
+5040|article|A1|Machuquei {a} mão.|a;o;as|Ik heb mijn hand bezeerd.
+5041|article|A1|Você viu {as} chaves?|as;os;a|Heb je de sleutels gezien?
+5042|article|A1|Eu compro {os} ovos na feira.|os;as;o|Ik koop de eieren op de markt.
+5043|article|A1|Hoje {o} dia está bonito.|o;a;os|Het is mooi weer vandaag.
+5044|article|A1|Coloca {o} leite na geladeira, por favor.|o;a;os|Zet de melk in de koelkast, alsjeblieft.
+5045|article|A2|Qual é {a} cor do seu carro?|a;o;as|Wat is de kleur van je auto?
+5046|article|A2|Vamos ver {o} mapa.|o;a;os|Laten we op de kaart kijken.
+5047|article|A2|Como foi {a} viagem?|a;o;as|Hoe was de reis?
+5048|article|A2|Você já viu {o} programa novo?|o;a;os|Heb je het nieuwe programma al gezien?
 5049|plural|A1|Eu tenho dois {irmãos}.|irmão|Ik heb twee broers.
 5050|plural|A1|Preciso de três {pães}.|pão|Ik heb drie broodjes nodig.
 5051|plural|A1|Minhas {mãos} estão frias.|mão|Mijn handen zijn koud.
@@ -133,30 +133,30 @@ const ROWS = `5001|present|A1|Eu {moro} em São Paulo.|morar;0|Ik woon in São P
 5082|contraction|A2|O livro está {nessa} gaveta.|nessa;nesse;dessa|Het boek ligt in deze la.
 5083|contraction|A2|Esse presente é {dela}.|dela;nela;da|Dit cadeau is van haar.
 5084|contraction|A2|Vamos {à} feira no sábado.|à;ao;da|We gaan zaterdag naar de markt.
-5085|possessive|A1|Essa é {minha} mãe.|minha;meu|Dit is mijn moeder.
-5086|possessive|A1|Cadê {meu} celular?|meu;minha|Waar is mijn mobiel?
+5085|possessive|A1|Essa é {minha} mãe.|minha;meu;minhas|Dit is mijn moeder.
+5086|possessive|A1|Cadê {meu} celular?|meu;minha;meus|Waar is mijn mobiel?
 5087|possessive|A1|Eu não acho {meus} óculos.|meus;minhas|Ik kan mijn bril niet vinden.
-5088|possessive|A1|Você esqueceu {sua} bolsa.|sua;seu|Je bent je tas vergeten.
-5089|possessive|A1|Qual é {seu} nome?|seu;sua|Wat is je naam?
-5090|possessive|A1|Essa é {nossa} casa nova.|nossa;nosso|Dit is ons nieuwe huis.
-5091|possessive|A2|Lavei {minhas} calças.|minhas;meus|Ik heb mijn broeken gewassen.
-5092|possessive|A2|Convidamos {nossos} vizinhos.|nossos;nossas|We hebben onze buren uitgenodigd.
-5093|possessive|A2|Você já falou com {suas} irmãs?|suas;seus|Heb je al met je zussen gesproken?
+5088|possessive|A1|Você esqueceu {sua} bolsa.|sua;seu;suas|Je bent je tas vergeten.
+5089|possessive|A1|Qual é {seu} nome?|seu;sua;seus|Wat is je naam?
+5090|possessive|A1|Essa é {nossa} casa nova.|nossa;nosso;nossas|Dit is ons nieuwe huis.
+5091|possessive|A2|Lavei {minhas} calças.|minhas;meus;minha|Ik heb mijn broeken gewassen.
+5092|possessive|A2|Convidamos {nossos} vizinhos.|nossos;nossas;nosso|We hebben onze buren uitgenodigd.
+5093|possessive|A2|Você já falou com {suas} irmãs?|suas;seus;sua|Heb je al met je zussen gesproken?
 5094|possessive|A2|Minha amiga chegou, mas o marido {dela} ficou em casa.|dela;dele|Mijn vriendin is er, maar haar man is thuisgebleven.
 5095|possessive|A2|Meu tio está bem, mas a mulher {dele} está doente.|dele;dela|Met mijn oom gaat het goed, maar zijn vrouw is ziek.
-5096|possessive|A2|Perdemos {nosso} voo.|nosso;nossa|We hebben onze vlucht gemist.
-5097|demonstrative|A1|Eu quero {esse} bolo.|esse;essa|Ik wil deze taart.
-5098|demonstrative|A1|Quanto custa {essa} camisa?|essa;esse|Hoeveel kost dit overhemd?
+5096|possessive|A2|Perdemos {nosso} voo.|nosso;nossa;nossos|We hebben onze vlucht gemist.
+5097|demonstrative|A1|Eu quero {esse} bolo.|esse;essa;esses|Ik wil deze taart.
+5098|demonstrative|A1|Quanto custa {essa} camisa?|essa;esse;essas|Hoeveel kost dit overhemd?
 5099|demonstrative|A1|O que é {isso}?|isso;esse;essa|Wat is dat?
-5100|demonstrative|A1|De quem são {esses} sapatos?|esses;essas|Van wie zijn deze schoenen?
-5101|demonstrative|A1|Você conhece {essas} músicas?|essas;esses|Ken je deze liedjes?
-5102|demonstrative|A1|Quem é {aquele} homem ali?|aquele;aquela|Wie is die man daar?
-5103|demonstrative|A2|Está vendo {aquela} montanha lá longe?|aquela;aquele|Zie je die berg daar in de verte?
+5100|demonstrative|A1|De quem são {esses} sapatos?|esses;essas;esse|Van wie zijn deze schoenen?
+5101|demonstrative|A1|Você conhece {essas} músicas?|essas;esses;essa|Ken je deze liedjes?
+5102|demonstrative|A1|Quem é {aquele} homem ali?|aquele;aquela;aqueles|Wie is die man daar?
+5103|demonstrative|A2|Está vendo {aquela} montanha lá longe?|aquela;aquele;aquelas|Zie je die berg daar in de verte?
 5104|demonstrative|A2|Quem disse {isso}?|isso;esse;essa|Wie heeft dat gezegd?
-5105|demonstrative|A2|Eu nunca vi {aqueles} meninos lá fora.|aqueles;aquelas|Ik heb die jongens daar buiten nog nooit gezien.
-5106|demonstrative|A2|Quem mora {nesse} prédio?|nesse;nessa|Wie woont er in dit gebouw?
-5107|demonstrative|A2|Vamos resolver {esse} problema hoje.|esse;essa|We gaan dit probleem vandaag oplossen.
-5108|demonstrative|A2|Guarde {essas} chaves na gaveta.|essas;esses|Bewaar deze sleutels in de la.
+5105|demonstrative|A2|Eu nunca vi {aqueles} meninos lá fora.|aqueles;aquelas;aquele|Ik heb die jongens daar buiten nog nooit gezien.
+5106|demonstrative|A2|Quem mora {nesse} prédio?|nesse;nessa;esse|Wie woont er in dit gebouw?
+5107|demonstrative|A2|Vamos resolver {esse} problema hoje.|esse;essa;esses|We gaan dit probleem vandaag oplossen.
+5108|demonstrative|A2|Guarde {essas} chaves na gaveta.|essas;esses;essa|Bewaar deze sleutels in de la.
 5109|question|A1|{onde} você mora?|onde;quem;quando|Waar woon je?
 5110|question|A1|{quem} é aquela mulher?|quem;onde;quando|Wie is die vrouw?
 5111|question|A1|{quando} é o seu aniversário?|quando;quem;quanto|Wanneer ben je jarig?
@@ -180,7 +180,7 @@ const ROWS = `5001|present|A1|Eu {moro} em São Paulo.|morar;0|Ik woon in São P
 5129|negation|A2|Eu {nunca} fui ao Japão.|nunca;nada;ninguém|Ik ben nog nooit in Japan geweest.
 5130|negation|A2|Minha avó conhece {todos} os vizinhos.|todos;todo;tudo|Mijn oma kent alle buren.
 5131|negation|A2|Você quer {alguma} coisa do mercado?|alguma;algum;algo|Wil je iets van de supermarkt?
-5132|negation|A2|{ninguém} atendeu o telefone.|ninguém;nenhum;nada|Niemand nam de telefoon op.
+5132|negation|A2|{ninguém} atendeu o telefone.|ninguém;nada;tudo|Niemand nam de telefoon op.
 5133|future|A1|Amanhã eu {vou} trabalhar.|ir;0|Morgen ga ik werken.
 5134|future|A1|Minha mãe {vai} viajar em julho.|ir;1|Mijn moeder gaat in juli op reis.
 5135|future|A1|Nós {vamos} jantar fora hoje.|ir;2|Wij gaan vandaag uit eten.
@@ -236,7 +236,7 @@ const ROWS = `5001|present|A1|Eu {moro} em São Paulo.|morar;0|Ik woon in São P
 5185|pastchoice|A2|Meu avô {era} muito alto.|era;foi|Mijn opa was heel lang.
 5186|pastchoice|B1|De repente {começou} a chover.|começou;começava|Plotseling begon het te regenen.
 5187|pastchoice|B1|Naquele tempo, ele {pegava} o mesmo ônibus todo dia.|pegava;pegou|In die tijd nam hij elke dag dezelfde bus.
-5188|pastchoice|B1|Enquanto ela {tomava} banho, o telefone tocou.|tomava;tomou|Terwijl zij onder de douche stond, ging de telefoon.
+5188|pastchoice|B1|Quando era criança, ela sempre {tomava} banho antes do jantar.|tomava;tomou|Toen ze klein was, ging ze altijd voor het avondeten in bad.
 5189|pastchoice|B1|Ontem nós {compramos} uma geladeira.|compramos;comprávamos|Gisteren hebben we een koelkast gekocht.
 5190|pastchoice|B1|Ele abriu a porta e {saiu}.|saiu;saía|Hij deed de deur open en ging weg.
 5191|pastchoice|B1|{eram} dez horas quando chegamos.|eram;foram|Het was tien uur toen we aankwamen.
@@ -321,10 +321,10 @@ const ROWS = `5001|present|A1|Eu {moro} em São Paulo.|morar;0|Ik woon in São P
 5270|subjunctive|B1|Duvido que ele {saiba} a resposta.|saber;1|Ik betwijfel of hij het antwoord weet.
 5271|subjunctive|B1|Minha mãe quer que eu {estude} mais.|estudar;0|Mijn moeder wil dat ik meer leer.
 5272|subjunctive|B1|Espero que vocês {gostem} do presente.|gostar;3|Ik hoop dat jullie het cadeau leuk vinden.
-5273|subjunctive|B2|É bom que você {tenha} paciência.|ter;1|Het is goed dat je geduld hebt.
-5274|subjunctive|B2|Não acredito que eles {sejam} irmãos.|ser;3|Ik geloof niet dat zij broers zijn.
-5275|subjunctive|B2|Vou sair antes que {comece} a chover.|começar;1|Ik ga weg voordat het begint te regenen.
-5276|subjunctive|B2|Procuro alguém que {possa} me ajudar.|poder;1|Ik zoek iemand die me kan helpen.
+5273|subjunctive|B2|É fundamental que a empresa {tenha} um plano para essa situação.|ter;1|Het is essentieel dat het bedrijf een plan heeft voor deze situatie.
+5274|subjunctive|B2|Não acredito que os resultados {sejam} tão ruins quanto dizem.|ser;3|Ik geloof niet dat de resultaten zo slecht zijn als men zegt.
+5275|subjunctive|B2|Precisamos resolver isso antes que a situação {piore}.|piorar;1|We moeten dit oplossen voordat de situatie erger wordt.
+5276|subjunctive|B2|Procuramos um funcionário que {possa} começar imediatamente.|poder;1|We zoeken een medewerker die direct kan beginnen.
 5277|futuresubj|B1|Quando eu {tiver} tempo, te ligo.|ter;0|Als ik tijd heb, bel ik je.
 5278|futuresubj|B1|Se você {quiser}, vamos juntos.|querer;1|Als je wilt, gaan we samen.
 5279|futuresubj|B1|Quando você {for} ao Brasil, me avise.|ir;1|Laat het me weten als je naar Brazilië gaat.
@@ -333,22 +333,22 @@ const ROWS = `5001|present|A1|Eu {moro} em São Paulo.|morar;0|Ik woon in São P
 5282|futuresubj|B1|Se eu {puder}, vou à festa.|poder;0|Als ik kan, ga ik naar het feest.
 5283|futuresubj|B1|Quando ela {vier}, vamos conversar.|vir;1|Als zij komt, gaan we praten.
 5284|futuresubj|B1|Se vocês {fizerem} barulho, o bebê vai acordar.|fazer;3|Als jullie lawaai maken, wordt de baby wakker.
-5285|futuresubj|B2|Assim que eu {souber}, te aviso.|saber;0|Zodra ik het weet, laat ik het je weten.
-5286|futuresubj|B2|Quando eles {virem} a casa, vão gostar.|ver;3|Als zij het huis zien, zullen ze het mooi vinden.
-5287|futuresubj|B2|Se {houver} problemas, me ligue.|haver;1|Bel me als er problemen zijn.
-5288|futuresubj|B2|Enquanto nós {estivermos} aqui, não se preocupe.|estar;2|Maak je geen zorgen zolang wij hier zijn.
+5285|futuresubj|B2|Assim que eu {souber} o resultado, entro em contato com você.|saber;0|Zodra ik de uitslag weet, neem ik contact met je op.
+5286|futuresubj|B2|Quando os clientes {virem} os novos preços, vão reclamar.|ver;3|Als de klanten de nieuwe prijzen zien, gaan ze klagen.
+5287|futuresubj|B2|Se {houver} alguma mudança no horário, avisaremos por e-mail.|haver;1|Als er iets verandert in de tijden, laten we dat per e-mail weten.
+5288|futuresubj|B2|Enquanto nós não {tivermos} uma resposta, não podemos assinar o contrato.|ter;2|Zolang we geen antwoord hebben, kunnen we het contract niet tekenen.
 5289|imperfectsubj|B1|Se eu {tivesse} dinheiro, viajaria mais.|ter;0|Als ik geld had, zou ik meer reizen.
 5290|imperfectsubj|B1|Se você {morasse} mais perto, nos veríamos sempre.|morar;1|Als je dichterbij woonde, zouden we elkaar steeds zien.
 5291|imperfectsubj|B1|Se nós {soubéssemos}, contaríamos a você.|saber;2|Als wij het wisten, zouden we het je vertellen.
 5292|imperfectsubj|B1|Ela queria que eu {fosse} com ela.|ir;0|Zij wilde dat ik met haar meeging.
 5293|imperfectsubj|B1|Se eu {fosse} você, falaria com ele.|ser;0|Als ik jou was, zou ik met hem praten.
 5294|imperfectsubj|B1|Se {fizesse} sol, iríamos à praia.|fazer;1|Als de zon scheen, zouden we naar het strand gaan.
-5295|imperfectsubj|B2|Se eles {pudessem}, ficariam aqui.|poder;3|Als zij konden, zouden ze hier blijven.
-5296|imperfectsubj|B2|Minha mãe pediu que nós {chegássemos} cedo.|chegar;2|Mijn moeder vroeg ons om vroeg te komen.
-5297|imperfectsubj|B2|Eu duvidava que ele {dissesse} a verdade.|dizer;1|Ik betwijfelde of hij de waarheid zou zeggen.
-5298|imperfectsubj|B2|Seria bom se vocês {viessem}.|vir;3|Het zou fijn zijn als jullie kwamen.
-5299|imperfectsubj|B2|Ele falou como se {conhecesse} a cidade.|conhecer;1|Hij praatte alsof hij de stad kende.
-5300|imperfectsubj|B2|Eu queria que ele {estivesse} aqui.|estar;1|Ik wou dat hij hier was.
+5295|imperfectsubj|B2|Se os moradores {pudessem} escolher, a rua seria fechada para carros.|poder;3|Als de bewoners konden kiezen, zou de straat voor auto's worden afgesloten.
+5296|imperfectsubj|B2|A diretora pediu que nós {chegássemos} meia hora antes da reunião.|chegar;2|De directeur vroeg ons een half uur voor de vergadering te komen.
+5297|imperfectsubj|B2|Eu duvidava que a testemunha {dissesse} toda a verdade.|dizer;1|Ik betwijfelde of de getuige de hele waarheid zou vertellen.
+5298|imperfectsubj|B2|Seria ótimo se vocês {viessem} à inauguração da loja.|vir;3|Het zou geweldig zijn als jullie naar de opening van de winkel kwamen.
+5299|imperfectsubj|B2|Ele falou do projeto como se {conhecesse} todos os detalhes.|conhecer;1|Hij sprak over het project alsof hij alle details kende.
+5300|imperfectsubj|B2|Não havia ninguém que {quisesse} assumir a responsabilidade.|querer;1|Er was niemand die de verantwoordelijkheid wilde nemen.
 5301|conditional|B1|Eu {gostaria} de um café, por favor.|gostar;0|Ik zou graag een koffie willen, alstublieft.
 5302|conditional|B1|Você {poderia} me ajudar?|poder;1|Zou je me kunnen helpen?
 5303|conditional|B1|No seu lugar, eu {falaria} com ele.|falar;0|In jouw plaats zou ik met hem praten.
@@ -356,35 +356,35 @@ const ROWS = `5001|present|A1|Eu {moro} em São Paulo.|morar;0|Ik woon in São P
 5305|conditional|B1|Nós {compraríamos} a casa se fosse mais barata.|comprar;2|Wij zouden het huis kopen als het goedkoper was.
 5306|conditional|B1|O que você {faria} no meu lugar?|fazer;1|Wat zou jij doen in mijn plaats?
 5307|conditional|B1|Eles {morariam} na praia se pudessem.|morar;3|Zij zouden aan het strand wonen als ze konden.
-5308|conditional|B2|Ela disse que {viria} hoje.|vir;1|Zij zei dat ze vandaag zou komen.
-5309|conditional|B2|Eu não {diria} isso a ninguém.|dizer;0|Ik zou dat tegen niemand zeggen.
-5310|conditional|B2|Se chovesse, a festa {seria} cancelada.|ser;1|Als het regende, zou het feest worden afgelast.
-5311|conditional|B2|Vocês {teriam} um minuto para mim?|ter;3|Zouden jullie een minuut voor me hebben?
-5312|conditional|B2|Com mais sal, a sopa {ficaria} melhor.|ficar;1|Met meer zout zou de soep lekkerder worden.
+5308|conditional|B2|O técnico garantiu que {viria} consertar a máquina no dia seguinte.|vir;1|De monteur verzekerde dat hij de volgende dag de machine zou komen repareren.
+5309|conditional|B2|No seu lugar, eu não {diria} nada antes de falar com um advogado.|dizer;0|In jouw plaats zou ik niets zeggen voordat ik met een advocaat had gesproken.
+5310|conditional|B2|Se chovesse muito, o evento {seria} transferido para outro local.|ser;1|Als het hard zou regenen, zou het evenement naar een andere plek worden verplaatst.
+5311|conditional|B2|Os senhores {teriam} um minuto para responder a uma pesquisa?|ter;3|Zou u een minuut hebben om een enquête in te vullen?
+5312|conditional|B2|Com um pouco mais de investimento, o bairro {ficaria} muito mais seguro.|ficar;1|Met wat meer investeringen zou de buurt veel veiliger worden.
 5313|relative|B1|A mulher {que} mora aqui é médica.|que;quem;onde|De vrouw die hier woont is arts.
-5314|relative|B1|A cidade {onde} nasci é pequena.|onde;quem;cuja|De stad waar ik geboren ben is klein.
+5314|relative|B1|A cidade {onde} nasci é pequena.|onde;que;cuja|De stad waar ik geboren ben is klein.
 5315|relative|B1|O amigo com {quem} viajei mora em Lisboa.|quem;onde;cujo|De vriend met wie ik reisde woont in Lissabon.
 5316|relative|B1|O filme {que} vimos era longo.|que;quem;onde|De film die we zagen was lang.
 5317|relative|B1|A pessoa para {quem} trabalho é muito justa.|quem;onde;cuja|De persoon voor wie ik werk is heel eerlijk.
-5318|relative|B1|O restaurante {onde} jantamos fechou.|onde;quem;cujo|Het restaurant waar we aten is gesloten.
-5319|relative|B2|O autor {cujo} livro li mora no Rio.|cujo;cuja;que|De schrijver van wie ik het boek las woont in Rio.
-5320|relative|B2|A empresa {cujos} produtos vendemos é alemã.|cujos;cujas;cuja|Het bedrijf waarvan wij de producten verkopen is Duits.
-5321|relative|B2|O assunto de {que} falamos é importante.|que;quem;onde|Het onderwerp waarover we praatten is belangrijk.
-5322|relative|B2|Tudo o {que} ele disse é verdade.|que;quem;qual|Alles wat hij zei is waar.
-5323|relative|B2|A casa em {que} moro é antiga.|que;quem;cuja|Het huis waarin ik woon is oud.
-5324|relative|B2|A vizinha {cuja} filha estuda comigo é dentista.|cuja;cujo;que|De buurvrouw van wie de dochter met mij studeert is tandarts.
+5318|relative|B1|O restaurante {onde} jantamos fechou.|onde;que;cujo|Het restaurant waar we aten is gesloten.
+5319|relative|B2|O escritor {cujo} romance ganhou o prêmio vai dar uma palestra.|cujo;cuja;que|De schrijver van wie de roman de prijs won, gaat een lezing geven.
+5320|relative|B2|A empresa {cujos} produtos vendemos abriu uma filial aqui.|cujos;cujas;cuja|Het bedrijf waarvan we de producten verkopen, heeft hier een filiaal geopend.
+5321|relative|B2|O assunto de {que} falamos ontem continua sem solução.|que;quem;onde|Het onderwerp waarover we gisteren spraken, is nog steeds niet opgelost.
+5322|relative|B2|Tudo o {que} foi combinado na reunião está neste documento.|que;quem;qual|Alles wat in de vergadering is afgesproken, staat in dit document.
+5323|relative|B2|O prédio em {que} moramos precisa de uma reforma urgente.|que;onde;cujo|Het gebouw waarin we wonen, moet dringend worden gerenoveerd.
+5324|relative|B2|A candidata {cuja} experiência nos impressionou foi contratada.|cuja;cujo;que|De kandidate van wie de ervaring indruk op ons maakte, is aangenomen.
 5325|passive|B1|A casa foi {construída} em 1950.|construir|Het huis is in 1950 gebouwd.
 5326|passive|B1|O carro foi {vendido} ontem.|vender|De auto is gisteren verkocht.
 5327|passive|B1|As cartas foram {enviadas} na segunda-feira.|enviar|De brieven zijn maandag verstuurd.
 5328|passive|B1|Os documentos foram {assinados} pelo diretor.|assinar|De documenten zijn door de directeur ondertekend.
 5329|passive|B1|O bolo foi {feito} pela minha avó.|fazer|De taart is door mijn oma gemaakt.
 5330|passive|B1|A porta foi {aberta} com uma chave.|abrir|De deur is met een sleutel geopend.
-5331|passive|B2|Os turistas foram {levados} ao hotel.|levar|De toeristen zijn naar het hotel gebracht.
-5332|passive|B2|A carta foi {escrita} à mão.|escrever|De brief is met de hand geschreven.
-5333|passive|B2|As contas foram {pagas} ontem.|pagar|De rekeningen zijn gisteren betaald.
-5334|passive|B2|A reunião foi {adiada} para sexta-feira.|adiar|De vergadering is uitgesteld tot vrijdag.
-5335|passive|B2|Os livros foram {traduzidos} para o inglês.|traduzir|De boeken zijn in het Engels vertaald.
-5336|passive|B2|A verdade foi {dita} tarde demais.|dizer|De waarheid is te laat gezegd.
+5331|passive|B2|Os feridos foram {levados} ao hospital mais próximo.|levar|De gewonden werden naar het dichtstbijzijnde ziekenhuis gebracht.
+5332|passive|B2|A lei foi {escrita} por um grupo de especialistas.|escrever|De wet is door een groep deskundigen geschreven.
+5333|passive|B2|As multas foram {pagas} dentro do prazo.|pagar|De boetes zijn binnen de termijn betaald.
+5334|passive|B2|A votação foi {adiada} por falta de participantes.|adiar|De stemming is uitgesteld door een gebrek aan deelnemers.
+5335|passive|B2|Os contratos foram {traduzidos} por uma agência especializada.|traduzir|De contracten zijn vertaald door een gespecialiseerd bureau.
+5336|passive|B2|Algumas verdades foram {ditas} durante o debate.|dizer|Tijdens het debat werden er enkele waarheden gezegd.
 5337|pluperfect|B1|Quando cheguei, ele já tinha {saído}.|sair|Toen ik aankwam, was hij al weg.
 5338|pluperfect|B1|Eu nunca tinha {visto} o mar.|ver|Ik had de zee nog nooit gezien.
 5339|pluperfect|B1|Ela já tinha {feito} o jantar.|fazer|Zij had het avondeten al gemaakt.
@@ -392,23 +392,23 @@ const ROWS = `5001|present|A1|Eu {moro} em São Paulo.|morar;0|Ik woon in São P
 5341|pluperfect|B1|O filme já tinha {começado}.|começar|De film was al begonnen.
 5342|pluperfect|B1|Eu tinha {esquecido} a carteira em casa.|esquecer|Ik had mijn portemonnee thuis laten liggen.
 5343|pluperfect|B1|Eles nunca tinham {viajado} de avião.|viajar|Zij hadden nog nooit gevlogen.
-5344|pluperfect|B2|Ele não tinha {dito} a verdade.|dizer|Hij had de waarheid niet gezegd.
-5345|pluperfect|B2|Quando liguei, ela já tinha {ido} embora.|ir|Toen ik belde, was zij al vertrokken.
-5346|pluperfect|B2|Eu já tinha {escrito} o e-mail quando você ligou.|escrever|Ik had de e-mail al geschreven toen je belde.
-5347|pluperfect|B2|Alguém tinha {aberto} a janela.|abrir|Iemand had het raam opengedaan.
-5348|pluperfect|B2|As crianças já tinham {voltado} da escola.|voltar|De kinderen waren al terug van school.
+5344|pluperfect|B2|O réu admitiu que não tinha {dito} a verdade no início.|dizer|De verdachte gaf toe dat hij in het begin niet de waarheid had gezegd.
+5345|pluperfect|B2|Quando a ajuda chegou, a maioria dos moradores já tinha {ido} embora.|ir|Toen de hulp kwam, waren de meeste bewoners al weg.
+5346|pluperfect|B2|A jornalista já tinha {escrito} a reportagem quando surgiram novas informações.|escrever|De journaliste had het artikel al geschreven toen er nieuwe informatie kwam.
+5347|pluperfect|B2|A polícia descobriu que alguém tinha {aberto} o cofre sem autorização.|abrir|De politie ontdekte dat iemand de kluis zonder toestemming had geopend.
+5348|pluperfect|B2|Os preços já tinham {voltado} ao normal antes do fim do ano.|voltar|De prijzen waren voor het einde van het jaar al weer normaal geworden.
 5349|personalinf|B1|É melhor nós {sairmos} agora.|sair;2|Het is beter dat we nu vertrekken.
 5350|personalinf|B1|Antes de vocês {chegarem}, vou limpar a casa.|chegar;3|Voordat jullie komen, ga ik het huis schoonmaken.
 5351|personalinf|B1|Comprei uns livros para as crianças {lerem}.|ler;3|Ik heb een paar boeken gekocht voor de kinderen om te lezen.
 5352|personalinf|B1|Ele pediu para nós {esperarmos}.|esperar;2|Hij vroeg ons om te wachten.
 5353|personalinf|B1|Trouxe comida para nós {comermos} no caminho.|comer;2|Ik heb eten meegenomen zodat we onderweg kunnen eten.
 5354|personalinf|B1|Até eles {voltarem}, eu fico aqui.|voltar;3|Tot zij terugkomen, blijf ik hier.
-5355|personalinf|B2|É importante os alunos {participarem}.|participar;3|Het is belangrijk dat de leerlingen meedoen.
-5356|personalinf|B2|Depois de eles {saírem}, a casa ficou quieta.|sair;3|Nadat zij weg waren, werd het stil in huis.
-5357|personalinf|B2|É difícil vocês {entenderem} isso.|entender;3|Het is moeilijk voor jullie om dat te begrijpen.
-5358|personalinf|B2|Fechei a janela para os mosquitos não {entrarem}.|entrar;3|Ik heb het raam dichtgedaan zodat de muggen niet binnenkomen.
-5359|personalinf|B2|Sem vocês {ajudarem}, eu não consigo.|ajudar;3|Als jullie niet helpen, lukt het me niet.
-5360|personalinf|B2|É uma pena eles não {virem}.|vir;3|Het is jammer dat zij niet komen.
+5355|personalinf|B2|É importante os alunos {participarem} das decisões da escola.|participar;3|Het is belangrijk dat de leerlingen meedoen aan de beslissingen van de school.
+5356|personalinf|B2|Depois de os convidados {saírem}, percebemos que faltava uma mala.|sair;3|Nadat de gasten waren vertrokken, merkten we dat er een koffer miste.
+5357|personalinf|B2|É normal vocês {sentirem} dificuldade no começo do curso.|sentir;3|Het is normaal dat jullie het aan het begin van de cursus moeilijk vinden.
+5358|personalinf|B2|O governo baixou os impostos para as empresas {contratarem} mais gente.|contratar;3|De regering verlaagde de belastingen, zodat bedrijven meer mensen aannemen.
+5359|personalinf|B2|Sem os vizinhos {ajudarem}, a família não teria conseguido se mudar.|ajudar;3|Zonder de hulp van de buren had de familie niet kunnen verhuizen.
+5360|personalinf|B2|Foi uma pena os organizadores não {virem} ao encerramento.|vir;3|Het was jammer dat de organisatoren niet bij de afsluiting kwamen.
 5361|verbprep|A2|Eu gosto {de} chocolate.|de;a;em|Ik hou van chocola.
 5362|verbprep|A2|Preciso {de} ajuda.|de;por;em|Ik heb hulp nodig.
 5363|verbprep|B1|Penso muito {em} você.|em;a;por|Ik denk veel aan je.
@@ -421,18 +421,18 @@ const ROWS = `5001|present|A1|Eu {moro} em São Paulo.|morar;0|Ik woon in São P
 5370|verbprep|B1|Acabei {de} chegar.|de;em;a|Ik ben net aangekomen.
 5371|verbprep|B1|Estou pensando {em} mudar de emprego.|em;de;a|Ik denk erover om van baan te veranderen.
 5372|verbprep|B1|Vocês confiam {nele}?|nele;dele;a ele|Vertrouwen jullie hem?
-5373|crase|B2|Vou {à} farmácia.|à;a;ao|Ik ga naar de apotheek.
-5374|crase|B2|Chegamos {às} oito horas.|às;as;à|We zijn om acht uur aangekomen.
-5375|crase|B2|Vou ao trabalho {a} pé.|a;à;ao|Ik ga te voet naar mijn werk.
-5376|crase|B2|{às} vezes eu janto sozinho.|às;as;à|Soms eet ik alleen.
-5377|crase|B2|Eu trabalho {à} noite.|à;a;ao|Ik werk 's nachts.
-5378|crase|B2|Ela começou {a} chorar.|a;à;ao|Zij begon te huilen.
-5379|crase|B2|Vamos {a} Paris em maio.|a;à;ao|We gaan in mei naar Parijs.
-5380|crase|B2|Vire {à} esquerda.|à;a;ao|Sla linksaf.
-5381|crase|B2|Entreguei o livro {à} professora.|à;a;ao|Ik heb het boek aan de lerares gegeven.
-5382|crase|B2|A loja abre de segunda {a} sexta.|a;à;ao|De winkel is open van maandag tot en met vrijdag.
-5383|crase|B2|Fomos {à} praia ontem.|à;a;ao|We zijn gisteren naar het strand gegaan.
-5384|crase|B2|Escrevi {a} você ontem.|a;à;ao|Ik heb je gisteren geschreven.`;
+5373|crase|B2|O paciente foi {à} farmácia buscar os remédios.|à;a;ao|De patiënt ging naar de apotheek om de medicijnen te halen.
+5374|crase|B2|A cerimônia vai começar {às} oito horas em ponto.|às;as;à|De plechtigheid begint om precies acht uur.
+5375|crase|B2|Muitos moradores preferem ir ao trabalho {a} pé.|a;à;ao|Veel bewoners gaan liever te voet naar hun werk.
+5376|crase|B2|{às} vezes a solução mais simples é a melhor.|às;as;à|Soms is de eenvoudigste oplossing de beste.
+5377|crase|B2|Os enfermeiros que trabalham {à} noite recebem um salário maior.|à;a;ao|De verpleegkundigen die 's nachts werken, krijgen een hoger salaris.
+5378|crase|B2|Os preços voltaram {a} subir depois das eleições.|a;à;ao|De prijzen begonnen na de verkiezingen weer te stijgen.
+5379|crase|B2|O presidente vai {a} Paris para uma conferência.|a;à;ao|De president gaat naar Parijs voor een conferentie.
+5380|crase|B2|Depois da ponte, vire {à} esquerda e siga em frente.|à;a;ao|Sla na de brug linksaf en ga rechtdoor.
+5381|crase|B2|A testemunha entregou uma carta {à} juíza.|à;a;ao|De getuige gaf een brief aan de rechter.
+5382|crase|B2|O museu fica aberto de terça {a} domingo.|a;à;ao|Het museum is open van dinsdag tot en met zondag.
+5383|crase|B2|Devido {à} chuva forte, o voo foi cancelado.|à;a;ao|Door de hevige regen is de vlucht geannuleerd.
+5384|crase|B2|Já enviei todos os documentos {a} você por e-mail.|a;à;ao|Ik heb alle documenten al per e-mail naar je gestuurd.`;
 export type Pt = {nr: number; topic: TopicCode; level: string; text: string; key: string; pt: string[]; nl: string};
 export const PT_BANK: Pt[] = ROWS.split('\n').map(r => { const [nr, topic, level, text, help, nl] = r.split('|'), pt = help.split(';'), code = ('pt-' + topic) as TopicCode; return {nr: Number(nr), topic: code, level, text, pt, nl, key: KIND[code] ? pt[0] : ''}; });
 
@@ -465,26 +465,26 @@ const WORD_ROWS = `6001|A1|Eu durmo em uma {cama} grande.|Ik slaap in een groot 
 6005|A1|Está frio, fecha a {janela}.|Het is koud, doe het raam dicht.
 6006|A1|Não tenho {dinheiro} para comprar isso.|Ik heb geen geld om dat te kopen.
 6007|A1|Estou doente, vou ao {médico} hoje.|Ik ben ziek, ik ga vandaag naar de dokter.
-6008|A1|Meu {celular} está sem bateria.|De batterij van mijn mobiel is leeg.
+6008|A1|Esqueci o {celular} em casa e não posso te ligar.|Ik ben mijn mobiel thuis vergeten en kan je niet bellen.
 6009|A1|Hoje não tem nuvens e o {sol} está forte.|Vandaag zijn er geen wolken en de zon is fel.
 6010|A1|Leva o guarda-chuva por causa da {chuva}.|Neem de paraplu mee vanwege de regen.
 6011|A1|Meu pai está na {cozinha} fazendo o jantar.|Mijn vader maakt in de keuken het avondeten.
 6012|A1|Vou ao {mercado} comprar arroz e feijão.|Ik ga naar de supermarkt om rijst en bonen te kopen.
-6013|A1|Onde fica o {banheiro}?|Waar is het toilet?
-6014|A1|Está frio, coloca o {casaco}.|Het is koud, doe je jas aan.
+6013|A1|Quero lavar as mãos. Onde fica o {banheiro}?|Ik wil mijn handen wassen. Waar is het toilet?
+6014|A1|Está frio, veste o {casaco}.|Het is koud, trek je jas aan.
 6015|A1|As crianças estão brincando na {rua}.|De kinderen spelen op straat.
 6016|A1|No {fim de semana} eu não trabalho.|In het weekend werk ik niet.
 6017|A1|Eu tomo {café da manhã} às sete.|Ik ontbijt om zeven uur.
 6018|A1|O {almoço} é ao meio-dia.|De lunch is om twaalf uur.
 6019|A1|Compro {pão} na padaria.|Ik koop brood bij de bakker.
 6020|A1|Você quer {queijo} no sanduíche?|Wil je kaas op je broodje?
-6021|A1|Eu sempre bebo {café} de manhã.|Ik drink 's ochtends altijd koffie.
+6021|A1|Quero um {café} expresso, por favor.|Ik wil graag een espresso.
 6022|A1|Quero um {suco} de laranja, por favor.|Ik wil graag een sinaasappelsap.
 6023|A1|Estou com sede, quero um copo de {água}.|Ik heb dorst, ik wil een glas water.
 6024|A1|O bebê toma {leite} antes de dormir.|De baby drinkt melk voor het slapen.
 6025|A1|A criança quer um {sorvete} de chocolate.|Het kind wil een chocolade-ijsje.
 6026|A1|Minha avó faz um {bolo} para o meu aniversário.|Mijn oma bakt een taart voor mijn verjaardag.
-6027|A1|Tomo café sem {açúcar}.|Ik drink koffie zonder suiker.
+6027|A1|Para o bolo eu preciso de ovos, leite e {açúcar}.|Voor de taart heb ik eieren, melk en suiker nodig.
 6028|A1|As crianças vão para a {escola} de manhã.|De kinderen gaan 's ochtends naar school.
 6029|A1|Estou lendo um {livro} muito bom.|Ik lees een heel goed boek.
 6030|A1|Minha {aula} de português é às dez.|Mijn Portugese les is om tien uur.
@@ -495,7 +495,7 @@ const WORD_ROWS = `6001|A1|Eu durmo em uma {cama} grande.|Ik slaap in een groot 
 6035|A1|O {trem} sai da estação às oito.|De trein vertrekt om acht uur van het station.
 6036|A1|Vou ao trabalho de {bicicleta}.|Ik ga op de fiets naar mijn werk.
 6037|A1|O {avião} sai do aeroporto às seis.|Het vliegtuig vertrekt om zes uur van het vliegveld.
-6038|A1|No verão a gente vai à {praia}.|In de zomer gaan we naar het strand.
+6038|A1|No verão a gente vai à {praia} e entra no mar.|In de zomer gaan we naar het strand en de zee in.
 6039|A1|Meu irmão joga {futebol} no sábado.|Mijn broer voetbalt op zaterdag.
 6040|A1|Vamos ver um {filme} no cinema.|We gaan een film kijken in de bioscoop.
 6041|A1|Eu gosto de ouvir {música} no carro.|Ik luister graag naar muziek in de auto.
@@ -516,11 +516,11 @@ const WORD_ROWS = `6001|A1|Eu durmo em uma {cama} grande.|Ik slaap in een groot 
 6056|A1|Você pode me {ajudar} com a mala?|Kun je me helpen met de koffer?
 6057|A1|Posso {pagar} com cartão?|Kan ik met een kaart betalen?
 6058|A1|Meu sobrinho é {pequeno}, tem só dois anos.|Mijn neefje is klein, hij is pas twee.
-6059|A1|Esse hotel é muito {caro}.|Dit hotel is erg duur.
+6059|A1|Esse hotel é muito {caro}, não tenho dinheiro para isso.|Dit hotel is erg duur, daar heb ik geen geld voor.
 6060|A1|Meu filho está {doente}, com febre.|Mijn zoon is ziek, hij heeft koorts.
-6061|A2|O {aluguel} do apartamento é muito alto.|De huur van het appartement is erg hoog.
+6061|A2|Todo mês eu pago o {aluguel} do apartamento.|Elke maand betaal ik de huur van het appartement.
 6062|A2|Garçom, a {conta}, por favor.|Ober, de rekening, alstublieft.
-6063|A2|Cheguei atrasado por causa do {trânsito}.|Ik was te laat door het verkeer.
+6063|A2|Tinha muitos carros na rua, cheguei atrasado por causa do {trânsito}.|Er waren veel auto's op straat, ik was te laat door het verkeer.
 6064|A2|Comprei o remédio na {farmácia}.|Ik heb het medicijn bij de apotheek gekocht.
 6065|A2|Está chovendo, leva o {guarda-chuva}.|Het regent, neem de paraplu mee.
 6066|A2|Perdi a {chave} de casa.|Ik ben de huissleutel kwijt.
@@ -546,16 +546,16 @@ const WORD_ROWS = `6001|A1|Eu durmo em uma {cama} grande.|Ik slaap in een groot 
 6086|A2|Vamos ao {casamento} da minha prima no sábado.|We gaan zaterdag naar de bruiloft van mijn nicht.
 6087|A2|Tenho muita {saudade} da minha família.|Ik mis mijn familie erg.
 6088|A2|Não posso {esquecer} o aniversário dela.|Ik mag haar verjaardag niet vergeten.
-6089|A2|O professor vai {explicar} a gramática.|De leraar gaat de grammatica uitleggen.
+6089|A2|Não entendi a gramática, você pode {explicar} de novo?|Ik snapte de grammatica niet, kun je het nog eens uitleggen?
 6090|A2|Quero {alugar} um carro nas férias.|Ik wil in de vakantie een auto huren.
-6091|A2|No sábado vou {limpar} a casa.|Zaterdag ga ik het huis schoonmaken.
-6092|A2|Nas férias eu quero {viajar} para a Bahia.|In de vakantie wil ik naar Bahia reizen.
-6093|A2|Quero {conhecer} os pais da minha namorada.|Ik wil de ouders van mijn vriendin leren kennen.
+6091|A2|Preciso de um pano para {limpar} a mesa.|Ik heb een doek nodig om de tafel schoon te maken.
+6092|A2|Eu gosto de {viajar} e conhecer outros países.|Ik houd ervan te reizen en andere landen te leren kennen.
+6093|A2|Nunca fui ao Brasil, mas quero {conhecer} o país.|Ik ben nog nooit in Brazilië geweest, maar ik wil het land leren kennen.
 6094|A2|Meu irmão é {casado} e tem dois filhos.|Mijn broer is getrouwd en heeft twee kinderen.
 6095|A2|Ele mora {sozinho} em um apartamento pequeno.|Hij woont alleen in een klein appartement.
 6096|A2|Estou {nervoso} por causa da entrevista.|Ik ben zenuwachtig voor het gesprek.
 6097|A2|Comer frutas é {saudável}.|Fruit eten is gezond.
-6098|A2|Esse filme é muito {chato}, quase dormi.|Deze film is erg saai, ik viel bijna in slaap.
+6098|A2|Que filme {chato}! Quase dormi.|Wat een saaie film! Ik viel bijna in slaap.
 6099|A2|Hoje eu vou {fazer compras} no shopping.|Vandaag ga ik winkelen in het winkelcentrum.
 6100|A2|Acho que tudo vai {dar certo} no final.|Ik denk dat alles uiteindelijk goed komt.`;
 export type PtWord = {nr: number; level: string; text: string; word: string; nl: string};
