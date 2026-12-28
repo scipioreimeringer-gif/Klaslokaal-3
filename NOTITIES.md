@@ -444,8 +444,16 @@ Pas aan voor leerlingen na uitdrukkelijk akkoord.
 ## v205 — na het nakijken staat het hele woord er (melding eigenaar 28 december 2026)
 - Staat de eerste letter al klaar en typt de leerling alleen de rest ("alar"), dan toont het scherm na het nakijken het hele woord ("falar"), ook bij een fout antwoord (`whole` in `lib/wordex/check.ts`). Het nakijken zelf is niet veranderd. Geldt voor alle talen. Geen SQL.
 
+<<<<<<< HEAD
 ## v206 — Portugees compleet tot en met C1 (wens eigenaar 28 december 2026)
 - Portugees stopte bij B2 met één onderwerp. Erbij: 35 onderwerpen uit de leerlijn die nog misten (A1 6, A2 7, B1 6, B2 10, C1 6), 420 vaste zinnen, nr 5385-5804 (`lib/wordex/bankPtMore.ts`). Samen 67 onderwerpen en 804 zinnen. Niets gaat naar OpenAI.
 - De toekomst met één woord (farei, terá) maakt de code zelf (`fut` in `ptverb.ts`); alle andere nieuwe onderwerpen zijn een keuze uit drie, met één verdedigbaar antwoord. Waar Brazilianen in de spreektaal iets anders zeggen (assistir o jogo), staat die vorm niet als fout antwoord in de lijst.
 - Bestaat het antwoord van een woordoefening uit meer woorden (fim de semana), dan staat dat er vooraf bij, in elke taal (`wordsAsked` in `steps.ts`; melding eigenaar: "f" + "im" was fout zonder uitleg).
 - SQL: `supabase/v206.sql` (na v197). Zonder die SQL staan de onderwerpen wel in de lijst, maar kan de docent ze niet kiezen. Geen moedertaalspreker heeft de zinnen gelezen.
+=======
+## v207 — elke dag zes korte rondes, woorden komen vanzelf (wens eigenaar 28 december 2026)
+- Staat de schakelaar per leerling aan, dan maakt `lib/wordex/session.ts` de dag: flashcards, woorden, een ronde per grammaticaonderwerp, eigen lesfouten of koppelen. De rondes staan in `daily_runs.route`; het scherm is `components/WordSession.tsx` binnen `DailyRoute.tsx`. Schakelaar uit = de oude dagelijkse vragen.
+- `/api/word-exercises/fill` vult de voorraad aan zonder AI: wachtende canvaswoorden, dan woorden van het niveau (`source = 'level'`), dan vaste zinnen. 463 Nederlandse woordzinnen, nr 2001-2463 (`bankNlWords.ts`). De betekenis van niveauwoorden komt uit de lijst, `/api/vocab/gloss` slaat ze over.
+- Nieuwe woorden van canvas en lesverslag gaan nu standaard direct in de woordenlijst; de keuze "eerst goedkeuren" per leerling blijft gelden. De oude AI-route `/api/word-exercises` staat er nog, maar geen knop gebruikt hem.
+- SQL: `supabase/v207.sql` (na v196). Zonder die SQL vult de voorraad zich niet aan.
+>>>>>>> origin/main

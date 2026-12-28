@@ -53,7 +53,7 @@ export function VocabSources({studentId, onChange}: {studentId: string; onChange
   useEffect(() => { if (!uid) return; let off = false; const db = supabase()!;
     void Promise.all([db.from('vocab_sources').select('from_canvas,from_reports').eq('student_id', studentId).maybeSingle(), db.from('vocab_prefs').select('auto_add').eq('teacher_id', uid).maybeSingle()]).then(([a, b]) => {
       if (off || a.error || b.error) return;   // v148.sql not run yet: nothing to choose, everything works as before
-      const x = {canvas: a.data?.from_canvas ?? true, reports: a.data?.from_reports ?? old, auto: b.data?.auto_add ?? false}; setS(x); onChange({canvas: x.canvas}); });
+      const x = {canvas: a.data?.from_canvas ?? true, reports: a.data?.from_reports ?? old, auto: b.data?.auto_add ?? true /* v207: words come in by themselves */}; setS(x); onChange({canvas: x.canvas}); });
     return () => { off = true; }; }, [studentId, uid, old, onChange]);
   if (!s) return null;
   async function set(p: Partial<NonNullable<typeof s>>) {
