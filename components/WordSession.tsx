@@ -8,12 +8,14 @@ import {authedPost} from '../lib/learning';
 import {logPractice} from '../lib/practiceLog';
 import type {Card} from '../lib/practice';
 import type {RouteState} from '../lib/route';
+import {latest} from '../lib/wordex/bank';
 import {rightOf} from '../lib/wordex/daily';
 import {filled, type Mark} from '../lib/wordex/check';
 import {loadFocus} from '../lib/wordex/mistakes';
 import type {Combo, Word} from '../lib/wordex/plan';
 import {planSession, sessionItems, type OwnWord} from '../lib/wordex/session';
 import {readyTopics, topicTitle} from '../lib/wordex/topics';
+import {meaningIn} from '../lib/wordex/meanings';
 import type {GameSets} from './Learning';
 import {WordPlayer, type Row} from './WordExercises';
 
@@ -25,14 +27,14 @@ export async function readSession(db: SupabaseClient, studentId: string, lang: s
     db.from('word_schedule').select('vocab_id,topic,step,due_on,done_at').eq('student_id', studentId).limit(5000), db.from('vocab_items').select('id,term,translation,example,pos,grammar,status,source,created_at').eq('student_id', studentId).not('approved_at', 'is', null).order('created_at', {ascending: false}).limit(3000)]);
   const bad = e.error || s.error || c.error || v.error; if (bad) throw new Error(bad.message);
   const words = (v.data || []) as Vocab[], schedule = (c.data || []) as Combo[], topics = readyTopics((s.data || []).map(x => String(x.topic)), lang), wrong = topics.length ? await loadFocus(db, studentId, words, lang, day) : [];
-  const right = rightOf(schedule), x = sessionItems({items: (e.data || []) as Row[], words, schedule, topics, perDay, day, seed: studentId, wrong}), row = (y: Row): Row => ({...y, right: right.get(y.vocab_id || '') || 0});   // frozen with the set, so a refresh shows the same help
+  const right = rightOf(schedule), x = sessionItems({items: ((e.data || []) as Row[]).map(latest), words, schedule, topics, perDay, day, seed: studentId, wrong}), row = (y: Row): Row => ({...y, right: right.get(y.vocab_id || '') || 0});   // frozen with the set, so a refresh shows the same help
   return {words: x.words.map(row), fresh: x.fresh as Vocab[], grammar: x.grammar.map(g => ({topic: g.topic, items: g.items.map(row)})), problem};
 }
 /** Today's route, stored at once so that every device has the same one. null = there is nothing to practise, or the day has begun already. */
-export async function startSession(o: {studentId: string; lang: string; perDay: number; day: string; sets: GameSets; own: {id: string; translation: string}[]}): Promise<RouteState | null> {
+export async function startSession(o: {studentId: string; lang: string; perDay: number; day: string; /** v211: the language of the meanings */ ex: string; sets: GameSets; own: {id: string; translation: string}[]}): Promise<RouteState | null> {
   const db = supabase()!, x = await readSession(db, o.studentId, o.lang, o.perDay, o.day), meaning = new Map(o.own.map(w => [w.id, w.translation])), today = new Set(x.words.map(e => e.vocab_id));
   // new words are first met on a card; the other cards are words that are not asked in the next round
-  const fresh: Card[] = x.fresh.filter(w => w.translation).map(w => ({key: 'v:' + w.id, vocabId: w.id, term: w.term, meaning: meaning.get(w.id) || w.translation, example: w.example || undefined, pos: w.pos || undefined, source: 'own', state: 'new'}));
+  const fresh: Card[] = x.fresh.filter(w => w.translation).map(w => ({key: 'v:' + w.id, vocabId: w.id, term: w.term, meaning: meaning.get(w.id) || w.source === 'level' && meaningIn(o.lang, w.term, o.ex) || w.translation, example: w.example || undefined, pos: w.pos || undefined, source: 'own', state: 'new'}));
   const flash = [...fresh, ...o.sets.words.cards.filter(c => c.source === 'own' && !today.has(c.vocabId || ''))];
   if (!x.words.length && !x.grammar.length) return null;
   const route = planSession(o.day, {flash, words: x.words, grammar: x.grammar, match: o.sets.pairs.cards, errors: o.sets.errors.filter(e => e.source === 'own')});

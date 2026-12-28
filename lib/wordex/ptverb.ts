@@ -1,10 +1,10 @@
 // v197: verb forms of Brazilian Portuguese for the fixed sentences (bankPt.ts). The code makes the forms, so that every answer
 // is checked by a rule and another form of the same verb is never taken for a typing mistake. Pure, no AI.
-export type Tense = 'pres' | 'perf' | 'impf' | 'subj' | 'fsub' | 'isub' | 'cond' | 'pinf';
-export const TENSES: Tense[] = ['pres', 'perf', 'impf', 'subj', 'fsub', 'isub', 'cond', 'pinf'];
+export type Tense = 'pres' | 'perf' | 'impf' | 'subj' | 'fsub' | 'isub' | 'cond' | 'pinf' | 'fut';
+export const TENSES: Tense[] = ['pres', 'perf', 'impf', 'subj', 'fsub', 'isub', 'cond', 'pinf', 'fut'];
 type Four = [string, string, string, string]; // eu · você, ele, a gente · nós · vocês, eles
 const four = (s: string) => s.split(' ') as Four;
-type Odd = {pres?: Four; perf?: Four; impf?: Four; /** eu/ele of the present subjunctive without its last a or e */ subj?: Four; ger?: string; part?: string; /** stem of the conditional */ fut?: string};
+type Odd = {pres?: Four; perf?: Four; impf?: Four; /** eu/ele of the present subjunctive without its last a or e */ subj?: Four; ger?: string; part?: string; /** stem of the conditional and the futuro do presente */ fut?: string};
 const ODD: Record<string, Odd> = {
   ser: {pres: four('sou é somos são'), perf: four('fui foi fomos foram'), impf: four('era era éramos eram'), subj: four('seja seja sejamos sejam')},
   estar: {pres: four('estou está estamos estão'), perf: four('estive esteve estivemos estiveram'), subj: four('esteja esteja estejamos estejam')},
@@ -42,6 +42,7 @@ export function formsOf(inf: string, t: Tense): Four {
   if (t === 'pres' || t === 'perf' || t === 'impf') return x[t];
   if (t === 'subj') { if (o.subj) return o.subj; const s = x.pres[0].slice(0, -1), v = inf.endsWith('ar') ? 'e' : 'a', y = inf.endsWith('ar') ? hard(s) : s; return [y + v, y + v, y + v + 'mos', y + v + 'm']; }
   if (t === 'cond') { const s = o.fut || inf; return [s + 'ia', s + 'ia', s + 'íamos', s + 'iam']; }
+  if (t === 'fut') { const s = o.fut || inf; return [s + 'ei', s + 'á', s + 'emos', s + 'ão']; }
   if (t === 'pinf') return [inf, inf, inf + 'mos', inf.replace(/air$/, 'aír').replace(/uir$/, 'uír') + 'em'];
   const s = x.perf[3].replace(/ram$/, ''), last = s.slice(-1); // both come from the perfeito of eles: fizeram → fizer, fizesse
   if (t === 'fsub') return [s + 'r', s + 'r', s + 'rmos', s + 'rem'].map(f => f.replace(/ír(mos)?$/, 'ir$1')) as Four;

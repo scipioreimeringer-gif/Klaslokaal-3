@@ -256,80 +256,80 @@ const ROWS = `401|personal|A1|{ik} kom uit Brazilië.|ik;hij
 648|passiveperf|B1|Het huis is in 1950 {gebouwd}.|gebouwd;bouwen
 649|passiveperf|B1|Deze foto is {door} mijn zus gemaakt.|door;van
 650|passiveperf|B1|Het boek is {door} veel mensen gelezen.|door;van
-651|passiveperf|B2|De straat {was} al afgesloten toen we kwamen.|was;had
-652|passiveperf|B2|De stoelen {waren} nog niet bezorgd, dus we zaten op de grond.|waren;hadden
-653|reduced|B2|Hij ging weg {zonder} iets te zeggen.|zonder;door
-654|reduced|B2|{door} de kosten te spreiden, blijft de aankoop betaalbaar.|door;zonder||
-655|reduced|B2|{om} gezond te blijven, sport ze elke dag.|om;zonder
-656|reduced|B2|{in plaats van} te klagen, kun je beter iets doen.|in plaats van;door
-657|reduced|B2|{na} lang te hebben gewacht, gingen we naar huis.|na;om
+651|passiveperf|B2|De toegangsweg {was} al afgesloten toen de hulpdiensten aankwamen.|was;had;heeft
+652|passiveperf|B2|De nieuwe computers {waren} nog niet geleverd toen het project begon.|waren;hadden;hebben
+653|reduced|B2|Hij tekende het contract {zonder} het te lezen, en daar kreeg hij spijt van.|zonder;door;om
+654|reduced|B2|{door} de kosten over drie jaar te spreiden, blijft de verbouwing betaalbaar.|door;zonder;in plaats van||
+655|reduced|B2|{om} files te vermijden, werken veel mensen op vrijdag thuis.|om;zonder;na
+656|reduced|B2|{in plaats van} over de werkdruk te klagen, kun je beter een oplossing voorstellen.|in plaats van;door;om
+657|reduced|B2|{na} jaren in het buitenland te hebben gewerkt, keerde ze terug naar Nederland.|na;om;door
 658|reduced|B2|Ze nam de trein {in plaats van} met de auto te gaan.|in plaats van;door;zonder
-659|reduced|B2|{door} de deur open te laten, liet hij de hond ontsnappen.|door;zonder||
-660|reduced|B2|{zonder} de voorwaarden te lezen, tekende ze het contract.|zonder;door||
+659|reduced|B2|{door} gevoelige gegevens te delen, overtrad de medewerker de regels.|door;zonder;in plaats van||
+660|reduced|B2|{zonder} iemand te raadplegen, nam ze het besluit. Niemand wist ervan.|zonder;door;na||
 661|reduced|B2|Hij liep weg {}.|zonder;iets;te zeggen
 662|reduced|B2|Ze bespaart veel {}.|door;haar eigen energie;op te wekken||
 663|reduced|B2|Hij deed het zelf {}.|in plaats van;een vakman;in te schakelen||
 664|reduced|B2|Ik ging slapen {}.|na;mijn tanden;te hebben gepoetst||na mijn tanden gepoetst te hebben
-665|participial|B2|De {gestolen} fiets is terug.|gestolen;stelende
-666|participial|B2|De {afgewezen} kandidaat vroeg om uitleg.|afgewezen;afwijzende||
-667|participial|B2|De {betaalde} rekening ligt in de la.|betaalde;betalende
-668|participial|B2|De {gesloten} deur wilde niet open.|gesloten;sluitende
-669|participial|B2|De {verloren} sleutels lagen onder de bank.|verloren;verliezende
-670|participial|B2|De {gemaakte} afspraken staan op papier.|gemaakte;makende
-671|participial|B2|Het {huilende} kind zocht zijn moeder.|huilende;gehuilde
-672|participial|B2|Een {groeiend} aantal mensen werkt thuis.|groeiend;gegroeid||
-673|participial|B2|Door de {aanhoudende} regen staan de kelders onder water.|aanhoudende;aangehouden||
-674|participial|B2|We keken naar de {ondergaande} zon.|ondergaande;ondergegane
-675|participial|B2|{lachend} liep ze de kamer uit.|lachend;gelachen
-676|participial|B2|{zingend} fietste hij naar huis.|zingend;gezongen
-677|nominal|B2|{het} roken van sigaretten is hier verboden.|het;de
-678|nominal|B2|Bij {het} verlaten van het gebouw doe je het licht uit.|het;de
-679|nominal|B2|Het {aanvragen} van een vergunning duurt maanden.|aanvragen;aangevraagd||
-680|nominal|B2|Het {invullen} van het formulier is verplicht.|invullen;ingevuld
-681|nominal|B2|De {verbetering} van de weg duurt een jaar.|verbetering;verbeteren
-682|nominal|B2|De {behandeling} van de klacht duurt twee weken.|behandeling;behandelen
-683|nominal|B2|De {vergoeding} van de schade laat op zich wachten.|vergoeding;vergoeden||
-684|nominal|B2|Na {de} sluiting van de winkel werd het stil.|de;het
-685|nominal|B2|{de} verkoop van het huis is rond.|de;het|1
-686|nominal|B2|{het} gebruik van telefoons is niet toegestaan.|het;de|1
-687|nominal|B2|De {daling} van de rente kwam onverwacht.|daling;dalen|1|
-688|nominal|B2|De {aankomst} van de trein is vertraagd.|aankomst;aankomen|1
-689|particle|B2|Hij gelooft me niet, maar het is {wel} waar.|wel;niet
-690|particle|B2|Ik houd niet van thee, maar {wel} van koffie.|wel;niet
-691|particle|B2|Hij is ziek, maar hij komt {toch}.|toch;eens
-692|particle|B2|Je komt morgen {toch}? Ik reken op je.|toch;eens
-693|particle|B2|Wil je {even} wachten? Ik ben zo klaar.|even;al
-694|particle|B2|Kun je me {even} helpen met deze doos?|even;al
-695|particle|B2|Doe {maar} rustig aan, we hebben tijd.|maar;al
-696|particle|B2|Kom {maar} binnen, de deur is open.|maar;al
-697|particle|B2|Kijk {eens} wat een mooie lucht.|eens;al
-698|particle|B2|Ben je {al} klaar? Dat is snel.|al;eens
-699|particle|B2|Mijn zoon is pas vier, maar hij kan {al} lezen.|al;nog
-700|particle|B2|Is er {nog} koffie, of is alles op?|nog;al
+665|participial|B2|De {gestolen} schilderijen zijn na tien jaar teruggevonden.|gestolen;stelende;stelen
+666|participial|B2|De {afgewezen} kandidaat diende een klacht in tegen de commissie.|afgewezen;afwijzende;afwijzen||
+667|participial|B2|Al {betaalde} facturen hoeft u niet opnieuw in te sturen.|betaalde;betalende;betalen
+668|participial|B2|De onderhandelingen vonden achter {gesloten} deuren plaats.|gesloten;sluitende;sluiten
+669|participial|B2|De door de storm {beschadigde} daken zijn hersteld.|beschadigde;beschadigende;beschadigen
+670|participial|B2|De eerder {gemaakte} afspraken staan in het verslag.|gemaakte;makende;maken
+671|participial|B2|Het {huilende} kind werd door een agent getroost.|huilende;gehuilde;huilen
+672|participial|B2|De {wachtende} reizigers kregen gratis koffie van het vervoersbedrijf.|wachtende;gewachte;wachten||
+673|participial|B2|Door de {aanhoudende} droogte mogen boeren minder water gebruiken.|aanhoudende;aangehouden;aanhouden||
+674|participial|B2|De {slapende} passagiers merkten niets van de storing.|slapende;geslapen;slapen
+675|participial|B2|{hopend} op een snelle oplossing, tekenden ze het voorstel.|hopend;gehoopt;hopen
+676|participial|B2|{zwijgend} luisterde hij naar de kritiek van zijn collega's.|zwijgend;gezwegen;zwijgen
+677|nominal|B2|Het {verhogen} van de huurprijs vraagt een goede reden.|verhogen;verhoogd;verhoging
+678|nominal|B2|Bij het {betreden} van de fabriek moet u een helm dragen.|betreden;betreedt;betreding
+679|nominal|B2|Het {aanvragen} van een vergunning duurt soms maanden.|aanvragen;aangevraagd;aanvraag||
+680|nominal|B2|Het {invullen} van het formulier kost ongeveer tien minuten.|invullen;ingevuld;invulling
+681|nominal|B2|De {verbetering} van de werksfeer kost tijd.|verbetering;verbeteren;verbeterd
+682|nominal|B2|De {behandeling} van uw klacht duurt gemiddeld twee weken.|behandeling;behandelen;behandeld
+683|nominal|B2|De {vergoeding} van de schade laat op zich wachten.|vergoeding;vergoeden;vergoed||
+684|nominal|B2|Na de {sluiting} van de fabriek verloren honderden mensen hun baan.|sluiting;sluiten;gesloten
+685|nominal|B2|De {verkoop} van het bedrijf is nog niet rond.|verkoop;verkopen;verkocht|1
+686|nominal|B2|Het {gebruik} van telefoons is tijdens de vergadering niet toegestaan.|gebruik;gebruikt;gebruiker|1
+687|nominal|B2|De {daling} van de rente kwam voor beleggers onverwacht.|daling;dalen;gedaald|1|
+688|nominal|B2|De {aankomst} van de minister is met een uur uitgesteld.|aankomst;aankomen;aangekomen|1
+689|particle|B2|Hij ontkent het, maar volgens de krant is het {wel} waar.|wel;niet;nog
+690|particle|B2|De salarissen stijgen niet, maar de prijzen {wel}.|wel;niet;even
+691|particle|B2|Het was slecht weer, maar de wedstrijd ging {toch} door.|toch;eens;niet
+692|particle|B2|Je bent morgen {toch} bij de vergadering? Ik reken op je.|toch;eens;maar
+693|particle|B2|Wacht {even}, mijn collega komt er zo aan.|even;al;wel
+694|particle|B2|Dit duurt maar {even}: over een minuut ben ik klaar.|even;al;nog
+695|particle|B2|Neemt u {maar} rustig de tijd, er is geen haast.|maar;al;niet
+696|particle|B2|Stuur de rekening {maar} naar mijn werk, dan betaal ik die.|maar;al;niet
+697|particle|B2|Vertel {eens} hoe je dat probleem hebt opgelost.|eens;al;nog
+698|particle|B2|Ben je {al} klaar met het verslag? Dat is snel.|al;eens;nog
+699|particle|B2|Het bedrijf bestaat pas een jaar, maar het maakt {al} winst.|al;nog;eens
+700|particle|B2|Het onderzoek is {nog} niet klaar, de uitslag komt pas in juni.|nog;al;maar
 701|passivemodal|B2|Het rapport moet vandaag worden {geschreven}.|geschreven;schrijven;schreef
 702|passivemodal|B2|Dit formulier kan online worden {ingevuld}.|ingevuld;invullen;invult
 703|passivemodal|B2|De kamer kan per uur worden {gehuurd}.|gehuurd;huren;huurt
 704|passivemodal|B2|Er moet een oplossing worden {gevonden}.|gevonden;vinden;vond
-705|passivemodal|B2|Deze rekening moet {worden} betaald.|worden;hebben
-706|passivemodal|B2|Honden mogen hier niet {worden} losgelaten.|worden;hebben
+705|passivemodal|B2|Deze rekening moet binnen dertig dagen {worden} betaald.|worden;hebben;wordt
+706|passivemodal|B2|Vertrouwelijke stukken mogen niet {worden} gedeeld.|worden;hebben;werden
 707|passivemodal|B2|De deur {}.|moet;op slot;worden gedaan||moet op slot gedaan worden
 708|passivemodal|B2|Het pakket {}.|kan;morgen;worden opgehaald||kan morgen opgehaald worden
 709|passivemodal|B2|De fietsen {}.|mogen;hier;niet;worden gezet||mogen hier niet gezet worden
-710|passivemodal|B2|{men} zegt dat het een strenge winter wordt.|men;er|1
-711|passivemodal|B2|Hier mag {je} niet parkeren.|je;er|1
-712|passivemodal|B2|In dit dorp kent {men} elkaar.|men;er|1
-713|reference|B2|Ik heb een nieuwe jas. {Hij} was in de uitverkoop.|Hij;Het
-714|reference|B2|Waar is het boek? {Het} ligt op mijn bureau.|Het;Hij
-715|reference|B2|Ik heb twee zussen. {Die} wonen allebei in Rotterdam.|Die;Dat
-716|reference|B2|De vergadering is verplaatst. {Deze} begint nu om tien uur.|Deze;Dit
-717|reference|B2|Het rapport is klaar. {Dit} wordt morgen besproken.|Dit;Deze
-718|reference|B2|Hij kwam te laat, en {dat} vond ik vervelend.|dat;die
-719|reference|B2|We hebben lang gewacht. {Dat} was niet leuk.|Dat;Die
-720|reference|B2|Het bedrijf is verhuisd. {Het} heeft nu een kantoor in Breda.|Het;Hij||
-721|reference|B2|De kinderen hebben {hun} jas aan.|hun;hen|1
-722|reference|B2|Ik geef {hun} morgen de sleutel.|hun;hen|1
-723|reference|B2|Mijn broer en zus komen ook. Ik heb {hen} uitgenodigd.|hun;hen|1
-724|reference|B2|Mijn ouders gaan naar zee. Ik ga met {hen} mee.|hen;hun|1
+710|passivemodal|B2|{men} verwacht dat de rente volgend jaar verder daalt.|men;er;hun|1
+711|passivemodal|B2|Zonder pasje kom {je} het gebouw niet in.|je;er;men|1
+712|passivemodal|B2|In deze sector kent {men} elkaar al jaren.|men;er;jullie|1
+713|reference|B2|We hebben een nieuwe printer gekocht. {Hij} staat op de gang.|Hij;Het;Dit
+714|reference|B2|Waar is het contract? {Het} lag gisteren nog op mijn bureau.|Het;Hij;Die
+715|reference|B2|Er zijn twee sollicitanten over. {Die} komen morgen op gesprek.|Die;Dat;Dit
+716|reference|B2|De vergadering is verplaatst. {Deze} begint nu om tien uur.|Deze;Dit;Dat
+717|reference|B2|Het rapport is eindelijk klaar. {Dit} wordt morgen met de directie besproken.|Dit;Deze;Die
+718|reference|B2|Het aantal klachten daalt al maanden, en {dat} is goed nieuws.|dat;die;deze
+719|reference|B2|We hebben drie uur op een antwoord gewacht. {Dat} was niet nodig.|Dat;Die;Deze
+720|reference|B2|Het bedrijf is verhuisd. {Het} heeft nu een kantoor in Breda.|Het;Hij;Deze||
+721|reference|B2|De medewerkers kregen {hun} salaris een week te laat.|hun;hen;zij|1
+722|reference|B2|De directeur heeft {hun} een hoger salaris beloofd.|hun;hen;zij|1
+723|reference|B2|De twee kandidaten waren goed. We hebben {hen} allebei aangenomen.|hun;hen;zij|1
+724|reference|B2|De bewoners zijn boos. De gemeente gaat met {hen} in gesprek.|hen;hun;zij|1
 725|collocation|B2|We moeten vandaag een besluit {nemen}.|nemen;maken;doen
 726|collocation|B2|Ze moesten alles op alles {zetten} om op tijd klaar te zijn.|zetten;doen;maken||
 727|collocation|B2|De gemeente heeft strenge eisen {gesteld}.|gesteld;gemaakt;gedaan||
@@ -342,18 +342,18 @@ const ROWS = `401|personal|A1|{ik} kom uit Brazilië.|ik;hij
 734|collocation|B2|Ik neem {afscheid} van mijn collega's.|afscheid;vertrek;einde
 735|collocation|B2|Het plan gaat niet {door}.|door;af;aan
 736|collocation|B2|De nieuwe regels gaan morgen {in}.|in;op;aan
-737|irrealis|B2|Als ik dat had geweten, {was} ik gekomen.|was;ben
-738|irrealis|B2|Als het niet had geregend, {waren} we naar het strand gegaan.|waren;zijn
-739|irrealis|B2|Als je eerder had gebeld, {had} ik je opgehaald.|had;heb
-740|irrealis|B2|Als je me niet had geholpen, {had} ik het niet gered.|had;heb
-741|irrealis|B2|Als hij beter {had} opgelet, was het niet gebeurd.|had;heeft
-742|irrealis|B2|Als we de trein {hadden} gehaald, waren we nu thuis.|hadden;hebben
-743|irrealis|B2|Als ik meer tijd had gehad, zou ik langer {zijn} gebleven.|zijn;hebben
-744|irrealis|B2|Stel dat je {zou} winnen, wat zou je dan doen?|zou;zal
-745|irrealis|B2|Ik wou dat ik meer tijd {had}.|had;heb
-746|irrealis|B2|{had} ik maar beter geluisterd.|had;heb
-747|irrealis|B2|{was} ik maar wat langer.|was;ben
-748|irrealis|B2|{mocht} u vragen hebben, bel ons dan.|mocht;mag
+737|irrealis|B2|Als ik het op tijd had geweten, {was} ik naar de vergadering gekomen.|was;ben;had
+738|irrealis|B2|Als er geen staking was geweest, {waren} we op tijd aangekomen.|waren;zijn;hadden
+739|irrealis|B2|Als u eerder had gebeld, {hadden} we u kunnen helpen.|hadden;hebben;waren
+740|irrealis|B2|Als de brandweer niet zo snel was gekomen, {had} niemand het overleefd.|had;heeft;was
+741|irrealis|B2|Als hij de regels beter {had} gelezen, was deze fout niet gemaakt.|had;heeft;was
+742|irrealis|B2|Als we de trein {hadden} gehaald, waren we nu al op kantoor.|hadden;hebben;waren
+743|irrealis|B2|Met een beter salaris zou ze bij het bedrijf {zijn} gebleven.|zijn;hebben;worden
+744|irrealis|B2|Stel dat je je baan {zou} verliezen, wat zou je dan doen?|zou;zal;had
+745|irrealis|B2|Ik wou dat we meer tijd voor dit project {hadden}.|hadden;hebben;zijn
+746|irrealis|B2|{had} ik maar naar je advies geluisterd.|had;heb;was
+747|irrealis|B2|{was} ik maar langer bij dat bedrijf gebleven.|was;ben;had
+748|irrealis|B2|{mocht} u nog vragen hebben, neem dan contact met ons op.|mocht;mag;kunt
 749|midfield|B2|Ik {}.|heb;het;hem;gegeven||heb hem het gegeven
 750|midfield|B2|Ik {}.|heb;hem;gisteren;gezien
 751|midfield|B2|We {}.|hebben;het;al;besproken
@@ -366,46 +366,46 @@ const ROWS = `401|personal|A1|{ik} kom uit Brazilië.|ik;hij
 758|midfield|B2|Ze {}.|heeft;haar moeder;gisteren;gebeld|1|heeft gisteren haar moeder gebeld
 759|midfield|B2|Ik {}.|wil;het boek;morgen;terugbrengen|1|wil morgen het boek terugbrengen
 760|midfield|B2|Mijn man {}.|heeft;het eten;gisteren;gekookt|1|heeft gisteren het eten gekookt
-761|relwhat|B2|Alles {wat} hij zegt, is waar.|wat;die
-762|relwhat|B2|Er is niets {wat} ik kan doen.|wat;die
-763|relwhat|B2|Iets {wat} je leuk vindt, leer je sneller.|wat;die
-764|relwhat|B2|Dit is het mooiste {wat} ik ooit heb gezien.|wat;die
-765|relwhat|B2|De directeur trad af, {wat} niemand had verwacht.|wat;dat||
-766|relwhat|B2|Ze sprong meteen bij, {wat} ik erg waardeer.|wat;die||
-767|relwhat|B2|{wat} je zegt, klopt niet.|wat;dat
-768|relwhat|B2|{wie} te laat komt, moet wachten.|wie;wat
-769|relwhat|B2|De buurman van {wie} de auto kapot is, neemt de bus.|wie;wat
-770|relwhat|B2|De stad {waar} ik ben geboren, is groot.|waar;die
-771|relwhat|B2|De dag {waarop} we trouwden, was warm.|waarop;wat
-772|relwhat|B2|Het huis {dat} we willen kopen, is oud.|dat;wat|1
+761|relwhat|B2|Alles {wat} de minister zegt, staat morgen in de krant.|wat;die;waar
+762|relwhat|B2|Er is niets {wat} we nu nog kunnen veranderen.|wat;die;waar
+763|relwhat|B2|Iets {wat} je zelf hebt ontdekt, vergeet je niet snel.|wat;die;waar
+764|relwhat|B2|Dit is het beste {wat} het bedrijf ooit heeft gemaakt.|wat;die;waar
+765|relwhat|B2|De directeur trad plotseling af, {wat} niemand had verwacht.|wat;dat;waar||
+766|relwhat|B2|Ze belde meteen terug, {wat} ik erg waardeer.|wat;wie;waar||
+767|relwhat|B2|{wat} er in het contract staat, geldt voor iedereen.|wat;dat;wie
+768|relwhat|B2|{wie} te laat reageert, krijgt geen plaats.|wie;wat;waar
+769|relwhat|B2|De medewerker van {wie} het contract afloopt, zoekt nieuw werk.|wie;wat;die
+770|relwhat|B2|De fabriek {waar} mijn vader werkte, is gesloten.|waar;die;wat
+771|relwhat|B2|De dag {waarop} het bedrijf failliet ging, vergeet hij nooit.|waarop;wat;die
+772|relwhat|B2|Het voorstel {dat} de gemeente heeft gedaan, is afgewezen.|dat;wat;die|1
 773|supposition|B2|Hij {schijnt} ziek te zijn. Dat heb ik gehoord.|schijnt;moet;zal
 774|supposition|B2|De onderhandelingen {schijnen} vast te zitten.|schijnen;kunnen;zullen||
 775|supposition|B2|Het {lijkt} te gaan regenen.|lijkt;moet;zal
-776|supposition|B2|Ze {blijkt} al jaren in Utrecht te wonen.|blijkt;zal
-777|supposition|B2|Volgens de krant {zou} de minister ontslag nemen.|zou;hoeft
-778|supposition|B2|Het licht is uit. Ze {zal} wel slapen.|zal;hoeft
-779|supposition|B2|Hij {zal} het wel vergeten zijn.|zal;wil
-780|supposition|B2|Dat {moet} een vergissing zijn, want ik heb al betaald.|moet;hoeft
-781|supposition|B2|Er {moet} iemand thuis zijn, want het licht brandt.|moet;hoeft
-782|supposition|B2|Hij {kan} het niet hebben geweten: hij was er niet bij.|kan;hoeft
-783|supposition|B2|Het {kan} zijn dat de trein niet rijdt.|kan;wil
-784|supposition|B2|{misschien} komt hij later, maar ik weet het niet zeker.|misschien;beslist
-785|dtspelling|B2|Wat is er {gebeurd}?|gebeurd;gebeurt
-786|dtspelling|B2|Het {gebeurt} elke dag.|gebeurd;gebeurt
-787|dtspelling|B2|Mijn zus {wordt} morgen veertig.|word;wordt
-788|dtspelling|B2|{word} je snel moe?|word;wordt
-789|dtspelling|B2|Hij {beantwoordt} alle klachten persoonlijk.|beantwoord;beantwoordt||
-790|dtspelling|B2|{vind} je dat ook?|vind;vindt
-791|dtspelling|B2|Ik {antwoord} morgen op je mail.|antwoord;antwoordt
-792|dtspelling|B2|De docent {antwoordt} snel.|antwoord;antwoordt
-793|dtspelling|B2|{houdt} je broer van voetbal?|houd;houdt
-794|dtspelling|B2|De winkel {verhuist} volgende maand.|verhuist;verhuisd
-795|dtspelling|B2|We zijn vorig jaar {verhuisd}.|verhuist;verhuisd
-796|dtspelling|B2|We {wachtten} gisteren een uur.|wachten;wachtten|1
+776|supposition|B2|De software {blijkt} al maanden onveilig te zijn.|blijkt;zal;kan
+777|supposition|B2|Volgens de krant {zou} de minister ontslag nemen.|zou;hoeft;heeft
+778|supposition|B2|De winkel is donker. Ze {zullen} wel gesloten zijn.|zullen;hoeven;hebben
+779|supposition|B2|Hij is er nog niet. Hij {zal} de afspraak wel vergeten zijn.|zal;wil;heeft
+780|supposition|B2|Dat bedrag {moet} een vergissing zijn, want ik heb al betaald.|moet;hoeft;wil
+781|supposition|B2|Er {moet} iemand op kantoor zijn, want het licht brandt.|moet;hoeft;wil
+782|supposition|B2|Hij {kan} het niet hebben geweten: hij was er niet bij.|kan;hoeft;heeft
+783|supposition|B2|Het {kan} zijn dat de levering een dag later komt.|kan;wil;hoeft
+784|supposition|B2|{misschien} wordt de vergadering verplaatst, maar dat is nog niet zeker.|misschien;beslist;uiteraard
+785|dtspelling|B2|Wat is er precies met de gegevens {gebeurd}?|gebeurd;gebeurt;gebeurde
+786|dtspelling|B2|Dat {gebeurt} bij ons op kantoor bijna elke dag.|gebeurd;gebeurt;gebeurdt
+787|dtspelling|B2|Het rapport {wordt} morgen gepubliceerd.|word;wordt;wort
+788|dtspelling|B2|{word} je vaak gebeld door verkopers?|word;wordt;wort
+789|dtspelling|B2|De afdeling {beantwoordt} alle klachten binnen een week.|beantwoord;beantwoordt;beantwoort||
+790|dtspelling|B2|{vind} je de nieuwe werktijden beter?|vind;vindt;vint
+791|dtspelling|B2|Ik {antwoord} morgen op uw mail.|antwoord;antwoordt;antwoort
+792|dtspelling|B2|De gemeente {antwoordt} meestal binnen een week.|antwoord;antwoordt;antwoort
+793|dtspelling|B2|{houdt} je leidinggevende rekening met je wensen?|houd;houdt;hout
+794|dtspelling|B2|Het bedrijf {verhuist} volgende maand naar Utrecht.|verhuist;verhuisd;verhuisdt
+795|dtspelling|B2|De school is vorig jaar {verhuisd}.|verhuist;verhuisd;verhuisde
+796|dtspelling|B2|We {wachtten} gisteren drie uur op de uitslag.|wachten;wachtten;wachtte|1
 797|linking|C1|De kosten stegen. {Desalniettemin} ging het project door.|Desalniettemin;Dientengevolge;Derhalve
 798|linking|C1|Mijn broer is altijd op tijd. Ik {daarentegen} kom vaak te laat.|daarentegen;derhalve;aldus
 799|linking|C1|De subsidie is gestopt. {Dientengevolge} moet het museum sluiten.|Desalniettemin;Dientengevolge;Daarentegen
-800|linking|C1|U mag de zaal gebruiken, {met dien verstande dat} u zelf schoonmaakt.|met dien verstande dat;ten gevolge van
+800|linking|C1|U mag de zaal gebruiken, {met dien verstande dat} u zelf schoonmaakt.|met dien verstande dat;ten gevolge van;naar aanleiding van
 801|linking|C1|{ondanks} de kritiek blijft de minister bij het plan.|ondanks;dankzij;vanwege
 802|linking|C1|{dankzij} een gift kon de school worden verbouwd.|ondanks;dankzij;ongeacht
 803|linking|C1|{naarmate} de dag vorderde, werd het warmer.|naarmate;tenzij;mits
@@ -436,7 +436,7 @@ const ROWS = `401|personal|A1|{ik} kom uit Brazilië.|ik;hij
 828|modalperf|C1|Ik {}.|zou;het;heel anders;hebben aangepakt|1|zou het heel anders aangepakt hebben
 829|modalperf|C1|Volgens de advocaat zou de getuige {hebben} gelogen.|hebben;zijn;worden|1
 830|modalperf|C1|Zonder subsidie zou het theater failliet {zijn} gegaan.|zijn;hebben;worden|1
-831|modalperf|C1|De brief moet inmiddels {zijn} bezorgd.|zijn;hebben|1
+831|modalperf|C1|De brief moet inmiddels {zijn} bezorgd.|zijn;hebben;geweest|1
 832|modalperf|C1|De inbreker moet via het dak {zijn} ontsnapt.|zijn;hebben;worden|1
 833|pairs|C1|{zowel} de oppositie als de coalitie steunt het voorstel.|zowel;noch;ofwel
 834|pairs|C1|Zowel de huurder {als} de verhuurder heeft rechten en plichten.|als;of;noch
@@ -464,16 +464,16 @@ const ROWS = `401|personal|A1|{ik} kom uit Brazilië.|ik;hij
 856|agreement|C1|Vijftienhonderd euro {is} een aanzienlijk bedrag voor een reparatie.|is;zijn|2
 857|register|C1|De formele brief begint met: {Geachte} mevrouw Jansen.|Geachte;Hoi;Dag
 858|register|C1|De formele brief eindigt met: {Met vriendelijke groet}, Anna Smit.|Met vriendelijke groet;Doei;Groetjes
-859|register|C1|Meneer De Vries, waarmee kan ik {u} van dienst zijn?|u;je
-860|register|C1|In een formele brief: {hierbij} ontvangt u de gevraagde documenten.|hierbij;hierdoor
-861|register|C1|In een formele brief: wij {betreuren} de gang van zaken.|betreuren;balen van
-862|register|C1|In een formele brief: ik {verzoek} u het formulier te ondertekenen.|verzoek;vraag
-863|register|C1|In een formele brief: de regeling geldt {tevens} voor zelfstandigen.|tevens;ook
-864|register|C1|In een formele brief: {indien} u vragen hebt, kunt u contact opnemen.|indien;als
-865|register|C1|In een formele brief: {wegens} omstandigheden is het kantoor gesloten.|wegens;omdat er
-866|register|C1|In een formele brief: u kunt {uitsluitend} digitaal bezwaar maken.|uitsluitend;alleen maar
-867|register|C1|In een formele brief: uw aanvraag is {reeds} in behandeling genomen.|reeds;al
-868|register|C1|In een formele brief: u {dient} zich te kunnen legitimeren.|dient;hoeft
+859|register|C1|Meneer De Vries, waarmee kan ik {u} van dienst zijn?|u;je;jou
+860|register|C1|In een formele brief: {hierbij} ontvangt u de gevraagde documenten.|hierbij;hierdoor;hiervoor
+861|register|C1|In een formele brief: wij {betreuren} de gang van zaken.|betreuren;balen van;zitten met
+862|register|C1|In een formele brief: ik {verzoek} u het formulier te ondertekenen.|verzoek;vraag;zeg
+863|register|C1|In een formele brief: de regeling geldt {tevens} voor zelfstandigen.|tevens;ook;net zo goed
+864|register|C1|In een formele brief: {indien} u vragen hebt, kunt u contact opnemen.|indien;als;voor als
+865|register|C1|In een formele brief: {wegens} omstandigheden is het kantoor gesloten.|wegens;omdat er;want
+866|register|C1|In een formele brief: u kunt {uitsluitend} digitaal bezwaar maken.|uitsluitend;alleen maar;gewoon
+867|register|C1|In een formele brief: uw aanvraag is {reeds} in behandeling genomen.|reeds;al;allang
+868|register|C1|In een formele brief: u {dient} zich te kunnen legitimeren.|dient;hoeft;moet
 869|plural|A1|Ik heb drie {broers}.|broer
 870|plural|A1|In de tuin staan twee {bomen}.|boom
 871|plural|A1|We eten vandaag {eieren}.|ei

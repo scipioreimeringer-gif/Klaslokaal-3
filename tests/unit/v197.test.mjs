@@ -25,7 +25,7 @@ test('verb forms: regular, irregular and with another spelling', () => {
   assert.deepEqual(formsOf('dizer', 'cond'), ['diria', 'diria', 'diríamos', 'diriam']); assert.equal(gerund('vir'), 'vindo'); assert.equal(participle('sair'), 'saído'); assert.deepEqual(agree('pago'), ['pago', 'paga', 'pagos', 'pagas']);
 });
 test('twelve sentences per topic, the form of the rule, one clear answer', () => {
-  assert.equal(PT_BANK.length, 384); assert.deepEqual(all, Array.from({length: 384}, (_, i) => i + 5001)); assert.equal(new Set(PT_BANK.map(b => b.text)).size, 384); assert.ok(PT_BANK.every(b => b.nl));
+  assert.equal(PT_BANK.length, 804); assert.deepEqual(all, Array.from({length: 804}, (_, i) => i + 5001)); assert.equal(new Set(PT_BANK.map(b => b.text)).size, 804); assert.ok(PT_BANK.every(b => b.nl));
   for (const t of PT) { assert.equal(PT_BANK.filter(b => b.topic === t.code).length, 12, t.code); assert.ok(isFixed(t.code)); } assert.ok(PT_BANK.every(b => PT.some(t => t.code === b.topic)));
   for (const b of PT_BANK) { const e = ptExercise(b), a = e.answers[0][0], want = expectedPt(b); if (want) assert.ok(want.includes(a), `${b.text} ${want}`); assert.equal(judge([a], e), 'correct', b.text); assert.match(e.sentence, /[.?]$/); assert.equal(e.sentence.split('___').length, 2);
     assert.ok(e.sentence.length >= 5 && e.instruction.length <= 200 && e.variant === 'vast-' + b.nr); for (const h of e.hints) assert.ok(HINTS[h], h);
@@ -40,7 +40,7 @@ test('another tense is a good sentence, a missing accent may be typed again, ano
 test('hidden until the owner approves; never above the level; the Dutch learner gets no Portuguese', () => {
   for (const t of PT) assert.equal(t.ready, PT_BANK.filter(b => b.topic === t.code).every(b => APPROVED_PT.includes(b.nr)), t.code);
   if (!APPROVED_PT.length) assert.equal(bankFor('pt-present', 'B1').length, 0); assert.ok(bankFor('pt-crase', 'B1', all).every(b => b.level === 'B2') && bankFor('pt-crase', 'B2', all).length === 12); assert.ok(bankFor('pt-present', 'A1', all).every(b => b.level === 'A1'));
-  const sql = read('supabase/v197.sql'); for (const t of PT) assert.ok(sql.includes(`('${t.code}', 'pt', '${t.title}'`), t.code);
+  const sql = read('supabase/v197.sql') + read('supabase/v206.sql'); for (const t of PT) assert.ok(sql.includes(`('${t.code}', 'pt', '${t.title}'`), t.code);
   const items = pickFixed(['pt-present', 'pt-serestar'], 'A1', 12, [], [], all).map((e, i) => ({...e, id: 'z' + i})), day = pickDaily({items, combos: [], topics: ['pt-present', 'pt-serestar'], count: 5, day: '2026-12-28'}); assert.equal(day.length, 5); assert.equal(new Set(day.map(x => x.variant)).size, 5);
 });
 test('own words: a sentence from the list, with the meaning of the learner, and again when it is due', async () => {

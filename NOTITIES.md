@@ -452,8 +452,39 @@ Pas aan voor leerlingen na uitdrukkelijk akkoord.
 ## v205 — na het nakijken staat het hele woord er (melding eigenaar 28 december 2026)
 - Staat de eerste letter al klaar en typt de leerling alleen de rest ("alar"), dan toont het scherm na het nakijken het hele woord ("falar"), ook bij een fout antwoord (`whole` in `lib/wordex/check.ts`). Het nakijken zelf is niet veranderd. Geldt voor alle talen. Geen SQL.
 
+## v206 — Portugees compleet tot en met C1 (wens eigenaar 28 december 2026)
+- Portugees stopte bij B2 met één onderwerp. Erbij: 35 onderwerpen uit de leerlijn die nog misten (A1 6, A2 7, B1 6, B2 10, C1 6), 420 vaste zinnen, nr 5385-5804 (`lib/wordex/bankPtMore.ts`). Samen 67 onderwerpen en 804 zinnen. Niets gaat naar OpenAI.
+- De toekomst met één woord (farei, terá) maakt de code zelf (`fut` in `ptverb.ts`); alle andere nieuwe onderwerpen zijn een keuze uit drie, met één verdedigbaar antwoord. Waar Brazilianen in de spreektaal iets anders zeggen (assistir o jogo), staat die vorm niet als fout antwoord in de lijst.
+- Bestaat het antwoord van een woordoefening uit meer woorden (fim de semana), dan staat dat er vooraf bij, in elke taal (`wordsAsked` in `steps.ts`; melding eigenaar: "f" + "im" was fout zonder uitleg).
+- SQL: `supabase/v206.sql` (na v197). Zonder die SQL staan de onderwerpen wel in de lijst, maar kan de docent ze niet kiezen. Geen moedertaalspreker heeft de zinnen gelezen.
+
 ## v207 — elke dag zes korte rondes, woorden komen vanzelf (wens eigenaar 28 december 2026)
 - Staat de schakelaar per leerling aan, dan maakt `lib/wordex/session.ts` de dag: flashcards, woorden, een ronde per grammaticaonderwerp, eigen lesfouten of koppelen. De rondes staan in `daily_runs.route`; het scherm is `components/WordSession.tsx` binnen `DailyRoute.tsx`. Schakelaar uit = de oude dagelijkse vragen.
 - `/api/word-exercises/fill` vult de voorraad aan zonder AI: wachtende canvaswoorden, dan woorden van het niveau (`source = 'level'`), dan vaste zinnen. 463 Nederlandse woordzinnen, nr 2001-2463 (`bankNlWords.ts`). De betekenis van niveauwoorden komt uit de lijst, `/api/vocab/gloss` slaat ze over.
 - Nieuwe woorden van canvas en lesverslag gaan nu standaard direct in de woordenlijst; de keuze "eerst goedkeuren" per leerling blijft gelden. De oude AI-route `/api/word-exercises` staat er nog, maar geen knop gebruikt hem.
 - SQL: `supabase/v207.sql` (na v196). Zonder die SQL vult de voorraad zich niet aan.
+
+## v208 — Nederlands B2 moeilijker (28 december 2026)
+- 107 van de 146 B2-zinnen hadden maar twee antwoorden. Ze zijn herschreven met drie antwoorden en zinnen over werk en nieuws, onder hetzelfde nummer. Engels en Portugees hadden dit probleem niet. Geen SQL.
+- Een zin die al klaarstaat bij een leerling volgt voortaan de bank (`latest` in `lib/wordex/bank.ts`): na herschrijven ziet de leerling de nieuwe tekst.
+
+## v209 — Dagelijkse oefeningen nagelopen (28 december 2026)
+- Vijf dagen gespeeld met een nagemaakte leerling in drie talen, op telefoon en computer. Geen SQL.
+- **De ronde met lesfouten kwam nooit:** de dag werd gepland voordat de lesfouten geladen waren. `useGameSets` zet de woorden nu als laatste.
+- Een zin verklapt het antwoord van een latere zin niet meer (`hideAnswers` in `lib/wordex/session.ts`); zinnen die elkaar verklapten zijn herschreven. Ook 30 Nederlandse, 3 Portugese en 1 Engelse woordzin verbeterd.
+- C1: 12 van de 24 keuzes met twee antwoorden hebben er nu drie. De andere 12 gaan over enkelvoud of meervoud; daar zijn er maar twee.
+- Telefoon: de knoppen onder een flashcard vielen achter het menu. Binnen de dagelijkse route één titel, balk en kruisje. Zachte kleur bij een fout, ook bij lesfouten. De tijd ("tegenwoordige tijd") staat bij Portugees en Engels in de uitlegtaal.
+
+## v211 — Zes verbeteringen aan de dagelijkse oefeningen (28 december 2026)
+Geen SQL en geen AI. Scipio: "Ja, bouw alles".
+- **Docent, tabblad Overzicht:** `components/PracticeReview.tsx` + `lib/practiceReview.ts`: wat is de laatste 14 dagen geoefend en wat ging
+  minstens twee keer fout, met het laatste voorbeeld. Vervangt de twee lijsten van altijd in `TeacherDailyOverview`; moeilijke woorden van
+  langer geleden staan nog onder Oefenresultaten.
+- **Luisterknop:** `components/Listen.tsx` + `lib/speech.ts`, met de stem van het apparaat. Zonder stem voor de taal is er geen knop;
+  Portugees alleen met een Braziliaanse stem. Op een kaart nooit het antwoord voordat hij is omgedraaid.
+- **Betekenis in de eigen taal ("Uitleg in"):** `lib/wordex/meanings.ts`, vaste lijst bij de woorden met een vaste zin. Alleen wat je ziet
+  verandert; het antwoord en wat de docent terugziet niet. Eigen woorden van de docent zonder vaste zin houden hun eigen vertaling.
+  Een nieuw woord met een vaste zin krijgt ook een regel in deze lijst (de test faalt anders).
+- **Grammaticaniveaus** zijn inklapbaar; open staan het niveau van de leerling en niveaus met een keuze.
+- **Fouten nog een keer** op het eindscherm (`toRedo`): er wordt niets opgeslagen, het eerste antwoord telt.
+- **Herinnering:** `components/Reminder.tsx`, `lib/reminder.ts`, `/api/practice/reminder`: een dagelijkse afspraak in de eigen agenda.

@@ -80,6 +80,13 @@ export function toExercise(b: Any): Exercise {
   return {vocab_id: null, term: b.inf, topic: b.topic, form: 'order', variant: 'vast-' + b.nr, sentence: b.start + ' ___.', instruction: 'Maak de zin af. Gebruik alleen deze woorden.', cue: mixed(b.subject, b.parts, b.inf).join(' / '), hints: ['tegenwoordige tijd'], options: [], answers: b.answers.map(a => [a]), forms: [verb],
     notes: [inv ? {k: 'Na “{0}” komt eerst het werkwoord en dan pas “{1}”: {2}.', a: [b.start, b.subject, `${b.start} ${verb} ${b.subject}`]} : {k: 'Na “{0}” staat het werkwoord achteraan: {1}.', a: [b.start.split(' ').pop()!, verb]}], extra: {inf: b.inf}};
 }
+/** v208: a sentence in stock follows the bank. Was it rewritten, then the learner gets the new text, and not the old one from the stock. */
+const NOW = new Map<string, Exercise>();
+export function latest<T extends {vocab_id: string | null; topic: string | null; variant: string}>(row: T): T {
+  if (row.vocab_id || !row.variant.startsWith('vast-')) return row;
+  if (!NOW.has(row.variant)) { const b = ALL.find(x => 'vast-' + x.nr === row.variant); if (!b) return row; NOW.set(row.variant, toExercise(b)); }
+  const e = NOW.get(row.variant)!; return e.topic === row.topic ? {...row, ...e} : row;
+}
 const plain = (s: string) => s.toLowerCase().trim().replace(/^(de|het|een|zich|o|a|os|as) /, '');
 /** Is this the word, or the preposition with its verb, that went wrong in the lesson? "twee huizen" → huizen, "wacht op de bus" → wacht op. */
 const SMALL = new Set('de het een ik je jij hij ze zij we wij is zijn heb heeft hebben niet geen mijn naar voor met van aan op in om que não com por para uma meu minha seu sua ele ela eles você nós está muito'.split(' '));
