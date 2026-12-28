@@ -11,6 +11,7 @@ import {judge, nearText} from '../../lib/wordex/check.ts';
 import {pickDaily} from '../../lib/wordex/daily.ts';
 import {viewOf} from '../../lib/wordex/steps.ts';
 import {HINTS, TOPICS} from '../../lib/wordex/topics.ts';
+import {ownWords} from '../../lib/wordex/langs.ts';
 import {topicOf, wordsIn} from '../../lib/wordex/mistakes.ts';
 import {loadBank, termKey} from '../../lib/wordbank/index.ts';
 import {M} from '../../lib/i18n/messages.ts';
@@ -47,7 +48,7 @@ test('own words: a sentence from the list, with the meaning of the learner, and 
   const own = [{id: 'c', term: 'a cama', translation: 'het bed'}, {id: 'x', term: 'a palavra', translation: 'het woord'}, {id: 'm', term: 'a mesa', translation: 'de tafel', status: 'mastered'}, {id: 'k', term: 'comer', translation: 'eten'}], ids = (old, due) => pickWordsPt(own, 5, old, due, nrs).map(e => e.vocab_id);
   assert.deepEqual(ids([], []), ['c', 'k']); assert.deepEqual(ids([{vocab_id: 'c', topic: null, used_on: null}], ['c']), ['k'], 'still in stock'); assert.deepEqual(ids([{vocab_id: 'c', topic: null, used_on: '2026-12-01'}], []), ['k'], 'not due'); assert.deepEqual(ids([{vocab_id: 'c', topic: null, used_on: '2026-12-01'}], ['c']), ['c', 'k'], 'due words first');
   const e = ptWordExercise(PT_WORDS[0], own[0]), v = viewOf(e, 0); assert.deepEqual([v.cue, v.letter], ['het bed', 'c']); assert.equal(judge(['cama'], {...e, letter: v.letter}), 'correct'); assert.equal(viewOf(e, 3).letter, 'c');
-  const route = read('app/api/word-exercises/route.ts'); assert.ok(route.indexOf("if (lang === 'pt')") > 0 && route.indexOf("if (lang === 'pt')") < route.indexOf("await enforceLimit(db, user.id, 'exercises');\n    const log"), 'Portuguese never reaches the AI');
+  const route = read('app/api/word-exercises/route.ts'); assert.ok(ownWords('pt') && !ownWords('nl') && route.indexOf('if (pickOwn) {') > 0 && route.indexOf('if (pickOwn) {') < route.indexOf("await enforceLimit(db, user.id, 'exercises');\n    const log"), 'Portuguese never reaches the AI');
 });
 test('lesson mistakes: every mistake finds its topic', () => {
   for (const [o, c, k, cat, topic] of [['eu sou cansado', 'eu estou cansado', 'ser_estar', 'Ser e estar', 'pt-serestar'], ['a problema', 'o problema', 'articles', 'Artigos', 'pt-article'], ['moro em o Rio', 'moro no Rio', 'prepositions', 'Preposições', 'pt-contraction'], ['gosto chocolate', 'gosto de chocolate', 'prepositions', 'Preposições', 'pt-verbprep'],

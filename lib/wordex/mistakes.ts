@@ -9,6 +9,7 @@ import {diffSpan, notAnError} from '../exercise.ts';
 import {mistakeFocus, NOT_GRAMMAR, termKeys} from '../grammarFocus.ts';
 import {posOf} from '../vocab/forms.ts';
 import {verbOf, type Word} from './plan.ts';
+import {FIXED_LANGS} from './langs.ts';
 import {allForms} from './ptverb.ts';
 import {TOPICS, type TopicCode} from './topics.ts';
 
@@ -37,12 +38,29 @@ function topicOfPt(e: Pick<Err, 'original' | 'corrected' | 'category' | 'categor
   for (const k of [e.category_key, ...termKeys(c)]) if (BY_KEY_PT[k]) return BY_KEY_PT[k];
   return null;
 }
+/** v199: English. The names of the categories are wide ("Verb tenses", "Prepositions"), so the right sentence tells which rule it was. */
+const BY_KEY_EN: Record<string, TopicCode> = {articles: 'en-article', plural: 'en-plural', possessives: 'en-possessive', demonstratives: 'en-demonstrative', agreement: 'en-present', present_tense: 'en-present', conjugation: 'en-present', past_tense: 'en-past', participle: 'en-perfect', perfect: 'en-perfect', pluperfect: 'en-pastperfect', future: 'en-future',
+  comparison: 'en-comparison', adjectives: 'en-adverb', modal_verbs: 'en-obligation', infinitive: 'en-geruinf', relative_clause: 'en-relative', connectors: 'en-connector', conjunctions: 'en-connector', questions: 'en-ask', negation: 'en-dont', object_pronouns: 'en-objectpron', pronouns: 'en-objectpron', reflexive: 'en-objectpron', passive: 'en-passive', reported_speech: 'en-reported',
+  conditional: 'en-secondcond', indefinites: 'en-indefinite', word_formation: 'en-wordform', inversion: 'en-inversion', subjunctive: 'en-subjunctive', separable_verbs: 'en-phrasal', collocations: 'en-collocation'};
+function topicOfEn(e: Pick<Err, 'original' | 'corrected' | 'category' | 'category_key'>): TopicCode | null {
+  if (NOT_GRAMMAR.has(e.category_key)) return null;
+  const c = String(e.category || '').toLowerCase(), s = normAnswer(e.corrected), d = diffSpan(e.original, e.corrected), to = d.to.split(' ').filter(Boolean), was = d.from.split(' ').filter(Boolean), only = (re: RegExp) => [...to, ...was].length > 0 && [...to, ...was].every(x => re.test(x));
+  if (/phrasal/.test(c)) return 'en-phrasal'; if (/third conditional|mixed conditional/.test(c)) return 'en-thirdcond'; if (/second conditional/.test(c)) return 'en-secondcond'; if (/first conditional|zero conditional/.test(c)) return 'en-firstcond'; if (/question tag/.test(c)) return 'en-tags'; if (/indirect question|indirecte vra/.test(c)) return 'en-indirect'; if (/used to/.test(c)) return 'en-usedto';
+  if (/there (is|are)/.test(c)) return 'en-thereis'; if (/gerund|infinitiv|infinitief|verb pattern/.test(c)) return 'en-geruinf'; if (/quantifier|countab|much|telba/.test(c)) return 'en-howmuch'; if (/frequency|frequentie/.test(c)) return 'en-frequency'; if (/adverb|bijwoord/.test(c)) return 'en-adverb';
+  if (/past perfect/.test(c)) return 'en-pastperfect'; if (/present perfect.*(past simple|simple past)|(past simple|simple past).*present perfect/.test(c)) return 'en-perfectpast'; if (/present perfect continuous/.test(c)) return 'en-perfectcont'; if (/past continuous/.test(c)) return 'en-pastcont'; if (/simple.*continuous|continuous.*simple/.test(c)) return 'en-simplecont'; if (/present continuous/.test(c)) return 'en-continuous';
+  if (only(/^(for|since|ago|yet|already)$/)) return 'en-forsince'; if (only(/^(much|many|some|any|few|little)$/)) return 'en-howmuch';
+  if (e.category_key === 'prepositions') return only(/^(in|on|at)$/) ? 'en-placetime' : 'en-verbprep';
+  if (/^(present_tense|conjugation|agreement|negation|questions|auxiliary)$/.test(e.category_key)) { if (to.some(x => /^(am|is|are|isn't|aren't)$/.test(x))) return 'en-be'; if (to.some(x => /^(don't|doesn't)$/.test(x))) return 'en-dont'; if (to.some(x => /^(do|does)$/.test(x))) return 'en-ask'; }
+  if (/^(past_tense|negation|questions|auxiliary)$/.test(e.category_key) && /\b(did|didn't)\b/.test(s)) return 'en-didnt'; if (/^(past_tense|participle|perfect)$/.test(e.category_key) && to.some(x => /^(have|has|haven't|hasn't)$/.test(x))) return 'en-perfect';
+  for (const k of [e.category_key, ...termKeys(c)]) if (BY_KEY_EN[k]) return BY_KEY_EN[k];
+  return null;
+}
 /** Conjunctions that send the verb to the end; "als", "of" and "toen" too, but only after the beginning of the sentence. */
 const SUB = /(^| )(omdat|dat|terwijl|hoewel|zodat|voordat|nadat|totdat|doordat|wanneer|als|of|toen) /;
 const SUBJECT = /^(ik|jij|je|u|hij|zij|ze|wij|we|jullie|het|dit|dat|de|een|mijn|jouw|zijn|haar|ons|onze|hun|en|maar|want|dus|of|wie|wat|waar|wanneer|hoe|waarom|welke?)$/;
 /** The topic of the exercises that practises this mistake; null = not one of them (pronunciation, spelling …). */
 export function topicOf(e: Pick<Err, 'original' | 'corrected' | 'category' | 'category_key'>, lang = 'nl'): TopicCode | null {
-  if (lang === 'pt') return topicOfPt(e);
+  if (lang === 'pt') return topicOfPt(e); if (lang === 'en') return topicOfEn(e);
   if (NOT_GRAMMAR.has(e.category_key)) return null;
   const c = String(e.category || '').toLowerCase(), terms = termKeys(c);
   if (/moda(al|le)/.test(c)) return 'nl-modal';
@@ -64,6 +82,7 @@ export function wordsIn(e: Pick<Err, 'original' | 'corrected'>, topic: TopicCode
   if (topic === 'nl-inversion' || topic === 'nl-subclause' || topic === 'nl-negation') return [];
   if (topic.startsWith('pt-')) { const said = new Set(normAnswer(e.corrected).split(' ')), first = (s: string) => normAnswer(s).replace(/^(o|a|os|as|um|uma) /, '');
     return words.filter(w => { const t = first(w.term); return said.has(t) || /^\p{L}+[aei]r$/u.test(t) && allForms(t).some(f => said.has(f)); }).map(w => w.id); }
+  const L = FIXED_LANGS[topic.slice(0, 2)]; if (L) { const said = ` ${normAnswer(e.corrected)} `; return words.filter(w => { const t = normAnswer(w.term).replace(L.small, ''); return !!t && [t, ...(/ /.test(t) ? [] : L.forms(t))].some(f => said.includes(` ${f} `)); }).map(w => w.id); }   // v199
   const d = diffSpan(e.original, e.corrected), all = normAnswer(e.corrected).split(' ').filter(Boolean), changed = d.to.split(' ').filter(Boolean);
   if (topic === 'nl-article') {
     const nouns = words.filter(w => posOf(w.grammar, w.pos) === 'noun');

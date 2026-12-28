@@ -244,6 +244,7 @@ function slip(given: string, right: string, forms: string[], verb: boolean): boo
   const g = normAnswer(given), a = normAnswer(right); if (g === a) return true;
   if (!g || forms.some(f => tokens(f).includes(g))) return false;
   if (plainAnswer(g) === plainAnswer(a)) return true;
+  if (/n't\b|'(ll|ve|re|m|d)\b/.test(a) && g === a.replace(/'/g, '')) return true;   // v199: dont, didnt
   if (a.length < 4 || Math.abs(g.length - a.length) > 1) return false;
   let i = 0; while (i < g.length && i < a.length && g[i] === a[i]) i++;
   let j = 0; while (j < g.length - i && j < a.length - i && g[g.length - 1 - j] === a[a.length - 1 - j]) j++;
