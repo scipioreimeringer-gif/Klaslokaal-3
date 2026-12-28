@@ -38,15 +38,6 @@ jobs:
           sleep 25; xcrun simctl io "$id" screenshot start.png
           xcrun simctl openurl "$id" 'lingavio://login/privacy?code=test' || true
           sleep 12; xcrun simctl io "$id" screenshot link.png
-      - name: Does it show the sign-in page?
-        working-directory: mobile
-        run: |
-          HOMEBREW_NO_AUTO_UPDATE=1 brew install -q tesseract
-          for p in link start; do
-            tesseract $p.png $p --psm 11 >/dev/null 2>&1
-            echo "::notice title=$p::$(tr -s '\n ' ' ' < $p.txt | cut -c1-600)"
-          done
-          grep -qi google start.txt || { echo '::error::the sign-in page is not on the screen'; exit 1; }
       - name: Does the version for a real iPhone build too? (the same step as in testflight.yml)
         run: |
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -archivePath build/App.xcarchive CURRENT_PROJECT_VERSION=${{ github.run_number }} CODE_SIGNING_ALLOWED=NO -quiet archive
@@ -61,3 +52,20 @@ jobs:
           name: screenshots
           path: mobile/*.png
           if-no-files-found: ignore
+  # reading the pictures happens on Linux: installing tesseract on the Mac runners is slow and sometimes fails
+  screen:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: screenshots
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq tesseract-ocr
+      - name: Does it show the sign-in page?
+        run: |
+          for p in link start; do
+            tesseract $p.png $p --psm 11 >/dev/null 2>&1
+            echo "::notice title=$p::$(tr -s '\n ' ' ' < $p.txt | cut -c1-600)"
+          done
+          grep -qi google start.txt || { echo '::error::the sign-in page is not on the screen'; exit 1; }
