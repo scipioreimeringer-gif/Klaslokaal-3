@@ -440,3 +440,6 @@ Pas aan voor leerlingen na uitdrukkelijk akkoord.
 
 ## v204 — onderwerpen per taal (melding eigenaar 28 december 2026)
 - Kreeg een leerling een andere lestaal, dan hielden de onderwerpen van de vorige taal de drie plaatsen bezet en was er niets aan te vinken. Nu tellen alleen onderwerpen en klaarstaande oefeningen van de huidige taal (`readyTopics`, `lang`). Een nieuwe keuze vervangt de oude in de database. Geen SQL.
+
+## v205 — na het nakijken staat het hele woord er (melding eigenaar 28 december 2026)
+- Staat de eerste letter al klaar en typt de leerling alleen de rest ("alar"), dan toont het scherm na het nakijken het hele woord ("falar"), ook bij een fout antwoord (`whole` in `lib/wordex/check.ts`). Het nakijken zelf is niet veranderd. Geldt voor alle talen. Geen SQL.

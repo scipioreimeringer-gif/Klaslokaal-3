@@ -9,7 +9,7 @@ import {t, tIn} from '../lib/i18n';
 import {practisable} from '../lib/vocab/unit';
 import {gapParts} from '../lib/exercise';
 import {fits, type Word} from '../lib/wordex/plan';
-import {filled, judge, nearText, type Exercise, type Mark} from '../lib/wordex/check';
+import {filled, judge, nearText, whole, type Exercise, type Mark} from '../lib/wordex/check';
 import {helpFor, viewOf} from '../lib/wordex/steps';
 import type {Note} from '../lib/grammar';
 import {hasTopics, HINTS, LEVELS, MAX_TOPICS, readyTopics, TOPICS, topicTitle, type TopicCode} from '../lib/wordex/topics';
@@ -48,7 +48,7 @@ export function WordPlayer({items, lang, studentId, from = 0, onClose, onReport,
     <form key={q.id} onSubmit={e => { e.preventDefault(); if (!done && ready) check(full); }}>
       <p className="dp-sub">{tx(v.instruction)}</p>
       {q.form === 'order' && cue}
-      <div className="we-sentence">{parts.map((p, n) => <span key={n}>{q.form === 'order' && !done && n === gaps ? '' : p}{n < gaps && (done ? <b className={mark === 'correct' ? 'ok' : 'bad'}>{mark === 'shown' ? q.answers[0][n] : given[n] || (v.loose && mark === 'correct' ? '' : '…')}</b>
+      <div className="we-sentence">{parts.map((p, n) => <span key={n}>{q.form === 'order' && !done && n === gaps ? '' : p}{n < gaps && (done ? <b className={mark === 'correct' ? 'ok' : 'bad'}>{mark === 'shown' ? q.answers[0][n] : whole(given, asked)[n] || (v.loose && mark === 'correct' ? '' : '…')}</b>
         : q.options.length ? <span className="gap"><span className="sr-only">{t('(invulplek)')}</span></span>
         : <><span className={v.letter && n === 0 ? 'we-stick' : undefined}>{n === 0 && v.letter && <b className="we-letter" aria-hidden>{v.letter}</b>}<input className={'field we-gap' + (q.form === 'order' ? ' long' : '')} autoFocus={n === 0} value={given[n] || ''} autoCapitalize="none" autoCorrect="off" autoComplete="off" spellCheck={false} maxLength={q.form === 'order' ? 200 : 40} aria-label={(gaps > 1 ? t('Deel {0}', n + 1) : t('Jouw antwoord')) + (n === 0 && v.letter ? ' · ' + t('begint met {0}', v.letter) : '')} onChange={e => { const x = [...full]; x[n] = e.target.value; setGiven(x); setMark(null); setNear(null); }}/></span></>)}{n === 0 && q.form !== 'order' && !done && cue && <> {cue}</>}</span>)}</div>
       {q.options.length > 0 && !done && <div className="dp-options two">{q.options.map(o => <button key={o} type="button" className="dp-opt" onClick={() => check([o])}>{o}</button>)}</div>}
