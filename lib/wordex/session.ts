@@ -2,6 +2,7 @@
 // those of the canvas and otherwise words of the learner's level; a session of about six short rounds: flashcards, filling in
 // words, three sentences per grammar topic and the mistakes of the lesson; words and sentences come back over time.
 import {loadBank, termKey, type BankItem} from '../wordbank/index.ts';
+import {normAnswer} from '../answers.ts';
 import type {RouteState, Round, RoundKind} from '../route.ts';
 import {NL_WORDS} from './bankNlWords.ts';
 import {ptWordExercise, PT_WORDS} from './bankPt.ts';
@@ -91,11 +92,17 @@ export function planSession(day: string, x: Need): RouteState {
 /** The rounds with exercises that are written down together as today's daily exercises. */
 export const isWx = (k: RoundKind) => k === 'words' || k === 'grammar';
 export const lastWx = (r: Pick<RouteState, 'rounds'>) => r.rounds.reduce((n, x, i) => (isWx(x.kind) ? i : n), -1);
+/** v209: "Ik eet een ___ met kaas" gives kaas away, so the exercise that asks kaas comes first. The rest keeps its order. */
+export function hideAnswers<T extends Stocked>(items: T[]): T[] {
+  const gives = (a: T, b: T) => ` ${normAnswer(a.sentence || '')} `.includes(` ${normAnswer(b.answers?.[0]?.[0] || '')} `), left = [...items], out: T[] = [];
+  while (left.length) { const i = left.findIndex(a => !left.some(b => b !== a && gives(a, b))); out.push(...left.splice(Math.max(0, i), 1)); }
+  return out;
+}
 /** Today's exercises out of what is ready: the same for the learner and for the teacher who tries them. */
 export function sessionItems<T extends Stocked>(o: {items: T[]; words: OwnWord[]; schedule: Combo[]; topics: string[]; perDay: number; day: string; seed: string; wrong?: Wrong[]}): {words: T[]; fresh: OwnWord[]; grammar: {topic: string; items: T[]}[]} {
   const size = lengthOf(o.perDay), stock = new Map<string, T>();
   for (const e of o.items) if (e.vocab_id && !e.topic && !e.used_on && (e.status || 'active') === 'active' && !stock.has(e.vocab_id)) stock.set(e.vocab_id, e);
   const w = wordsOfToday({words: o.words.filter(x => stock.has(x.id)), schedule: o.schedule, count: size.words, day: o.day});
-  return {words: [...w.due, ...w.fresh].map(x => stock.get(x.id)!).sort((a, b) => hash(a.id + o.day) - hash(b.id + o.day)), fresh: w.fresh,
+  return {words: hideAnswers([...w.due, ...w.fresh].map(x => stock.get(x.id)!).sort((a, b) => hash(a.id + o.day) - hash(b.id + o.day))), fresh: w.fresh,
     grammar: o.topics.map(topic => ({topic, items: topicOfToday({items: o.items, topic, count: size.grammar, day: o.day, seed: o.seed, schedule: o.schedule, wrong: o.wrong})})).filter(g => g.items.length)};
 }

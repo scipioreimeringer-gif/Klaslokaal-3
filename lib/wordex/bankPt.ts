@@ -470,7 +470,7 @@ const WORD_ROWS = `6001|A1|Eu durmo em uma {cama} grande.|Ik slaap in een groot 
 6007|A1|Estou doente, vou ao {médico} hoje.|Ik ben ziek, ik ga vandaag naar de dokter.
 6008|A1|Esqueci o {celular} em casa e não posso te ligar.|Ik ben mijn mobiel thuis vergeten en kan je niet bellen.
 6009|A1|Hoje não tem nuvens e o {sol} está forte.|Vandaag zijn er geen wolken en de zon is fel.
-6010|A1|Leva o guarda-chuva por causa da {chuva}.|Neem de paraplu mee vanwege de regen.
+6010|A1|Não vamos à praia hoje por causa da {chuva}.|We gaan vandaag niet naar het strand vanwege de regen.
 6011|A1|Meu pai está na {cozinha} fazendo o jantar.|Mijn vader maakt in de keuken het avondeten.
 6012|A1|Vou ao {mercado} comprar arroz e feijão.|Ik ga naar de supermarkt om rijst en bonen te kopen.
 6013|A1|Quero lavar as mãos. Onde fica o {banheiro}?|Ik wil mijn handen wassen. Waar is het toilet?
@@ -495,7 +495,7 @@ const WORD_ROWS = `6001|A1|Eu durmo em uma {cama} grande.|Ik slaap in een groot 
 6032|A1|Trabalho o dia todo no {computador}.|Ik werk de hele dag op de computer.
 6033|A1|Meu {carro} está na garagem.|Mijn auto staat in de garage.
 6034|A1|Espero o {ônibus} no ponto.|Ik wacht op de bus bij de halte.
-6035|A1|O {trem} sai da estação às oito.|De trein vertrekt om acht uur van het station.
+6035|A1|O {trem} sai às oito e chega às dez.|De trein vertrekt om acht uur en komt om tien uur aan.
 6036|A1|Vou ao trabalho de {bicicleta}.|Ik ga op de fiets naar mijn werk.
 6037|A1|O {avião} sai do aeroporto às seis.|Het vliegtuig vertrekt om zes uur van het vliegveld.
 6038|A1|No verão a gente vai à {praia} e entra no mar.|In de zomer gaan we naar het strand en de zee in.
@@ -531,7 +531,7 @@ const WORD_ROWS = `6001|A1|Eu durmo em uma {cama} grande.|Ik slaap in een groot 
 6068|A2|Meu avô está no {hospital} depois da operação.|Mijn opa ligt na de operatie in het ziekenhuis.
 6069|A2|Moro em um {bairro} muito tranquilo.|Ik woon in een heel rustige buurt.
 6070|A2|Hoje é dia de levar o {lixo} para fora.|Vandaag moet het afval naar buiten.
-6071|A2|O pão da {padaria} está sempre quente.|Het brood van de bakker is altijd warm.
+6071|A2|Vou à {padaria} comprar um bolo.|Ik ga naar de bakker om een taart te kopen.
 6072|A2|O {garçom} trouxe a comida errada.|De ober bracht het verkeerde eten.
 6073|A2|Vamos ver o {cardápio} antes de pedir.|Laten we het menu bekijken voordat we bestellen.
 6074|A2|De {sobremesa}, quero um sorvete.|Als toetje wil ik een ijsje.

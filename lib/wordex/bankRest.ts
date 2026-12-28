@@ -405,7 +405,7 @@ const ROWS = `401|personal|A1|{ik} kom uit Brazilië.|ik;hij
 797|linking|C1|De kosten stegen. {Desalniettemin} ging het project door.|Desalniettemin;Dientengevolge;Derhalve
 798|linking|C1|Mijn broer is altijd op tijd. Ik {daarentegen} kom vaak te laat.|daarentegen;derhalve;aldus
 799|linking|C1|De subsidie is gestopt. {Dientengevolge} moet het museum sluiten.|Desalniettemin;Dientengevolge;Daarentegen
-800|linking|C1|U mag de zaal gebruiken, {met dien verstande dat} u zelf schoonmaakt.|met dien verstande dat;ten gevolge van
+800|linking|C1|U mag de zaal gebruiken, {met dien verstande dat} u zelf schoonmaakt.|met dien verstande dat;ten gevolge van;naar aanleiding van
 801|linking|C1|{ondanks} de kritiek blijft de minister bij het plan.|ondanks;dankzij;vanwege
 802|linking|C1|{dankzij} een gift kon de school worden verbouwd.|ondanks;dankzij;ongeacht
 803|linking|C1|{naarmate} de dag vorderde, werd het warmer.|naarmate;tenzij;mits
@@ -436,7 +436,7 @@ const ROWS = `401|personal|A1|{ik} kom uit Brazilië.|ik;hij
 828|modalperf|C1|Ik {}.|zou;het;heel anders;hebben aangepakt|1|zou het heel anders aangepakt hebben
 829|modalperf|C1|Volgens de advocaat zou de getuige {hebben} gelogen.|hebben;zijn;worden|1
 830|modalperf|C1|Zonder subsidie zou het theater failliet {zijn} gegaan.|zijn;hebben;worden|1
-831|modalperf|C1|De brief moet inmiddels {zijn} bezorgd.|zijn;hebben|1
+831|modalperf|C1|De brief moet inmiddels {zijn} bezorgd.|zijn;hebben;geweest|1
 832|modalperf|C1|De inbreker moet via het dak {zijn} ontsnapt.|zijn;hebben;worden|1
 833|pairs|C1|{zowel} de oppositie als de coalitie steunt het voorstel.|zowel;noch;ofwel
 834|pairs|C1|Zowel de huurder {als} de verhuurder heeft rechten en plichten.|als;of;noch
@@ -464,16 +464,16 @@ const ROWS = `401|personal|A1|{ik} kom uit Brazilië.|ik;hij
 856|agreement|C1|Vijftienhonderd euro {is} een aanzienlijk bedrag voor een reparatie.|is;zijn|2
 857|register|C1|De formele brief begint met: {Geachte} mevrouw Jansen.|Geachte;Hoi;Dag
 858|register|C1|De formele brief eindigt met: {Met vriendelijke groet}, Anna Smit.|Met vriendelijke groet;Doei;Groetjes
-859|register|C1|Meneer De Vries, waarmee kan ik {u} van dienst zijn?|u;je
-860|register|C1|In een formele brief: {hierbij} ontvangt u de gevraagde documenten.|hierbij;hierdoor
-861|register|C1|In een formele brief: wij {betreuren} de gang van zaken.|betreuren;balen van
-862|register|C1|In een formele brief: ik {verzoek} u het formulier te ondertekenen.|verzoek;vraag
-863|register|C1|In een formele brief: de regeling geldt {tevens} voor zelfstandigen.|tevens;ook
-864|register|C1|In een formele brief: {indien} u vragen hebt, kunt u contact opnemen.|indien;als
-865|register|C1|In een formele brief: {wegens} omstandigheden is het kantoor gesloten.|wegens;omdat er
-866|register|C1|In een formele brief: u kunt {uitsluitend} digitaal bezwaar maken.|uitsluitend;alleen maar
-867|register|C1|In een formele brief: uw aanvraag is {reeds} in behandeling genomen.|reeds;al
-868|register|C1|In een formele brief: u {dient} zich te kunnen legitimeren.|dient;hoeft
+859|register|C1|Meneer De Vries, waarmee kan ik {u} van dienst zijn?|u;je;jou
+860|register|C1|In een formele brief: {hierbij} ontvangt u de gevraagde documenten.|hierbij;hierdoor;hiervoor
+861|register|C1|In een formele brief: wij {betreuren} de gang van zaken.|betreuren;balen van;zitten met
+862|register|C1|In een formele brief: ik {verzoek} u het formulier te ondertekenen.|verzoek;vraag;zeg
+863|register|C1|In een formele brief: de regeling geldt {tevens} voor zelfstandigen.|tevens;ook;net zo goed
+864|register|C1|In een formele brief: {indien} u vragen hebt, kunt u contact opnemen.|indien;als;voor als
+865|register|C1|In een formele brief: {wegens} omstandigheden is het kantoor gesloten.|wegens;omdat er;want
+866|register|C1|In een formele brief: u kunt {uitsluitend} digitaal bezwaar maken.|uitsluitend;alleen maar;gewoon
+867|register|C1|In een formele brief: uw aanvraag is {reeds} in behandeling genomen.|reeds;al;allang
+868|register|C1|In een formele brief: u {dient} zich te kunnen legitimeren.|dient;hoeft;moet
 869|plural|A1|Ik heb drie {broers}.|broer
 870|plural|A1|In de tuin staan twee {bomen}.|boom
 871|plural|A1|We eten vandaag {eieren}.|ei
