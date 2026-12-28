@@ -33,7 +33,7 @@ export async function POST(req: Request) {
     const rows = (r.data || []) as {id: string; term: string; translation: string; example: string | null; gloss: Gloss | null; pos?: string | null; source?: string | null}[];
     const glosses: Record<string, Gloss> = Object.fromEntries(rows.filter(x => x.gloss && Object.keys(x.gloss).length).map(x => [x.id, x.gloss!]));
     const badDef = (d?: string) => !!d && subject !== 'en' && looksEnglish(d);
-    const todo = practisable(rows, subject).filter(x => x.term?.trim() && /* v113: no AI for sentences that wait for the teacher */ (needsGloss(x.gloss, level, tl) || echo(x.gloss?.['tr_' + tl], x.term) || badDef(x.gloss?.def))).slice(0, BATCH);
+    const todo = practisable(rows, subject).filter(x => x.term?.trim() && x.source !== 'level' /* v207: words that come by themselves have their meaning from the list, never from the AI */ && /* v113: no AI for sentences that wait for the teacher */ (needsGloss(x.gloss, level, tl) || echo(x.gloss?.['tr_' + tl], x.term) || badDef(x.gloss?.def))).slice(0, BATCH);
     if (!todo.length) return Response.json({glosses, tl, filled: 0});
     await enforceLimit(db, user.id, 'translate');
     const target = langName(subject), into = langName(tl), beginner = isBeginner(level);
