@@ -13,6 +13,10 @@ export function mergeSpeakers(teacher: Segment[], student: Segment[]): Line[] {
     .filter(s => s.text.replace(/\[onduidelijk\]/g, '').replace(/[^\p{L}\p{N}]/gu, '').length >= 2);
   return [...clean(teacher, 'DOCENT'), ...clean(student, 'LEERLING')].sort((a, b) => a.start - b.start || (a.speaker === 'DOCENT' ? -1 : 1));
 }
+/** v200: only the student's microphone was recorded: every line is the student's. */
+export const studentLines = (student: Segment[]) => mergeSpeakers([], student);
+/** v200: the recording itself is the student's track (older recordings: a mix plus separate tracks). */
+export const isStudentOnly = (r: {storage_path: string; student_track_path?: string | null}) => !!r.student_track_path && r.student_track_path === r.storage_path;
 /** v72: one mixed recording (no separate tracks): timestamped lines with an UNKNOWN speaker instead of one huge text
  *  block — so the analysis can be split into parts and never attributes speech to the student with certainty. */
 export function unknownLines(segs: Segment[], offset = 0): Line[] {

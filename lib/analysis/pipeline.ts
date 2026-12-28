@@ -4,7 +4,7 @@
 import {z} from 'zod';
 import {EXPRESSION_RULE, VOCAB_RULE} from '../vocab/quality.ts';
 import {dropRepeats} from '../exercise.ts';
-import {chunkUtterances, chunkText, mergeChunks, homeworkCategories, carryDecisions, guardSuggestions, legacyCategory, levelIndex, ERROR_TYPES,
+import {chunkUtterances, chunkText, mergeChunks, homeworkCategories, carryDecisions, guardSuggestions, legacyCategory, levelIndex, studentOnly, ERROR_TYPES,
   type Utterance, type RawChunk, type Topic, type HistoryItem, type Category, type Suggestion, type ErrorItem} from './core.ts';
 
 export const PIPELINE_VERSION = 2;
@@ -64,7 +64,7 @@ export type AnalysisV2 = {
   vocabulary: {term: string; translation: string; kind?: 'word' | 'expression'; status?: 'introduced' | 'practised' | 'difficult'}[];
   checklist_suggestions: Suggestion[];
   homework: {assignment_id: string | null; items: number; skipped_reason: string | null} | null;
-  speakers_separated: boolean; student_utterances: number; chunks: number; dropped_unverified: number;
+  speakers_separated: boolean; /** v200: the teacher was not recorded */ student_only?: boolean; student_utterances: number; chunks: number; dropped_unverified: number;
   source_quality: 'good' | 'partial' | 'poor'; quality_note: string; explanation_language: string;
   steps: {merged: boolean; synthesis: boolean; homework: boolean};
   /** v72: correct-but-unnatural phrasings (never errors), suspected transcription mistakes left out, method/run info */
@@ -119,6 +119,7 @@ export async function runPipeline(ctx: Context, ask: Ask, store: Store): Promise
   const topicList = topics.map(t => `${toAlias.get(t.id)} [${t.level}] ${t.title} — ${STATUS_NL[t.status]}`).join('\n');
   const chunks = chunkUtterances(utts, ctx.chunkWords || 900, 4); // v72: smaller parts, more context → complete and never cut off
   const explainIn = levelIndex(ctx.level) === 0 ? ctx.uiName : ctx.targetName; // A0: interface language, otherwise the target language
+  const alone = studentOnly(utts); // v200
   let draft = await store.loadDraft();
 
   /* 1. chunk analyses — each stored separately; only missing/failed ones (under the attempt limit) run */
@@ -136,6 +137,8 @@ export async function runPipeline(ctx: Context, ask: Ask, store: Store): Promise
       'Check systematically: verb conjugation, tenses, participles, auxiliaries, word order and inversion, subordinate clauses, articles, prepositions, singular/plural, agreement, wrong word, missing word, unnatural phrasing (style), register.',
       'Judge every line in the conversation context: a short or elliptic answer that is correct as a reply is NOT a mistake. Valid informal or regional speech is NOT a mistake. Never invent mistakes that are not in the transcript.',
       'The teacher (DOCENT) often says wrong sentences ON PURPOSE as an example, or corrects the student: never register those as student mistakes. When the teacher corrects a student line, use that correction as extra evidence for "corrected". When the student repeats the teacher\'s correction correctly, that is a positive, not a mistake.',
+      ...(alone ? ['ONLY the student was recorded: the teacher\'s questions, corrections and explanations are missing. A line may answer a question you cannot see: when a short, elliptic or odd line could be correct as a reply, do NOT register it; when the intended meaning is unclear without the teacher, use certainty "uncertain". Never guess what the teacher said or taught.',
+        'covered: only topics the student clearly practised in several lines. new_words: only words the student asked about, struggled with or used wrongly (status "difficult"), or clearly practised (status "practised"); never "introduced". A sentence the student repeats right after an own mistake in corrected form is a self_correction. A line may be the teacher\'s voice heard through the student\'s speakers: ignore lines that clearly are a teacher speaking.'] : []),
       'Lines starting with [onduidelijk] were hard to hear: at most certainty "uncertain".',
       `"why": one short reason (max 15 words) in ${explainIn}. Keep everything else compact. Lines marked as context must not be analysed.`,
       'Pronunciation only when the transcript makes it unmistakable (e.g. the transcriber clearly wrote another word); never guess from spelling.',
@@ -186,7 +189,7 @@ export async function runPipeline(ctx: Context, ask: Ask, store: Store): Promise
       version: 2, report: null, categories: merged.categories, errors: ctx.previous?.length ? carryDecisions(merged.errors, ctx.previous) : merged.errors, later_note: '', covered: merged.covered,
       positives: merged.positives.map(p => ({utterance_id: p.utterance_id, text: byId.get(p.utterance_id)?.text || '', note: p.note})),
       vocabulary: merged.vocabulary, checklist_suggestions: [], homework: null,
-      speakers_separated: merged.separated, student_utterances: merged.studentUtterances, chunks: chunks.length, dropped_unverified: merged.dropped,
+      speakers_separated: merged.separated, ...(alone ? {student_only: true} : {}), student_utterances: merged.studentUtterances, chunks: chunks.length, dropped_unverified: merged.dropped,
       source_quality: merged.separated ? 'good' : 'partial', quality_note: '', explanation_language: explainIn,
       steps: {merged: true, synthesis: false, homework: false}, summary: '', corrections: [], homework_suggestion: '', exercises: [],
       style: merged.style, transcript_doubts: merged.transcriptDoubts, method: 'v72', analysed_parts: done.length,
@@ -206,7 +209,7 @@ export async function runPipeline(ctx: Context, ask: Ask, store: Store): Promise
       covered: draft.covered.map(c => c.label), positives: draft.positives.map(p => p.text).slice(0, 6),
       lesson_goals: ctx.lessonGoals.map(g => g.title), teacher_notes: ctx.notes.slice(0, 1500) || '(none)', board: ctx.board.slice(0, 2500) || '(none)',
       checklist: topics.map(t => `${toAlias.get(t.id)} [${t.level}] ${t.title}: ${STATUS_NL[t.status]}`),
-      speakers_separated: draft.speakers_separated, student_lines: draft.student_utterances,
+      speakers_separated: draft.speakers_separated, ...(alone ? {only_student_recorded: true} : {}), student_lines: draft.student_utterances,
       vocabulary: {introduced: draft.vocabulary.filter(v => v.status === 'introduced').map(v => v.term).slice(0, 12), practised: draft.vocabulary.filter(v => v.status === 'practised').map(v => v.term).slice(0, 12), difficult: draft.vocabulary.filter(v => v.status === 'difficult').map(v => v.term).slice(0, 12)},
     };
     try {
@@ -216,6 +219,7 @@ export async function runPipeline(ctx: Context, ask: Ask, store: Store): Promise
         'The mistakes are already grouped and counted: do NOT add, remove or recount mistakes. Write exactly one short explanation per category key (one rule).',
         'covered = what was taught (from covered topics, lesson goals, notes and board) even if the student made few mistakes. went_well = concrete strengths. focus = most relevant categories (relevance current/known first; never "later").',
         'Never invent things the student said. Notes and board describe what was taught, not what the student said.',
+        ...(alone ? ['Only the student was recorded, on purpose: this alone is no reason for source_quality partial or poor, and do not mention it as a shortcoming. Base covered on lesson goals, notes, board and what the student practised; never claim what the teacher said or explained.'] : []),
         'vocabulary: mention new and difficult words in covered/focus where useful. A word on the board or introduced by the teacher is NOT mastered by the student.',
         'suggestions: checklist changes (topic alias from the checklist, status covered / in_progress (= still practising) / mastered). Only with evidence from this lesson; "mastered" only when the student used it correctly several times (evidence_count = number of correct uses) and made no mistakes in it. Max 8.',
         'later_note: mention advanced mistakes (relevance "later") only as material for later, never as a weakness. Empty if none.',
