@@ -56,3 +56,7 @@ test('lesson mistakes: every mistake finds its topic', () => {
   assert.deepEqual(wordsIn({original: 'eu trabalha', corrected: 'eu trabalho'}, 'pt-present', [{id: 't', term: 'trabalhar', translation: 'werken'}, {id: 'c', term: 'a casa', translation: 'huis'}]), ['t']); assert.ok(allForms('trabalhar').includes('trabalho'));
 });
 test('every explanation, hint and title has its translations', () => { for (const k of [...PT_TEXTS(), ...PT.map(t => t.title), ...PT_BANK.flatMap(b => ptExercise(b).hints.map(h => HINTS[h]))]) assert.equal(M[k]?.length, 5, k); });
+test('the card of the teacher is there for every language with exercises, not only for Dutch', () => {
+  for (const f of ['StudentData', 'WordExercises', 'WordDaily', 'TopicAdvice']) assert.doesNotMatch(readFileSync(new URL(`../../components/${f}.tsx`, import.meta.url), 'utf8'), /lang ?(===|!==) ?'nl'/, f);
+  assert.match(readFileSync(new URL('../../components/StudentData.tsx', import.meta.url), 'utf8'), /<WordExercises studentId=\{studentId\} lang=\{lang\}\/>/);
+});
