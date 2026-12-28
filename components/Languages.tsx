@@ -5,7 +5,7 @@ import {usePathname} from 'next/navigation';
 import {useQueryParam} from '../lib/useQuery';
 import {loadStudents} from '../lib/data';
 import Link from 'next/link';
-import {Plus,ChevronRight,X,BookOpen,BookOpenCheck,Flame,GraduationCap,Trash2} from 'lucide-react';
+import {Plus,X,BookOpen,BookOpenCheck,Flame,GraduationCap,Trash2} from 'lucide-react';
 import {supabase} from '../lib/supabase';
 import {useAuth} from './Auth';
 import {useLearnerPrefs} from './LearnerPrefs';
@@ -13,36 +13,12 @@ import {Flag} from './Flag';
 import {HomeworkBadge} from './OpenHomework';
 import {summarize,useStats} from './Progress';
 import {Avatar,usePeople} from './Avatar';
-import {LANGUAGES,LEVELS,languageName,ownLearningCards,cardStats,type LanguageCard,type SelfLanguage} from '../lib/languages';
+import {LANGUAGES,LEVELS,languageName,ownLearningCards,type LanguageCard,type SelfLanguage} from '../lib/languages';
 import type {StudentRecord} from '../lib/data';
 import {forChild} from '../lib/family';
 import {t} from '../lib/i18n';
 
 
-
-export function MyLanguages({lessons,vocab,loaded,teacherName}:{students?:StudentRecord[];lessons:{student_id:string}[];vocab:{student_id:string;status:string}[];loaded:boolean;teacherName:(id:string)=>string}){
- // exactly the same list as the sidebar (one source: useMyLanguageCards)
- const mine=useMyLanguageCards();const [adding,setAdding]=useState(false);const cards=mine.cards;const self={loaded:mine.loaded,ready:mine.selfReady};
- return <section className="panel my-languages"><div className="panelheader"><div><h2>{t("Mijn talen")}</h2><p>{t("Elke taal heeft een eigen omgeving. Gegevens per docent blijven gescheiden.")}</p></div><button className="button small" onClick={()=>setAdding(true)}><Plus size={15}/> {t("Taal toevoegen")}</button></div>
-  {!loaded||!self.loaded?<div className="loader small"/>:!cards.length?<div className="emptystate"><BookOpen size={30}/><strong>{t("Nog geen talen")}</strong><p>{t("Voeg een taal toe die je leert, of accepteer de uitnodiging van je docent.")}</p></div>:
-  <LanguageCards cards={cards} lessons={lessons} vocab={vocab} teacherName={teacherName}/>}
-  {!self.ready&&<p className="small-print muted">{t("Zelf talen toevoegen kan zodra de database-update v29 is uitgevoerd.")}</p>}
-  {adding&&<AddLanguage existing={cards} onClose={()=>setAdding(false)} onAdded={()=>{setAdding(false);languagesChanged()}} ready={self.ready}/>}
- </section>
-}
-
-export function LanguageCards({cards,lessons,vocab,teacherName}:{cards:LanguageCard<StudentRecord>[];lessons:{student_id:string}[];vocab:{student_id:string;status:string}[];teacherName:(id:string)=>string}){
- return <div className="lang-grid">{cards.map(c=>{const st=cardStats(c,lessons,vocab);return <Link className="lang-card" key={c.code} href={'/mijn-profiel?taal='+c.code}>
-   <div className="lang-top"><Flag code={c.code} size={40}/><div className="grow"><strong>{languageName(c.code)}</strong><small>{c.level?t("Niveau {0}", c.level):t("Niveau nog onbekend")}</small></div><ChevronRight size={18}/></div>
-   <div className="lang-teachers">{c.relations.length?<TeacherFaces card={c} teacherName={teacherName}/>:<span className="muted small">{t("Zelfstudie · nog geen docent")}</span>}</div>
-   <div className="lang-stats"><span><b>{st.lessons}</b> {st.lessons===1?t("les"):t("lessen")}</span><span>{st.pct===null?t("Nog geen woorden"):<><b>{st.mastered}</b>/{st.words} {t("woorden beheerst")}</>}</span></div>
-   {st.pct!==null&&<div className="lang-progress" role="progressbar" aria-valuenow={st.pct} aria-valuemin={0} aria-valuemax={100} aria-label={t("Woorden beheerst")}><span style={{width:st.pct+'%'}}/></div>}
-  </Link>})}</div>
-}
-
-function TeacherFaces({card,teacherName}:{card:LanguageCard<StudentRecord>;teacherName:(id:string)=>string}){
- return <span className="faces">{card.relations.map(r=><span key={r.id} className="face"><Avatar userId={r.teacher_id} name={teacherName(r.id)||'D'} size={24}/><span>{teacherName(r.id)||t("Docent")}</span></span>)}</span>
-}
 
 export function AddLanguage({existing,onClose,onAdded,ready}:{existing:LanguageCard[];onClose:()=>void;onAdded:()=>void;ready:boolean}){
  const [code,setCode]=useState('');const [level,setLevel]=useState('');const [msg,setMsg]=useState('');const [busy,setBusy]=useState(false);
@@ -133,13 +109,14 @@ export function SideLanguages({onNavigate}:{onNavigate:()=>void}){
  const prefs=useLearnerPrefs();const onLang=path.startsWith('/mijn-profiel');
  const active=cards.some(c=>c.code===prefs.active)?prefs.active:cards[0]?.code||'';
  const current=path==='/'?''/* v174: Overzicht is about all languages */:onLang?(taal||cards.find(c=>c.relations.some(r=>r.id===sid))?.code||active):active;
- if(!cards.length&&!pendingLinks.length)return null;
  return <div className="side-langs">
   <div className="navlabel">{t('Mijn talen')}</div>
   <nav className="navlinks" aria-label={t('Mijn talen')}>
    {cards.map(c=><Link key={c.code} href={'/mijn-profiel?taal='+c.code} className={current===c.code?'active':''} aria-current={current===c.code?'page':undefined} onClick={()=>{prefs.setActive(c.code);onNavigate()}}>
     <Flag code={c.code} size={20}/><span className="grow">{languageName(c.code)}</span>{c.relations.length>1&&<small className="side-count" title={t('{0} docenten',c.relations.length)}>{c.relations.length}</small>}{!c.relations.length?<small className="side-self">{t('zelfstudie')}</small>:<HomeworkBadge ids={c.relations.map(r=>r.id)}/>}</Link>)}
    {pendingLinks.length>0&&<Link href="/" className="side-invite" onClick={onNavigate}><span className="side-dot" aria-hidden/>{t('{0} uitnodiging(en) om te accepteren',pendingLinks.length)}</Link>}
+   {/* v198: the languages are no longer on the dashboard; adding one is in Instellingen */}
+   <Link href="/account#talen" className="side-addlang" onClick={onNavigate}><Plus size={18}/><span className="grow">{t('Taal toevoegen')}</span></Link>
   </nav>
  </div>
 }

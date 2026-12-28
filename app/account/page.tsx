@@ -1,7 +1,7 @@
 'use client';
 import {useEffect,useState} from 'react';
 import Link from 'next/link';
-import {ChevronRight,FileText,Languages,LogOut,Mail,ShieldCheck,Trash2,UserRound} from 'lucide-react';
+import {ChevronRight,FileText,Languages,LogOut,Mail,Plus,ShieldCheck,Trash2,UserRound} from 'lucide-react';
 import {GoogleCalendarPanel} from '../../components/GoogleCalendar';
 import {PreplyShield} from '../../components/PreplyShield';
 import {DeleteAccount} from '../../components/DeleteAccount';
@@ -11,7 +11,7 @@ import {AvatarEditor,usePeople,refreshPeople} from '../../components/Avatar';
 import {Flag} from '../../components/Flag';
 import {supabase} from '../../lib/supabase';
 import {LANGUAGES,languageName} from '../../lib/languages';
-import {useMyLanguageCards} from '../../components/Languages';
+import {AddLanguage,languagesChanged,useMyLanguageCards} from '../../components/Languages';
 import {useLearnerPrefs} from '../../components/LearnerPrefs';
 import {Select} from '../../components/Select';
 import {LVLS} from '../../lib/practice';
@@ -31,7 +31,7 @@ function TeachingLanguages(){
 /** v54: the student's own level per learning language (used for "Voor mijn niveau" in Oefenen). Stored with the
  *  student's own account; the teacher's level stays visible as a reference and is not changed. */
 function MyLevels(){
- const {cards,loaded}=useMyLanguageCards();const prefs=useLearnerPrefs();const [msg,setMsg]=useState('');
+ const {cards,loaded,selfReady}=useMyLanguageCards();const prefs=useLearnerPrefs();const [adding,setAdding]=useState(false);const [msg,setMsg]=useState('');
  async function save(code:string,v:string,selfId?:string){prefs.setLevel(code,v);
   if(selfId){const {error}=await supabase()!.from('student_languages').update({level:v||null}).eq('id',selfId);if(error){setMsg(error.message);return}}
   setMsg(t('Niveau voor {0} opgeslagen.',languageName(code)))}
@@ -40,6 +40,8 @@ function MyLevels(){
    return <li key={c.code}><Flag code={c.code} size={26}/><span className="grow"><b>{languageName(c.code)}</b><small className="muted">{teacher?t('Niveau van je docent: {0}',teacher):c.self?.level?t('Zelfstudie · {0}',c.self.level):t('Niveau nog onbekend')}{prefs.active===c.code?' · '+t('actieve leertaal'):''}</small></span>
     <Select size="sm" label={t('Mijn niveau voor {0}',languageName(c.code))} value={own||'auto'} onChange={v=>void save(c.code,v==='auto'?'':String(v),!c.relations.length?c.self?.id:undefined)}
      options={[{value:'auto',label:teacher||c.self?.level?t('Zoals mijn docent ({0})',teacher||c.self?.level||''):t('Weet ik nog niet')},...LVLS.map(l=>({value:l,label:l}))]}/></li>})}</ul>}
+  <button type="button" className="button small" onClick={()=>setAdding(true)}><Plus size={15}/> {t('Taal toevoegen')}</button>
+  {adding&&<AddLanguage existing={cards} onClose={()=>setAdding(false)} onAdded={()=>{setAdding(false);languagesChanged()}} ready={selfReady}/>}
   {msg&&<p className="muted" role="status">{msg}</p>}</section>
 }
 
