@@ -430,3 +430,10 @@ Pas aan voor leerlingen na uitdrukkelijk akkoord.
 - Chat: bericht melden (beheerder ziet alleen dat bericht op /beheer) en blokkeren (dan kan niemand in dat gesprek nog sturen; alleen wie blokkeerde kan het opheffen).
 - Inloggen: Apple verschijnt pas met `NEXT_PUBLIC_APPLE_LOGIN=1`, nadat Apple in Supabase is ingesteld. `/login?wachtwoord=1` is voor de testaccount van Apples keurders; zo'n account maakt de eigenaar zelf in Supabase.
 - Het privacybeleid is hierop aangepast.
+
+## v201 — iPhone-app (28 december 2026)
+- Map `mobile/` (Capacitor 9, Node 24, Xcode 27). `npm run sync` maakt van een kopie van de site losse pagina's en zet die in de app; `/api/…` blijft op www.lingavio.com. Geen kopie van de code: een wijziging in de site komt mee bij de volgende bouw.
+- De site herkent de app aan `window.LingavioApp` (`lib/native.ts`). In de browser verandert er niets.
+- Inloggen gaat via het browservenster van iOS en komt terug op `lingavio://login`. In Supabase bij Redirect URLs toevoegen: `lingavio://login/**`.
+- Alleen in de app: dagelijkse herinnering bij Instellingen (op de telefoon zelf gepland) en de knop "Inloggen met een wachtwoord" voor Apples keurders. Beheer zit niet in de app.
+- Proefbouw zonder Apple-account: GitHub Actions `iphone-app` (simulator, met schermfoto's).

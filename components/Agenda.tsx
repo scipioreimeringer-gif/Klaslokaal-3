@@ -10,6 +10,7 @@ import {Check,CalendarClock,CalendarDays,CalendarPlus,ChevronLeft,ChevronRight,C
 import {mergeAgenda,applyFilter,readFilter,overlaps,spreadByDay,dragInfo,movedStart,isShort,FILTERS,PERSONAL_COLUMNS,type AgendaItem,type AgendaKind,type AgendaFilter,type PersonalEvent} from '../lib/agenda';
 import {preplyClashes} from '../lib/gcal/import';
 import {googleTemplateUrl,outlookUrl,icsFile,type ExtraItem} from '../lib/gcal/items';
+import {siteOrigin} from '../lib/native';
 import {supabase} from '../lib/supabase';
 import {t,locale} from '../lib/i18n';
 import {dayValue,fmtMoney,withTariff,type BillLesson,type Tariff} from '../lib/billing';
@@ -391,7 +392,7 @@ function BookingForm({relations,teacherName,tz,onClose,onBooked}:{relations:Stud
 
 /* ---------------- add to my own calendar without connecting Google (v57) ---------------- */
 function AddToCalendar({item}:{item:ExtraItem}){
- const origin=typeof window!=='undefined'?window.location.origin:'';
+ const origin=typeof window!=='undefined'?siteOrigin():'';
  function ics(){const blob=new Blob([icsFile(item,origin)],{type:'text/calendar;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='teachyrooms-'+item.starts_at.slice(0,10)+'.ics';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
  return <details className="add-cal"><summary className="button small secondary"><CalendarPlus size={14}/> {t('Toevoegen aan mijn agenda')}</summary>
   <div className="add-cal-menu"><a href={googleTemplateUrl(item,origin)} target="_blank" rel="noopener noreferrer">{t('Google Agenda')}</a><a href={outlookUrl(item,origin)} target="_blank" rel="noopener noreferrer">{t('Outlook')}</a><button type="button" className="linklike" onClick={ics}>{t('Apple / andere (.ics)')}</button></div></details>
