@@ -430,3 +430,9 @@ Pas aan voor leerlingen na uitdrukkelijk akkoord.
 - Chat: bericht melden (beheerder ziet alleen dat bericht op /beheer) en blokkeren (dan kan niemand in dat gesprek nog sturen; alleen wie blokkeerde kan het opheffen).
 - Inloggen: Apple verschijnt pas met `NEXT_PUBLIC_APPLE_LOGIN=1`, nadat Apple in Supabase is ingesteld. `/login?wachtwoord=1` is voor de testaccount van Apples keurders; zo'n account maakt de eigenaar zelf in Supabase.
 - Het privacybeleid is hierop aangepast.
+
+## v200 — alleen de microfoon van de leerling opnemen (wens eigenaar 28 december 2026)
+- De opname bevat alleen het geluid van de leerling. De stem van de docent wordt niet opgenomen, bewaard of uitgeschreven. Eén bestand: `student_track_path` = `storage_path` (zo herkent `isStudentOnly` het). Geen SQL.
+- Uitschrijven kost daardoor de helft (één spoor in plaats van twee). De fouten blijven "zeker": elke regel is van de leerling (`studentOnly` in `lib/analysis/core.ts`).
+- Het verslag mist de vragen, uitleg en verbeteringen van de docent. "Behandeld" en nieuwe woorden komen uit lesdoelen, notities, bord en wat de leerling zelf zegt. Spreektijd van de docent wordt niet meer gemeten.
+- Oude opnames (met docentspoor) en geïmporteerde audio werken zoals voorheen.

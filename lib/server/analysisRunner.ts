@@ -5,7 +5,7 @@ import 'server-only';
 import type {SupabaseClient} from '@supabase/supabase-js';
 import {askFast, askStrong, langName, transcribe, type UsageCtx} from './ai';
 import {canvasText, subjectCode, type StudentCtx} from './context';
-import {formatDialogue, mergeSpeakers, speakingTime, unknownLines} from '../transcript';
+import {formatDialogue, isStudentOnly, mergeSpeakers, studentLines, speakingTime, unknownLines} from '../transcript';
 import {parseUtterances, wordCount, errorsOf, type Topic, type HistoryItem, type RawChunk} from '../analysis/core';
 import {runPipeline, PIPELINE_VERSION, type Ask, type Store, type AnalysisV2, type Stage} from '../analysis/pipeline';
 import {checkReportWords, detectCanvasVocab, vocabSources} from './vocab';
@@ -89,7 +89,13 @@ export async function runAnalysisJob(db: SupabaseClient, analysisId: string, opt
       const {data: rec} = await db.from('lesson_recordings').select('*').eq('id', a.recording_id).maybeSingle();
       const r = rec as {storage_path: string; mime_type: string; teacher_track_path?: string | null; student_track_path?: string | null} | null;
       const hint = subject.length === 2 ? subject : undefined; let note = '';
-      if (r?.teacher_track_path && r.student_track_path) {
+      const only = !!r && isStudentOnly(r);
+      if (r && only) {
+        // v200: only the student was recorded: one transcription (half the cost), never repeated as an unknown speaker
+        const b = await download(db, r.storage_path, r.mime_type);
+        if (b) { const t = await transcribe(b, 'leerling.' + ext(r.mime_type), hint, log); note = t.reason || '';
+          if (t.text !== null) { transcript = formatDialogue(studentLines(t.segments), 400000); studentSeconds = speakingTime(t.segments); if (!transcript) note = 'Geen spraak van de leerling gevonden in de opname.'; } }
+      } else if (r?.teacher_track_path && r.student_track_path) {
         const [tb, sb] = await Promise.all([download(db, r.teacher_track_path, r.mime_type), download(db, r.student_track_path, r.mime_type)]);
         if (tb && sb) {
           const [tt, stt] = await Promise.all([transcribe(tb, 'docent.' + ext(r.mime_type), hint, log), transcribe(sb, 'leerling.' + ext(r.mime_type), hint, log)]);
@@ -97,7 +103,7 @@ export async function runAnalysisJob(db: SupabaseClient, analysisId: string, opt
         }
       }
       // v72: a mixed recording becomes timestamped lines with an unknown speaker (was one block of text: not splittable)
-      if (!transcript && r) { const mix = await download(db, r.storage_path, r.mime_type); if (mix) { const t = await transcribe(mix, 'les.' + ext(r.mime_type), hint, log); transcript = t.text === null ? null : t.segments.length ? formatDialogue(unknownLines(t.segments), 400000) : t.text; note = t.reason || note; } }
+      if (!transcript && r && !only) { const mix = await download(db, r.storage_path, r.mime_type); if (mix) { const t = await transcribe(mix, 'les.' + ext(r.mime_type), hint, log); transcript = t.text === null ? null : t.segments.length ? formatDialogue(unknownLines(t.segments), 400000) : t.text; note = t.reason || note; } }
       if (!transcript) { await failMsg(note || 'Transcriptie mislukt.'); return; }
       if (rerun) { keep.pending_transcript = transcript; await setStage('collect', {step: 'transcribed'}); } else await db.from('lesson_analyses').update({transcript}).eq('id', analysisId);
     }
