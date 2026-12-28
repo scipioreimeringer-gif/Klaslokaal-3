@@ -38,7 +38,7 @@ test('wiring: games, daily practice, match help, safe without the migration', ()
   const g = read('app/api/vocab/gloss/route.ts');
   assert.match(g, /const BATCH = 40;/);
   assert.match(g, /if \(r\.error\) return Response\.json\(\{glosses: \{\}/, 'no AI call when v95.sql is missing');
-  assert.match(g, /enforceLimit\(db, user\.id, 'translate'\)/);
+  assert.match(g, /enforceLimit\(db, user\.id, 'translate', student\.id\)/);
   assert.match(g, /names: \[student\.name\]/);
   assert.match(read('components/DailyPractice.tsx'), /withMeaning\(/);
   assert.match(read('components/Learning.tsx'), /withMeaning\(r\.items/);

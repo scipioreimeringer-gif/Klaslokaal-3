@@ -11,7 +11,7 @@ export async function POST(req: Request) {
     const body = await req.json().catch(() => ({})) as Record<string, unknown>;
     const {student, role} = await studentAccess(db, user.id, String(body.studentId || ''));
     if (role !== 'teacher') throw new HttpError(403, 'Alleen de docent kan woorden van het canvas laten herkennen.');
-    await enforceLimit(db, user.id, 'vocab');
+    await enforceLimit(db, user.id, 'vocab', student.id);
     const ui = await uiLanguage(db, user.id, body.uiLang);
     // v65: complete the forms of Dutch verbs already in the word list (once, only what is missing)
     if (body.action === 'fill') return Response.json(await fillDutchVerbs(db, student, {userId: user.id, ui}));

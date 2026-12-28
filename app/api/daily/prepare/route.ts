@@ -143,7 +143,7 @@ export async function POST(req: Request) {
 
     let generated = 0, dropped = 0, failure: string | null = null;
     if (need && (tTargets.length || eTargets.length || rTarget)) try {
-      await enforceLimit(db, user.id, 'exercises');
+      await enforceLimit(db, user.id, 'exercises', student.id);
       const bank = ((await db.from('vocab_items').select('term,status,due_at,pos,source').eq('student_id', sid).order('updated_at', {ascending: false}).limit(60)).data || []) as {term: string; status: string; pos?: string | null; source?: string | null}[];
       const words = [...new Set([...mat.vocab.filter(t => vocabUnit(t, {lang: subject}) !== 'phrase').slice(0, 12), ...practisable(bank, subject).map(w => w.term)])].filter(Boolean).slice(0, 18); // lesson words first
       const T = tTargets.map((x, i) => ({id: 'T' + (i + 1), level: x.level, topic: x.title, from_lesson: !!x.lesson, ...(x.id && canvasOf.has(x.id) ? {canvas: canvasOf.get(x.id)} : {}), ...(ownNeed.includes(x) ? {chosen: true, n: Math.max(2, plan.per + 1)} : {}), focus: (topicInfo(x.code)?.sub.length ? topicInfo(x.code)!.sub : topicInfo(x.code)?.ex || []).slice(0, 4)}));

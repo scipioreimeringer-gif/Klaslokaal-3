@@ -422,3 +422,11 @@ Pas aan voor leerlingen na uitdrukkelijk akkoord.
 - Volgorde: dagelijkse oefeningen (groot, links), volgende les (rechts), open huiswerk, dan "Mijn voortgang" met vier cijfers. Schermdelen in `components/StudentToday.tsx`.
 - Mijn talen, betalingen en docenten staan niet meer op het dashboard, wel in het menu. Alleen een onbetaalde les geeft nog een regel. "Taal toevoegen" staat in het menu en opent Instellingen.
 - De cijfers komen uit `useStats` en `motivationOf` (zelfde als Voortgang). Geen SQL, geen AI.
+
+## v200 — eisen van de App Store, deel 1 (28 december 2026)
+- SQL: `supabase/v200.sql` (na v197). Zonder deze SQL vraagt de app niets en verandert er niets.
+- Elke leerling beantwoordt één keer twee vragen (`components/PrivacyChoices.tsx`): 16 of ouder (anders naam en akkoord van een ouder) en wel of geen AI. Nooit vóór het klaslokaal. Aanpassen kan bij Instellingen.
+- De server vraagt `ai_blocked` in `enforceLimit` vóór elke AI-aanroep. Geen keuze = geen AI vanuit de leerling; "nee" geldt ook voor de docent bij die leerling. Lesopnames houden hun eigen toestemming per opname.
+- Chat: bericht melden (beheerder ziet alleen dat bericht op /beheer) en blokkeren (dan kan niemand in dat gesprek nog sturen; alleen wie blokkeerde kan het opheffen).
+- Inloggen: Apple verschijnt pas met `NEXT_PUBLIC_APPLE_LOGIN=1`, nadat Apple in Supabase is ingesteld. `/login?wachtwoord=1` is voor de testaccount van Apples keurders; zo'n account maakt de eigenaar zelf in Supabase.
+- Het privacybeleid is hierop aangepast.

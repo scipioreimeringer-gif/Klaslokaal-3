@@ -15,7 +15,7 @@ export async function POST(req: Request) {
     const lang = subjectCode(student), asked = new Set((Array.isArray(body.terms) ? body.terms : []).slice(0, 10).map(x => termKey(String(x))));
     const [bank, k, names, ui] = await Promise.all([loadBank(lang), knownWords(db, student.id), namesOf(db, student), uiLanguage(db, user.id, body.uiLang)]), have = new Set(k.written.map(termKey));
     const words = bank.filter(w => asked.has(termKey(w.term)) && !have.has(termKey(w.term))); if (!words.length) return Response.json({added: 0});
-    await enforceLimit(db, user.id, 'vocab');
+    await enforceLimit(db, user.id, 'vocab', student.id);
     const r = await checkBatch(words.map(w => ({term: w.term, translation: w.en, example: '', page: '', kind: w.term.includes(' ') && !/^(de|het) \S+$/i.test(w.term) ? 'expression' as const : 'word' as const, reason: 'pair' as const})), {targetName: langName(lang), explainName: langName('en'), explainCode: ui === lang ? 'en' : ui, targetCode: lang, level: student.level || 'A1', names,
       ask: (schema, system, user_) => askFast(schema, system, user_, {maxTokens: 6000, effort: 'low', names, log: {db, userId: user.id, kind: 'vocab', studentId: student.id}}) as never});
     const rows = words.flatMap(w => { const x = r.kept.find(y => termKey(y.term) === termKey(w.term)); return x?.grammar ? [{student_id: student.id, lang, term: w.term, translation: w.en || x.translation, kind: x.kind, pos: x.pos, grammar: x.grammar, source: 'teacher', lesson_date: new Date().toISOString().slice(0, 10)}] : []; });

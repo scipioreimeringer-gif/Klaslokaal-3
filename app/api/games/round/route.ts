@@ -71,7 +71,7 @@ export async function POST(req: Request) {
         const ai = b.aiTaboo === true;
         const log: UsageCtx = {db, userId: user.id, kind: 'games', studentId: student.id};
         const opts = {level: student.level || 'A1', targetName: langName(subjectCode(student)), log};
-        try { if (ai) await enforceLimit(db, user.id, 'games'); forbidden = await tabooFor(db, words.map(w => ({id: w.id, term: w.term})), {...opts, noAi: !ai}); }
+        try { if (ai) await enforceLimit(db, user.id, 'games', student.id); forbidden = await tabooFor(db, words.map(w => ({id: w.id, term: w.term})), {...opts, noAi: !ai}); }
         catch { forbidden = await tabooFor(db, words.map(w => ({id: w.id, term: w.term})), {...opts, noAi: true}).catch(() => new Map()); notice = 'AI-aanvulling lukte niet; kaarten zonder opgeslagen verboden woorden hebben er minder.'; }
         // controlled local approach: a personal word that is also in the bank gets the bank's checked forbidden words
         const byTerm = new Map((BANKS[lang] || []).map(x => [termKey(x.term), x.taboo]));
