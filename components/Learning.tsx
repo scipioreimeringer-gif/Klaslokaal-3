@@ -19,6 +19,8 @@ import {grammarBank,type GItem,type Note} from '../lib/grammar';
 import {loadBank,type BankItem} from '../lib/wordbank';
 import {errorsOf} from '../lib/analysis/core';
 import {logPractice,type Attempt} from '../lib/practiceLog';
+import {Listen} from './Listen';
+import {ownGlosses} from '../lib/wordex/meanings';
 import {flashStart,flashAnswer,resting} from '../lib/wordSelect';
 import {mistakeRests} from '../lib/daily';
 const hasGrammar=(lang:string)=>grammarBank(lang).length>0;
@@ -183,8 +185,7 @@ export function useGameSets(studentId:string|null,lang:string,level:Lvl,seed:num
   setBank(await loadBank(lang));
   if(!studentId){setOwn([]);setErrs([]);setSessions([]);return}
   const r=await loadVocab(db,studentId);r.items=practisable(r.items,lang); /* v113: words and expressions only */setDue(r.items.filter(i=>i.translation&&new Date(i.due_at).getTime()<=Date.now()).length);
-  const gl=await loadGlosses(db,studentId,ex);const shown=withMeaning(r.items.filter(i=>i.translation||gl.glosses[i.id]),gl,level); // v95: A1 translation, from A2 meaning + translation as help
-  setOwn(practiceOrder(shown).map(i=>({...i,grammar:(i as {grammar?:unknown}).grammar as never}))); // v106: + spaced-repetition fields for the shared word selector
+  const gl=ownGlosses(await loadGlosses(db,studentId,ex),r.items,lang);const shown=withMeaning(r.items.filter(i=>i.translation||gl.glosses[i.id]),gl,level); // v95: A1 translation, from A2 meaning + translation as help
   // own mistakes: only those the teacher approved (never "for later" material), each unique mistake once
   const [s,ps]=await Promise.all([db.rpc('student_lesson_summaries',{sid:studentId}),db.from('practice_items').select('item_key,streak,due_at').eq('student_id',studentId).like('item_key','err:%').limit(3000)]);const seen=new Set<string>();
   const st=new Map(((ps.data||[]) as {item_key:string;streak:number;due_at:string}[]).map(x=>[x.item_key,x])); // v194: known twice = rests a month
@@ -192,6 +193,8 @@ export function useGameSets(studentId:string|null,lang:string,level:Lvl,seed:num
    .filter(e=>{const k=(e.original+'|'+e.corrected).toLowerCase();if(seen.has(k))return false;seen.add(k);return true})
    .filter(e=>!mistakeRests(st.get(e.key))).map(e=>({...e,later:(st.get(e.key)?.streak||0)>0&&new Date(st.get(e.key)!.due_at).getTime()>Date.now()})));
   setFocusKeys((await focusKeysOf(db,studentId)).focus); // v68: learning-line topics in development / recent lesson topics first
+  // v209: the words last: the sets are made (and today's route is planned) as soon as they are there, so the mistakes must be known by then
+  setOwn(practiceOrder(shown).map(i=>({...i,grammar:(i as {grammar?:unknown}).grammar as never}))); // v106: + spaced-repetition fields for the shared word selector
   const p=await db.from('practice_sessions').select('kind,score,total,created_at,details').eq('student_id',studentId).in('kind',GAME_KINDS).order('created_at',{ascending:false}).limit(300);
   setSessions(p.error?[]:(p.data||[]) as SessionRow[])},[studentId,lang,ex,level]);
  useEffect(()=>{setOwn(null);void load()},[load]);
@@ -304,7 +307,7 @@ export function Flashcards({deck,ctx,onDone}:{deck:Card[];ctx:Ctx;onDone:(s:stri
   <div className="seg flash-dir" role="group" aria-label={tt('Richting')}><button type="button" aria-pressed={!rev} onClick={()=>setRev(false)}>{tt('Woord → betekenis')}</button><button type="button" aria-pressed={rev} onClick={()=>setRev(true)}>{tt('Betekenis → woord')}</button></div>
   <p className="muted small center pr-ask">{tt(f.ask)}{(round.again[v.key]||0)>0&&<span className="tag flash-again"> {tt('nog een keer')}</span>}</p>
   <button className={'flipcard'+(flip?' flipped':'')} onClick={()=>setFlip(!flip)} aria-live="polite"><span className="face front"><strong>{f.front}</strong><small><Eye size={14}/> {tt("tik om om te draaien")}</small></span><span className="face back"><strong>{f.back}</strong>{v.example&&<small>{v.example}</small>}</span></button>
-  <div className="row center"><BankTag on={v.source==='bank'}/>{v.state==='difficult'&&<span className="tag uncertain">{tt('moeilijk')}</span>}{v.state==='new'&&v.source==='own'&&<span className="tag">{tt('nieuw')}</span>}</div>
+  <div className="row center">{/* v211: only the side in the language you learn, and never the answer before the card is turned */}<Listen text={(flip?f.ask==='Woord → vertaling'?f.front:f.back:f.ask==='Vertaling → woord'?'':f.front)} lang={ctx.lang}/><BankTag on={v.source==='bank'}/>{v.state==='difficult'&&<span className="tag uncertain">{tt('moeilijk')}</span>}{v.state==='new'&&v.source==='own'&&<span className="tag">{tt('nieuw')}</span>}</div>
   <div className="row center"><button className="button secondary" onClick={()=>void answer(false)}><RotateCcw size={15}/> {tt("Nog oefenen")}</button><button className="button" onClick={()=>void answer(true)}><Check size={15}/> {tt("Ken ik")}</button></div>
  </GameShell>
 }
@@ -327,9 +330,10 @@ export function Quiz({deck,pool,extra,ctx,onDone}:{deck:Card[];pool:Card[];extra
  </GameShell>
 }
 
-function Feedback({ok,accent,near,right,notes,ex}:{ok:boolean;accent?:boolean;/* v170 */near?:string|null;right:string;notes?:Note[];ex:string}){
+function Feedback({ok,accent,near,right,notes,ex,say}:{/* v211: the language to read the right answer in */say?:string;ok:boolean;accent?:boolean;/* v170 */near?:string|null;right:string;notes?:Note[];ex:string}){
  return <div className={'drill-result '+(ok?accent||near?'accent':'correct':'wrong')} role="status">
   <p>{ok?<><Check size={16}/> {near?<>{tt('Bijna goed. De juiste spelling is:')} <b>{near}</b></>:accent?<>{tt("Bijna: let op de accenten →")} <b>{right}</b></>:<>{tt("Goed!")} <b>{right}</b></>}</>:<><X size={16}/> {tt("Juist is:")} <b>{right}</b></>}</p>
+  {say&&<Listen text={right} lang={say}/>}
   {!!notes?.length&&<NoteList className="pr-notes" notes={ok?notes.slice(0,1):notes} ex={ex}/>}
  </div>
 }
@@ -342,7 +346,7 @@ export function Typing({deck,ctx,onDone}:{deck:Card[];ctx:Ctx;onDone:(s:string)=
  return <GameShell title={tt("Vertaalspel")} i={i} n={deck.length} onQuit={()=>onDone('')} intro={tt("Schrijf het woord in de taal die je leert.")}>
   <form className="drill-card" onSubmit={e=>void submit(e)}><div className="drill-q"><small className="muted">{tt("Schrijf in de doeltaal")}</small><strong>{v.meaning}</strong>{L<=1&&!res&&<small className="muted">{tt('Begint met "{0}"',v.term.replace(/^(de|het|een|o|a|os|as|um|uma)\s+/i,'').charAt(0))}</small>}{v.example&&res&&<small className="muted">{v.example}</small>}<BankTag on={v.source==='bank'}/></div>
    <div className="row"><input ref={inp} autoFocus className="field grow" aria-label={tt('Jouw antwoord')} autoComplete="off" autoCapitalize="off" spellCheck={false} value={val} readOnly={!!res} onChange={e=>setVal(e.target.value)}/><button className="button" type="submit" disabled={!res&&!val.trim()}>{res?tt("Volgende"):tt("Controleer")}</button></div>
-   {res&&<Feedback ok={res!=='wrong'} accent={res==='accent'} right={v.term} ex={ctx.ex}/>}</form>
+   {res&&<Feedback ok={res!=='wrong'} accent={res==='accent'} right={v.term} ex={ctx.ex} say={ctx.lang}/>}</form>
  </GameShell>
 }
 
@@ -364,7 +368,7 @@ export function TypeGame({title,intro,kind,items,ctx,onDone,long,conj}:{title:st
    <strong className={long?'long':''}>{conj&&cj&&it.prompt===cj.verb?<Gapped text={cj.person+' ___'}/>:<Gapped text={it.prompt}/>}</strong><BankTag on={it.source==='bank'}/></div>
    <div className="row">{long?<textarea ref={inp} autoFocus className="field grow" rows={2} spellCheck={false} aria-label={tt('Jouw antwoord')} value={val} readOnly={!!res} onChange={e=>setVal(e.target.value)} placeholder={tt("Schrijf de verbeterde zin…")}/>:<input ref={inp} autoFocus className="field grow" aria-label={tt('Jouw antwoord')} autoComplete="off" autoCapitalize="off" spellCheck={false} value={val} readOnly={!!res} onChange={e=>setVal(e.target.value)}/>}<button className="button" type="submit" disabled={!res&&!val.trim()}>{res?tt("Volgende"):tt("Controleer")}</button></div>
    {mine&&!res&&<button type="button" className="linklike" onClick={known}><Check size={14}/> {tt('Deze fout ken ik')}</button>}
-   {res&&<Feedback ok={res!=='wrong'} accent={res==='accent'} near={near} right={it.answers[0]} notes={it.notes} ex={ctx.ex}/>}</form>
+   {res&&<Feedback ok={res!=='wrong'} accent={res==='accent'} near={near} right={it.answers[0]} notes={it.notes} ex={ctx.ex} say={long?ctx.lang:undefined}/>}</form>
  </GameShell>
 }
 

@@ -4,6 +4,7 @@ export type TopicCode = 'nl-present' | 'nl-past' | 'nl-participle' | 'nl-aux' | 
   | 'nl-plural' | 'nl-preposition' | 'nl-comparison' | 'nl-demonstrative' | 'nl-pronoun' | 'nl-reflexive' | 'nl-conjunction' | 'nl-relative' | 'nl-infinitive' | 'nl-question' | 'nl-imperative' | 'nl-conditional' | 'nl-pluperfect' | 'nl-passive' | 'nl-er'
   | 'nl-personal' | 'nl-ask' | 'nl-going' | 'nl-gladly' | 'nl-clock' | 'nl-diminutive' | 'nl-placeorder' | 'nl-modalpast' | 'nl-timeconj' | 'nl-verbprep' | 'nl-preppron' | 'nl-relprep' | 'nl-progressive' | 'nl-letting' | 'nl-needing' | 'nl-indirect' | 'nl-doubleinf' | 'nl-indefinite' | 'nl-signal' | 'nl-wordform' | 'nl-passiveperf' | 'nl-reduced' | 'nl-participial' | 'nl-nominal' | 'nl-particle' | 'nl-passivemodal' | 'nl-reference' | 'nl-collocation' | 'nl-irrealis' | 'nl-midfield' | 'nl-relwhat' | 'nl-supposition' | 'nl-dtspelling' | 'nl-linking' | 'nl-focus' | 'nl-modalperf' | 'nl-pairs' | 'nl-agreement' | 'nl-register'
   | 'pt-present' | 'pt-irregular' | 'pt-serestar' | 'pt-article' | 'pt-plural' | 'pt-adjective' | 'pt-contraction' | 'pt-possessive' | 'pt-demonstrative' | 'pt-question' | 'pt-negation' | 'pt-future' | 'pt-gerund' | 'pt-perfect' | 'pt-imperfect' | 'pt-pastchoice' | 'pt-reflexive' | 'pt-comparison' | 'pt-object' | 'pt-imperative' | 'pt-porpara' | 'pt-conjunction' | 'pt-subjunctive' | 'pt-futuresubj' | 'pt-imperfectsubj' | 'pt-conditional' | 'pt-relative' | 'pt-passive' | 'pt-pluperfect' | 'pt-personalinf' | 'pt-verbprep' | 'pt-crase'
+  | 'pt-ter' | 'pt-pronoun' | 'pt-modal' | 'pt-time' | 'pt-preposition' | 'pt-much' | 'pt-futuresimple' | 'pt-timeword' | 'pt-prepphrase' | 'pt-superlative' | 'pt-diminutive' | 'pt-adverb' | 'pt-know' | 'pt-ifclause' | 'pt-sepassive' | 'pt-reported' | 'pt-linking' | 'pt-aspect' | 'pt-perfcomp' | 'pt-compsubj' | 'pt-thirdcond' | 'pt-clitic' | 'pt-concession' | 'pt-regency' | 'pt-agreement' | 'pt-wordform' | 'pt-relprep' | 'pt-doublepart' | 'pt-idiom' | 'pt-connadv' | 'pt-academic' | 'pt-regadv' | 'pt-concadv' | 'pt-subtle' | 'pt-reduced'
   | 'en-be' | 'en-present' | 'en-dont' | 'en-ask' | 'en-article' | 'en-plural' | 'en-possessive' | 'en-demonstrative' | 'en-thereis' | 'en-can' | 'en-continuous' | 'en-question' | 'en-frequency' | 'en-placetime' | 'en-objectpron' | 'en-howmuch' | 'en-past' | 'en-didnt' | 'en-simplecont' | 'en-pastcont' | 'en-perfect' | 'en-forsince' | 'en-future' | 'en-comparison' | 'en-obligation' | 'en-geruinf' | 'en-relative' | 'en-firstcond' | 'en-phrasal' | 'en-connector' | 'en-adverb' | 'en-perfectpast' | 'en-perfectcont' | 'en-pastperfect' | 'en-secondcond' | 'en-passive' | 'en-reported' | 'en-deduction' | 'en-usedto' | 'en-tags' | 'en-indirect' | 'en-verbprep' | 'en-indefinite' | 'en-thirdcond' | 'en-futureperf' | 'en-passiveadv' | 'en-pastmodal' | 'en-wish' | 'en-causative' | 'en-reporting' | 'en-participle' | 'en-linking' | 'en-wordform' | 'en-inversion' | 'en-cleft' | 'en-subjunctive' | 'en-condadv' | 'en-collocation' | 'en-perfinf' | 'en-nounprep';
 export type Topic = {code: TopicCode; lang: string; title: string; /** false = not shown yet */ ready: boolean; /** where it stands in the learning line: groups the list of the teacher */ level: string};
 /** v199: the one switch for English: false = nobody sees it, neither teacher nor learner. The owner said yes on 28 December 2026. */
@@ -103,6 +104,42 @@ export const TOPICS: Topic[] = [
   {code: 'pt-personalinf', lang: 'pt', title: 'Persoonlijke infinitief', ready: true, level: 'B1'},
   {code: 'pt-verbprep', lang: 'pt', title: 'Werkwoorden met een vast voorzetsel', ready: true, level: 'B1'},
   {code: 'pt-crase', lang: 'pt', title: 'A of à', ready: true, level: 'B2'},
+  // v206: the rest of the learning line, up to C1 (bankPtMore.ts); needs v206.sql
+  {code: 'pt-ter', lang: 'pt', title: 'Tem en há: hebben en er is', ready: true, level: 'A1'},
+  {code: 'pt-pronoun', lang: 'pt', title: 'Eu, você, a gente en nós', ready: true, level: 'A1'},
+  {code: 'pt-modal', lang: 'pt', title: 'Kunnen, willen en moeten', ready: true, level: 'A1'},
+  {code: 'pt-time', lang: 'pt', title: 'Klok, dagen en maanden', ready: true, level: 'A1'},
+  {code: 'pt-preposition', lang: 'pt', title: 'De, em, com, para of sem', ready: true, level: 'A1'},
+  {code: 'pt-much', lang: 'pt', title: 'Muito, muita, pouco of poucas', ready: true, level: 'A1'},
+  {code: 'pt-futuresimple', lang: 'pt', title: 'Toekomst: eu farei, ele terá', ready: true, level: 'A2'},
+  {code: 'pt-timeword', lang: 'pt', title: 'Há, desde, até, já en ainda', ready: true, level: 'A2'},
+  {code: 'pt-prepphrase', lang: 'pt', title: 'Perto de, ao lado de, antes de', ready: true, level: 'A2'},
+  {code: 'pt-superlative', lang: 'pt', title: 'Het meest: o maior, caríssimo', ready: true, level: 'A2'},
+  {code: 'pt-diminutive', lang: 'pt', title: 'Verkleinwoorden: cafezinho', ready: true, level: 'A2'},
+  {code: 'pt-adverb', lang: 'pt', title: 'Bem of bom, mal of mau, -mente', ready: true, level: 'A2'},
+  {code: 'pt-know', lang: 'pt', title: 'Saber of conhecer', ready: true, level: 'A2'},
+  {code: 'pt-ifclause', lang: 'pt', title: 'Se eu tiver, se eu tivesse', ready: true, level: 'B1'},
+  {code: 'pt-sepassive', lang: 'pt', title: 'Vende-se, fala-se, precisa-se', ready: true, level: 'B1'},
+  {code: 'pt-reported', lang: 'pt', title: 'Vertellen wat iemand zei: ele disse que', ready: true, level: 'B1'},
+  {code: 'pt-linking', lang: 'pt', title: 'Porém, portanto, além disso', ready: true, level: 'B1'},
+  {code: 'pt-aspect', lang: 'pt', title: 'Acabar de, deixar de, voltar a', ready: true, level: 'B1'},
+  {code: 'pt-perfcomp', lang: 'pt', title: 'De laatste tijd: tenho trabalhado', ready: true, level: 'B1'},
+  {code: 'pt-compsubj', lang: 'pt', title: 'Tenha feito, tivesse feito, tiver feito', ready: true, level: 'B2'},
+  {code: 'pt-thirdcond', lang: 'pt', title: 'Se eu tivesse sabido, teria ido', ready: true, level: 'B2'},
+  {code: 'pt-clitic', lang: 'pt', title: 'De plaats van me, se, lhe en -lo', ready: true, level: 'B2'},
+  {code: 'pt-concession', lang: 'pt', title: 'Embora, desde que, a não ser que', ready: true, level: 'B2'},
+  {code: 'pt-regency', lang: 'pt', title: 'Obedecer a, preferir a, orgulho de', ready: true, level: 'B2'},
+  {code: 'pt-agreement', lang: 'pt', title: 'Houve, faz dez anos, fui eu que', ready: true, level: 'B2'},
+  {code: 'pt-wordform', lang: 'pt', title: 'Woorden maken: decidir, decisão', ready: true, level: 'B2'},
+  {code: 'pt-relprep', lang: 'pt', title: 'Com quem, o qual, cujo', ready: true, level: 'B2'},
+  {code: 'pt-doublepart', lang: 'pt', title: 'Twee deelwoorden: preso, prendido', ready: true, level: 'B2'},
+  {code: 'pt-idiom', lang: 'pt', title: 'Vaste uitdrukkingen: vale a pena', ready: true, level: 'B2'},
+  {code: 'pt-connadv', lang: 'pt', title: 'Conquanto, porquanto, não obstante', ready: true, level: 'C1'},
+  {code: 'pt-academic', lang: 'pt', title: 'Formele en academische taal', ready: true, level: 'C1'},
+  {code: 'pt-regadv', lang: 'pt', title: 'Aspirar a, prescindir de, haja vista', ready: true, level: 'C1'},
+  {code: 'pt-concadv', lang: 'pt', title: 'Por mais que, seja como for', ready: true, level: 'C1'},
+  {code: 'pt-subtle', lang: 'pt', title: 'Terá ido, teria dito, fizera', ready: true, level: 'C1'},
+  {code: 'pt-reduced', lang: 'pt', title: 'Verkorte bijzinnen: concluída a reunião', ready: true, level: 'C1'},
   // v199: English (bankEn.ts); needs v199.sql
   {code: 'en-be', lang: 'en', title: 'Am, is of are', ready: EN_ON, level: 'A1'},
   {code: 'en-present', lang: 'en', title: 'Present simple: I work, she works', ready: EN_ON, level: 'A1'},
@@ -175,5 +212,7 @@ export const readyTopics = (codes: string[], lang: string) => TOPICS.filter(t =>
 export const hasTopics = (lang: string) => TOPICS.some(t => t.lang === lang && t.ready);
 /** The hints a learner can tap, with their short explanation. */
 export const HINTS: Record<string, string> = {'meervoud': 'Meer dan één persoon of ding.', 'enkelvoud': 'Eén persoon of ding.', 'verleden tijd': 'Het is al gebeurd.', 'tegenwoordige tijd': 'Het gebeurt nu, straks of altijd.', 'voltooide tijd': 'Met hebben of zijn, zoals: ik heb gewerkt.', 'heel werkwoord': 'De vorm uit het woordenboek, zoals: werken.',
-  'pretérito perfeito': 'Eén keer gebeurd en klaar: ontem eu trabalhei.', 'pretérito imperfeito': 'Zo was het vroeger, vaak of een tijd lang: eu trabalhava.', 'você': 'De beleefde vorm, zoals in: fale mais devagar.', 'presente do subjuntivo': 'Na een wens of twijfel: espero que você venha.', 'futuro do subjuntivo': 'Na se of quando, over later: quando eu tiver tempo.', 'imperfeito do subjuntivo': 'Als het niet echt zo is: se eu tivesse tempo.', 'futuro do pretérito': 'Wat er zou gebeuren: eu gostaria.',
+  'pretérito perfeito': 'Eén keer gebeurd en klaar: ontem eu trabalhei.', 'pretérito imperfeito': 'Zo was het vroeger, vaak of een tijd lang: eu trabalhava.', 'você': 'De beleefde vorm, zoals in: fale mais devagar.', 'presente do subjuntivo': 'Na een wens of twijfel: espero que você venha.', 'futuro do subjuntivo': 'Na se of quando, over later: quando eu tiver tempo.', 'imperfeito do subjuntivo': 'Als het niet echt zo is: se eu tivesse tempo.', 'futuro do presente': 'Wat er later zal gebeuren: eu farei.', 'futuro do pretérito': 'Wat er zou gebeuren: eu gostaria.',
   'present simple': 'Altijd, vaak of een feit: she works.', 'past simple': 'Gebeurd en klaar: she worked.', 'present continuous': 'Nu bezig: she is working.', 'past continuous': 'Toen bezig: she was working.', 'present perfect': 'Gebeurd tot nu toe: she has worked.', 'present perfect continuous': 'Al een tijd bezig: she has been working.', 'past perfect': 'Al eerder gebeurd: she had worked.', 'toekomst met will': 'Later: she will work.', 'toekomst met going to': 'Een plan: she is going to work.', 'future continuous': 'Op dat moment bezig: she will be working.', 'future perfect': 'Voor dat moment klaar: she will have finished.', 'lijdende vorm': 'Het wordt gedaan: it is made.'};
+/** v209: "tegenwoordige tijd" as the name of a tense is only worth learning in a Dutch course; elsewhere the learner sees it in the own language. */
+export const namesInDutch = (lang: string) => lang === 'nl';
