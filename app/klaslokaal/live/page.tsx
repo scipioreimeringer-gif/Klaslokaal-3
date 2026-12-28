@@ -48,6 +48,7 @@ const GAME_STAGE=`
 function fontFaces(){let css='';for(const sh of Array.from(document.styleSheets)){try{css+=Array.from(sh.cssRules).filter(r=>r instanceof CSSFontFaceRule).map(r=>r.cssText).join('\n')}catch{/* cross-origin sheet */}}return css}
 const frameCall=(fn:string,...a:unknown[])=>{try{const w=(document.querySelector('iframe.live-frame') as HTMLIFrameElement|null)?.contentWindow as unknown as Record<string,(...x:unknown[])=>void>|null;w?.[fn]?.(...a)}catch{/* classroom not ready */}};
 import {ArrowLeft,Video,X,CalendarDays} from 'lucide-react';
+import {PageIcon} from '../../../components/PageIcon';
 import {levelClass,toneOf} from '../../../lib/tone';
 import {Avatar} from '../../../components/Avatar';
 import {useAuth} from '../../../components/Auth';
@@ -63,9 +64,13 @@ import {createStudentBridge,createTeacherBridge} from '../../../lib/classroomBri
 import {isMissingMigration,loadStudents,MIGRATION_HINT,type StudentRecord} from '../../../lib/data';
 import {t, getLang, isLang, locale} from '../../../lib/i18n';
 import {useLanguage} from '../../../components/I18n';
-import {childOf,firstStart,isForKid,lessonKids,perKid,type FamilyRow} from '../../../lib/family';
+import {childOf,forChild,isForKid,lessonKids,type FamilyRow} from '../../../lib/family';
+import {useMyLanguageCards} from '../../../components/Languages';
+import {Flag} from '../../../components/Flag';
+import {NextLessonPanel} from '../../../components/Agenda';
+import {startText,useNextStarts} from '../../../components/useNextStarts';
 import {LESSON_COLUMNS,type Lesson} from '../../../lib/lessons';
-import {relationLanguage} from '../../../lib/languages';
+import {languageName,relationLanguage} from '../../../lib/languages';
 
 type Room={student:StudentRecord;as:'teacher'|'student'};
 type Found={id:string|null;starts_at:string|null;ends_at?:string|null};
@@ -86,16 +91,18 @@ const kin=new Map<string,Promise<Kin[]>>();
 function family(db:ReturnType<typeof supabase>&{},sid:string){let p=kin.get(sid);if(!p){p=(async()=>{const s=await db.from('students').select('email,teacher_id').eq('id',sid).maybeSingle();const me=s.data as {email:string;teacher_id:string}|null;if(!me?.email)return [];const r=await db.from('students').select('id,name,email,teacher_id,curriculum_subject,subject,lesson_language,archived_at').eq('teacher_id',me.teacher_id).ilike('email',me.email.replace(/[%_\\]/g,'\\$&'));return (r.data||[]) as Kin[]})().catch(()=>[]);kin.set(sid,p)}return p}
 
 function Picker(){
- const {user,mode,studentLinks}=useAuth();const [items,setItems]=useState<StudentRecord[]>([]);
+ const {user,mode,studentLinks,child}=useAuth();const [items,setItems]=useState<StudentRecord[]|null>(null);const {cards}=useMyLanguageCards();
  useEffect(()=>{if(user&&mode==='teacher')void loadStudents(supabase()!,{teacherId:user.id}).then(r=>setItems(r.data))},[user?.id,mode]);
- const list=mode==='teacher'?items.filter(s=>!s.archived_at).map(s=>({id:s.id,title:s.name,sub:[s.subject,s.level].filter(Boolean).join(' · '),uid:s.user_id,look:levelClass(s.level)})):studentLinks.map(s=>({id:s.id,title:s.child||s.subject||t("Les"),sub:(s.child&&s.subject?s.subject+' · ':'')+t("Docent: ")+(s.teacher_name||t("onbekend")),uid:null as string|null,look:'tone-'+toneOf(s.id)}));
- /* v115: the next planned lesson per student, so the one you teach now is easy to find */
- const [soon,setSoon]=useState<Lesson[]>([]);const next=useMemo(()=>firstStart(perKid(soon,items)),[soon,items]);
- useEffect(()=>{if(!user||mode!=='teacher')return;void supabase()!.from('lessons').select(LESSON_COLUMNS).eq('teacher_id',user.id).neq('status','cancelled').gte('ends_at',new Date().toISOString()).order('starts_at').limit(200).then(r=>setSoon((r.data||[]) as Lesson[]))},[user?.id,mode]);
+ const rows=useMemo(()=>mode==='teacher'?(items||[]).filter(s=>!s.archived_at):cards.flatMap(c=>c.relations),[mode,items,cards]);
+ /* v115/v214: the next planned lesson per card, for the learner too, so the lesson you have now is easy to find */
+ const next=useNextStarts(rows);
+ const list=mode==='teacher'?rows.map(s=>({id:s.id,title:s.name,sub:[s.subject,s.level].filter(Boolean).join(' · '),uid:s.user_id as string|null,look:levelClass(s.level),flag:''}))
+  :forChild(studentLinks,child).map(s=>{const code=cards.find(c=>c.relations.some(r=>r.id===s.id))?.code||'';return {id:s.id,title:s.child||(code?languageName(code):s.subject)||t("Les"),sub:(s.child?(code?languageName(code):s.subject||'')+' · ':'')+t("Docent: ")+(s.teacher_name||t("onbekend")),uid:null,look:'tone-'+toneOf(s.id),flag:code}});
  const sorted=[...list].sort((a,b)=>(next.get(a.id)||'9').localeCompare(next.get(b.id)||'9')||a.title.localeCompare(b.title));
- return <Nav><div className="page-head"><div><h1>{t("Live klaslokaal")}</h1><p className="muted">{mode==='teacher'?t("Kies de leerling met wie je les hebt. Elke leerling heeft een eigen klaslokaal: bord, canvas, notities, woorden en videoruimte."):t("Kies je les.")}</p></div></div>
-  <div className="profile-grid room-grid">{sorted.map(s=>{const n=next.get(s.id);return <Link className={'profile-student room-card '+s.look} key={s.id} href={'/klaslokaal/live?student='+s.id}><Avatar className="avatar" userId={s.uid} name={s.title} size={42}/><span className="grow"><strong>{s.title}</strong><small>{s.sub}</small>{n&&<small className="room-next"><CalendarDays size={12} aria-hidden/> {new Date(n).toLocaleString(locale(),{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</small>}</span><span className="room-go"><Video size={17}/></span></Link>})}</div>
-  {!list.length&&<div className="card"><p className="muted">{mode==='teacher'?<>{t("Nog geen leerlingen.")} <Link href="/leerlingen?nieuw=1">{t("Voeg een leerling toe")}</Link>.</>:t("Nog geen les gekoppeld aan je account.")}</p></div>}</Nav>
+ return <Nav><div className="page-head ph tone-teal"><PageIcon icon={Video}/><div><h1>{t("Live klaslokaal")}</h1><p className="muted">{mode==='teacher'?t("Kies de leerling met wie je les hebt. Elke leerling heeft een eigen klaslokaal: bord, canvas, notities, woorden en videoruimte."):t("Kies je les.")}</p></div></div>
+  {!!list.length&&<div className="ov-next room-top"><NextLessonPanel mode={mode==='teacher'?'teacher':'student'} compact/></div>}
+  <div className="profile-grid room-grid">{sorted.map(s=>{const n=next.get(s.id);return <Link className={'profile-student room-card '+s.look} key={s.id} href={'/klaslokaal/live?student='+s.id}>{s.flag?<span className="room-flag"><Flag code={s.flag} size={30}/></span>:<Avatar className="avatar" userId={s.uid} name={s.title} size={42}/>}<span className="grow"><strong>{s.title}</strong><small>{s.sub}</small>{n&&<small className="room-next"><CalendarDays size={12} aria-hidden/> {startText(n)}</small>}</span><span className="room-go"><Video size={17}/></span></Link>})}</div>
+  {mode==='teacher'&&!items?<div className="loader small"/>:!list.length&&<div className="card"><p className="muted">{mode==='teacher'?<>{t("Nog geen leerlingen.")} <Link href="/leerlingen?nieuw=1">{t("Voeg een leerling toe")}</Link>.</>:t("Nog geen les gekoppeld aan je account.")}</p></div>}</Nav>
 }
 
 const frameDoc=()=>(document.querySelector('iframe.live-frame') as HTMLIFrameElement|null)?.contentDocument||null;

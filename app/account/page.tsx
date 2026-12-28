@@ -1,7 +1,8 @@
 'use client';
 import {useEffect,useState} from 'react';
 import Link from 'next/link';
-import {ChevronRight,FileText,Languages,LogOut,Mail,Plus,ShieldCheck,Trash2,UserRound} from 'lucide-react';
+import {ChevronRight,FileText,Languages,LogOut,Mail,Plus,ShieldCheck,Trash2,UserRound,Settings} from 'lucide-react';
+import {PageIcon} from '../../components/PageIcon';
 import {AppleCalendar} from '../../components/AppleCalendar';
 import {GoogleCalendarPanel} from '../../components/GoogleCalendar';
 import {PreplyShield} from '../../components/PreplyShield';
@@ -61,7 +62,7 @@ function MyAccount(){
 function Page(){
  const {user,canTeach,mode,role}=useAuth();const teacher=canTeach&&mode==='teacher';
  return <>
-  <div className="page-head"><div><p className="eyebrow-dark">{t("ACCOUNT")}</p><h1>{t('Instellingen')}</h1></div></div>
+  <div className="page-head ph tone-teal"><PageIcon icon={Settings}/><div><p className="eyebrow-dark">{t("ACCOUNT")}</p><h1>{t('Instellingen')}</h1></div></div>
   <AvatarEditor/>
   {canTeach&&<TeachingLanguages/>}
   {mode==='student'&&<MyLevels/>}

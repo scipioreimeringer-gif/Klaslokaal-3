@@ -159,7 +159,7 @@ export function RouteCard({studentId,lang,level}:{studentId:string;lang:string;l
  if(state==='done')return <section className="sd-card sd-daily done"><CheckCircle2 size={28}/><div><b>{t('Dagdoel bereikt!')}</b><p>⚡ {t('+{0} XP vandaag',p.xp)} · <Flame size={13}/> {t('{0} dagen op rij',streak)}</p><small>{t('Morgen staan er nieuwe oefeningen voor je klaar.')}</small>
   <Link className="button small light" href={href}>{t('Verder oefenen')}</Link></div></section>;
  return <section className="sd-card sd-daily"><div className="sd-daily-top"><span className="sd-daily-ic"><Sparkles size={22}/></span><div><span className="eyebrow">{t('Dagelijkse oefeningen')}</span><h2>{started?t('Ronde {0} van {1}',round,rounds):t('{0} korte oefenrondes',rounds)}</h2></div></div>
-  <div className="sd-daily-facts"><span><Clock3 size={14}/> {t('± {0} min',minutes)}</span><span><Zap size={14}/> {started?t('{0} van {1} XP',p.xp,xpMax):t('+{0} XP',xpMax)}</span><span><Flame size={14}/> {t('{0} dagen op rij',streak)}</span></div>
+  <div className="sd-daily-facts"><span><Clock3 size={14}/> {t('± {0} min',minutes)}</span><span><Zap size={14}/> {started?t('{0} van {1} XP',p.xp,xpMax):t('+{0} XP',xpMax)}</span><span><Flame size={14}/> {streak>0?streak===1?t('1 dag op rij'):t('{0} dagen op rij',streak):t('Start vandaag je reeks')}</span></div>
   <div className="route-bar light" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={p.pct}><span style={{width:p.pct+'%'}}/></div>
   <Link className="button light big" href={href}><Play size={16}/> {started?t('Verder oefenen'):t('Nu beginnen')}</Link></section>
 }

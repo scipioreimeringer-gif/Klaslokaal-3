@@ -2,7 +2,8 @@
 // v182 (owner): Lesmateriaal is one page: the learning line, with the lesson slides at each topic (v179: lib/curriculum/lessons.ts). A level has the
 // same colour as on the student cards. Uploading, putting ready for a student and own goals work as before (v174, v28).
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
-import {Check,Plus,Presentation,Trash2,Upload,Users} from 'lucide-react';
+import {Check,Plus,Presentation,Trash2,Upload,Users,LibraryBig} from 'lucide-react';
+import {PageIcon} from './PageIcon';
 import {supabase} from '../lib/supabase';
 import {getLang,t} from '../lib/i18n';
 import {useAuth} from './Auth';
@@ -59,7 +60,7 @@ export function TeachingMaterial(){
    {sid&&<button type="button" className={'button small '+(given.has(i.id)?'':'secondary')} aria-pressed={given.has(i.id)} onClick={()=>void give([i.id],!given.has(i.id))}>{given.has(i.id)?<><Check size={14}/> {t('Klaargezet')}</>:<><Plus size={14}/> {t('Klaarzetten')}</>}</button>}
    {i.owner_teacher===uid&&!sid&&<button type="button" className="iconbtn" title={t('Verwijderen')} aria-label={t('Verwijderen')+': '+i.title} onClick={()=>void remove(i)}><Trash2 size={15}/></button>}</li>;
  return <div className="mat">
-  <div className="page-head"><div><h1>{t('Lesmateriaal')}</h1><p className="muted">{t('De leerlijn per niveau, met de lessen erbij. Klik op een les om hem te openen. In het klaslokaal vind je ze onder Slides.')}</p></div>
+  <div className="page-head ph tone-blue"><PageIcon icon={LibraryBig}/><div><h1>{t('Lesmateriaal')}</h1><p className="muted">{t('De leerlijn per niveau, met de lessen erbij. Klik op een les om hem te openen. In het klaslokaal vind je ze onder Slides.')}</p></div>
    <div className="lib-up"><button type="button" className="button secondary" disabled={!!busy} onClick={()=>input.current?.click()}><Upload size={16}/> {busy||t('Lessen uploaden')}</button>
     <input ref={input} type="file" multiple hidden accept=".zip,.pdf" onChange={e=>{const f=[...(e.target.files||[])];e.target.value='';void upload(f)}}/>
     {admin&&<label className="lib-all"><input type="checkbox" checked={all} onChange={e=>setAll(e.target.checked)}/> {t('Voor alle docenten')}</label>}</div></div>

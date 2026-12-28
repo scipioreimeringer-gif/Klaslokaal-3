@@ -501,3 +501,13 @@ Geen SQL en geen AI. Scipio: "Ja, bouw alles".
 - Docenten worden al door de beheerder goedgekeurd; een aanvraag alleen geeft geen AI.
 - Het oude klaslokaalwachtwoord (`KLAS_PASSWORD`) opent `/api/ai` niet meer; dat kan alleen een ingelogde docent.
 - SQL: `supabase/v213.sql` (na v200). Zonder die SQL blijft de regel van v200 gelden.
+
+## v214 — Levendiger (28 december 2026)
+Wens eigenaar: "sommige dingen zien er een beetje saai uit", "zet alles maar live". Geen SQL, geen AI.
+- Kop per pagina: `page-head ph tone-…` met `components/PageIcon.tsx`. Een nieuwe pagina krijgt ook zo'n kop; Agenda houdt de eigen donkere kop.
+- Klaslokaal: volgende les bovenaan, vlag per taal, en geen "Nog geen leerlingen" meer tijdens het laden. Eerste geplande les per kaart: `components/useNextStarts.ts`.
+- Mijn docenten: één kaart per docent met de talen eronder.
+- Betalingen van de leerling: `lib/myPayments.ts` (nu te betalen, wacht op bevestiging, komend, betaald). Een geannuleerde les telt niet meer als te betalen, net als bij de docent.
+- Flashcards: in het midden, stapeltje, een kleur per kaart. Elke kaart is een nieuw element: terugdraaien liet eerst even het volgende antwoord zien.
+- "Soort onbekend" heet nu "Spelletjes". Lege agendadagen zijn op de telefoon één regel.
+- Homepage: drie vragen om zelf te proberen (`lib/landing/tryIt.ts`), vaste zinnen, er wordt niets opgeslagen.

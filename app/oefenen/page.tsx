@@ -5,6 +5,7 @@ import {useRouter} from 'next/navigation';
 import {Gamepad2,Sparkles,Settings2} from 'lucide-react';
 import {OpenHomeworkCard} from '../../components/OpenHomework';
 import Nav from '../../components/Nav';
+import {PageIcon} from '../../components/PageIcon';
 import {useMyStudentProfiles} from '../../components/StudentPortal';
 import {TeacherTabs,useMyLanguageCards} from '../../components/Languages';
 import {useLearnerPrefs} from '../../components/LearnerPrefs';
@@ -42,7 +43,7 @@ function Page(){
  const level:Lvl=pick==='mine'?ownLevel:pick;
  const switchTo=(c:string)=>{prefs.setActive(c);if(wanted)router.replace('/oefenen')};
  return <>
-  <h1 className="h-compact">{t("Oefenen")}</h1>
+  <div className="page-head ph tone-violet"><PageIcon icon={Gamepad2}/><div><h1>{t("Oefenen")}</h1><p className="muted">{t('Elke dag een beetje werkt het best.')}</p></div></div>
   {!loaded||!mine.loaded?<div className="loader small"/>:!card?<section className="card"><p>{t("Nog geen leerlingprofiel gekoppeld. Vraag je docent om je toe te voegen.")}</p></section>:<>
    <section className="pr-bar" aria-label={t('Taal en niveau')}>
     <div className="pr-pick"><span className="label">{t('Oefenen in')}</span>
