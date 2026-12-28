@@ -12,7 +12,7 @@ import {fits, type Word} from '../lib/wordex/plan';
 import {filled, judge, nearText, type Exercise, type Mark} from '../lib/wordex/check';
 import {helpFor, viewOf} from '../lib/wordex/steps';
 import type {Note} from '../lib/grammar';
-import {HINTS, MAX_TOPICS, readyTopics, TOPICS, topicTitle, type TopicCode} from '../lib/wordex/topics';
+import {HINTS, LEVELS, MAX_TOPICS, readyTopics, TOPICS, topicTitle, type TopicCode} from '../lib/wordex/topics';
 import {ExplainLangSelect, NoteList, useExplainLang} from './ExplainLang';
 import {PER_DAY, PER_DAY_CHOICES, pickDaily, stockDays} from '../lib/wordex/daily';
 import type {Combo} from '../lib/wordex/plan';
@@ -125,8 +125,9 @@ function Exercises({studentId, lang, onMissing}: {studentId: string; lang: strin
   return <div className="we">
     <p className="muted small">{t('Je leerling ziet deze oefeningen nog niet. Kies grammatica, maak oefeningen en probeer ze zelf.')}</p>
     <h4 id="we-h">{t('Grammatica ({0} van {1})', topics.length, MAX_TOPICS)}</h4>
-    <div className="gram-pick" role="group" aria-labelledby="we-h">{TOPICS.filter(x => x.lang === lang && x.ready).map(x => { const on = topics.includes(x.code);
-      return <button key={x.code} type="button" className={on ? 'on' : ''} aria-pressed={on} disabled={!on && full} onClick={() => void toggle(x.code)}>{on && <Check size={14} aria-hidden/>}<span>{t(x.title)}</span></button>; })}</div>
+    {LEVELS.map(level => ({level, list: TOPICS.filter(x => x.lang === lang && x.ready && x.level === level)})).filter(g => g.list.length).map(g => <div key={g.level} className="gram-level"><b className="muted small" id={'we-' + g.level}>{g.level}</b>
+      <div className="gram-pick" role="group" aria-labelledby={'we-h we-' + g.level}>{g.list.map(x => { const on = topics.includes(x.code);
+        return <button key={x.code} type="button" className={on ? 'on' : ''} aria-pressed={on} disabled={!on && full} onClick={() => void toggle(x.code)}>{on && <Check size={14} aria-hidden/>}<span>{t(x.title)}</span></button>; })}</div></div>)}
     {!topics.length && <p className="muted small">{t('Niets gekozen: je leerling oefent alleen de woorden.')}</p>}
     {wrong.length > 0 && <><h4>{t('Fouten uit de les')}</h4><ul className="gram-errs">{wrong.map(f => { const on = topics.includes(f.topic); return <li key={f.topic}><b>{t(topicTitle(f.topic))}</b> <span className="muted">{f.count}×</span><small>{f.original} → <b>{f.corrected}</b></small>
       {on ? <small className="muted"><Check size={13} aria-hidden/> {t('Komt vaker terug in de oefeningen')}</small> : full ? <small className="muted">{t('Zet eerst een ander onderwerp uit om dit te oefenen.')}</small>

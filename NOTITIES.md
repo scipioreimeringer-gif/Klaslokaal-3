@@ -408,5 +408,6 @@ Pas aan voor leerlingen na uitdrukkelijk akkoord.
 - Bronnen: aangevinkte grammatica per leerling, goedgekeurde woorden en zekere fouten uit gepubliceerde lesverslagen (`lib/wordex/mistakes.ts`). Een fout over niet-aangevinkte grammatica staat als voorstel bij de docent.
 - Grammatica komt alleen uit vaste zinnen die de eigenaar goedkeurde (`lib/wordex/bank.ts`, `bankGap.ts`, `APPROVED`; 220 goedgekeurd op 27 december 2026). Woordenschat gaat nog via OpenAI. Geen testrondes meer die OpenAI-tegoed kosten.
 - De overige 15 onderwerpen (nr 221-400, `lib/wordex/bankMore.ts`) zijn geschreven maar verborgen tot de eigenaar ze goedkeurt: dan nummers in `APPROVED` en `ready: true` in `topics.ts`.
+- v196 (28 dec): de rest van de leerlijn (A1 t/m C1), 39 onderwerpen en 492 zinnen (nr 401-892, `lib/wordex/bankRest.ts`), plus de 180 van `bankMore.ts` (nr 221-400): alles verborgen tot akkoord. Dan: nummers in APPROVED, `ready: true` in topics.ts, `supabase/v196.sql` uitvoeren (na v195). Een goed gemaakte vaste zin komt niet terug; één onderwerp is na 1 tot 4 dagen op.
 - SQL: `supabase/v195.sql` (na v165; het nummer v192 is bij de eigenaar al gebruikt voor v194). Zonder deze stap worden vaste zinnen niet bewaard en komen er alleen woordoefeningen.
 - Leerlingen zien nog niets: `word_practice.enabled` staat uit.
