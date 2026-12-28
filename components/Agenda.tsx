@@ -24,6 +24,7 @@ import {useAuth} from './Auth';
 import {Avatar} from './Avatar';
 import {UpcomingList,type UpRow} from './UpcomingList';
 import {Flag} from './Flag';
+import {AppleCalendar} from './AppleCalendar';
 import {calendarApi,GoogleCalendarPanel,requestCalendarSync} from './GoogleCalendar';
 import {PreplyShield} from './PreplyShield';
 import {PayIcon,LessonPayment,useBillingEnabled} from './Payments';
@@ -299,7 +300,7 @@ const [avail,setAvail]=useState(false);const [booking,setBooking]=useState(!!ope
   {avail&&<AvailabilityForm onClose={()=>setAvail(false)}/>}
   {booking&&<BookingForm relations={learnRels} teacherName={teacherName} tz={tz} onClose={()=>setBooking(false)} onBooked={()=>{setBooking(false);changed()}}/>}
   {/* v124: the connection itself is always visible (it was hidden under "Meer opties") */}
-  {ready&&<div className="agenda-gcal"><GoogleCalendarPanel onSynced={reload}/>{canTeach&&<PreplyShield onSynced={reload}/>}</div>}
+  {ready&&<div className="agenda-gcal"><GoogleCalendarPanel onSynced={reload}/>{canTeach&&<PreplyShield onSynced={reload}/>}<AppleCalendar/></div>}
   <details className="agenda-more"><summary>{t('Meer opties')}</summary>
    <label className="row small muted"><input type="checkbox" checked={showCancelled} onChange={e=>setShowCancelled(e.target.checked)}/> {t('Geannuleerde tonen')}</label>
    <label className="muted small agenda-tz">{t('Tijdzone')}: <Sel className="field inline" value={tz} onChange={e=>setTz(e.target.value)}>{(zones.includes(tz)?zones:[tz,...zones]).map(z=><option key={z} value={z}>{z.replace(/_/g,' ')}</option>)}</Sel></label>
