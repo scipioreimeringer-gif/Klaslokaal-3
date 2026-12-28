@@ -488,3 +488,10 @@ Geen SQL en geen AI. Scipio: "Ja, bouw alles".
 - **Grammaticaniveaus** zijn inklapbaar; open staan het niveau van de leerling en niveaus met een keuze.
 - **Fouten nog een keer** op het eindscherm (`toRedo`): er wordt niets opgeslagen, het eerste antwoord telt.
 - **Herinnering:** `components/Reminder.tsx`, `lib/reminder.ts`, `/api/practice/reminder`: een dagelijkse afspraak in de eigen agenda.
+
+## v212 — rustigere schermen (28 december 2026)
+- Leerlingpagina van de docent: één kaart "Dagelijkse oefeningen". De schakelaar "Vaste, gecontroleerde zinnen" (`word_practice.enabled`) bepaalt welke instellingen je ziet: aan = `WordExercises`, uit = `GrammarChoice` (AI-vragen) en de vaste zinnen ingeklapt om te proberen.
+- Oefenen toont alleen spelletjes die nu kunnen, met één regel over wat er met meer woorden bijkomt.
+- Voortgang: vier cijfers, de rest onder "Meer cijfers" (`StatsView`, ook bij de docent).
+- Lessen tellen heeft één regel: `withoutClass` in `lib/stats.ts`, gebruikt door `lessonsGiven`, `lessonBook` en `useStats` (`given`). XP en mijlpalen tellen nog steeds alleen lessen in het klaslokaal (`lessons`).
+- Homepage even breed als de kop. Geen SQL, geen AI.

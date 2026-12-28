@@ -48,5 +48,5 @@ test('v155: choose grammar, make exercises, try them as a student, report; also 
 });
 test('v160: before the SQL has been run there is no trial card and the page works', async ({page}) => {
   const {nl} = await relations(); let asked = 0; await page.route('**/rest/v1/student_topics*', r => { asked++; return r.fulfill({status: 404, json: {code: 'PGRST205', message: 'Could not find the table'}}); });
-  await page.goto(`/leerlingen?student=${nl}`); await expect.poll(() => asked, {timeout: 25_000}).toBeGreaterThan(0); await expect(page.getByText('Nieuwe oefeningen (proef)')).toHaveCount(0); await expect(page.locator('.card').first()).toBeVisible();
+  await page.goto(`/leerlingen?student=${nl}`); await expect.poll(() => asked, {timeout: 25_000}).toBeGreaterThan(0); await expect(page.locator('.we')).toHaveCount(0); await expect(page.locator('.card').first()).toBeVisible();
 });

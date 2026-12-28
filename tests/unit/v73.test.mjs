@@ -27,7 +27,7 @@ test('statistics: only measured values, period filter, streaks, words in bank â‰
   assert.ok(correctPerWeek([], 8, NOW).every(p => p.value === 0) && wordGrowth([], 6, new Date(NOW)).length === 6);
   const prog = read('components/Progress.tsx');
   assert.ok(!/authedPost|askFast|\/api\/ai/.test(prog), 'statistics use no AI');
-  assert.match(prog, /Oefentijd wordt nog niet betrouwbaar gemeten/, 'unmeasured practice time is said, not invented');
+  assert.doesNotMatch(prog, /label=\{t\('Oefentijd/, 'v212: practice time is not measured, so it is not shown');
   assert.match(prog, /e\.status!=='rejected'&&!e\.later&&e\.certainty==='certain'/, 'Werkpunten: only certain, teacher-kept mistakes');
 });
 
