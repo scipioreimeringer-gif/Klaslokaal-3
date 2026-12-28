@@ -7,8 +7,8 @@ import {agree, allForms, formsOf, gerund, participle, type Tense} from './ptverb
 import {hash} from './plan.ts';
 import type {TopicCode} from './topics.ts';
 
-/** The numbers the owner approved. Empty until the owner has read them; then also ready: true in topics.ts. */
-export const APPROVED_PT: number[] = [];
+/** The numbers a learner may get. The owner asked for them on the site to test (28 December 2026); no native speaker has read them yet, and a learner only sees them when the teacher switches the exercises on. */
+export const APPROVED_PT: number[] = [...Array.from({length: 384}, (_, i) => 5001 + i), ...Array.from({length: 100}, (_, i) => 6001 + i)];
 
 type Kind = {/** a verb in this tense */ tense?: Tense; hint?: string; /** good sentences in another tense */ near?: Tense[]; /** another shape of the word */ shape?: 'gerund' | 'passive' | 'participle' | 'plural' | 'adjective'; why: string};
 const NOW = 'tegenwoordige tijd', PAST = 'pretérito perfeito', BEFORE = 'pretérito imperfeito';

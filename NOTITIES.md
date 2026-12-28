@@ -416,4 +416,9 @@ Pas aan voor leerlingen na uitdrukkelijk akkoord.
 - Zelfde opzet als Nederlands: aangevinkte grammatica, eigen woorden en fouten uit gepubliceerde lesverslagen. 32 onderwerpen (A1 tot en met B2) met 384 vaste zinnen, nr 5001-5384, en 100 zinnen bij woorden uit de ingebouwde lijst, nr 6001-6100 (`lib/wordex/bankPt.ts`).
 - Voor Portugees gaat er niets naar OpenAI, ook niet voor woorden. Een eigen woord zonder zin in `PT_WORDS` krijgt dus geen oefening.
 - De code maakt alle werkwoordsvormen (`lib/wordex/ptverb.ts`) en controleert elk antwoord daarmee.
-- Verborgen tot de eigenaar de zinnen goedkeurt: dan nummers in `APPROVED_PT` en `ready: true` in `topics.ts`. SQL: `supabase/v197.sql` (na v195).
+- Op de site gezet om te testen (eigenaar, 28 december 2026: "zet alles op main, ik test het daarop"). Geen moedertaalspreker heeft de zinnen nog gelezen. Een leerling ziet niets zolang de oefeningen voor die leerling uit staan. SQL: `supabase/v197.sql` (na v195).
+
+## v198 — leerlingdashboard: elke dag oefenen staat voorop (wens eigenaar 27 december 2026)
+- Volgorde: dagelijkse oefeningen (groot, links), volgende les (rechts), open huiswerk, dan "Mijn voortgang" met vier cijfers. Schermdelen in `components/StudentToday.tsx`.
+- Mijn talen, betalingen en docenten staan niet meer op het dashboard, wel in het menu. Alleen een onbetaalde les geeft nog een regel. "Taal toevoegen" staat in het menu en opent Instellingen.
+- De cijfers komen uit `useStats` en `motivationOf` (zelfde als Voortgang). Geen SQL, geen AI.
