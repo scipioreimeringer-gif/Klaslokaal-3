@@ -1103,7 +1103,7 @@ html[data-theme="dark"] .v53-views button,html[data-theme="dark"] .v53-seg butto
 <div class="ov" id="recStartOv" hidden data-teacher>
   <div class="dlg">
     <h2>Les opnemen?</h2>
-    <p class="muted">Er wordt alleen <b>audio</b> opgenomen: jouw microfoon en die van je leerling. Je leerling krijgt eerst een verzoek en moet zelf toestemming geven. Tijdens de opname zien jullie allebei een rode indicator en kan ieder van jullie de opname stoppen.</p>
+    <p class="muted">Er wordt alleen <b>audio</b> opgenomen, en alleen de microfoon van je leerling. Jouw stem wordt niet opgenomen. Je leerling krijgt eerst een verzoek en moet zelf toestemming geven. Tijdens de opname zien jullie allebei een rode indicator en kan ieder van jullie de opname stoppen.</p>
     <p class="muted">De opname wordt privé opgeslagen bij deze leerling. Alleen jij en je leerling kunnen hem beluisteren en verwijderen.</p>
     <label class="consent"><input type="checkbox" id="recAiT" checked> Ook vragen om toestemming voor een <b>AI-lesverslag</b>: na de les wordt de opname automatisch omgezet in tekst en verwerkt tot een verslag met woorden, verbeterpunten en oefeningen. Het verslag wordt direct gedeeld met je leerling; jij kunt het daarna aanpassen of verbergen.</label>
     <div class="row"><button class="btn primary" id="recStartYes" type="button">Ik stem in, vraag mijn leerling</button><button class="btn ghost" id="recStartNo" type="button">Annuleren</button></div>
@@ -1112,7 +1112,7 @@ html[data-theme="dark"] .v53-views button,html[data-theme="dark"] .v53-seg butto
 <div class="ov" id="recOv" hidden>
   <div class="dlg">
     <h2>Mag deze les worden opgenomen?</h2>
-    <p class="muted">Je docent wil een <b>audio-opname</b> maken van deze les: jouw stem en die van je docent. De opname wordt privé opgeslagen in jouw leerlingprofiel. Alleen jij en je docent kunnen hem beluisteren, en jullie kunnen hem allebei verwijderen.</p>
+    <p class="muted">Je docent wil een <b>audio-opname</b> maken van deze les. Alleen jouw microfoon wordt opgenomen, niet de stem van je docent. De opname wordt privé opgeslagen in jouw leerlingprofiel. Alleen jij en je docent kunnen hem beluisteren, en jullie kunnen hem allebei verwijderen.</p>
     <p class="muted">Je kunt de opname op elk moment stoppen met de rode knop bovenaan.</p>
     <p class="consent" id="recAiWrap" hidden><input type="checkbox" id="recAiS" hidden> Je docent vraagt ook toestemming voor een <b>AI-lesverslag</b>: na de les wordt de opname automatisch omgezet in tekst (via OpenAI) en verwerkt tot een verslag met nieuwe woorden, verbeterpunten en oefeningen. Het verslag verschijnt vanzelf bij jouw lessen. Je kunt opname en verslag later verwijderen.</p>
     <div class="row"><button class="btn primary" id="recYes" type="button">Ja, ik geef toestemming</button><button class="btn ghost" id="recYesPlain" type="button" hidden>Alleen opnemen, zonder AI-verslag</button><button class="btn ghost" id="recNo" type="button">Nee, niet opnemen</button></div>
@@ -1380,8 +1380,8 @@ function onMessage(m){
 }
 
 /* =================================================================== OPNAME (v27)
-   Audio of teacher + student, mixed in the teacher's browser, ONLY after explicit
-   consent of both. Stored privately per student via the Lingavio bridge. */
+   v200: ONLY the audio of the student (the teacher's voice is never recorded), in the teacher's browser,
+   after explicit consent of both. Stored privately per student via the Lingavio bridge. */
 var REC = {on:false, asked:false, rec:null, ctx:null, dest:null, chunks:[], mime:"", startedAt:0, tConsent:null, sConsent:null, askT:null, maxT:null, finished:true};
 function recBadge(on){ $("recBadge").hidden = !on; document.body.classList.toggle("recording", !!on); var b = $("recBtn"); if(b){ b.classList.toggle("on", !!on); var l = b.querySelector(".lbl"); if(l) l.textContent = on ? "Stop opname" : "Opnemen"; } }
 function recSupported(){ return !!(window.MediaRecorder && (window.AudioContext || window.webkitAudioContext)); }
@@ -1403,15 +1403,13 @@ function recConsentReply(yes, ai){
   if(REC.askAi && !ai) toast("Opname zonder AI-analyse: je leerling gaf daarvoor geen toestemming");
   recStart();
 }
-/* v28: three recorders — "mix" for playback, plus separate teacher/student tracks (only with AI
-   consent) so the analysis can attribute speech to the right person. */
+/* v200: one recorder, connected to the student's stream only: the same file is played back and transcribed.
+   (Before: a mix plus separate teacher and student tracks.) */
 function recAddStream(s, who){
-  if(!REC.on || !REC.ctx || !s || !s.getAudioTracks().length) return false;
+  if(who !== "student" || !REC.on || !REC.ctx || !s || !s.getAudioTracks().length) return false;
   try{
     var src = REC.ctx.createMediaStreamSource(new MediaStream(s.getAudioTracks()));
     src.connect(REC.dest);
-    if(who === "teacher" && REC.destT) src.connect(REC.destT);
-    if(who === "student" && REC.destS) src.connect(REC.destS);
     return true;
   }catch(e){ return false; }
 }
@@ -1446,27 +1444,24 @@ function recStart(){
   try{
     var AC = window.AudioContext || window.webkitAudioContext, ctx = new AC();
     REC.ctx = ctx; REC.dest = ctx.createMediaStreamDestination(); REC.on = true;
-    var split = !!REC.aiS; /* separate tracks only when both consented to AI analysis */
-    REC.destT = split ? ctx.createMediaStreamDestination() : null; REC.destS = split ? ctx.createMediaStreamDestination() : null;
-    var mine = recAddStream(local, "teacher"), theirs = 0;
+    var theirs = 0;
     Object.keys(remoteStreams).forEach(function(k){ if(recAddStream(remoteStreams[k], "student")) theirs++; });
-    if(!mine && !theirs){ REC.on = false; ctx.close(); toast("Geen microfoon gevonden: er is niets om op te nemen"); send({t:"recoff"}); return; }
+    if(!theirs){ REC.on = false; ctx.close(); toast("Geen microfoon van je leerling ontvangen: er is niets om op te nemen"); send({t:"recoff"}); return; }
     var mime = recMime();
     /* v58: the bridge, student, lesson and date are fixed at the start, so a save while leaving (or later) still goes
        to the right student and lesson, also when the app already left this classroom */
     var br = bridge();
     REC.bridge = br; REC.sid = "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
     REC.meta = {sid:REC.sid, studentId:br && br.studentId, lessonId:(br && br.lessonId) || null, lessonDate:recToday(), startedAt:Date.now(), lastAt:Date.now(),
-      mime:mime || "audio/webm", tConsent:REC.tConsent, sConsent:REC.sConsent, aiT:REC.aiS ? REC.aiT : null, aiS:REC.aiS || null, uploading:0};
+      mime:mime || "audio/webm", tConsent:REC.tConsent, sConsent:REC.sConsent, aiT:REC.aiS ? REC.aiT : null, aiS:REC.aiS || null, only:"student", uploading:0};
     if(br && br.studentId) recSaveMeta(REC.meta);
-    REC.parts = {mix:recMake(REC.dest.stream, 32000, mime, "mix")};
-    if(split){ REC.parts.teacher = recMake(REC.destT.stream, 24000, mime, "teacher"); REC.parts.student = recMake(REC.destS.stream, 24000, mime, "student"); }
+    REC.parts = {mix:recMake(REC.dest.stream, 24000, mime, "mix")}; /* the key stays "mix": recovery of saved pieces uses it */
     REC.pending = 0; REC.finished = false;
     Object.keys(REC.parts).forEach(function(k){ REC.parts[k].rec.start(1000); REC.pending++; });
     if(ctx.state === "suspended" && ctx.resume) ctx.resume();
     REC.mime = REC.parts.mix.rec.mimeType || mime || "audio/webm"; REC.startedAt = Date.now();
     recBadge(true); send({t:"recon"});
-    toast(theirs ? (split ? "Opname gestart (aparte sporen voor docent en leerling)" : "Opname gestart") : "Opname gestart, maar zonder geluid van je leerling (geen microfoon ontvangen)");
+    toast("Opname gestart (alleen de microfoon van je leerling)");
     clearTimeout(REC.maxT); REC.maxT = setTimeout(function(){ if(REC.on){ toast("Maximale opnameduur bereikt (2,5 uur)"); recStop(); } }, 150 * 60 * 1000);
   }catch(e){ REC.on = false; recBadge(false); send({t:"recoff"}); toast("Opname kon niet starten: " + ((e && e.message) || e)); }
 }
@@ -1486,10 +1481,10 @@ function recFinish(leaving){
   if(REC.finished) return; REC.finished = true;
   var type = (REC.mime || "audio/webm").split(";")[0], parts = REC.parts || {};
   function blobOf(k){ return parts[k] ? new Blob(parts[k].chunks, {type:type}) : null; }
-  var blob = blobOf("mix") || new Blob([], {type:type}), tracks = {teacher:blobOf("teacher"), student:blobOf("student")};
+  var blob = blobOf("mix") || new Blob([], {type:type}), tracks = null;
   REC.parts = null;
   try{ if(REC.ctx) REC.ctx.close(); }catch(e){}
-  REC.ctx = null; REC.dest = null; REC.destT = null; REC.destS = null;
+  REC.ctx = null; REC.dest = null;
   var dur = (Date.now() - REC.startedAt) / 1000, meta = REC.meta, sid = REC.sid;
   REC.meta = null; REC.sid = null;
   if(!blob.size){ toast("De opname was leeg"); if(sid) recForget(sid); return; }
@@ -1497,14 +1492,14 @@ function recFinish(leaving){
   if(!b){ if(leaving) return; recDownload(blob); alert("Online opslaan niet beschikbaar. De opname is als bestand gedownload."); return; }
   toast("Opname veilig opslaan...");
   if(meta){ meta.uploading = Date.now(); recSaveMeta(meta); }
-  recUpload(b, blob, tracks, dur, meta || {tConsent:REC.tConsent, sConsent:REC.sConsent, aiT:REC.aiS ? REC.aiT : null, aiS:REC.aiS}).then(function(r){
+  recUpload(b, blob, tracks, dur, meta || {tConsent:REC.tConsent, sConsent:REC.sConsent, aiT:REC.aiS ? REC.aiT : null, aiS:REC.aiS, only:"student"}).then(function(r){
     if(r && r.ok){ if(sid) recForget(sid); toast(r.analysis === "started" ? "Opname opgeslagen. Het AI-lesverslag wordt gemaakt en daarna automatisch gedeeld met je leerling." : r.analysis ? "Opname opgeslagen. " + r.analysis : "Opname opgeslagen bij deze leerling"); }
     else if(!leaving){ recDownload(blob); alert("Online opslaan mislukt (" + ((r && r.error) || "onbekende fout") + "). De opname is als bestand gedownload, zodat er niets verloren gaat. Lingavio probeert het de volgende keer ook zelf opnieuw."); }
   }).catch(function(e){ if(!leaving){ recDownload(blob); alert("Online opslaan mislukt (" + ((e && e.message) || e) + "). De opname is als bestand gedownload."); } });
 }
 function recUpload(b, blob, tracks, dur, m){
   return b.uploadRecording(blob, {durationSeconds:dur, teacherConsentAt:m.tConsent, studentConsentAt:m.sConsent, aiTeacherAt:m.aiS ? m.aiT : null, aiStudentAt:m.aiS || null,
-    lessonDate:m.lessonDate || null, lessonId:m.lessonId || null}, tracks);
+    lessonDate:m.lessonDate || null, lessonId:m.lessonId || null, studentOnly:m.only === "student"}, tracks);
 }
 /* v58: recordings of an earlier lesson with this student that were not saved (tab closed, crash, no internet) are
    saved now — with their own date and lesson, never twice (removed here after a successful upload) */

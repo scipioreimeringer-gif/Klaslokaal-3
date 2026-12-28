@@ -428,3 +428,9 @@ Pas aan voor leerlingen na uitdrukkelijk akkoord.
 - **Verborgen**: `EN_ON = false` in `lib/wordex/topics.ts`. Docent en leerling zien niets tot de eigenaar akkoord geeft. Dan eerst `supabase/v199.sql` (na v195), daarna `EN_ON = true`.
 - Volgende taal: een bestand zoals `bankEn.ts` (zinnen, regels, werkwoordsvormen), een regel in `lib/wordex/langs.ts`, de onderwerpen in `topics.ts`, een functie in `mistakes.ts`, vertalingen en SQL. `lib/wordex/fixed.ts` blijft gelijk.
 - Een andere tijd die ook een goede zin geeft, wordt niet fout gerekend ("Goede zin, maar ..."). Korte en lange vormen (don't, do not) zijn allebei goed. Geen moedertaalspreker heeft de zinnen gelezen.
+
+## v200 — alleen de microfoon van de leerling opnemen (wens eigenaar 28 december 2026)
+- De opname bevat alleen het geluid van de leerling. De stem van de docent wordt niet opgenomen, bewaard of uitgeschreven. Eén bestand: `student_track_path` = `storage_path` (zo herkent `isStudentOnly` het). Geen SQL.
+- Uitschrijven kost daardoor de helft (één spoor in plaats van twee). De fouten blijven "zeker": elke regel is van de leerling (`studentOnly` in `lib/analysis/core.ts`).
+- Het verslag mist de vragen, uitleg en verbeteringen van de docent. "Behandeld" en nieuwe woorden komen uit lesdoelen, notities, bord en wat de leerling zelf zegt. Spreektijd van de docent wordt niet meer gemeten.
+- Oude opnames (met docentspoor) en geïmporteerde audio werken zoals voorheen.
