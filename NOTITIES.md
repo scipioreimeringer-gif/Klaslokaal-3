@@ -466,3 +466,17 @@ Pas aan voor leerlingen na uitdrukkelijk akkoord.
 - Een zin verklapt het antwoord van een latere zin niet meer (`hideAnswers` in `lib/wordex/session.ts`); zinnen die elkaar verklapten zijn herschreven. Ook 30 Nederlandse, 3 Portugese en 1 Engelse woordzin verbeterd.
 - C1: 12 van de 24 keuzes met twee antwoorden hebben er nu drie. De andere 12 gaan over enkelvoud of meervoud; daar zijn er maar twee.
 - Telefoon: de knoppen onder een flashcard vielen achter het menu. Binnen de dagelijkse route één titel, balk en kruisje. Zachte kleur bij een fout, ook bij lesfouten. De tijd ("tegenwoordige tijd") staat bij Portugees en Engels in de uitlegtaal.
+
+## v211 — Zes verbeteringen aan de dagelijkse oefeningen (28 december 2026)
+Geen SQL en geen AI. Scipio: "Ja, bouw alles".
+- **Docent, tabblad Overzicht:** `components/PracticeReview.tsx` + `lib/practiceReview.ts`: wat is de laatste 14 dagen geoefend en wat ging
+  minstens twee keer fout, met het laatste voorbeeld. Vervangt de twee lijsten van altijd in `TeacherDailyOverview`; moeilijke woorden van
+  langer geleden staan nog onder Oefenresultaten.
+- **Luisterknop:** `components/Listen.tsx` + `lib/speech.ts`, met de stem van het apparaat. Zonder stem voor de taal is er geen knop;
+  Portugees alleen met een Braziliaanse stem. Op een kaart nooit het antwoord voordat hij is omgedraaid.
+- **Betekenis in de eigen taal ("Uitleg in"):** `lib/wordex/meanings.ts`, vaste lijst bij de woorden met een vaste zin. Alleen wat je ziet
+  verandert; het antwoord en wat de docent terugziet niet. Eigen woorden van de docent zonder vaste zin houden hun eigen vertaling.
+  Een nieuw woord met een vaste zin krijgt ook een regel in deze lijst (de test faalt anders).
+- **Grammaticaniveaus** zijn inklapbaar; open staan het niveau van de leerling en niveaus met een keuze.
+- **Fouten nog een keer** op het eindscherm (`toRedo`): er wordt niets opgeslagen, het eerste antwoord telt.
+- **Herinnering:** `components/Reminder.tsx`, `lib/reminder.ts`, `/api/practice/reminder`: een dagelijkse afspraak in de eigen agenda.

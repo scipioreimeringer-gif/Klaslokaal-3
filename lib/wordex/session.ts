@@ -106,3 +106,8 @@ export function sessionItems<T extends Stocked>(o: {items: T[]; words: OwnWord[]
   return {words: hideAnswers([...w.due, ...w.fresh].map(x => stock.get(x.id)!).sort((a, b) => hash(a.id + o.day) - hash(b.id + o.day))), fresh: w.fresh,
     grammar: o.topics.map(topic => ({topic, items: topicOfToday({items: o.items, topic, count: size.grammar, day: o.day, seed: o.seed, schedule: o.schedule, wrong: o.wrong})})).filter(g => g.items.length)};
 }
+
+/** v211: the exercises of today that went wrong, for one more try at the end. With the most help again: they were not known. */
+export function toRedo<T extends {id: string; right?: number}>(r: {rounds: Round[]; redo?: string[]}): T[] {
+  const ids = new Set(r.redo || []); return r.rounds.filter(x => isWx(x.kind)).flatMap(x => (x.items || []) as T[]).filter(e => ids.has(e.id)).map(e => ({...e, right: 0}));
+}

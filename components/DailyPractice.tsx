@@ -363,31 +363,26 @@ function RoundDone({d, res, done}: {d: DailyData; res: {q: Question; ok: boolean
   return <div className="loader small"/>;
 }
 
-/** Teacher: per student, only stored facts — does the student practise, how much, which words and grammar stay hard. */
+/** Teacher: per student, only stored facts — does the student practise, how much (what goes wrong: PracticeReview). */
 export function TeacherDailyOverview({studentId}: {studentId: string}) {
-  const [d, setD] = useState<{sessions: Session[]; words: {term: string; wrong_count: number; correct_count: number}[]; items: {label: string; kind: string; wrong_count: number; correct_count: number}[]} | null | 'missing'>(null);
+  const [d, setD] = useState<{sessions: Session[]; any: boolean} | null | 'missing'>(null);
   useEffect(() => { let off = false; const db = supabase()!; void Promise.all([
     db.from('practice_sessions').select('created_at,score,total,details').eq('student_id', studentId).eq('kind', 'daily').order('created_at', {ascending: false}).limit(200),
-    db.from('vocab_items').select('term,wrong_count,correct_count').eq('student_id', studentId).gt('wrong_count', 0).order('wrong_count', {ascending: false}).limit(8),
-    db.from('practice_items').select('label,kind,wrong_count,correct_count').eq('student_id', studentId)]).then(([s, w, p]) => {
+    db.from('practice_items').select('item_key').eq('student_id', studentId).limit(1)]).then(([s, p]) => {
       if (off) return; if (p.error) { setD('missing'); return; }
-      setD({sessions: (s.data || []) as Session[], words: (w.data || []) as never, items: (p.data || []) as never}); }); return () => { off = true; }; }, [studentId]);
+      setD({sessions: (s.data || []) as Session[], any: !!p.data?.length}); }); return () => { off = true; }; }, [studentId]);
   if (d === null) return <div className="loader small"/>;
   if (d === 'missing') return <p className="muted small">{t('De dagelijkse oefening is nog niet ingesteld: voer supabase/v48.sql uit.')}</p>;
   const day = today(), days = [...new Set(d.sessions.map(x => x.details?.day || x.created_at.slice(0, 10)))];
   const last14 = Array.from({length: 14}, (_, k) => { const x = new Date(day + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() - 13 + k); return x.toISOString().slice(0, 10); });
   const tot = d.sessions.reduce((n, x) => n + x.total, 0), ok = d.sessions.reduce((n, x) => n + x.score, 0);
-  const byLabel = new Map<string, number>(); for (const it of d.items) if (it.kind === 'error' && it.wrong_count > 0 && it.label) byLabel.set(it.label, (byLabel.get(it.label) || 0) + it.wrong_count);
-  const grammar = [...byLabel.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6);
   // development: share of correct answers per week (last 4 weeks with practice), from stored sessions only
   const weeks = new Map<string, {ok: number; tot: number}>(); for (const x of d.sessions) { const dt = new Date(x.created_at); const wk = new Date(dt.getTime() - ((dt.getDay() + 6) % 7) * 86400e3).toISOString().slice(0, 10); const w = weeks.get(wk) || {ok: 0, tot: 0}; w.ok += x.score; w.tot += x.total; weeks.set(wk, w); }
   const trend = [...weeks.entries()].sort().slice(-4);
-  if (!d.sessions.length && !d.items.length) return <p className="muted small">{t('Je leerling heeft de dagelijkse oefeningen nog niet gedaan.')}</p>;
+  if (!d.sessions.length && !d.any) return <p className="muted small">{t('Je leerling heeft de dagelijkse oefeningen nog niet gedaan.')}</p>;
   return <div className="dp-teacher">
     <div className="dp-days" aria-label={t('Oefendagen, laatste 14 dagen')}>{last14.map(x => <span key={x} className={days.includes(x) ? 'on' : ''} title={new Date(x + 'T12:00:00').toLocaleDateString(locale(), {day: 'numeric', month: 'short'})}/>)}</div>
     <div className="dp-facts"><span><Flame size={13} aria-hidden/> {t('{0} dagen op rij met de dagelijkse oefeningen', streakOf(days, day))}</span><span>{t('{0} oefeningen voltooid', d.sessions.length)}</span>{tot > 0 && <span>{t('{0}% goed', Math.round(ok / tot * 100))}</span>}</div>
     {!!trend.length && <p className="muted small">{t('Per week:')} {trend.map(([wk, w]) => `${new Date(wk + 'T12:00:00').toLocaleDateString(locale(), {day: 'numeric', month: 'short'})} ${Math.round(w.ok / Math.max(1, w.tot) * 100)}%`).join(' · ')}</p>}
-    {!!d.words.length && <div className="dp-list"><h4>{t('Woorden die moeilijk blijven')}</h4><ul className="chips">{d.words.map(w => <li key={w.term}><b>{w.term}</b> <small className="muted">{w.wrong_count}✗ {w.correct_count}✓</small></li>)}</ul></div>}
-    {!!grammar.length && <div className="dp-list"><h4>{t('Terugkerende grammaticale fouten')}</h4><ul className="chips">{grammar.map(([l, n]) => <li key={l}>{l} <small className="muted">{n}✗</small></li>)}</ul></div>}
   </div>;
 }

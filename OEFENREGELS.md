@@ -107,6 +107,7 @@ Code: `lib/wordex/` (generator `plan.ts`, controle `check.ts`, stappen `steps.ts
 - **Woord zonder vaste zin (v207):** de betekenis en de eerste letter, zonder zin. Kost niets. Gekozen door Claude; de docent kan dit veranderen.
 - **Terugkomen (v207):** een woord na 3, 7 en 16 dagen en daarna na een maand; een vaste zin op zijn vroegst na 2 dagen, de langst geleden zin eerst. Niets hiervan gaat naar OpenAI.
 - **Niets verklappen (v209):** in een ronde staat het antwoord van een zin nooit in een zin die eerder kwam. Twee woordzinnen mogen elkaar niet allebei verklappen.
+- **Fouten nog een keer (v211):** na de laatste ronde kan de leerling de foute zinnen meteen opnieuw doen, met de meeste hulp. Dat telt niet mee en verandert niet wanneer iets terugkomt.
 - Andere talen krijgen later dezelfde opzet met passende grammatica.
 
 ## Feedbackrondes
