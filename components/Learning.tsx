@@ -3,7 +3,7 @@ import {useArrived,useSeen} from './useNotes';
 import {planBlocks,type Focus,type Why} from '../lib/homework/plan';
 import {Sel} from './Dropdown';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
-import {Plus,Trash2,Search,Check,X,RotateCcw,Shuffle,Eye,Sparkles,Layers,ListChecks,Keyboard,Puzzle,Trophy,Flag} from 'lucide-react';
+import {Plus,Trash2,Search,Check,X,RotateCcw,Shuffle,Eye,Sparkles,Layers,ListChecks,Keyboard,Puzzle,Trophy,Flag,BookOpen} from 'lucide-react';
 import {niceDate} from '../lib/data';
 import {supabase} from '../lib/supabase';
 import {addVocab,authedPost,loadVocab,loadGlosses,withMeaning,LEVELS,VOCAB_STATUS_LABEL,type VocabItem} from '../lib/learning';
@@ -229,22 +229,26 @@ export function VocabGames({studentId,lang,level,start}:{studentId:string|null;l
  if(game==='conjugate')return <TypeGame title={tt("Werkwoorden vervoegen")} intro={tt("Schrijf de juiste vorm van het werkwoord. Je ziet het hele werkwoord, de tijd en de persoon.")} kind="conjugate" items={sets.conjugate} ctx={ctx} onDone={done} conj/>;
  if(game==='errors')return <TypeGame title={tt("Fouten verbeteren")} intro={tt("Schrijf de hele zin opnieuw, zonder fout.")} kind="errors" items={sets.errors} ctx={ctx} onDone={done} long/>;
  const fromBank=sets.words.fromBank;
- const info=(k:GameKind)=>{const p=prog[k];return p?<small className="pr-stat">{tt('{0}× geoefend',p.sessions)}{p.pct!==null?' · '+tt('{0}% goed',p.pct):''}{p.last?' · '+new Date(p.last).toLocaleDateString(locale(),{day:'numeric',month:'short'}):''}</small>:null};
+ // v199: the bar shows how much went well; a game that was never played says so
+ const info=(k:GameKind)=>{const p=prog[k];return p?<span className="gt-stat">{p.pct!==null&&<i className="gt-bar" aria-hidden><i style={{width:p.pct+'%'}}/></i>}<small className="pr-stat">{p.pct!==null?tt('{0}% goed',p.pct)+' · ':''}{tt('{0}× geoefend',p.sessions)}{p.last?' · '+new Date(p.last).toLocaleDateString(locale(),{day:'numeric',month:'short'}):''}</small></span>:<span className="gt-stat"><small className="gt-new">{tt('Nog niet geoefend')}</small></span>};
  const often=[...new Set(Object.values(prog).flatMap(p=>p.often))].slice(0,8);
- const tile=(k:GameKind,icon:React.ReactNode,title:string,sub:string,ok:boolean,why:string)=><button key={k} className="game-tile" disabled={!ok} onClick={()=>setGame(k)}>{icon}<b>{title}</b><small>{ok?sub:why}</small>{info(k)}</button>;
+ const tile=(k:GameKind,icon:React.ReactNode,title:string,sub:string,ok:boolean,why:string)=><button key={k} className={'game-tile gt-'+k} disabled={!ok} onClick={()=>setGame(k)}><span className="gt-ic" aria-hidden>{icon}</span><b>{title}</b><small>{ok?sub:why}</small>{ok&&info(k)}</button>;
  const supported=hasGrammar(lang);
  return <div>
   {result&&<div className="game-result"><Trophy size={18}/> {result}</div>}
-  {studentId&&own!.length>0&&<p className="muted">{tt("{0} woorden staan klaar om te herhalen.", due)} <InfoTip text={tt("Twee keer “Ken ik” (of goed) en een woord rust een maand. Fout? Dan komt het snel terug.")}/></p>}
+  <div className="oef-line">{studentId&&own!.length>0&&<p className="muted">{tt("{0} woorden staan klaar om te herhalen.", due)} <InfoTip text={tt("Twee keer “Ken ik” (of goed) en een woord rust een maand. Fout? Dan komt het snel terug.")}/></p>}<ExplainLangSelect value={ex} onChange={setEx}/></div>
   {fromBank>0&&<p className="muted small pr-note"><Sparkles size={14}/> {own!.length?tt('Je woordenlijst heeft op dit niveau te weinig woorden; {0} woorden komen uit de oefenbank.',fromBank):tt('Nog geen eigen woorden: je oefent met woorden uit de oefenbank.')}</p>}
   {!studentId&&<p className="muted small pr-note">{tt('Zelfstudie: je oefent met de oefenbank. Resultaten worden bewaard zodra je een docent hebt voor deze taal.')}</p>}
-  <div className="row end"><ExplainLangSelect value={ex} onChange={setEx}/></div>
+  <h3 className="gt-h">{tt('Woorden')}</h3>
   <div className="game-grid">
    {tile('flashcards',<Layers size={24}/>,tt("Flashcards"),tt("Omdraaien en zelf beoordelen"),W.length>=2,tt("Nog niet genoeg woorden op dit niveau"))}
-   {studentId&&own!.length>0&&<button key="whole" className="game-tile whole" onClick={()=>setWhole(page)}><Layers size={24}/><b>{tt("Hele woordenbank")}</b><small>{tt("Alle woorden, ook beheerste: {0}–{1} van {2}",page*WHOLE+1,Math.min(own!.length,(page+1)*WHOLE),own!.length)}</small></button>}
+   {studentId&&own!.length>0&&<button key="whole" className="game-tile whole" onClick={()=>setWhole(page)}><span className="gt-ic" aria-hidden><BookOpen size={24}/></span><b>{tt("Hele woordenbank")}</b><small>{tt("Alle woorden, ook beheerste: {0}–{1} van {2}",page*WHOLE+1,Math.min(own!.length,(page+1)*WHOLE),own!.length)}</small></button>}
    {tile('quiz',<ListChecks size={24}/>,tt("Meerkeuzequiz"),levelNum(level)>=4?tt("Betekenis, uitdrukkingen en register"):tt("Kies de juiste vertaling"),W.length>=4,tt("Minstens 4 woorden nodig"))}
    {tile('typing',<Keyboard size={24}/>,tt("Vertaalspel"),tt("Schrijf het woord bij de betekenis"),W.length>=2,tt("Nog niet genoeg woorden op dit niveau"))}
    {tile('match',<Puzzle size={24}/>,tt("Woorden koppelen"),tt("Verbind woord en betekenis"),sets.pairs.cards.length>=3,tt("Nog niet genoeg woorden op dit niveau"))}
+  </div>
+  <h3 className="gt-h">{tt('Zinnen en grammatica')}</h3>
+  <div className="game-grid">
    {tile('sentence',<PenLine size={24}/>,tt("Zinnen aanvullen"),tt("Vul het ontbrekende woord in"),sets.sentence.length>0,supported?tt("Nog geen geschikte zinnen op dit niveau"):tt("Nodig: woorden met voorbeeldzin"))}
    {tile('conjugate',<Repeat size={24}/>,tt("Werkwoorden vervoegen"),levelNum(level)<=1?tt("Tegenwoordige tijd"):levelNum(level)===2?tt("Tegenwoordige en verleden tijden"):tt("Alle tijden, in zinnen"),sets.conjugate.length>0,tt("Beschikbaar voor Nederlands en Portugees"))}
    {tile('errors',<Wrench size={24}/>,tt("Fouten verbeteren"),errs.length?tt("Je eigen fouten uit goedgekeurde lesanalyses"):tt("Veelgemaakte fouten op jouw niveau"),sets.errors.length>0,tt("Nog geen goedgekeurde correcties"))}

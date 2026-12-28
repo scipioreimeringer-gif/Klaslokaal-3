@@ -1,0 +1,48 @@
+// v202: the private calendar link: only the own lessons, names only when asked, stops when unlinked.
+import {PGlite} from '@electric-sql/pglite';
+import {pgcrypto} from '@electric-sql/pglite/contrib/pgcrypto';
+import {readdirSync} from 'node:fs';
+import {sql, root, SUPABASE_EMULATION, MIGRATIONS, as} from './emulation.mjs';
+let passes = 0, failures = 0;
+const ok = (c, m) => { if (c) passes++; else failures++; console.log(`  ${c ? '✓' : '✗'} ${m}`); };
+const fails = async (f, re) => { try { await f(); return false; } catch (e) { if (!re.test(e.message)) console.log('    ' + e.message); return re.test(e.message); } };
+const pg = new PGlite({extensions: {pgcrypto}});
+await pg.exec(SUPABASE_EMULATION); await pg.exec('create role service_role');
+const versions = readdirSync(root + '/supabase').filter(f => /^v\d+\.sql$/.test(f)).sort((a, b) => parseInt(a.slice(1)) - parseInt(b.slice(1)));
+for (const f of [...MIGRATIONS, ...versions]) await pg.exec(sql(f));
+ok((await pg.exec(sql('v202.sql'))).at(-1).rows[0].klaar === true, 'twice = safe, ends with klaar = true');
+const [T, T2, U, X] = ['a1', 'a2', 'b1', 'b2'].map(x => '00000000-0000-0000-0000-0000000202' + x);
+await pg.exec(`insert into auth.users(id,email,email_confirmed_at) values ('${T}','t@x.test',now()),('${T2}','t2@x.test',now()),('${U}','u@x.test',now()),('${X}','x@x.test',now());
+  insert into public.profiles(id,email,role,full_name) values ('${T}','t@x.test','teacher','Esther'),('${T2}','t2@x.test','teacher','Bob'),('${U}','u@x.test','student','Ouder'),('${X}','x@x.test','student','X') on conflict (id) do update set role=excluded.role, full_name=excluded.full_name;`);
+const q = async (uid, text, p = []) => (await as(pg, uid, () => pg.query(text, p))).rows;
+// a calendar app: no login at all
+const anon = async (text, p = []) => { await pg.exec('begin; set local role anon'); try { return (await pg.query(text, p)).rows; } finally { await pg.exec('rollback'); } };
+const rel = async (t, email, name, uid, sub, sib = 0) => (await pg.query(`insert into public.students(teacher_id,email,name,curriculum_subject,level,user_id,sibling) values ($1,$2,$3,$4,'A2',$5,$6) returning id`, [t, email, name, sub, uid, sib])).rows[0].id;
+const val = await rel(T, 'u@x.test', 'Valerie', U, 'nl'), lars = await rel(T, 'u@x.test', 'Lars', U, 'nl', 1), xr = await rel(T2, 'x@x.test', 'Xavier', X, 'pt');
+await pg.exec('alter table public.lessons disable trigger user');
+const les = async (t, s, days, o = {}) => (await pg.query(`insert into public.lessons(student_id,teacher_id,starts_at,ends_at,status,only_student,created_by) values ($1,$2,now()+$3*interval '1 day',now()+$3*interval '1 day'+interval '1 hour',$4,$5,$2) returning id`, [s, t, days, o.status || 'scheduled', o.only || null])).rows[0].id;
+const both = await les(T, val, 1), one = await les(T, val, 2, {only: lars}), other = await les(T2, xr, 1), gone = await les(T, val, 3, {status: 'cancelled'}); await les(T, val, -60);
+await pg.exec('alter table public.lessons enable trigger user');
+const set = async (u, on, names) => (await q(u, `select public.set_calendar_feed($1,$2) r`, [on, names]))[0].r;
+const feed = async token => { const [a] = await anon(`select public.calendar_feed($1) r`, [token]); await q(null, `select public.calendar_feed($1) r`, [token]); return a.r; };
+
+ok((await q(T, `select public.my_calendar_feed() r`))[0].r.on === false, 'nothing is shared until someone asks for it');
+const a = await set(T, true, false), f1 = await feed(a.token);
+ok(/^[0-9a-f]{64}$/.test(a.token) && a.read_at === null, 'a long random link, not fetched yet');
+ok(f1.items.map(i => i.item_id).join() === [both, one].join(), 'planned lessons in order; not cancelled, not two months old, not of another teacher');
+ok(!/Valerie|Lars|Esther|Xavier|@|student_id/.test(JSON.stringify(f1)), 'without names: no name, address or student id leaves the database');
+ok((await q(T, `select public.my_calendar_feed() r`))[0].r.read_at !== null, 'the owner sees that it was fetched');
+const b = await set(T, true, true), f2 = await feed(b.token);
+ok(b.token === a.token && f2.items[0].student_name === 'Lars & Valerie' && f2.items[1].student_name === 'Lars', 'names on: the same link; brother and sister together, or the one the lesson is for');
+ok(!/@|notes|price/.test(JSON.stringify(f2)), 'never an address, note or price');
+const u = await set(U, true, true), f3 = await feed(u.token);
+ok(f3.items.length === 2 && f3.items.every(i => i.kind === 'learn' && i.teacher_name === 'Esther' && !i.student_name), 'the learner gets the own lessons with the teacher');
+const o = await set(T2, true, true); ok((await feed(o.token)).items.map(i => i.item_id).join() === other, 'another account only its own');
+ok(await feed('0'.repeat(64)) === null && await feed('') === null && await feed(null) === null, 'an unknown code gives nothing');
+ok(await fails(() => q(T, `select * from public.calendar_feeds`), /permission denied/) && await fails(() => anon(`select * from public.calendar_feeds`), /permission denied/), 'nobody can read the codes directly');
+ok(await fails(() => anon(`select public.my_calendar_feed()`), /permission denied/) && await fails(() => anon(`select public.set_calendar_feed(true,true)`), /permission denied/), 'making a link needs a login');
+await set(T, false); ok(await feed(a.token) === null && await feed(o.token) !== null, 'unlinked = the link stops at once; the others stay');
+ok((await set(T, true, false)).token !== a.token, 'linking again gives a new link');
+await pg.exec(`delete from auth.users where id='${X}'`); await pg.exec(`delete from public.calendar_feeds where user_id='${T2}'`);
+const c = (await pg.query(`select confdeltype d from pg_constraint where conrelid='public.calendar_feeds'::regclass and contype='f'`)).rows; ok(c.length === 1 && c[0].d === 'c', 'the link goes with the account');
+console.log(`\n${passes} passed, ${failures} failed`); if (failures) process.exit(1);

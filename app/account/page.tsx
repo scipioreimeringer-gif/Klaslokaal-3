@@ -2,6 +2,7 @@
 import {useEffect,useState} from 'react';
 import Link from 'next/link';
 import {ChevronRight,FileText,Languages,LogOut,Mail,Plus,ShieldCheck,Trash2,UserRound} from 'lucide-react';
+import {AppleCalendar} from '../../components/AppleCalendar';
 import {GoogleCalendarPanel} from '../../components/GoogleCalendar';
 import {PreplyShield} from '../../components/PreplyShield';
 import {AppReminder} from '../../components/AppReminder';
@@ -68,7 +69,7 @@ function Page(){
   {mode==='student'&&<section className="card"><h3>{t("Mijn talen")}</h3><p className="muted">{t("Wissel van leertaal onderaan het menu, bij Mijn talen. Je voortgang per taal staat bij Voortgang.")}</p><Link className="button small" href="/voortgang">{t("Naar Voortgang")}</Link></section>}
   {mode==='student'&&<AppReminder/>}
   {mode==='student'&&<ChoicesCard/>}
-  {teacher&&user&&<section className="card"><h3>{t('Koppelingen')}</h3><div className="agenda-gcal"><GoogleCalendarPanel onSynced={()=>{}}/><PreplyShield onSynced={()=>{}}/></div></section>}
+  {teacher&&user&&<section className="card"><h3>{t('Koppelingen')}</h3><div className="agenda-gcal"><GoogleCalendarPanel onSynced={()=>{}}/><PreplyShield onSynced={()=>{}}/><AppleCalendar/></div></section>}
   <section className="card set-links">
    {role==='admin'&&<Link href="/beheer"><ShieldCheck size={17}/> <span>{t('Accounts beheren')}</span><ChevronRight size={16}/></Link>}
    <Link href="/privacy"><FileText size={17}/> <span>{t('Privacybeleid')}</span><ChevronRight size={16}/></Link>

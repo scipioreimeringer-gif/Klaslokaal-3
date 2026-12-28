@@ -2146,11 +2146,6 @@ html body .agenda-title{font-size:19px;font-weight:600}
 .hw-todo ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}.hw-todo li{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .hw-todo-t{font-weight:600}.hw-todo .button{justify-self:start}
 .warn-text{color:var(--tone-gold,#c7801a)}
-.oef-more{margin-top:14px;padding:0}
-.oef-more>summary{display:flex;align-items:center;gap:10px;padding:14px 16px;cursor:pointer;list-style:none}.oef-more>summary::-webkit-details-marker{display:none}
-.oef-more>summary span{display:grid}.oef-more>summary::after{content:'▾';margin-left:auto;color:var(--muted);transition:transform .15s}.oef-more[open]>summary::after{transform:rotate(180deg)}
-.oef-more>.games-card,.oef-more>.oef-self{padding:4px 16px 16px;border-top:1px solid var(--line)}
-@media (prefers-reduced-motion:reduce){.oef-more>summary::after{transition:none}}
 /* === v115: waiting bar (fast to 80 %, then slowly) === */
 .waitbar{position:relative;width:min(320px,100%);height:12px;border-radius:999px;background:#ece9fb;overflow:visible;margin:4px 0 18px}
 .waitbar>span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#6d5fe0,#2bb3a3);transition:width .2s linear;box-shadow:0 2px 8px rgba(109,95,224,.25)}
@@ -2800,6 +2795,26 @@ html body .mat .mat-sub{margin:6px 0 10px;font-family:var(--font-sans),sans-seri
 @media(max-width:640px){.mat-levels{grid-template-columns:repeat(3,1fr);gap:8px}.mat-levels button{padding:10px 12px}.mat-langs button{padding:0 12px;font-size:13.5px}.mat-tools>*,.mat-tools input{flex:1 1 100%}}
 @media(prefers-reduced-motion:reduce){.mat-levels button,.mat-lessons li{transition:none}.mat-levels button:hover{transform:none}}
 
+/* === v199: Oefenen: the exercises stand on the page at once (no fold), as large coloured tiles in two groups === */
+.oef-choose,.oef-self{margin-top:14px;padding:20px}
+.oef-head{display:flex;align-items:center;gap:14px;margin-bottom:14px}.oef-head>div{flex:1;min-width:0}html body .oef-head h2{margin:0;font-family:var(--font-sans),sans-serif;font-size:21px;font-weight:600;letter-spacing:-.01em;line-height:1.25}.oef-head p{margin:2px 0 0;font-size:14px}
+.oef-badge{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:15px;color:#fff;background:linear-gradient(135deg,#0f9a90,#0b6f7a)}.oef-self .oef-badge{background:linear-gradient(135deg,#7b6be0,#5546b8)}
+.oef-line{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}.oef-line p{margin:0}.oef-line>:last-child{margin-left:auto}
+html body .oef-choose .gt-h{margin:16px 0 8px;font-family:var(--font-sans),sans-serif;font-size:15px;font-weight:600;color:var(--ink-2)}
+.oef-choose .game-grid{grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.games-card.oef-choose .game-tile{--tc:var(--tone-teal);--tb:var(--tone-teal-bg);position:relative;overflow:hidden;grid-template-rows:auto auto 1fr auto;gap:3px;min-height:168px;padding:16px;border:1.5px solid color-mix(in srgb,var(--tc) 22%,#fff);border-radius:18px;background:linear-gradient(150deg,var(--tb),#fff 130%);box-shadow:none;font:inherit;cursor:pointer}
+.games-card.oef-choose .game-tile::after{content:'';position:absolute;right:-34px;top:-34px;width:112px;height:112px;border-radius:50%;background:var(--tc);opacity:.09;transition:transform .25s}
+.games-card.oef-choose .gt-flashcards,.games-card.oef-choose .gt-conjugate{--tc:var(--tone-violet);--tb:var(--tone-violet-bg)}.games-card.oef-choose .gt-quiz,.games-card.oef-choose .gt-sentence{--tc:var(--tone-blue);--tb:var(--tone-blue-bg)}
+.games-card.oef-choose .gt-typing{--tc:var(--tone-gold);--tb:var(--tone-gold-bg)}.games-card.oef-choose .gt-match{--tc:var(--tone-green);--tb:var(--tone-green-bg)}.games-card.oef-choose .gt-errors{--tc:var(--tone-coral);--tb:var(--tone-coral-bg)}
+.gt-ic{display:grid;place-items:center;width:46px;height:46px;margin-bottom:8px;border-radius:14px;background:var(--tc);transition:transform .2s}.games-card.oef-choose .gt-ic svg{color:#fff}
+.oef-choose .game-tile b{font-size:17px;font-weight:600;line-height:1.25;color:var(--ink)}.oef-choose .pr-note svg{flex:none}.games-card.oef-choose .game-tile>small{align-self:start;-webkit-line-clamp:3;font-size:13.5px;line-height:1.35;color:var(--ink-2)}
+.gt-stat{display:grid;gap:5px;margin-top:8px}.gt-bar{display:block;height:6px;border-radius:9px;overflow:hidden;background:color-mix(in srgb,var(--tc) 18%,#fff)}.gt-bar>i{display:block;height:100%;border-radius:9px;background:var(--tc)}
+.oef-choose .gt-stat small{font-size:12.5px;font-weight:600;color:color-mix(in srgb,var(--tc) 66%,#000)}
+.games-card.oef-choose .game-tile:not(:disabled):hover{transform:translateY(-3px);border-color:var(--tc);box-shadow:0 10px 24px color-mix(in srgb,var(--tc) 22%,transparent)}.oef-choose .game-tile:not(:disabled):hover .gt-ic{transform:rotate(-6deg)}.oef-choose .game-tile:not(:disabled):hover::after{transform:translate(-10px,10px)}
+.oef-choose .game-tile:focus-visible{outline:3px solid var(--tc);outline-offset:2px}.games-card.oef-choose .game-tile:disabled{cursor:default}
+.oef-self .hw-head{display:none}
+@media(max-width:640px){.oef-choose,.oef-self{padding:14px}.oef-head{flex-wrap:wrap;align-items:flex-start;gap:8px 10px}.oef-head>div{flex:1 1 calc(100% - 60px)}html body .oef-head h2{font-size:19px}.oef-head>.tag{margin-left:56px}.oef-choose .game-tile:last-child:nth-child(odd){grid-column:1/-1}.oef-choose .game-grid{grid-template-columns:1fr 1fr;gap:10px}.games-card.oef-choose .game-tile{min-height:0;padding:12px}.oef-choose .game-tile b{font-size:15.5px;overflow-wrap:anywhere}.gt-ic{width:40px;height:40px;margin-bottom:4px}}
+@media(prefers-reduced-motion:reduce){.gt-ic,.games-card.oef-choose .game-tile::after{transition:none}.oef-choose .game-tile:not(:disabled):hover,.oef-choose .game-tile:not(:disabled):hover .gt-ic,.oef-choose .game-tile:not(:disabled):hover::after{transform:none}}
 /* === v198: dashboard of the learner: today's exercises first and big, next lesson beside it, four figures below === */
 .student-home{gap:16px}.student-home .ov-top{grid-template-columns:minmax(0,1.75fr) minmax(280px,1fr);gap:16px}
 .ov-daily{display:grid;gap:10px;align-content:stretch}
@@ -2847,3 +2862,7 @@ html body .dh .dh-go:hover{background:#ffd873}.dh .dh-go:active{transform:transl
 @media(max-width:640px){.auth-mail input{font-size:16px}.lvl-list li .grow{flex:1 1 calc(100% - 50px)}.studentrow-main{flex:1 1 calc(100% - 64px)}.studentrow-main strong{overflow-wrap:break-word}}
 .app-time{display:flex;align-items:center;gap:10px;margin-top:12px}.app-time input{min-height:44px;padding:0 12px;border:1px solid var(--line-2);border-radius:12px;font:inherit;font-size:16px}
 .auth-more{display:block;width:100%;min-height:44px;margin-top:4px;border:0;background:none;color:var(--muted);font:inherit;font-size:14px;text-decoration:underline;cursor:pointer}
+
+/* === v202: on a phone the calendar panels stand in the page, so the menu below never covers their last button === */
+@media(max-width:700px){.gcal-pop{position:static;width:100%}}
+.apple-pop>.linklike{justify-self:start}
