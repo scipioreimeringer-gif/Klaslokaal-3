@@ -1,6 +1,7 @@
 -- =====================================================================
 -- v196 — the rest of the Dutch grammar, A1 to C1, for the word exercises (the owner, 28 December 2026).
--- Only new rows in practice_topics: the teacher can choose a topic once its sentences are approved and shown on the site.
+-- 1. New rows in practice_topics. 2. set_word_practice_enabled: the teacher switches the exercises on or off for one of the own
+--    students. Nothing is switched on here: every student stays off until the teacher does it.
 -- Additive and idempotent. Run after v195.sql. Ends with: klaar = true.
 -- =====================================================================
 insert into public.practice_topics (code, lang, title, sort) values
@@ -19,4 +20,16 @@ insert into public.practice_topics (code, lang, title, sort) values
   ('nl-pairs', 'nl', 'Zowel … als, niet alleen … maar ook', 63), ('nl-agreement', 'nl', 'Enkelvoud of meervoud bij het werkwoord', 64), ('nl-register', 'nl', 'Formeel en informeel', 65)
 on conflict (code) do nothing;
 
-select (select count(*) from public.practice_topics where lang = 'nl') >= 65 as klaar;
+create or replace function public.set_word_practice_enabled(p_student uuid, p_on boolean) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.is_student_teacher(p_student) then raise exception 'Not authorized'; end if;
+  if p_on is null then raise exception 'On or off'; end if;
+  insert into public.word_practice(student_id, enabled) values (p_student, p_on)
+    on conflict (student_id) do update set enabled = excluded.enabled, updated_at = now();
+end; $$;
+revoke all on function public.set_word_practice_enabled(uuid, boolean) from public, anon;
+grant execute on function public.set_word_practice_enabled(uuid, boolean) to authenticated;
+
+select (select count(*) from public.practice_topics where lang = 'nl') >= 65 and to_regprocedure('public.set_word_practice_enabled(uuid,boolean)') is not null
+  and exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'word_exercises' and column_name = 'vocab_id' and is_nullable = 'YES') as klaar;

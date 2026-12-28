@@ -292,7 +292,8 @@ with expected(v, kind, a, b) as (values
   (183,'function','lessons_only_student',''),
   (194,'function','vocab_srs',''),
   (194,'function','record_practice_item',''),
-  (195,'function','answer_word_exercise','')
+  (195,'function','answer_word_exercise',''),
+  (196,'function','set_word_practice_enabled','')
 ), found as (
   select e.*, case e.kind
     when 'table' then exists (select 1 from information_schema.tables t where t.table_schema='public' and t.table_name=e.a)

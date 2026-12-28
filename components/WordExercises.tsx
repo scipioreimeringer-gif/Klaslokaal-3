@@ -1,6 +1,6 @@
 'use client';
 // v155/v160: word exercises made in advance. Teacher: choose the grammar, make exercises, look at them with every
-// right answer, try them as the learner would. Students do not see them yet (database: word_practice.enabled).
+// right answer, try them as the learner would. A student sees them only when the teacher switches them on for that student (word_practice.enabled).
 import {useCallback, useEffect, useMemo, useState} from 'react';
 import {ArrowRight, Check, Flag, Lightbulb, Play, Plus, RotateCcw, Sparkles, Trash2, X} from 'lucide-react';
 import {supabase} from '../lib/supabase';
@@ -73,17 +73,18 @@ export function WordExercises({studentId, lang}: {studentId: string; lang: strin
   return <section className="card"><h3><Sparkles size={16}/> {t('Nieuwe oefeningen (proef)')}</h3><Exercises studentId={studentId} lang={lang} onMissing={() => setOff(true)}/></section>;
 }
 function Exercises({studentId, lang, onMissing}: {studentId: string; lang: string; onMissing: () => void}) {
-  const [words, setWords] = useState<Word[] | null>(null), [topics, setTopics] = useState<string[]>([]), [rows, setRows] = useState<Row[]>([]), [combos, setCombos] = useState<Combo[]>([]), [wrong, setWrong] = useState<Focus[]>([]), [size, setSize] = useState<number | null>(null);
+  const [words, setWords] = useState<Word[] | null>(null), [topics, setTopics] = useState<string[]>([]), [rows, setRows] = useState<Row[]>([]), [combos, setCombos] = useState<Combo[]>([]), [wrong, setWrong] = useState<Focus[]>([]), [size, setSize] = useState<number | null>(null), [live, setLive] = useState(false);
   const [busy, setBusy] = useState(false), [msg, setMsg] = useState(''), [err, setErr] = useState(''), [play, setPlay] = useState<Row[] | null>(null), [all, setAll] = useState(false), [fresh, setFresh] = useState<{level: string; list: BankItem[]}>({level: 'A1', list: []}), [adding, setAdding] = useState(false), [step, setStep] = useState(0);
   const load = useCallback(async () => {
     const db = supabase()!;
     const [v, s, e, c, p, st, every, asked, bank] = await Promise.all([db.from('vocab_items').select('id,term,translation,pos,grammar,lang,source,status').eq('student_id', studentId).not('approved_at', 'is', null).limit(2000),
       db.from('student_topics').select('topic').eq('student_id', studentId), db.from('word_exercises').select('*').eq('student_id', studentId).neq('status', 'removed').order('created_at', {ascending: false}).limit(500),
-      db.from('word_schedule').select('vocab_id,topic,step,due_on,done_at').eq('student_id', studentId).limit(3000), db.from('word_practice').select('per_day').eq('student_id', studentId).maybeSingle(),
+      db.from('word_schedule').select('vocab_id,topic,step,due_on,done_at').eq('student_id', studentId).limit(3000), db.from('word_practice').select('per_day,enabled').eq('student_id', studentId).maybeSingle(),
       db.from('students').select('level').eq('id', studentId).maybeSingle(), db.from('vocab_items').select('term').eq('student_id', studentId).limit(3000), db.from('vocab_suggestions').select('term').eq('student_id', studentId).limit(3000), loadBank(lang)]);
     if (v.error || s.error || e.error) { onMissing(); return; }
     setFresh({level: bankLevel(st.data?.level), list: st.error || every.error ? [] : levelWords(bank, st.data?.level, [...(every.data || []), ...(asked.data || [])].map(x => String(x.term)), NEW_WORDS, studentId)});   // also not what the teacher refused before
     setCombos((c.error ? [] : c.data || []) as Combo[]); setSize(c.error || p.error ? null : Number(p.data?.per_day) || PER_DAY);   // null = before v160.sql
+    setLive(!p.error && !!p.data?.enabled);
     const list = practisable((v.data || []) as (Word & {lang: string | null; source: string | null})[], lang).filter(w => !w.lang || w.lang === lang);
     setWrong(await loadFocus(db, studentId, list, lang, new Date().toLocaleDateString('en-CA')));   // v192: mistakes from the published lesson reports
     setWords(list); setTopics((s.data || []).map(x => String(x.topic))); setRows((e.data || []) as Row[]);
@@ -99,6 +100,8 @@ function Exercises({studentId, lang, onMissing}: {studentId: string; lang: strin
     const r = await supabase()!.rpc('set_practice_topics', {p_student: studentId, p_topics: next}); if (r.error) { setTopics(prev); setErr(t('Opslaan is niet gelukt. Probeer het opnieuw.')); }
   }
   async function resize(n: number) { const old = size; setSize(n); setErr(''); const r = await supabase()!.rpc('set_word_practice_size', {p_student: studentId, p_per_day: n}); if (r.error) { setSize(old); setErr(t('Opslaan is niet gelukt. Probeer het opnieuw.')); } }
+  /** The learner sees the exercises only after the teacher switched them on here (v196.sql); off by default. */
+  async function show(on: boolean) { setLive(on); setErr(''); setMsg(''); const r = await supabase()!.rpc('set_word_practice_enabled', {p_student: studentId, p_on: on}); if (r.error) { setLive(!on); setErr(t(/find the function|does not exist|PGRST202/i.test(r.error.message + r.error.code) ? 'Voer eerst supabase/v196.sql uit.' : 'Opslaan is niet gelukt. Probeer het opnieuw.')); } }
   async function make() {
     setBusy(true); setErr(''); setMsg('');
     try { const r = await authedPost<{made: number; asked: number; few: boolean; saved: boolean; error?: string}>(supabase()!, '/api/word-exercises', {studentId, count: 10, stream: true}); if (r.error) throw new Error(t(r.error));   // v192: stream keeps the connection open
@@ -123,7 +126,8 @@ function Exercises({studentId, lang, onMissing}: {studentId: string; lang: strin
       <button type="button" className="linklike small" onClick={() => void put(e, 'removed')}><Trash2 size={13} aria-hidden/> {t('Verwijderen')}</button></div></li>;
   if (play) return <WordPlayer items={play} lang={lang} studentId={studentId} onClose={() => setPlay(null)} onReport={report}/>;
   return <div className="we">
-    <p className="muted small">{t('Je leerling ziet deze oefeningen nog niet. Kies grammatica, maak oefeningen en probeer ze zelf.')}</p>
+    <p className="muted small">{t(live ? 'Je leerling krijgt deze oefeningen nu als dagelijkse oefeningen.' : 'Je leerling ziet deze oefeningen nog niet. Kies grammatica, maak oefeningen en probeer ze zelf.')}</p>
+    <label className="row small"><input type="checkbox" checked={live} onChange={e => void show(e.target.checked)}/> <b>{t('Laten zien aan deze leerling')}</b></label>
     <h4 id="we-h">{t('Grammatica ({0} van {1})', topics.length, MAX_TOPICS)}</h4>
     {LEVELS.map(level => ({level, list: TOPICS.filter(x => x.lang === lang && x.ready && x.level === level)})).filter(g => g.list.length).map(g => <div key={g.level} className="gram-level"><b className="muted small" id={'we-' + g.level}>{g.level}</b>
       <div className="gram-pick" role="group" aria-labelledby={'we-h we-' + g.level}>{g.list.map(x => { const on = topics.includes(x.code);
@@ -137,7 +141,7 @@ function Exercises({studentId, lang, onMissing}: {studentId: string; lang: strin
     <p className="muted small">{t('Een nieuw woord krijgt de betekenis en de eerste letter, daarna één van de twee en na drie keer goed zo min mogelijk hulp. Kan je leerling het dan nog, dan is het beheerst en komt het niet meer terug.')}</p>
     {fresh.list.length > 0 && <div className="notice small we-new"><b>{t('Nieuwe woorden op niveau {0}', fresh.level)}</b><p lang={lang}>{fresh.list.map(w => w.term).join(' · ')}</p>
       <button type="button" className="button small secondary" disabled={adding} onClick={() => void addWords()}><Plus size={14} aria-hidden/> {adding ? t('Toevoegen…') : t('Goedkeuren en toevoegen')}</button></div>}
-    <div className="row wrap"><button type="button" className="button small" disabled={busy || !words.length} onClick={() => void make()}><Sparkles size={14}/> {busy ? t('Oefeningen maken…') : t('10 oefeningen maken')}</button>
+    <div className="row wrap"><button type="button" className="button small" disabled={busy || (!words.length && !topics.length)} onClick={() => void make()}><Sparkles size={14}/> {busy ? t('Oefeningen maken…') : t('10 oefeningen maken')}</button>
       {today.length > 0 && <button type="button" className="button small secondary" onClick={() => setPlay(today.map(e => ({...e, right: step})))}><Play size={14}/> {t('Proberen als leerling')}</button>}
       {today.length > 0 && <Sel value={step} onChange={e => setStep(Number(e.target.value))} aria-label={t('Hoe goed kent de leerling de woorden?')}><option value={0}>{t('Nieuw: betekenis en eerste letter')}</option><option value={1}>{t('Eén keer goed: alleen de eerste letter')}</option><option value={3}>{t('Drie keer goed: alleen de zin')}</option></Sel>}</div>
     {size === null ? <p className="muted small">{t('Herhaling en aantal per dag: voer eerst supabase/{0}.sql uit.', 'v160')}</p>
