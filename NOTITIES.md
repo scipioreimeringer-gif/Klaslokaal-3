@@ -495,3 +495,9 @@ Geen SQL en geen AI. Scipio: "Ja, bouw alles".
 - Voortgang: vier cijfers, de rest onder "Meer cijfers" (`StatsView`, ook bij de docent).
 - Lessen tellen heeft één regel: `withoutClass` in `lib/stats.ts`, gebruikt door `lessonsGiven`, `lessonBook` en `useStats` (`given`). XP en mijlpalen tellen nog steeds alleen lessen in het klaslokaal (`lessons`).
 - Homepage even breed als de kop. Geen SQL, geen AI.
+
+## v213 — AI alleen met een docent (wens eigenaar 28 december 2026)
+- Een leerling gebruikt AI pas als die actief gekoppeld is aan een goedgekeurde docent. Geen koppeling, gearchiveerd of alleen een onbevestigde proefles van de website = geen AI. De regel staat in SQL (`ai_state`, `has_active_teacher`); `ai_blocked` volgt die, dus elke AI-route valt eronder.
+- Docenten worden al door de beheerder goedgekeurd; een aanvraag alleen geeft geen AI.
+- Het oude klaslokaalwachtwoord (`KLAS_PASSWORD`) opent `/api/ai` niet meer; dat kan alleen een ingelogde docent.
+- SQL: `supabase/v213.sql` (na v200). Zonder die SQL blijft de regel van v200 gelden.
