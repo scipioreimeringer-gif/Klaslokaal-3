@@ -3,12 +3,13 @@
 // site. A learner only gets approved numbers. The last column is the Dutch translation, for the owner who reads the sentences.
 // Never change a number: it is stored as "vast-<nr>". Grammar from 5001, vocabulary from 6001.
 import type {Exercise} from './check.ts';
+import {CHOICE_MORE, ROWS_MORE} from './bankPtMore.ts';
 import {agree, allForms, formsOf, gerund, participle, type Tense} from './ptverb.ts';
 import {hash} from './plan.ts';
 import type {TopicCode} from './topics.ts';
 
 /** The numbers a learner may get. The owner asked for them on the site to test (28 December 2026); no native speaker has read them yet, and a learner only sees them when the teacher switches the exercises on. */
-export const APPROVED_PT: number[] = [...Array.from({length: 384}, (_, i) => 5001 + i), ...Array.from({length: 100}, (_, i) => 6001 + i)];
+export const APPROVED_PT: number[] = [...Array.from({length: 804}, (_, i) => 5001 + i), ...Array.from({length: 100}, (_, i) => 6001 + i)];
 
 type Kind = {/** a verb in this tense */ tense?: Tense; hint?: string; /** good sentences in another tense */ near?: Tense[]; /** another shape of the word */ shape?: 'gerund' | 'passive' | 'participle' | 'plural' | 'adjective'; why: string};
 const NOW = 'tegenwoordige tijd', PAST = 'pretérito perfeito', BEFORE = 'pretérito imperfeito';
@@ -16,6 +17,7 @@ const KIND: Partial<Record<TopicCode, Kind>> = {
   'pt-present': {tense: 'pres', hint: NOW, near: ['perf', 'impf'], why: 'De uitgang hoort bij de persoon: eu, você, nós, vocês. {0} wordt hier {1}.'},
   'pt-irregular': {tense: 'pres', hint: NOW, near: ['perf', 'impf'], why: '{0} is onregelmatig. Hier is het {1}.'},
   'pt-future': {tense: 'pres', hint: NOW, why: 'Iets gaat gebeuren: een vorm van ir met een heel werkwoord. Hier is het {1}.'},
+  'pt-futuresimple': {tense: 'fut', hint: 'futuro do presente', near: ['pres'], why: 'Zo schrijf je over later: het hele werkwoord met -ei, -á, -emos of -ão. Fazer, dizer en trazer worden kort: farei, direi, trarei. {0} wordt hier {1}.'},
   'pt-perfect': {tense: 'perf', hint: PAST, near: ['impf', 'pres'], why: 'Het gebeurde één keer en is klaar. {0} wordt hier {1}.'},
   'pt-imperfect': {tense: 'impf', hint: BEFORE, near: ['perf', 'pres'], why: 'Zo was het vroeger, vaak of een tijd lang. {0} wordt hier {1}.'},
   'pt-imperative': {tense: 'subj', hint: 'você', near: ['pres'], why: 'Zo vraag je beleefd iets aan iemand die je met você aanspreekt. {0} wordt hier {1}.'},
@@ -31,6 +33,7 @@ const KIND: Partial<Record<TopicCode, Kind>> = {
   'pt-adjective': {shape: 'adjective', why: 'Het bijvoeglijk naamwoord past bij het woord waar het over gaat: mannelijk of vrouwelijk, één of meer. Hier is het {1}.'},
 };
 const CHOICE: Partial<Record<TopicCode, string>> = {
+  ...CHOICE_MORE,
   'pt-serestar': 'Ser: wie of wat het is, waar het vandaan komt, wanneer of waar iets plaatsvindt. Estar: hoe of waar iemand of iets nu is.',
   'pt-article': 'O en os bij mannelijke woorden, a en as bij vrouwelijke. Let op: o problema, o dia, o mapa en o programa zijn mannelijk, a mão is vrouwelijk.',
   'pt-contraction': 'Het voorzetsel en het lidwoord worden één woord: em + o = no, de + a = da, a + o = ao, por + o = pelo.',
@@ -434,7 +437,7 @@ const ROWS = `5001|present|A1|Eu {moro} em São Paulo.|morar;0|Ik woon in São P
 5383|crase|B2|Devido {à} chuva forte, o voo foi cancelado.|à;a;ao|Door de hevige regen is de vlucht geannuleerd.
 5384|crase|B2|Já enviei todos os documentos {a} você por e-mail.|a;à;ao|Ik heb alle documenten al per e-mail naar je gestuurd.`;
 export type Pt = {nr: number; topic: TopicCode; level: string; text: string; key: string; pt: string[]; nl: string};
-export const PT_BANK: Pt[] = ROWS.split('\n').map(r => { const [nr, topic, level, text, help, nl] = r.split('|'), pt = help.split(';'), code = ('pt-' + topic) as TopicCode; return {nr: Number(nr), topic: code, level, text, pt, nl, key: KIND[code] ? pt[0] : ''}; });
+export const PT_BANK: Pt[] = [...ROWS.split('\n'), ...ROWS_MORE.split('\n')].map(r => { const [nr, topic, level, text, help, nl] = r.split('|'), pt = help.split(';'), code = ('pt-' + topic) as TopicCode; return {nr: Number(nr), topic: code, level, text, pt, nl, key: KIND[code] ? pt[0] : ''}; });
 
 /** The instructions, hints and explanations, for the test of the translations. */
 export const PT_TEXTS = () => [...Object.values(KIND).map(k => k!.why), ...Object.values(CHOICE)] as string[];

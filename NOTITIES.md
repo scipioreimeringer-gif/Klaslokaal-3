@@ -443,3 +443,8 @@ Pas aan voor leerlingen na uitdrukkelijk akkoord.
 
 ## v205 — na het nakijken staat het hele woord er (melding eigenaar 28 december 2026)
 - Staat de eerste letter al klaar en typt de leerling alleen de rest ("alar"), dan toont het scherm na het nakijken het hele woord ("falar"), ook bij een fout antwoord (`whole` in `lib/wordex/check.ts`). Het nakijken zelf is niet veranderd. Geldt voor alle talen. Geen SQL.
+
+## v206 — Portugees compleet tot en met C1 (wens eigenaar 28 december 2026)
+- Portugees stopte bij B2 met één onderwerp. Erbij: 35 onderwerpen uit de leerlijn die nog misten (A1 6, A2 7, B1 6, B2 10, C1 6), 420 vaste zinnen, nr 5385-5804 (`lib/wordex/bankPtMore.ts`). Samen 67 onderwerpen en 804 zinnen. Niets gaat naar OpenAI.
+- De toekomst met één woord (farei, terá) maakt de code zelf (`fut` in `ptverb.ts`); alle andere nieuwe onderwerpen zijn een keuze uit drie, met één verdedigbaar antwoord. Waar Brazilianen in de spreektaal iets anders zeggen (assistir o jogo), staat die vorm niet als fout antwoord in de lijst.
+- SQL: `supabase/v206.sql` (na v197). Zonder die SQL staan de onderwerpen wel in de lijst, maar kan de docent ze niet kiezen. Geen moedertaalspreker heeft de zinnen gelezen.
