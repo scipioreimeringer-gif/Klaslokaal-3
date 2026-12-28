@@ -8,7 +8,7 @@ import {t} from '../lib/i18n';
 import {logPractice} from '../lib/practiceLog';
 import {PER_DAY, pickDaily, rightOf} from '../lib/wordex/daily';
 import {filled, type Mark} from '../lib/wordex/check';
-import {topicTitle} from '../lib/wordex/topics';
+import {hasTopics, topicTitle} from '../lib/wordex/topics';
 import {loadFocus} from '../lib/wordex/mistakes';
 import type {Combo, Word} from '../lib/wordex/plan';
 import {WordPlayer, type Row} from './WordExercises';
@@ -17,7 +17,7 @@ const today = () => new Date().toLocaleDateString('en-CA');
 /** Are the new exercises switched on for this learner? undefined = still loading; before v160.sql or on an error: off. */
 export function useWordPractice(studentId: string, lang: string) {
   const [w, setW] = useState<{enabled: boolean; per_day: number} | undefined>(undefined);
-  useEffect(() => { let off = false; if (lang !== 'nl') { setW({enabled: false, per_day: PER_DAY}); return; } setW(undefined);
+  useEffect(() => { let off = false; if (!hasTopics(lang)) { setW({enabled: false, per_day: PER_DAY}); return; } setW(undefined);
     void supabase()!.from('word_practice').select('enabled,per_day').eq('student_id', studentId).maybeSingle().then(r => { if (!off) setW({enabled: !r.error && !!r.data?.enabled, per_day: Number(r.data?.per_day) || PER_DAY}); });
     return () => { off = true; }; }, [studentId, lang]);
   return w;

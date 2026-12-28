@@ -411,3 +411,9 @@ Pas aan voor leerlingen na uitdrukkelijk akkoord.
 - v196 (28 dec): de rest van de leerlijn (A1 t/m C1), 39 onderwerpen en 492 zinnen (nr 401-892, `lib/wordex/bankRest.ts`), plus de 180 van `bankMore.ts` (nr 221-400): alles verborgen tot akkoord. Dan: nummers in APPROVED, `ready: true` in topics.ts, `supabase/v196.sql` uitvoeren (na v195). Een goed gemaakte vaste zin komt niet terug; één onderwerp is na 1 tot 4 dagen op.
 - SQL: `supabase/v195.sql` (na v165; het nummer v192 is bij de eigenaar al gebruikt voor v194). Zonder deze stap worden vaste zinnen niet bewaard en komen er alleen woordoefeningen.
 - Leerlingen zien nog niets: `word_practice.enabled` staat uit.
+
+## v197 — dagelijkse oefeningen voor Braziliaans Portugees (wens eigenaar 28 december 2026)
+- Zelfde opzet als Nederlands: aangevinkte grammatica, eigen woorden en fouten uit gepubliceerde lesverslagen. 32 onderwerpen (A1 tot en met B2) met 384 vaste zinnen, nr 5001-5384, en 100 zinnen bij woorden uit de ingebouwde lijst, nr 6001-6100 (`lib/wordex/bankPt.ts`).
+- Voor Portugees gaat er niets naar OpenAI, ook niet voor woorden. Een eigen woord zonder zin in `PT_WORDS` krijgt dus geen oefening.
+- De code maakt alle werkwoordsvormen (`lib/wordex/ptverb.ts`) en controleert elk antwoord daarmee.
+- Verborgen tot de eigenaar de zinnen goedkeurt: dan nummers in `APPROVED_PT` en `ready: true` in `topics.ts`. SQL: `supabase/v197.sql` (na v195).

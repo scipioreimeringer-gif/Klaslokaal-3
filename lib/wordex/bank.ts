@@ -8,10 +8,11 @@ import {mixed, type Exercise} from './check.ts';
 import {GAPS, gapExercise, type Gap} from './bankGap.ts';
 import {MORE, moreExercise, type More} from './bankMore.ts';
 import {REST, restExercise, type Rest} from './bankRest.ts';
+import {APPROVED_PT, PT_BANK, ptExercise, type Pt} from './bankPt.ts';
 import type {TopicCode} from './topics.ts';
 
 /** The numbers the owner approved: all 220 ("ik vind alles goed", 27 December 2026). New sentences are not in here until the owner has read them. */
-export const APPROVED: number[] = Array.from({length: 220}, (_, i) => i + 1);
+export const APPROVED: number[] = [...Array.from({length: 220}, (_, i) => i + 1), ...APPROVED_PT];
 // nr | kind | level | begin | subject | parts, in order | infinitive | right answer | also right (; between)
 const ROWS = `1|inv|A1|Morgen|ik|een nieuwe jas|kopen|koop ik een nieuwe jas|
 2|inv|A1|Na het eten|we|altijd;koffie|drinken|drinken we altijd koffie|
@@ -56,8 +57,8 @@ const ROWS = `1|inv|A1|Morgen|ik|een nieuwe jas|kopen|koop ik een nieuwe jas|
 export type Fixed = {nr: number; topic: 'nl-inversion' | 'nl-subclause'; level: string; start: string; subject: string; parts: string[]; inf: string; answers: string[]};
 export const BANK: Fixed[] = ROWS.split('\n').map(r => { const [nr, kind, level, start, subject, parts, inf, right, also] = r.split('|');
   return {nr: Number(nr), topic: kind === 'inv' ? 'nl-inversion' : 'nl-subclause', level, start, subject, parts: parts.split(';'), inf, answers: [right, ...(also ? also.split(';') : [])]}; });
-type Any = Fixed | Gap | More | Rest;
-const ALL: Any[] = [...BANK, ...GAPS, ...MORE, ...REST];
+type Any = Fixed | Gap | More | Rest | Pt;
+const ALL: Any[] = [...BANK, ...GAPS, ...MORE, ...REST, ...PT_BANK];
 /** These topics only use approved sentences, never sentences of the AI. */
 export const isFixed = (t: string | null | undefined) => ALL.some(b => b.topic === t);
 const LEVELS = ['A0', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'], at = (l: string) => LEVELS.indexOf(l);
@@ -65,16 +66,16 @@ const LEVELS = ['A0', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'], at = (l: string) => L
 export const bankFor = (topic: string, level: string, ok: number[] = APPROVED) => ALL.filter(b => b.topic === topic && ok.includes(b.nr) && at(b.level) <= Math.max(1, at(level))).sort((a, b) => at(b.level) - at(a.level) || a.nr - b.nr);
 const verbIn = (b: Fixed) => b.topic === 'nl-inversion' ? b.answers[0].split(' ')[0] : b.answers[0].split(' ').pop()!;
 export function toExercise(b: Any): Exercise {
-  if ('mode' in b) return restExercise(b); if ('help' in b) return moreExercise(b); if ('text' in b) return gapExercise(b);
+  if ('pt' in b) return ptExercise(b); if ('mode' in b) return restExercise(b); if ('help' in b) return moreExercise(b); if ('text' in b) return gapExercise(b);
   const verb = verbIn(b), inv = b.topic === 'nl-inversion';
   return {vocab_id: null, term: b.inf, topic: b.topic, form: 'order', variant: 'vast-' + b.nr, sentence: b.start + ' ___.', instruction: 'Maak de zin af. Gebruik alleen deze woorden.', cue: mixed(b.subject, b.parts, b.inf).join(' / '), hints: ['tegenwoordige tijd'], options: [], answers: b.answers.map(a => [a]), forms: [verb],
     notes: [inv ? {k: 'Na “{0}” komt eerst het werkwoord en dan pas “{1}”: {2}.', a: [b.start, b.subject, `${b.start} ${verb} ${b.subject}`]} : {k: 'Na “{0}” staat het werkwoord achteraan: {1}.', a: [b.start.split(' ').pop()!, verb]}], extra: {inf: b.inf}};
 }
-const plain = (s: string) => s.toLowerCase().trim().replace(/^(de|het|een|zich) /, '');
+const plain = (s: string) => s.toLowerCase().trim().replace(/^(de|het|een|zich|o|a|os|as) /, '');
 /** Is this the word, or the preposition with its verb, that went wrong in the lesson? "twee huizen" → huizen, "wacht op de bus" → wacht op. */
-const SMALL = new Set('de het een ik je jij hij ze zij we wij is zijn heb heeft hebben niet geen mijn naar voor met van aan op in om'.split(' '));
+const SMALL = new Set('de het een ik je jij hij ze zij we wij is zijn heb heeft hebben niet geen mijn naar voor met van aan op in om que não com por para uma meu minha seu sua ele ela eles você nós está muito'.split(' '));
 export function saidIn(b: Any, said: string[]): boolean {
-  if (!('help' in b || 'mode' in b)) return false; const e = toExercise(b), target = normAnswer(e.answers[0][0]), rest = normAnswer(e.sentence.replace('___', ' ')).split(' ').filter(w => w.length > 2 && !SMALL.has(w));
+  if (!('help' in b || 'mode' in b || 'pt' in b)) return false; const e = toExercise(b), target = normAnswer(e.answers[0][0]), rest = normAnswer(e.sentence.replace('___', ' ')).split(' ').filter(w => w.length > 2 && !SMALL.has(w));
   return said.some(s => { const w = normAnswer(s).split(' '); return w.includes(target) && (!!b.key && b.topic !== 'nl-reflexive' || rest.some(x => w.includes(x))); });
 }
 /** The same for an exercise in stock ("vast-239"). */

@@ -2,7 +2,8 @@
 // Another language later = new rows there and here, plus its rules in plan.ts.
 export type TopicCode = 'nl-present' | 'nl-past' | 'nl-participle' | 'nl-aux' | 'nl-separable' | 'nl-modal' | 'nl-article' | 'nl-adjective' | 'nl-negation' | 'nl-inversion' | 'nl-subclause'
   | 'nl-plural' | 'nl-preposition' | 'nl-comparison' | 'nl-demonstrative' | 'nl-pronoun' | 'nl-reflexive' | 'nl-conjunction' | 'nl-relative' | 'nl-infinitive' | 'nl-question' | 'nl-imperative' | 'nl-conditional' | 'nl-pluperfect' | 'nl-passive' | 'nl-er'
-  | 'nl-personal' | 'nl-ask' | 'nl-going' | 'nl-gladly' | 'nl-clock' | 'nl-diminutive' | 'nl-placeorder' | 'nl-modalpast' | 'nl-timeconj' | 'nl-verbprep' | 'nl-preppron' | 'nl-relprep' | 'nl-progressive' | 'nl-letting' | 'nl-needing' | 'nl-indirect' | 'nl-doubleinf' | 'nl-indefinite' | 'nl-signal' | 'nl-wordform' | 'nl-passiveperf' | 'nl-reduced' | 'nl-participial' | 'nl-nominal' | 'nl-particle' | 'nl-passivemodal' | 'nl-reference' | 'nl-collocation' | 'nl-irrealis' | 'nl-midfield' | 'nl-relwhat' | 'nl-supposition' | 'nl-dtspelling' | 'nl-linking' | 'nl-focus' | 'nl-modalperf' | 'nl-pairs' | 'nl-agreement' | 'nl-register';
+  | 'nl-personal' | 'nl-ask' | 'nl-going' | 'nl-gladly' | 'nl-clock' | 'nl-diminutive' | 'nl-placeorder' | 'nl-modalpast' | 'nl-timeconj' | 'nl-verbprep' | 'nl-preppron' | 'nl-relprep' | 'nl-progressive' | 'nl-letting' | 'nl-needing' | 'nl-indirect' | 'nl-doubleinf' | 'nl-indefinite' | 'nl-signal' | 'nl-wordform' | 'nl-passiveperf' | 'nl-reduced' | 'nl-participial' | 'nl-nominal' | 'nl-particle' | 'nl-passivemodal' | 'nl-reference' | 'nl-collocation' | 'nl-irrealis' | 'nl-midfield' | 'nl-relwhat' | 'nl-supposition' | 'nl-dtspelling' | 'nl-linking' | 'nl-focus' | 'nl-modalperf' | 'nl-pairs' | 'nl-agreement' | 'nl-register'
+  | 'pt-present' | 'pt-irregular' | 'pt-serestar' | 'pt-article' | 'pt-plural' | 'pt-adjective' | 'pt-contraction' | 'pt-possessive' | 'pt-demonstrative' | 'pt-question' | 'pt-negation' | 'pt-future' | 'pt-gerund' | 'pt-perfect' | 'pt-imperfect' | 'pt-pastchoice' | 'pt-reflexive' | 'pt-comparison' | 'pt-object' | 'pt-imperative' | 'pt-porpara' | 'pt-conjunction' | 'pt-subjunctive' | 'pt-futuresubj' | 'pt-imperfectsubj' | 'pt-conditional' | 'pt-relative' | 'pt-passive' | 'pt-pluperfect' | 'pt-personalinf' | 'pt-verbprep' | 'pt-crase';
 export type Topic = {code: TopicCode; lang: string; title: string; /** false = not shown yet */ ready: boolean; /** where it stands in the learning line: groups the list of the teacher */ level: string};
 export const TOPICS: Topic[] = [
   {code: 'nl-present', lang: 'nl', title: 'Tegenwoordige tijd', ready: true, level: 'A1'}, {code: 'nl-past', lang: 'nl', title: 'Verleden tijd', ready: true, level: 'A2'},
@@ -66,10 +67,46 @@ export const TOPICS: Topic[] = [
   {code: 'nl-pairs', lang: 'nl', title: 'Zowel … als, niet alleen … maar ook', ready: false, level: 'C1'},
   {code: 'nl-agreement', lang: 'nl', title: 'Enkelvoud of meervoud bij het werkwoord', ready: false, level: 'C1'},
   {code: 'nl-register', lang: 'nl', title: 'Formeel en informeel', ready: false, level: 'C1'},
+  // v197: Brazilian Portuguese (bankPt.ts), ready as soon as the owner has approved the sentences; needs v197.sql
+  {code: 'pt-present', lang: 'pt', title: 'Tegenwoordige tijd: regelmatig', ready: false, level: 'A1'},
+  {code: 'pt-irregular', lang: 'pt', title: 'Tegenwoordige tijd: onregelmatig', ready: false, level: 'A1'},
+  {code: 'pt-serestar', lang: 'pt', title: 'Ser of estar', ready: false, level: 'A1'},
+  {code: 'pt-article', lang: 'pt', title: 'O, a, os of as', ready: false, level: 'A1'},
+  {code: 'pt-plural', lang: 'pt', title: 'Meervoud', ready: false, level: 'A1'},
+  {code: 'pt-adjective', lang: 'pt', title: 'Bijvoeglijk naamwoord aanpassen', ready: false, level: 'A1'},
+  {code: 'pt-contraction', lang: 'pt', title: 'No, na, do, da en ao', ready: false, level: 'A1'},
+  {code: 'pt-possessive', lang: 'pt', title: 'Meu, minha, seu en dele', ready: false, level: 'A1'},
+  {code: 'pt-demonstrative', lang: 'pt', title: 'Esse, essa, aquele en isso', ready: false, level: 'A1'},
+  {code: 'pt-question', lang: 'pt', title: 'Vraagwoorden', ready: false, level: 'A1'},
+  {code: 'pt-negation', lang: 'pt', title: 'Nada, ninguém, algum en todo', ready: false, level: 'A1'},
+  {code: 'pt-future', lang: 'pt', title: 'Ir en de toekomst', ready: false, level: 'A1'},
+  {code: 'pt-gerund', lang: 'pt', title: 'Bezig zijn: estar en -ndo', ready: false, level: 'A1'},
+  {code: 'pt-perfect', lang: 'pt', title: 'Pretérito perfeito', ready: false, level: 'A2'},
+  {code: 'pt-imperfect', lang: 'pt', title: 'Pretérito imperfeito', ready: false, level: 'A2'},
+  {code: 'pt-pastchoice', lang: 'pt', title: 'Perfeito of imperfeito', ready: false, level: 'A2'},
+  {code: 'pt-reflexive', lang: 'pt', title: 'Wederkerende werkwoorden', ready: false, level: 'A2'},
+  {code: 'pt-comparison', lang: 'pt', title: 'Vergelijken: mais, melhor, maior', ready: false, level: 'A2'},
+  {code: 'pt-object', lang: 'pt', title: 'Me, te, mim en comigo', ready: false, level: 'A2'},
+  {code: 'pt-imperative', lang: 'pt', title: 'Gebiedende wijs', ready: false, level: 'A2'},
+  {code: 'pt-porpara', lang: 'pt', title: 'Por of para', ready: false, level: 'A2'},
+  {code: 'pt-conjunction', lang: 'pt', title: 'Voegwoorden', ready: false, level: 'A2'},
+  {code: 'pt-subjunctive', lang: 'pt', title: 'Presente do subjuntivo', ready: false, level: 'B1'},
+  {code: 'pt-futuresubj', lang: 'pt', title: 'Futuro do subjuntivo', ready: false, level: 'B1'},
+  {code: 'pt-imperfectsubj', lang: 'pt', title: 'Imperfeito do subjuntivo', ready: false, level: 'B1'},
+  {code: 'pt-conditional', lang: 'pt', title: 'Futuro do pretérito', ready: false, level: 'B1'},
+  {code: 'pt-relative', lang: 'pt', title: 'Que, quem, onde of cujo', ready: false, level: 'B1'},
+  {code: 'pt-passive', lang: 'pt', title: 'Lijdende vorm', ready: false, level: 'B1'},
+  {code: 'pt-pluperfect', lang: 'pt', title: 'Voltooid verleden tijd', ready: false, level: 'B1'},
+  {code: 'pt-personalinf', lang: 'pt', title: 'Persoonlijke infinitief', ready: false, level: 'B1'},
+  {code: 'pt-verbprep', lang: 'pt', title: 'Werkwoorden met een vast voorzetsel', ready: false, level: 'B1'},
+  {code: 'pt-crase', lang: 'pt', title: 'A of à', ready: false, level: 'B2'},
 ];
 export const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1'];
 export const MAX_TOPICS = 3;
 export const topicTitle = (code: string | null | undefined) => TOPICS.find(t => t.code === code)?.title || 'Woordenschat';
 export const readyTopics = (codes: string[], lang: string) => TOPICS.filter(t => t.ready && t.lang === lang && codes.includes(t.code)).map(t => t.code);
+/** Are there exercises for this lesson language that a teacher can choose? */
+export const hasTopics = (lang: string) => TOPICS.some(t => t.lang === lang && t.ready);
 /** The hints a learner can tap, with their short explanation. */
-export const HINTS: Record<string, string> = {'meervoud': 'Meer dan één persoon of ding.', 'enkelvoud': 'Eén persoon of ding.', 'verleden tijd': 'Het is al gebeurd.', 'tegenwoordige tijd': 'Het gebeurt nu, straks of altijd.', 'voltooide tijd': 'Met hebben of zijn, zoals: ik heb gewerkt.', 'heel werkwoord': 'De vorm uit het woordenboek, zoals: werken.'};
+export const HINTS: Record<string, string> = {'meervoud': 'Meer dan één persoon of ding.', 'enkelvoud': 'Eén persoon of ding.', 'verleden tijd': 'Het is al gebeurd.', 'tegenwoordige tijd': 'Het gebeurt nu, straks of altijd.', 'voltooide tijd': 'Met hebben of zijn, zoals: ik heb gewerkt.', 'heel werkwoord': 'De vorm uit het woordenboek, zoals: werken.',
+  'pretérito perfeito': 'Eén keer gebeurd en klaar: ontem eu trabalhei.', 'pretérito imperfeito': 'Zo was het vroeger, vaak of een tijd lang: eu trabalhava.', 'você': 'De beleefde vorm, zoals in: fale mais devagar.', 'presente do subjuntivo': 'Na een wens of twijfel: espero que você venha.', 'futuro do subjuntivo': 'Na se of quando, over later: quando eu tiver tempo.', 'imperfeito do subjuntivo': 'Als het niet echt zo is: se eu tivesse tempo.', 'futuro do pretérito': 'Wat er zou gebeuren: eu gostaria.'};

@@ -9,6 +9,7 @@ import {diffSpan, notAnError} from '../exercise.ts';
 import {mistakeFocus, NOT_GRAMMAR, termKeys} from '../grammarFocus.ts';
 import {posOf} from '../vocab/forms.ts';
 import {verbOf, type Word} from './plan.ts';
+import {allForms} from './ptverb.ts';
 import {TOPICS, type TopicCode} from './topics.ts';
 
 type Err = Pick<ErrorItem, 'id' | 'original' | 'corrected' | 'category' | 'category_key' | 'repeats'>;
@@ -20,11 +21,28 @@ const BY_KEY: Record<string, TopicCode> = {articles: 'nl-article', gender: 'nl-a
   plural: 'nl-plural', prepositions: 'nl-preposition', comparison: 'nl-comparison', demonstratives: 'nl-demonstrative', pronouns: 'nl-pronoun', possessives: 'nl-pronoun', object_pronouns: 'nl-pronoun', reflexive: 'nl-reflexive', connectors: 'nl-conjunction', relative_clause: 'nl-relative',
   infinitive: 'nl-infinitive', questions: 'nl-question', imperative: 'nl-imperative', conditional: 'nl-conditional', pluperfect: 'nl-pluperfect', passive: 'nl-passive', er: 'nl-er',
   diminutive: 'nl-diminutive', future: 'nl-going', reported_speech: 'nl-indirect', indefinites: 'nl-indefinite', reference: 'nl-reference', word_formation: 'nl-wordform', nominalisation: 'nl-nominal', particles: 'nl-particle', agreement: 'nl-agreement'};
+/** v197: the same for Brazilian Portuguese; the tense comes from the right sentence when the name of the category is wide. */
+const BY_KEY_PT: Record<string, TopicCode> = {articles: 'pt-article', gender: 'pt-article', ser_estar: 'pt-serestar', present_tense: 'pt-present', conjugation: 'pt-present', irregular_verbs: 'pt-irregular', plural: 'pt-plural', adjectives: 'pt-adjective', agreement: 'pt-adjective',
+  contractions: 'pt-contraction', possessives: 'pt-possessive', demonstratives: 'pt-demonstrative', questions: 'pt-question', negation: 'pt-negation', indefinites: 'pt-negation', future: 'pt-future', gerund: 'pt-gerund', past_tense: 'pt-pastchoice', reflexive: 'pt-reflexive', comparison: 'pt-comparison',
+  object_pronouns: 'pt-object', pronouns: 'pt-object', imperative: 'pt-imperative', por_para: 'pt-porpara', connectors: 'pt-conjunction', conjunctions: 'pt-conjunction', subjunctive: 'pt-subjunctive', conditional: 'pt-conditional', relative_clause: 'pt-relative', relative_pronoun: 'pt-relative',
+  passive: 'pt-passive', pluperfect: 'pt-pluperfect', infinitive: 'pt-personalinf', regencia: 'pt-verbprep', prepositions: 'pt-verbprep', crase: 'pt-crase'};
+const CONTRACTED = /^(d[oa]s?|n[oa]s?|a[oà]s?|ao|aos|à|às|pel[oa]s?|n?d?ess[ea]s?|n?um|n?uma)$/;
+function topicOfPt(e: Pick<Err, 'original' | 'corrected' | 'category' | 'category_key'>): TopicCode | null {
+  if (NOT_GRAMMAR.has(e.category_key)) return null;
+  const c = String(e.category || '').toLowerCase(), to = diffSpan(e.original, e.corrected).to.split(' ').filter(Boolean), was = diffSpan(e.original, e.corrected).from.split(' ').filter(Boolean);
+  if (/ser\s*(e|en|x|×|\/|ou|of|vs\.?)\s*estar/.test(c)) return 'pt-serestar'; if (/\bcrase\b/.test(c)) return 'pt-crase'; if (/\bpor\b.*\bpara\b/.test(c)) return 'pt-porpara'; if (/contraç|samentrekking/.test(c)) return 'pt-contraction';
+  if (/futuro do subjuntivo/.test(c)) return 'pt-futuresubj'; if (/imperfeito do subjuntivo/.test(c)) return 'pt-imperfectsubj'; if (/subjuntivo|subjunctive/.test(c)) return 'pt-subjunctive';
+  if (/imperfeito/.test(c) && !/perfeito\s*(x|×|e|of|ou|versus|vs)/.test(c)) return 'pt-imperfect'; if (/perfeito/.test(c) && !/imperfeito|mais-que/.test(c)) return 'pt-perfect'; if (/gerúndio|gerund/.test(c)) return 'pt-gerund';
+  if (e.category_key === 'prepositions') return [...to, ...was].some(x => /^(por|pel[oa]s?)$/.test(x)) && [...to, ...was].some(x => /^(para|pra|pro)$/.test(x)) ? 'pt-porpara' : to.length === 1 && CONTRACTED.test(to[0]) ? 'pt-contraction' : 'pt-verbprep';
+  for (const k of [e.category_key, ...termKeys(c)]) if (BY_KEY_PT[k]) return BY_KEY_PT[k];
+  return null;
+}
 /** Conjunctions that send the verb to the end; "als", "of" and "toen" too, but only after the beginning of the sentence. */
 const SUB = /(^| )(omdat|dat|terwijl|hoewel|zodat|voordat|nadat|totdat|doordat|wanneer|als|of|toen) /;
 const SUBJECT = /^(ik|jij|je|u|hij|zij|ze|wij|we|jullie|het|dit|dat|de|een|mijn|jouw|zijn|haar|ons|onze|hun|en|maar|want|dus|of|wie|wat|waar|wanneer|hoe|waarom|welke?)$/;
 /** The topic of the exercises that practises this mistake; null = not one of them (pronunciation, spelling …). */
-export function topicOf(e: Pick<Err, 'original' | 'corrected' | 'category' | 'category_key'>): TopicCode | null {
+export function topicOf(e: Pick<Err, 'original' | 'corrected' | 'category' | 'category_key'>, lang = 'nl'): TopicCode | null {
+  if (lang === 'pt') return topicOfPt(e);
   if (NOT_GRAMMAR.has(e.category_key)) return null;
   const c = String(e.category || '').toLowerCase(), terms = termKeys(c);
   if (/moda(al|le)/.test(c)) return 'nl-modal';
@@ -44,6 +62,8 @@ const bare = (s: string) => normAnswer(s).replace(/^(de|het|een) /, '');
 /** The words of the list the mistake was made with: "de huis" → huis, "ik loopte" → lopen. Word order has no word of its own. */
 export function wordsIn(e: Pick<Err, 'original' | 'corrected'>, topic: TopicCode, words: Word[]): string[] {
   if (topic === 'nl-inversion' || topic === 'nl-subclause' || topic === 'nl-negation') return [];
+  if (topic.startsWith('pt-')) { const said = new Set(normAnswer(e.corrected).split(' ')), first = (s: string) => normAnswer(s).replace(/^(o|a|os|as|um|uma) /, '');
+    return words.filter(w => { const t = first(w.term); return said.has(t) || /^\p{L}+[aei]r$/u.test(t) && allForms(t).some(f => said.has(f)); }).map(w => w.id); }
   const d = diffSpan(e.original, e.corrected), all = normAnswer(e.corrected).split(' ').filter(Boolean), changed = d.to.split(' ').filter(Boolean);
   if (topic === 'nl-article') {
     const nouns = words.filter(w => posOf(w.grammar, w.pos) === 'noun');
@@ -61,8 +81,8 @@ export function wordsIn(e: Pick<Err, 'original' | 'corrected'>, topic: TopicCode
 /** One mistake within two months counts; an older one only when it was made more often, a mastered rule hardly. */
 const ENOUGH = 0.25;
 /** The rules the learner makes mistakes with, most important (often and lately) first. `status` = the AI memory per category. */
-export function lessonFocus(errs: LessonMistake[], words: Word[], day: string, status: Map<string, string> = new Map()): Focus[] {
-  const ready = new Set(TOPICS.filter(t => t.ready).map(t => t.code)), mine = errs.flatMap(e => { const topic = topicOf(e); return topic && ready.has(topic) ? [{...e, was: e.category_key, category_key: topic as string}] : []; }), st = new Map<string, string>();
+export function lessonFocus(errs: LessonMistake[], words: Word[], day: string, status: Map<string, string> = new Map(), lang = 'nl'): Focus[] {
+  const ready = new Set(TOPICS.filter(t => t.ready).map(t => t.code)), mine = errs.flatMap(e => { const topic = topicOf(e, lang); return topic && ready.has(topic) ? [{...e, was: e.category_key, category_key: topic as string}] : []; }), st = new Map<string, string>();
   for (const k of new Set(mine.map(e => e.category_key))) { const l = [...new Set(mine.filter(e => e.category_key === k).map(e => status.get(e.was) || ''))]; st.set(k, l.includes('review') ? 'review' : l.every(x => x === 'mastered') ? 'mastered' : ''); }
   return mistakeFocus(mine, day, st).filter(f => f.score >= ENOUGH).map(f => { const items = f.items.slice().sort((a, b) => b.lesson_date.localeCompare(a.lesson_date) || (b.repeats || 1) - (a.repeats || 1)), topic = f.key as TopicCode;
     return {topic, count: f.count, last: f.last, original: items[0].original, corrected: items[0].corrected, words: [...new Set(items.flatMap(e => wordsIn(e, topic, words)))], said: items.map(e => e.corrected)}; });
@@ -74,6 +94,6 @@ export const keptMistakes = (reports: {lesson_date: string; final: unknown}[], l
 export async function loadFocus(db: SupabaseClient, studentId: string, words: Word[], lang: string, day: string): Promise<Focus[]> {
   try {
     const [r, m] = await Promise.all([db.rpc('student_lesson_summaries', {sid: studentId}), db.rpc('memory_focus', {sid: studentId})]); if (r.error) return [];
-    return lessonFocus(keptMistakes(((r.data || []) as {lesson_date: string; final: unknown}[]).slice(0, 20), lang), words, day, new Map(((m.error ? [] : m.data || []) as {key: string; status: string}[]).map(x => [x.key, x.status])));
+    return lessonFocus(keptMistakes(((r.data || []) as {lesson_date: string; final: unknown}[]).slice(0, 20), lang), words, day, new Map(((m.error ? [] : m.data || []) as {key: string; status: string}[]).map(x => [x.key, x.status])), lang);
   } catch { return []; }
 }

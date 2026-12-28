@@ -15,7 +15,8 @@ import {cleanUse, knownVerb, USE_SYSTEM, UseSchema} from '../../../lib/wordex/ve
 import {planExercises, senses, verbOf, type Combo, type Used, type Word} from '../../../lib/wordex/plan';
 import {isFixed, pickFixed} from '../../../lib/wordex/bank';
 import {loadFocus} from '../../../lib/wordex/mistakes';
-import {readyTopics} from '../../../lib/wordex/topics';
+import {pickWordsPt} from '../../../lib/wordex/bankPt';
+import {readyTopics, TOPICS} from '../../../lib/wordex/topics';
 import {confirm, ItemSchema, itemOf, othersInput, OthersSchema, othersSystem, readInput, ReadSchema, readSystem, repairable, type Item, type Others, type Read} from '../../../lib/wordex/second';
 import {pair, reviewInput, ReviewSchema, reviewSystem, settle, solveInput, SolveSchema, solveSystem, writeInput, writeSystem, WriteSchema, rework, written, type Draft, type Exercise} from '../../../lib/wordex/check';
 
@@ -63,7 +64,7 @@ async function make(req: Request, body: Body): Promise<Response> {
       return Response.json(await second(items, String(student.level || 'A1').toUpperCase(), {log: {db, userId: user.id, kind: 'exercises', studentId: student.id}, names: []}));
     }
     const lang = subjectCode(student), level = String(student.level || 'A1').toUpperCase(), sid = student.id, count = Math.min(30, Math.max(1, Math.round(Number(body.count) || 10)));
-    if (lang !== 'nl') throw new HttpError(400, 'Deze oefeningen zijn er nog alleen voor Nederlands.');
+    if (!TOPICS.some(x => x.lang === lang && x.ready)) throw new HttpError(400, 'Voor deze taal zijn er nog geen oefeningen.');
     const ex = async () => { const get = (cols: string) => db.from('word_exercises').select(cols).eq('student_id', sid).neq('status', 'removed').limit(3000); const r = await get('vocab_id,topic,variant,sentence,used_on'); return r.error ? get('vocab_id,topic,variant,sentence') : r; };   // used_on: v160.sql
     const [v, t, u, names, sc, x4] = await Promise.all([db.from('vocab_items').select('id,term,translation,pos,grammar,lang,source,status').eq('student_id', sid).not('approved_at', 'is', null).limit(2000),
       db.from('student_topics').select('topic').eq('student_id', sid), ex(), namesOf(db, student), db.from('word_schedule').select('vocab_id,topic,step,due_on,done_at').eq('student_id', sid).limit(3000), db.from('word_exercises').select('extra').limit(1)]);
@@ -79,6 +80,12 @@ async function make(req: Request, body: Body): Promise<Response> {
     let fixed = pickFixed(topics, level, count, old.map(x => x.variant), wrong, undefined, words);
     if (stored && fixed.length) { const w = await db.from('word_exercises').insert(fixed.map(e => ({...e, student_id: sid, lang, level}))); if (w.error) fixed = []; }
     const want = count - fixed.length;
+    // v197: Portuguese has fixed sentences for the words too, so nothing goes to the AI
+    if (lang === 'pt') {
+      let own = pickWordsPt(words.map(w => ({...w, translation: w.translation || ''})), want, old, combos.filter(c => !c.topic && !c.done_at && c.due_on <= until).map(c => c.vocab_id));
+      if (stored && own.length) { const w = await db.from('word_exercises').insert(own.map(e => ({...e, student_id: sid, lang, level}))); if (w.error) own = []; }
+      const all = [...fixed, ...own]; return Response.json({made: all.length, asked: count, saved: stored, exercises: all, dropped: [], few: all.length < count});
+    }
     const plan = (list: Word[]) => planExercises(list, topics.filter(x => !isFixed(x)), Math.ceil(want * 2.4) + 2, listed, sid + old.length, combos, until, wrong); let plans = plan(words);
     if (!plans.length || want < 1) return Response.json({made: fixed.length, asked: count, saved: stored, exercises: fixed, dropped: [], few: want > 0});
     await enforceLimit(db, user.id, 'exercises');

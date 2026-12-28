@@ -12,7 +12,7 @@ import {fits, type Word} from '../lib/wordex/plan';
 import {filled, judge, nearText, type Exercise, type Mark} from '../lib/wordex/check';
 import {helpFor, viewOf} from '../lib/wordex/steps';
 import type {Note} from '../lib/grammar';
-import {HINTS, LEVELS, MAX_TOPICS, readyTopics, TOPICS, topicTitle, type TopicCode} from '../lib/wordex/topics';
+import {hasTopics, HINTS, LEVELS, MAX_TOPICS, readyTopics, TOPICS, topicTitle, type TopicCode} from '../lib/wordex/topics';
 import {ExplainLangSelect, NoteList, useExplainLang} from './ExplainLang';
 import {PER_DAY, PER_DAY_CHOICES, pickDaily, stockDays} from '../lib/wordex/daily';
 import type {Combo} from '../lib/wordex/plan';
@@ -69,7 +69,7 @@ export function WordPlayer({items, lang, studentId, from = 0, onClose, onReport,
 
 /** The card on the student's page. Before supabase/v155.sql has been run there is no card at all. */
 export function WordExercises({studentId, lang}: {studentId: string; lang: string}) {
-  const [off, setOff] = useState(false); if (lang !== 'nl' || off) return null;
+  const [off, setOff] = useState(false); if (!hasTopics(lang) || off) return null;
   return <section className="card"><h3><Sparkles size={16}/> {t('Nieuwe oefeningen (proef)')}</h3><Exercises studentId={studentId} lang={lang} onMissing={() => setOff(true)}/></section>;
 }
 function Exercises({studentId, lang, onMissing}: {studentId: string; lang: string; onMissing: () => void}) {
@@ -89,9 +89,9 @@ function Exercises({studentId, lang, onMissing}: {studentId: string; lang: strin
     setWords(list); setTopics((s.data || []).map(x => String(x.topic))); setRows((e.data || []) as Row[]);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [studentId, lang]);
-  useEffect(() => { if (lang === 'nl') void load(); }, [load, lang]);
+  useEffect(() => { if (hasTopics(lang)) void load(); }, [load, lang]);
   const count = useMemo(() => new Map(words ? [...TOPICS.map(x => [x.code as string, !x.ready ? 0 : isFixed(x.code) ? bankFor(x.code, fresh.level).length : fits(words, x.code)] as const), ['', fits(words, null)] as const] : []), [words, fresh.level]);
-  if (lang !== 'nl') return null;
+  if (!hasTopics(lang)) return null;
   if (!words) return <div className="loader small"/>;
   const full = topics.length >= MAX_TOPICS, active = rows.filter(r => r.status === 'active' && !r.used_on), day = new Date().toLocaleDateString('en-CA'), perDay = size || PER_DAY, today = pickDaily({items: active, combos, topics, count: perDay, day, seed: studentId, wrong, mastered: new Set(words.filter(w => w.status === 'mastered').map(w => w.id))}), reported = rows.filter(r => r.status === 'reported'), chosen = readyTopics(topics, lang), few = chosen.filter(c => !count.get(c));
   async function toggle(code: TopicCode) {
