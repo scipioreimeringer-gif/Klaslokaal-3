@@ -409,3 +409,8 @@ Pas aan voor leerlingen na uitdrukkelijk akkoord.
 - Grammatica komt alleen uit vaste zinnen die de eigenaar goedkeurde (`lib/wordex/bank.ts`, `bankGap.ts`, `APPROVED`; 220 goedgekeurd op 27 december 2026). Woordenschat gaat nog via OpenAI. Geen testrondes meer die OpenAI-tegoed kosten.
 - SQL: `supabase/v195.sql` (na v165; het nummer v192 is bij de eigenaar al gebruikt voor v194). Zonder deze stap worden vaste zinnen niet bewaard en komen er alleen woordoefeningen.
 - Leerlingen zien nog niets: `word_practice.enabled` staat uit.
+
+## v198 — leerlingdashboard: elke dag oefenen staat voorop (wens eigenaar 27 december 2026)
+- Volgorde: dagelijkse oefeningen (groot, links), volgende les (rechts), open huiswerk, dan "Mijn voortgang" met vier cijfers. Schermdelen in `components/StudentToday.tsx`.
+- Mijn talen, betalingen en docenten staan niet meer op het dashboard, wel in het menu. Alleen een onbetaalde les geeft nog een regel. "Taal toevoegen" staat in het menu en opent Instellingen.
+- De cijfers komen uit `useStats` en `motivationOf` (zelfde als Voortgang). Geen SQL, geen AI.
