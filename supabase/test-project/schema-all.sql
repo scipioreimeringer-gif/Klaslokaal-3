@@ -8759,6 +8759,78 @@ on conflict (code) do nothing;
 select (select count(*) from public.practice_topics where lang = 'pt') >= 32 as klaar;
 
 
+-- ===================== v199.sql =====================
+-- =====================================================================
+-- v199 — grammar of English for the word exercises (the owner, 28 December 2026).
+-- Only new rows in practice_topics: the teacher can choose a topic once English is switched on (EN_ON in lib/wordex/topics.ts).
+-- Additive and idempotent. Run after v195.sql. Ends with: klaar = true.
+-- =====================================================================
+insert into public.practice_topics (code, lang, title, sort) values
+  ('en-be', 'en', 'Am, is of are', 1),
+  ('en-present', 'en', 'Present simple: I work, she works', 2),
+  ('en-dont', 'en', 'Ontkenning met don’t en doesn’t', 3),
+  ('en-ask', 'en', 'Vragen met do en does', 4),
+  ('en-article', 'en', 'A, an, the of geen lidwoord', 5),
+  ('en-plural', 'en', 'Meervoud', 6),
+  ('en-possessive', 'en', 'My, your, his, her en ’s', 7),
+  ('en-demonstrative', 'en', 'This, that, these of those', 8),
+  ('en-thereis', 'en', 'There is en there are', 9),
+  ('en-can', 'en', 'Can, can’t en could', 10),
+  ('en-continuous', 'en', 'Present continuous: nu bezig', 11),
+  ('en-question', 'en', 'Vraagwoorden', 12),
+  ('en-frequency', 'en', 'Always, never en often: plaats in de zin', 13),
+  ('en-placetime', 'en', 'In, on of at', 14),
+  ('en-objectpron', 'en', 'Me, him, her, us en them', 15),
+  ('en-howmuch', 'en', 'Much, many, some, any en few', 16),
+  ('en-past', 'en', 'Past simple', 17),
+  ('en-didnt', 'en', 'Past simple: vragen en ontkenning', 18),
+  ('en-simplecont', 'en', 'Present simple of continuous', 19),
+  ('en-pastcont', 'en', 'Past continuous', 20),
+  ('en-perfect', 'en', 'Present perfect', 21),
+  ('en-forsince', 'en', 'For, since, ago, already en yet', 22),
+  ('en-future', 'en', 'Toekomst: going to, will en afspraken', 23),
+  ('en-comparison', 'en', 'Vergelijken: bigger en the best', 24),
+  ('en-obligation', 'en', 'Have to, must en should', 25),
+  ('en-geruinf', 'en', 'To do of doing', 26),
+  ('en-relative', 'en', 'Who, which, that, whose en where', 27),
+  ('en-firstcond', 'en', 'First conditional: if it rains', 28),
+  ('en-phrasal', 'en', 'Phrasal verbs', 29),
+  ('en-connector', 'en', 'Because, so, but en although', 30),
+  ('en-adverb', 'en', 'Quick of quickly, good of well', 31),
+  ('en-perfectpast', 'en', 'Present perfect of past simple', 32),
+  ('en-perfectcont', 'en', 'Present perfect continuous', 33),
+  ('en-pastperfect', 'en', 'Past perfect', 34),
+  ('en-secondcond', 'en', 'Second conditional: if I had time', 35),
+  ('en-passive', 'en', 'Lijdende vorm', 36),
+  ('en-reported', 'en', 'Indirecte rede', 37),
+  ('en-deduction', 'en', 'Must, might en can’t: vermoeden', 38),
+  ('en-usedto', 'en', 'Used to en be used to', 39),
+  ('en-tags', 'en', 'Question tags: isn’t it?', 40),
+  ('en-indirect', 'en', 'Indirecte vragen: I don’t know where it is', 41),
+  ('en-verbprep', 'en', 'Werkwoorden met een vast voorzetsel', 42),
+  ('en-indefinite', 'en', 'Somebody, anybody, nobody en everybody', 43),
+  ('en-thirdcond', 'en', 'Third en mixed conditional', 44),
+  ('en-futureperf', 'en', 'Future continuous en future perfect', 45),
+  ('en-passiveadv', 'en', 'Lijdende vorm: gevorderd', 46),
+  ('en-pastmodal', 'en', 'Should have, must have en can’t have', 47),
+  ('en-wish', 'en', 'Wish, if only en would rather', 48),
+  ('en-causative', 'en', 'Have something done: laten doen', 49),
+  ('en-reporting', 'en', 'Deny, suggest, refuse en advise', 50),
+  ('en-participle', 'en', 'Deelwoordzinnen: walking home, I …', 51),
+  ('en-linking', 'en', 'Moeilijke verbindingswoorden', 52),
+  ('en-wordform', 'en', 'Woordvorming', 53),
+  ('en-inversion', 'en', 'Inversie', 54),
+  ('en-cleft', 'en', 'Nadruk: what I need is …', 55),
+  ('en-subjunctive', 'en', 'Subjunctive: suggest that he go', 56),
+  ('en-condadv', 'en', 'Voorwaarden: had I known, provided that', 57),
+  ('en-collocation', 'en', 'Vaste verbindingen', 58),
+  ('en-perfinf', 'en', 'To have done en having done', 59),
+  ('en-nounprep', 'en', 'Naamwoorden met een vast voorzetsel', 60)
+on conflict (code) do nothing;
+
+select (select count(*) from public.practice_topics where lang = 'en') >= 60 as klaar;
+
+
 -- ===================== standard API privileges (like older Supabase projects) =====================
 do $g$ declare r text; begin
   foreach r in array array['anon','authenticated','service_role'] loop

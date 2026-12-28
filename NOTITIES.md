@@ -422,3 +422,9 @@ Pas aan voor leerlingen na uitdrukkelijk akkoord.
 - Volgorde: dagelijkse oefeningen (groot, links), volgende les (rechts), open huiswerk, dan "Mijn voortgang" met vier cijfers. Schermdelen in `components/StudentToday.tsx`.
 - Mijn talen, betalingen en docenten staan niet meer op het dashboard, wel in het menu. Alleen een onbetaalde les geeft nog een regel. "Taal toevoegen" staat in het menu en opent Instellingen.
 - De cijfers komen uit `useStats` en `motivationOf` (zelfde als Voortgang). Geen SQL, geen AI.
+
+## v199 — dagelijkse oefeningen voor Engels (wens eigenaar 28 december 2026)
+- Zelfde opzet als Portugees: aangevinkte grammatica, eigen woorden en fouten uit gepubliceerde lesverslagen. 60 onderwerpen (A1 tot en met C1) met 720 vaste zinnen, nr 7001-7720, en 100 zinnen bij woorden, nr 8001-8100 (`lib/wordex/bankEn.ts`). Niets gaat naar OpenAI.
+- **Verborgen**: `EN_ON = false` in `lib/wordex/topics.ts`. Docent en leerling zien niets tot de eigenaar akkoord geeft. Dan eerst `supabase/v199.sql` (na v195), daarna `EN_ON = true`.
+- Volgende taal: een bestand zoals `bankEn.ts` (zinnen, regels, werkwoordsvormen), een regel in `lib/wordex/langs.ts`, de onderwerpen in `topics.ts`, een functie in `mistakes.ts`, vertalingen en SQL. `lib/wordex/fixed.ts` blijft gelijk.
+- Een andere tijd die ook een goede zin geeft, wordt niet fout gerekend ("Goede zin, maar ..."). Korte en lange vormen (don't, do not) zijn allebei goed. Geen moedertaalspreker heeft de zinnen gelezen.
