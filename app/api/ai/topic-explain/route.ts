@@ -27,7 +27,7 @@ export async function POST(req: Request) {
     const cached = await db.from('topic_explanations').select('body').eq('student_id', student.id).eq('code', t.code).eq('lang', lang).maybeSingle();
     if (cached.error && /topic_explanations|PGRST205/.test(cached.error.message + cached.error.code)) throw new HttpError(409, 'Voer eerst supabase/v100.sql uit.');
     if (cached.data?.body) return Response.json({...cached.data.body, cached: true});
-    await enforceLimit(db, user.id, 'exercises');
+    await enforceLimit(db, user.id, 'exercises', student.id);
     const target = langName(t.subject), explainIn = langName(lang);
     const ctx = [`Topic: ${titleIn(t, 'en')} (target-language name: ${titleIn(t, t.subject)})`, `CEFR level: ${t.level === '-' ? 'all levels (continuous line)' : t.level}`,
       ...(t.sub.length ? ['Teacher notes (Dutch): ' + t.sub.join('; ')] : []), ...(t.ex.length ? ['Reference examples: ' + t.ex.join(' | ')] : [])].join('\n');

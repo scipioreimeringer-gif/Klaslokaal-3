@@ -27,7 +27,7 @@ export async function POST(req: Request) {
     if (body.action === 'sync') return Response.json(await catchUpMemory(db, student.id));
 
     if (body.action === 'prepare') {
-      await enforceLimit(db, user.id, 'prepare');
+      await enforceLimit(db, user.id, 'prepare', student.id);
       await catchUpMemory(db, student.id, 6);
       const ui = await uiLanguage(db, user.id, body.uiLang);
       const subject = subjectCode(student);

@@ -24,7 +24,7 @@ export async function POST(req: Request) {
     const ui = await uiLanguage(db, user.id, (body as {uiLang?: unknown}).uiLang);
     const {student, role} = await studentAccess(db, user.id, String(body.studentId || ''));
     if (role !== 'teacher') throw new HttpError(403, 'Alleen de docent bereidt lessen voor');
-    await enforceLimit(db, user.id, 'prepare');
+    await enforceLimit(db, user.id, 'prepare', student.id);
     const minutes = Math.min(120, Math.max(20, Number(body.minutes) || 60));
     const subject = subjectCode(student);
     const [analyses, lessons, vocab, goals, notes] = await Promise.all([

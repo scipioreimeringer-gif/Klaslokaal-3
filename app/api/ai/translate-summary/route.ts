@@ -33,7 +33,7 @@ export async function POST(req: Request) {
     const cached = await db.from('analysis_translations').select('texts').eq('analysis_id', analysisId).eq('lang', lang).eq('content_hash', hash).maybeSingle();
     if (cached.error && /analysis_translations/.test(cached.error.message)) throw new HttpError(400, 'Voer eerst supabase/v40.sql uit.');
     if (cached.data?.texts) return Response.json({texts: cached.data.texts, cached: true});
-    await enforceLimit(db, user.id, 'translate');
+    await enforceLimit(db, user.id, 'translate', student.id);
     const r = await askFast(Result,
       `Translate short feedback texts from a language lesson report into ${langName(lang)}. Keep the meaning, tone and length; ` +
       `keep grammar terms understandable for a learner at level ${level} (simple words and short sentences for A0–A2). Quoted words or sentences in the target language of the lesson (inside quotes) stay as they are. ` +

@@ -177,7 +177,7 @@ test('automatic preparation: lease, once per relation and day, inactive skipped,
   for (const t of ['practice_sessions', 'daily_runs', 'practice_attempts', 'lesson_entries']) assert.ok(r.includes(`from('${t}')`), `activity also from ${t}`);
   assert.match(read('components/DailyPractice.tsx'), /'auto'\)\.catch\(\(\) => \{ \/\* prepared on start instead \*\/ \}\)/, 'an aborted request does not reopen the guard');
   assert.match(r, /failure = e instanceof HttpError && e\.status === 429 \? 'limit'/, 'the daily limit (enforceLimit) stays and is never retried the same day');
-  assert.match(r, /await enforceLimit\(db, user\.id, 'exercises'\)/);
+  assert.match(r, /await enforceLimit\(db, user\.id, 'exercises', student\.id\)/);
   assert.match(r, /const picks = \[\.\.\.ownPicks, \.\.\.pickBank\(errRows\(\), errWant, day, preferErr, right, errPer\), \.\.\.pickBank\(aiRows\(\), \{\.\.\.want, topic: rest, error: 0\}, day, prefer, right\)\];\n[\s\S]*await finish\(!failure, questions/, 'good bank questions are the fallback');
   const d = read('components/DailyPractice.tsx');
   assert.match(d, /sessionStorage\.getItem\(k\)\) return; sessionStorage\.setItem\(k, '1'\)/, 'one request per tab and day');

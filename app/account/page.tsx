@@ -5,6 +5,7 @@ import {ChevronRight,FileText,Languages,LogOut,Mail,Plus,ShieldCheck,Trash2,User
 import {AppleCalendar} from '../../components/AppleCalendar';
 import {GoogleCalendarPanel} from '../../components/GoogleCalendar';
 import {PreplyShield} from '../../components/PreplyShield';
+import {ChoicesCard} from '../../components/PrivacyChoices';
 import {DeleteAccount} from '../../components/DeleteAccount';
 import Nav from '../../components/Nav';
 import {useAuth} from '../../components/Auth';
@@ -65,6 +66,7 @@ function Page(){
   {canTeach&&<TeachingLanguages/>}
   {mode==='student'&&<MyLevels/>}
   {mode==='student'&&<section className="card"><h3>{t("Mijn talen")}</h3><p className="muted">{t("Wissel van leertaal onderaan het menu, bij Mijn talen. Je voortgang per taal staat bij Voortgang.")}</p><Link className="button small" href="/voortgang">{t("Naar Voortgang")}</Link></section>}
+  {mode==='student'&&<ChoicesCard/>}
   {teacher&&user&&<section className="card"><h3>{t('Koppelingen')}</h3><div className="agenda-gcal"><GoogleCalendarPanel onSynced={()=>{}}/><PreplyShield onSynced={()=>{}}/><AppleCalendar/></div></section>}
   <section className="card set-links">
    {role==='admin'&&<Link href="/beheer"><ShieldCheck size={17}/> <span>{t('Accounts beheren')}</span><ChevronRight size={16}/></Link>}

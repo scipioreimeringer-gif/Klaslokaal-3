@@ -45,6 +45,11 @@ begin
   insert into public.student_goal_progress(student_id, goal_id, status)
     select rpt, id, 'review' from public.curriculum_goals where code = 'ptbr-a1-01'
     on conflict (student_id, goal_id) do nothing;
+
+  -- v200: the test learners have answered the two questions, so the tests start on their own pages
+  if to_regclass('public.account_choices') is not null then
+    insert into public.account_choices(user_id, under16, ai) values (snl, false, true), (spt, false, true) on conflict (user_id) do nothing;
+  end if;
 end $$;
 
 select p.email, p.role, s.name as relation, s.curriculum_subject, s.level

@@ -77,7 +77,7 @@ test('wiring: own data via RLS, mistakes not removed by the teacher, results sto
   assert.match(c, /if \(!d\.hasMaterial\) return <div className="lc-empty">/);
   assert.match(c, /Spraakherkenning is in deze browser niet beschikbaar: typ je antwoord\./, 'alternative without microphone');
   const r = read('app/api/practice/check/route.ts');
-  assert.match(r, /await enforceLimit\(db, user\.id, 'exercises'\);/); assert.match(r, /never comment on pronunciation/);
+  assert.match(r, /await enforceLimit\(db, user\.id, 'exercises', student\.id\);/); assert.match(r, /never comment on pronunciation/);
   assert.match(read('components/StudentDash.tsx'), /useDayRoute\(studentId,lang,level\)/); // v174: the same state as the route card on Oefenen
   assert.match(read('components/StudentOverview.tsx'), /prepare=\{c\.code===active\}/, 'questions are only prepared for the active language');
   assert.match(read('app/oefenen/page.tsx'), /<RouteCard key=\{rel\.id\} studentId=\{rel\.id\}/);

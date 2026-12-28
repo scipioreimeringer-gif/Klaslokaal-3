@@ -3,7 +3,7 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
 import Link from 'next/link';
-import {MessageCircle,X,ArrowLeft,Paperclip,ClipboardList,Send,FileText,Trash2} from 'lucide-react';
+import {Ban,Flag,MessageCircle,X,ArrowLeft,Paperclip,ClipboardList,Send,FileText,Trash2} from 'lucide-react';
 import {supabase} from '../lib/supabase';
 import {t,locale} from '../lib/i18n';
 import {loadStudents} from '../lib/data';
@@ -56,9 +56,10 @@ function ChatPanel({start,threads,over,teacher,uid,onRead,onClose}:{start:string
 function Conversation({thread,teacher,uid,onRead}:{thread:ChatThread;teacher:boolean;uid:string;onRead:()=>void}){
  const sid=thread.id;const [msgs,setMsgs]=useState<ChatMessage[]|null>(null);const [limit,setLimit]=useState(50);const [urls,setUrls]=useState<Record<string,string>>({});
  const [text,setText]=useState('');const [busy,setBusy]=useState(false);const [err,setErr]=useState('');const [hw,setHw]=useState<{id:string;title:string}[]|null>(null);
- const file=useRef<HTMLInputElement>(null);const end=useRef<HTMLDivElement>(null);const asked=useRef(new Set<string>());const alive=useRef(true);const seen=useRef('');const tz=browserTimeZone();
+ const [blocks,setBlocks]=useState<string[]|null>(null);/* v200: who blocked; null = not available yet */const [reported,setReported]=useState<string[]>([]);const file=useRef<HTMLInputElement>(null);const end=useRef<HTMLDivElement>(null);const asked=useRef(new Set<string>());const alive=useRef(true);const seen=useRef('');const tz=browserTimeZone();
  const load=useCallback(async()=>{const db=supabase()!;const {data,error}=await db.from('chat_messages').select(COLS).eq('student_id',sid).order('created_at',{ascending:false}).limit(limit);
   if(!alive.current)return;if(error){setErr(t('Berichten laden lukt nu niet. Probeer het zo opnieuw.'));return}
+  const b=await db.from('chat_blocks').select('blocker_id').eq('student_id',sid);if(!alive.current)return;setBlocks(b.error?null:((b.data||[]) as {blocker_id:string}[]).map(x=>x.blocker_id));
   const list=((data||[]) as unknown as ChatMessage[]).reverse();setMsgs(list);
   // links to private files are made beforehand: a phone blocks a tab that opens only after waiting for the server
   const need=list.map(m=>m.file_path).filter((p):p is string=>!!p&&!asked.current.has(p));
@@ -78,6 +79,9 @@ function Conversation({thread,teacher,uid,onRead}:{thread:ChatThread;teacher:boo
    try{await send({file_path:path,file_name:shortName(f.name),file_size:f.size})}catch(x){await st.remove([path]);throw x}})};
  async function openHw(){if(hw){setHw(null);return}const {data}=await supabase()!.from('assignments').select('id,title').eq('student_id',sid).not('published_at','is',null).order('created_at',{ascending:false}).limit(30);setHw((data||[]) as {id:string;title:string}[])}
  const remove=(m:ChatMessage)=>{if(!confirm(t('Dit bericht verwijderen? Het verdwijnt ook bij de ander.')))return;void act(async()=>{const db=supabase()!;const {error}=await db.from('chat_messages').delete().eq('id',m.id);if(error)throw error;if(m.file_path)await db.storage.from('chat-files').remove([m.file_path]);await load()})};
+ const report=(m:ChatMessage)=>{if(!confirm(t('Dit bericht melden bij de beheerder van Lingavio? De beheerder kan dan dit ene bericht lezen.')))return;void act(async()=>{const {error}=await supabase()!.rpc('report_chat_message',{p_message:m.id});if(error)throw error;setReported(r=>[...r,m.id])})};
+ const block=(on:boolean)=>{if(on&&!confirm(t('Deze persoon blokkeren? Jullie kunnen elkaar dan geen berichten meer sturen. Je lessen blijven staan.')))return;void act(async()=>{const {error}=await supabase()!.rpc('set_chat_block',{p_student:sid,p_on:on});if(error)throw error;await load()})};
+ const blocked=!!blocks?.length,mineBlock=!!blocks?.includes(uid);
  const hwHref=(id:string)=>teacher?`/leerlingen?student=${sid}&tab=huiswerk&werk=homework%3A${id}`:homeworkHref(sid,id);
  let day='';
  return <>
@@ -91,18 +95,20 @@ function Conversation({thread,teacher,uid,onRead}:{thread:ChatThread;teacher:boo
        {m.file_path&&<a className="chat-file" href={url||undefined} target="_blank" rel="noopener noreferrer">{url&&isImage(m.file_name)?<img src={url} alt={m.file_name||''} loading="lazy"/>:<><FileText size={20}/><span className="grow"><b>{m.file_name}</b><small>{sizeText(m.file_size)}</small></span></>}</a>}
        {m.assignment_id&&(m.assignments?<Link className="chat-file" href={hwHref(m.assignment_id)}><ClipboardList size={20}/><span className="grow"><b>{m.assignments.title}</b><small>{t('Huiswerk')}{m.assignments.due_at&&' · '+new Date(m.assignments.due_at).toLocaleDateString(locale(),{day:'numeric',month:'short',timeZone:tz})}</small></span></Link>:<em>{t('Dit huiswerk is niet meer beschikbaar.')}</em>)}
        {m.body?<p>{splitLinks(m.body).map((x,i)=>x.href?<a key={i} href={x.href} target="_blank" rel="noopener noreferrer">{x.text}</a>:<span key={i}>{x.text}</span>)}</p>:!m.file_path&&!m.assignment_id&&<em>{t('Dit huiswerk is niet meer beschikbaar.')}</em>}
-       <small className="chat-time">{new Date(m.created_at).toLocaleTimeString(locale(),{hour:'2-digit',minute:'2-digit',timeZone:tz})}{mine&&m.read_at&&' · '+t('gelezen')}{m.sender_id===uid&&<button type="button" aria-label={t('Bericht verwijderen')} title={t('Bericht verwijderen')} onClick={()=>remove(m)}><Trash2 size={13}/></button>}</small>
+       <small className="chat-time">{new Date(m.created_at).toLocaleTimeString(locale(),{hour:'2-digit',minute:'2-digit',timeZone:tz})}{mine&&m.read_at&&' · '+t('gelezen')}{m.sender_id===uid&&<button type="button" aria-label={t('Bericht verwijderen')} title={t('Bericht verwijderen')} onClick={()=>remove(m)}><Trash2 size={13}/></button>}{blocks&&!mine&&(reported.includes(m.id)?<span>{t('gemeld')}</span>:<button type="button" aria-label={t('Bericht melden')} title={t('Bericht melden')} onClick={()=>report(m)}><Flag size={13}/></button>)}</small>
       </div></div>})}</>}
    <div ref={end}/>
   </div>
   {err&&<p className="notice chat-err" role="alert">{err}</p>}
+  {blocks&&(blocked?<p className="chat-block" role="status">{mineBlock?t('Je hebt deze persoon geblokkeerd.'):t('Je kunt hier nu geen berichten sturen.')}{mineBlock&&<button type="button" disabled={busy} onClick={()=>block(false)}>{t('Blokkering opheffen')}</button>}</p>
+   :<p className="chat-block quiet"><button type="button" disabled={busy} onClick={()=>block(true)}><Ban size={13}/> {t('Blokkeren')}</button></p>)}
   {hw&&<div className="chat-hw"><strong>{t('Welk huiswerk wil je delen?')}</strong>{!hw.length?<p className="muted">{t('Er is nog geen huiswerk verstuurd naar deze leerling.')}</p>:<ul>{hw.map(h=><li key={h.id}><button type="button" disabled={busy} onClick={()=>void act(async()=>{await send({assignment_id:h.id});setHw(null)})}><ClipboardList size={16}/> {h.title}</button></li>)}</ul>}</div>}
-  <form className="chat-form" onSubmit={e=>{e.preventDefault();sendText()}}>
+  {!blocked&&<form className="chat-form" onSubmit={e=>{e.preventDefault();sendText()}}>
    <input ref={file} type="file" hidden accept={ACCEPT} onChange={e=>{const f=e.target.files?.[0];e.target.value='';if(f)sendFile(f)}}/>
    <button type="button" className="iconbtn" disabled={busy} title={t('Bestand versturen')} aria-label={t('Bestand versturen')} onClick={()=>file.current?.click()}><Paperclip size={19}/></button>
    {teacher&&<button type="button" className="iconbtn" disabled={busy} aria-expanded={!!hw} title={t('Huiswerk delen')} aria-label={t('Huiswerk delen')} onClick={()=>void openHw()}><ClipboardList size={19}/></button>}
    <textarea className="field" rows={1} maxLength={MAX_TEXT} value={text} placeholder={t('Schrijf een bericht…')} aria-label={t('Schrijf een bericht…')} onChange={e=>setText(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing&&!window.matchMedia('(pointer:coarse)').matches){e.preventDefault();sendText()}}}/>
    <button className="chat-send" disabled={busy||!text.trim()} aria-label={t('Versturen')} title={t('Versturen')}><Send size={18}/></button>
-  </form>
+  </form>}
  </>
 }
