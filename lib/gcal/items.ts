@@ -61,10 +61,16 @@ export function outlookUrl(l: ExtraItem, origin: string) {
 const icsText = (s: string) => s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
 /** RFC 5545: lines folded at 75 octets. */
 const fold = (line: string) => line.length <= 74 ? line : line.match(/.{1,74}/g)!.join('\r\n ');
-export function icsFile(l: ExtraItem, origin: string, now = new Date()) {
-  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Lingavio//Agenda//NL', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'BEGIN:VEVENT',
-    `UID:${l.item_id}@teachyrooms`, `DTSTAMP:${utc(now.toISOString())}`, `DTSTART:${utc(l.starts_at)}`, `DTEND:${utc(l.ends_at)}`,
-    `SUMMARY:${icsText(itemSummary(l))}`, `DESCRIPTION:${icsText(itemDescription(l, origin))}`,
-    ...(l.kind === 'personal' ? [] : [`URL:${classroomUrl(l, origin)}`]),
-    'CLASS:PRIVATE', 'END:VEVENT', 'END:VCALENDAR'].map(fold).join('\r\n') + '\r\n';
+const icsHead = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Lingavio//Agenda//NL', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH'];
+const icsEvent = (l: ExtraItem, origin: string, now: Date, details = true) => ['BEGIN:VEVENT',
+  `UID:${l.item_id}@teachyrooms`, `DTSTAMP:${utc(now.toISOString())}`, `DTSTART:${utc(l.starts_at)}`, `DTEND:${utc(l.ends_at)}`,
+  `SUMMARY:${icsText(itemSummary(l))}`, ...(details ? [`DESCRIPTION:${icsText(itemDescription(l, origin))}`] : []),
+  ...(!details || l.kind === 'personal' ? [] : [`URL:${classroomUrl(l, origin)}`]), 'CLASS:PRIVATE', 'END:VEVENT'];
+const icsJoin = (lines: string[]) => lines.map(fold).join('\r\n') + '\r\n';
+export const icsFile = (l: ExtraItem, origin: string, now = new Date()) => icsJoin([...icsHead, ...icsEvent(l, origin, now), 'END:VCALENDAR']);
+/** v202: all lessons in one file that a calendar app fetches again and again (Apple Calendar). Without names: only the
+ *  time and the language, even if a name were in the data. */
+export function feedFile(items: ExtraItem[], origin: string, names: boolean, now = new Date()) {
+  return icsJoin([...icsHead, 'X-WR-CALNAME:Lingavio', 'REFRESH-INTERVAL;VALUE=DURATION:PT1H', 'X-PUBLISHED-TTL:PT1H',
+    ...items.flatMap(l => icsEvent(names ? l : {...l, student_name: null, teacher_name: null}, origin, now, names)), 'END:VCALENDAR']);
 }
