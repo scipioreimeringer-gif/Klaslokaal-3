@@ -3,7 +3,8 @@
 // that is not paid in time lapses by itself. All decisions go through checked database functions.
 // v134: one big switch, bookings as cards with the level, times as blocks to tap, payment details optional.
 import {useCallback,useEffect,useState} from 'react';
-import {AlertTriangle,CalendarHeart,Check,Mail,Plus,X} from 'lucide-react';
+import {AlertTriangle,CalendarHeart,Check,Mail,Plus,X,Globe} from 'lucide-react';
+import {PageIcon} from './PageIcon';
 import {supabase} from '../lib/supabase';
 import {authFetch} from '../lib/authFetch';
 import {t,locale} from '../lib/i18n';
@@ -135,7 +136,7 @@ export function WebsiteBookings(){
   {!open.length&&!next.length&&<p className="wb-empty"><CalendarHeart size={20} aria-hidden/> {t('Nog geen boekingen. Zodra iemand boekt, zie je hier de naam, het niveau en de tijd.')}</p>}
   {old.length>0&&<details className="panel"><summary>{t('Eerdere proeflessen ({0})',old.length)}</summary>{rows(old)}</details>}</>;
  return <div className="wb">
-  <div className="page-head"><div><h1>{t('Proeflessen')}</h1></div></div>
+  <div className="page-head ph tone-blue"><PageIcon icon={Globe}/><div><h1>{t('Proeflessen')}</h1></div></div>
   {msg&&<p className="notice" role="alert">{msg}</p>}
   {!list?<div className="loader small"/>:cfg?<Settings initial={cfg} isNew={isNew} setup={setup} waiting={open.length} onSaved={()=>{void load();void check()}}>{lists}</Settings>:null}
  </div>

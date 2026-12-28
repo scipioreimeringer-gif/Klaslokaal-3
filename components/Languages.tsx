@@ -52,7 +52,7 @@ export function LanguageHeader({card,current,teacherName,onPick}:{card:LanguageC
    <span className="pill"><GraduationCap size={14}/> {current?.level||card.level||t("Niveau nog onbekend")}</span>
    {current?<span className="pill"><Avatar userId={current.teacher_id} name={name||'D'} size={18}/> {name||t("Docent")}</span>:<span className="pill">{t("zelfstudie")}</span>}
    {s&&<><span className="pill"><BookOpenCheck size={14}/> {s.les.count} {s.les.count===1?t("les"):t("lessen")}</span><span className="pill"><BookOpen size={14}/> {t("{0} woorden",s.voc.total)}</span>
-    <span className="pill tone-gold"><Flame size={14}/> {t("{0} dagen op rij",s.st.current)}</span></>}
+    {s.st.current>0&&<span className="pill tone-gold"><Flame size={14}/> {s.st.current===1?t("1 dag op rij"):t("{0} dagen op rij",s.st.current)}</span>}</>}
   </div></div>
   <TeacherTabs card={card} current={current} teacherName={teacherName} onPick={onPick}/>
  </div>

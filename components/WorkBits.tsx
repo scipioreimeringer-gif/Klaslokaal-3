@@ -1,7 +1,7 @@
 'use client';
 // v170: the shared pieces of homework and exercises: one name, colour and icon per kind, the data, and the answers.
 import {useCallback, useEffect, useRef, useState} from 'react';
-import {BookOpen, CircleHelp, Flame, Pencil, Sparkles} from 'lucide-react';
+import {BookOpen, Flame, Gamepad2, Pencil, Sparkles} from 'lucide-react';
 import {supabase} from '../lib/supabase';
 import {t, locale} from '../lib/i18n';
 import {judge} from '../lib/exercise';
@@ -12,11 +12,11 @@ import {useArrived} from './useNotes';
 import {Gapped} from './ExerciseBits';
 import type {ExerciseItem} from './Learning';
 
-export const KIND_ICON = {daily: Flame, homework: BookOpen, self: Sparkles, unknown: CircleHelp};
+export const KIND_ICON = {daily: Flame, homework: BookOpen, self: Sparkles, unknown: Gamepad2};
 export function KindIcon({kind, size = 20}: {kind: WorkKind; size?: number}) { const I = KIND_ICON[kind]; return <span className={'wk-ic k-' + kind} aria-hidden><I size={size}/></span>; }
 /** teacher = the viewer is the teacher; from = name of the teacher (for the student). */
 export function kindText(kind: WorkKind, teacher: boolean, from = ''): string {
-  return kind === 'daily' ? t('Dagelijkse oefeningen') : kind === 'self' ? t('Zelf geoefend') : kind === 'unknown' ? t('Soort onbekend') : teacher ? t('Huiswerk van jou') : from ? t('Huiswerk van {0}', from) : t('Huiswerk van je docent');
+  return kind === 'daily' ? t('Dagelijkse oefeningen') : kind === 'self' ? t('Zelf geoefend') : kind === 'unknown' ? t('Spelletjes') : teacher ? t('Huiswerk van jou') : from ? t('Huiswerk van {0}', from) : t('Huiswerk van je docent');
 }
 export const KindChip = ({kind, teacher, from}: {kind: WorkKind; teacher: boolean; from?: string}) => <span className={'wk-chip k-' + kind}>{kindText(kind, teacher, from)}</span>;
 export const Score = ({score, total}: {score: number; total: number}) => total > 0 ? <b className={'wk-score' + (score / total < 0.7 ? ' low' : '')}>{t('{0} van {1} goed', score, total)}</b> : null;

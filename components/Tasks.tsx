@@ -4,7 +4,8 @@
 import {useCallback,useEffect,useMemo,useState} from 'react';
 import {Sel} from './Dropdown';
 import Link from 'next/link';
-import {ListTodo,Plus,Trash2,Presentation,BookOpen,AlertTriangle,CalendarClock,RotateCcw} from 'lucide-react';
+import {ListTodo,Plus,Trash2,Presentation,BookOpen,AlertTriangle,CalendarClock,RotateCcw,ListChecks} from 'lucide-react';
+import {PageIcon} from './PageIcon';
 import {supabase} from '../lib/supabase';
 import {t,locale} from '../lib/i18n';
 import {useAuth} from './Auth';
@@ -83,7 +84,7 @@ export function TasksPage(){
  async function remove(x:Task){if(!confirm(t('Deze taak verwijderen?')))return;const {error}=await supabase()!.from('tasks').delete().eq('id',x.id!);if(error){setMsg(error.message);return}tasksChanged();reload()}
  const fmtDue=(d:string)=>{const k=dayKey(d,tz),today=dayKey(now,tz);return k===today?t('vandaag')+' '+new Date(d).toLocaleTimeString(locale(),{hour:'2-digit',minute:'2-digit',timeZone:tz}):new Date(d).toLocaleDateString(locale(),{weekday:'short',day:'numeric',month:'short',timeZone:tz})};
  return <>
-  <div className="page-head"><div><p className="eyebrow-dark">{t('OVERZICHT')}</p><h1>{t('Taken')}</h1><p className="muted">{t('Automatische taken verdwijnen vanzelf zodra ze klaar zijn. Eigen taken zie alleen jij.')}</p></div>
+  <div className="page-head ph tone-green"><PageIcon icon={ListChecks}/><div><p className="eyebrow-dark">{t('OVERZICHT')}</p><h1>{t('Taken')}</h1><p className="muted">{t('Automatische taken verdwijnen vanzelf zodra ze klaar zijn. Eigen taken zie alleen jij.')}</p></div>
    <button className="button" disabled={state?.ready===false} onClick={()=>setAdding(true)}><Plus size={16}/> {t('Taak toevoegen')}</button></div>
   {state&&!state.ready&&<div className="notice">{t('Eigen taken zijn nog niet beschikbaar: voer supabase/v57.sql uit. Automatische taken werken wel.')}</div>}
   <div className="row task-filters"><div className="chipbar" role="group" aria-label={t('Filter')}>{(['all','today','week','done'] as TaskFilter[]).map(f=><button key={f} aria-pressed={filter===f} onClick={()=>setFilter(f)}>{f==='all'?t('Alles'):f==='today'?t('Vandaag'):f==='week'?t('Deze week'):t('Afgerond')}{counts&&<span className="chip-count">{counts[f]}</span>}</button>)}</div>

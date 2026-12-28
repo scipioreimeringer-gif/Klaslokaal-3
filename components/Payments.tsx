@@ -5,6 +5,7 @@ import {useCallback,useEffect,useMemo,useState} from 'react';
 import {Sel} from './Dropdown';
 import Link from 'next/link';
 import {Euro,Check,RotateCcw,Package,Wallet} from 'lucide-react';
+import {PageIcon} from './PageIcon';
 import {supabase} from '../lib/supabase';
 import {t,locale} from '../lib/i18n';
 import {useAuth} from './Auth';
@@ -18,6 +19,11 @@ import {Amount,CurrencySwitch} from './Figures';
 import {MoneyList,moneyView} from './FilterList';
 import {useQueryParam} from '../lib/useQuery';
 import {toneOf} from '../lib/tone';
+import {myPayments,sumPrices,type MyPayments} from '../lib/myPayments';
+import {languageName} from '../lib/languages';
+import {linkName} from '../lib/family';
+import {useMyLanguageCards} from './Languages';
+import {Flag} from './Flag';
 
 /** Tiny marker on the lesson card (only when a payment status is known). */
 export function PayIcon({status}:{status?:PayStatus|null}){
@@ -91,11 +97,11 @@ export function PaymentsPage(){
  const packs=(fin?.data.packages||[]).map(p=>{const u=fin!.data.uses.filter(x=>x.package_id===p.id);return {...p,remaining:Math.max(0,p.unit_minutes?Math.floor((p.lessons_total*p.unit_minutes-u.reduce((n,x)=>n+(x.minutes||0),0))/p.unit_minutes):p.lessons_total-u.length)}});
  const name=(id:string)=>d?.students.find(x=>x.id===id)?.name||'';
  return <>
-  <div className="page-head"><div><p className="eyebrow-dark">{t('DOCENT')}</p><h1>{t('Betalingen')}</h1><p className="muted">{t('Eenvoudige administratie: er worden geen betalingen verwerkt of facturen verstuurd.')}</p></div>
-   {on!==null&&<label className="row small"><input type="checkbox" checked={!!on} onChange={e=>void toggle(e.target.checked)}/> {t('Betalingsadministratie gebruiken')}</label>}</div>
+  <div className="page-head ph tone-gold"><PageIcon icon={Wallet}/><div><p className="eyebrow-dark">{t('DOCENT')}</p><h1>{t('Betalingen')}</h1><p className="muted">{t('Eenvoudige administratie: er worden geen betalingen verwerkt of facturen verstuurd.')}</p></div>
+   {on&&<label className="row small"><input type="checkbox" checked={!!on} onChange={e=>void toggle(e.target.checked)}/> {t('Betalingsadministratie gebruiken')}</label>}</div>
   {msg&&<p className="notice" role="status">{msg}</p>}
   {view&&(fin?<MoneyList fin={fin} view={view} period={period} source={source} reload={refresh}/>:<div className="loader small"/>)}
-  {!view&&on===false&&<p className="muted">{t('Uitgeschakeld. Zet het aan om tarieven, betalingen en lespakketten bij te houden. Bestaande lessen krijgen geen betaalstatus.')}</p>}
+  {!view&&on===false&&<div className="emptystate ph-empty tone-gold"><Wallet size={30}/><strong>{t('Houd bij wie er betaald heeft')}</strong><p>{t('Uitgeschakeld. Zet het aan om tarieven, betalingen en lespakketten bij te houden. Bestaande lessen krijgen geen betaalstatus.')}</p><button className="button" onClick={()=>void toggle(true)}><Check size={16}/> {t('Betalingen aanzetten')}</button></div>}
   {!view&&on&&!d&&<div className="loader small"/>}
   {!view&&on&&d&&s&&fin&&<>
    <div className="row"><button className="button" onClick={()=>setRegOpen(true)}><Wallet size={15}/> {t('Betaling registreren')}</button><button className="button secondary" onClick={()=>setBackOpen(true)}><RotateCcw size={15}/> {t('Terugbetaling')}</button><Sel className="field inline" value={sid} onChange={e=>setSid(e.target.value)}><option value="">{t('Alle leerlingen')}</option>{d.students.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</Sel>
@@ -183,15 +189,38 @@ export function StudentPayments({page,dueOnly}:{page?:boolean;/** v198: the dash
   setD({lessons:(l.data||[]) as BillLesson[],credit,hist});setState('ok')},[user?.id,studentLinks.length]);// eslint-disable-line react-hooks/exhaustive-deps
  useEffect(()=>{void load()},[load]);
  if(!d||(!d.lessons.length&&!d.credit&&!d.hist.length))return !page?null:state==='load'?<div className="loader small"/>:<div className="emptystate"><Wallet size={30}/><strong>{state==='error'?t('Betalingen laden is niet gelukt. Vernieuw de pagina.'):t('Nog geen betalingen')}</strong></div>;const loc=locale();const now=Date.now();
- const due=d.lessons.filter(l=>l.payment_status==='open'&&Date.parse(l.starts_at)<=now);
- if(dueOnly)return due.length?<Link className="pay-notice pay-due" href="/betalingen"><Wallet size={16}/> <span>{t('{0} les(sen) nog niet betaald.',due.length)}</span> <b>{t('Alle betalingen')} →</b></Link>:null;
+ const m=myPayments(d.lessons,now),due=m.due;
+ if(dueOnly)return due.length?<Link className="pay-notice pay-due" href="/betalingen"><Wallet size={16}/> <span>{due.length===1?t('1 les nog niet betaald.'):t('{0} lessen nog niet betaald.',due.length)}</span> <b>{t('Alle betalingen')} →</b></Link>:null;
  async function report(id:string){const {error}=await supabase()!.rpc('report_payment',{p_lesson:id});setMsg(error?error.message:t('Gemeld. Je docent bevestigt de ontvangst.'));await load()}
- return <section className="card my-pay"><h3><Wallet size={16}/> {t('Mijn betalingen')}</h3>
-  {due.length>0&&<p className="pay-notice">{t('{0} les(sen) nog niet betaald.',due.length)}</p>}
-  {msg&&<p className="muted small" role="status">{msg}</p>}
-  {d.credit>0&&<p className="small"><Package size={14}/> {t('Vooruitbetaald tegoed: {0} lessen',d.credit)}</p>}
-  <table className="pay-table"><tbody>{d.lessons.slice(0,page?60:12).map(l=><tr key={l.id}><td>{new Date(l.starts_at).toLocaleDateString(loc,{day:'numeric',month:'short'})}</td><td>{fmtPrice(l.price_cents,l.currency,loc)}</td>
-   <td><span className={'pay-chip p-'+l.payment_status}>{l.payment_status==='reported'?t('Wacht op bevestiging'):t(PAY_LABEL[l.payment_status as PayStatus])}</span></td>
-   <td>{l.payment_status==='open'&&<button className="button small secondary" onClick={()=>void report(l.id)}>{t('Ik heb betaald')}</button>}</td></tr>)}</tbody></table>
-  {d.hist.length>0&&<details><summary className="small">{t('Betalingsgeschiedenis')}</summary><ul className="mem-list">{d.hist.map(h=><li key={h.id} className={h.voided?'muted':''}>{new Date(h.paid_on+'T12:00:00').toLocaleDateString(loc,{day:'numeric',month:'short',year:'numeric'})} · {h.amount_cents!=null&&h.currency?fmtPrice(h.amount_cents,h.currency,loc)+' · ':''}{t('{0} lessen',h.lessons)}{h.credit_lessons?' · '+t('tegoed {0}',h.credit_lessons):''}{h.voided?' · '+t('gecorrigeerd'):''}</li>)}</ul></details>}
+ return <section className="my-pay">
+  <div className={'mp-sum '+(due.length?'tone-gold':'tone-green')}><span className="mp-ic" aria-hidden>{due.length?<Wallet size={26}/>:<Check size={28}/>}</span>
+   <div><small>{due.length?t('Nu te betalen'):t('Mijn betalingen')}</small><b>{due.length?priceSum(due,loc)||(due.length===1?t('1 les'):t('{0} lessen',due.length)):t('Alles is betaald')}</b>
+    <span>{due.length?(due.length===1?t('1 les nog niet betaald.'):t('{0} lessen nog niet betaald.',due.length)):m.waiting.length?t('Je docent bevestigt nog een betaling.'):t('Je hoeft nu niets te doen.')}</span></div>
+   {d.credit>0&&<p className="mp-credit"><Package size={16}/> {t('Vooruitbetaald tegoed: {0} lessen',d.credit)}</p>}</div>
+  {msg&&<p className="notice" role="status">{msg}</p>}
+  <PayGroups m={m} report={report}/>
+  {d.hist.length>0&&<details className="card mp-hist"><summary>{t('Betalingsgeschiedenis')}</summary><ul className="mem-list">{d.hist.map(h=><li key={h.id} className={h.voided?'muted':''}>{new Date(h.paid_on+'T12:00:00').toLocaleDateString(loc,{day:'numeric',month:'short',year:'numeric'})} · {h.amount_cents!=null&&h.currency?fmtPrice(h.amount_cents,h.currency,loc)+' · ':''}{t('{0} lessen',h.lessons)}{h.credit_lessons?' · '+t('tegoed {0}',h.credit_lessons):''}{h.voided?' · '+t('gecorrigeerd'):''}</li>)}</ul></details>}
  </section>}
+const priceSum=(l:BillLesson[],loc:string)=>Object.entries(sumPrices(l)).map(([c,n])=>fmtPrice(n,c,loc)).join(' + ');
+function PayGroups({m,report}:{m:MyPayments;report:(id:string)=>Promise<void>}){
+ const {cards}=useMyLanguageCards();const code=(id:string)=>cards.find(c=>c.relations.some(r=>r.id===id))?.code||'';
+ return <>
+  <PayGroup code={code} title={t('Nu te betalen')} list={m.due} onPaid={report}/>
+  <PayGroup code={code} title={t('Wacht op bevestiging')} list={m.waiting}/>
+  <PayGroup code={code} title={t('Komende lessen')} note={t('Deze hoef je nu nog niet te betalen. Heb je al betaald, dan kun je dat hier melden.')} list={m.coming} onPaid={report} quiet/>
+  <PayGroup code={code} title={t('Betaald')} list={m.paid} short/>
+ </>
+}
+/** v214: one group of the learner's own lessons; long lists of paid lessons are folded. */
+function PayGroup({code,title,note,list,onPaid,quiet,short}:{code:(id:string)=>string;title:string;note?:string;list:BillLesson[];onPaid?:(id:string)=>Promise<void>;quiet?:boolean;short?:boolean}){
+ const {studentLinks}=useAuth(),[all,setAll]=useState(false),[busy,setBusy]=useState('');const loc=locale();if(!list.length)return null;
+ const show=short&&!all?list.slice(0,5):list;
+ return <section className="card mp-group"><h2>{title} <small>{list.length}</small></h2>{note&&<p className="muted small">{note}</p>}
+  <ul>{show.map(l=>{const c=code(l.student_id),who=linkName(studentLinks.find(x=>x.id===l.student_id));return <li key={l.id}>
+   <span className="mp-day" aria-hidden><i>{new Date(l.starts_at).toLocaleDateString(loc,{month:'short'}).replace('.','')}</i><b>{new Date(l.starts_at).getDate()}</b></span>
+   <span className="grow"><b>{c?<><Flag code={c} size={16}/> {languageName(c)}</>:t('Les')}</b><small><span className="mp-long">{new Date(l.starts_at).toLocaleDateString(loc,{weekday:'long',day:'numeric',month:'long'})}</span><span className="mp-short" aria-hidden>{new Date(l.starts_at).toLocaleDateString(loc,{weekday:'long'})}</span>{who?' · '+who:''}</small></span>
+   <span className="mp-price">{fmtPrice(l.price_cents,l.currency,loc)}</span>
+   {l.payment_status==='paid'?<span className="pay-chip p-paid"><Check size={13} aria-hidden/> {t('Betaald')}</span>:l.payment_status==='reported'?<span className="pay-chip p-reported">{t('Wacht op bevestiging')}</span>
+    :onPaid&&<button className={'button small'+(quiet?' secondary':'')} disabled={!!busy} onClick={()=>{setBusy(l.id);void onPaid(l.id).finally(()=>setBusy(''))}}>{t('Ik heb betaald')}</button>}</li>})}</ul>
+  {short&&list.length>5&&<button type="button" className="linklike" onClick={()=>setAll(!all)}>{all?t('Minder tonen'):t('Alle {0} tonen',list.length)}</button>}</section>
+}

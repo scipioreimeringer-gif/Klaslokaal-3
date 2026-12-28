@@ -310,9 +310,10 @@ export function Flashcards({deck,ctx,onDone}:{deck:Card[];ctx:Ctx;onDone:(s:stri
  return <GameShell title={tt("Flashcards")} i={seen} n={deck.length} onQuit={()=>onDone('')} intro={tt("Bedenk het antwoord, draai de kaart om en wees eerlijk.")}>
   <div className="seg flash-dir" role="group" aria-label={tt('Richting')}><button type="button" aria-pressed={!rev} onClick={()=>setRev(false)}>{tt('Woord → betekenis')}</button><button type="button" aria-pressed={rev} onClick={()=>setRev(true)}>{tt('Betekenis → woord')}</button></div>
   <p className="muted small center pr-ask">{tt(f.ask)}{(round.again[v.key]||0)>0&&<span className="tag flash-again"> {tt('nog een keer')}</span>}</p>
-  <button className={'flipcard'+(flip?' flipped':'')} onClick={()=>setFlip(!flip)} aria-live="polite"><span className="face front"><strong>{f.front}</strong><small><Eye size={14}/> {tt("tik om om te draaien")}</small></span><span className="face back"><strong>{f.back}</strong>{v.example&&<small>{v.example}</small>}</span></button>
+  {/* v214: a new element per card: the next card comes in fresh and never shows its answer while turning back */}
+  <div className="fc-deck"><button key={v.key+':'+seen+':'+(round.again[v.key]||0)} className={'flipcard fc-'+(deck.indexOf(v)%4)+(flip?' flipped':'')} onClick={()=>setFlip(!flip)} aria-live="polite"><span className="face front"><strong>{f.front}</strong><small><Eye size={14}/> {tt("tik om om te draaien")}</small></span><span className="face back"><strong>{f.back}</strong>{v.example&&<small>{v.example}</small>}</span></button></div>
   <div className="row center">{/* v211: only the side in the language you learn, and never the answer before the card is turned */}<Listen text={(flip?f.ask==='Woord → vertaling'?f.front:f.back:f.ask==='Vertaling → woord'?'':f.front)} lang={ctx.lang}/><BankTag on={v.source==='bank'}/>{v.state==='difficult'&&<span className="tag uncertain">{tt('moeilijk')}</span>}{v.state==='new'&&v.source==='own'&&<span className="tag">{tt('nieuw')}</span>}</div>
-  <div className="row center"><button className="button secondary" onClick={()=>void answer(false)}><RotateCcw size={15}/> {tt("Nog oefenen")}</button><button className="button" onClick={()=>void answer(true)}><Check size={15}/> {tt("Ken ik")}</button></div>
+  <div className="fc-answer"><button className="button secondary" onClick={()=>void answer(false)}><RotateCcw size={15}/> {tt("Nog oefenen")}</button><button className="button" onClick={()=>void answer(true)}><Check size={15}/> {tt("Ken ik")}</button></div>
  </GameShell>
 }
 
