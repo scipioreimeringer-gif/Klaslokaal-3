@@ -10,7 +10,7 @@ test('learner: open homework first on Overzicht and Oefenen; Oefenen has one sta
   const ov = read('components/StudentOverview.tsx'); assert.ok(ov.indexOf('<DailyHero ') < ov.indexOf('<Homework '), 'v198: the daily exercises come first on the dashboard; the order on the language page is in lib/nextStep');
   const o = read('app/oefenen/page.tsx');
   assert.ok(o.indexOf('<OpenHomeworkCard') < o.indexOf('<RouteCard'), 'homework before the daily route');
-  assert.doesNotMatch(o, /<details|<summary/, 'v197 (owner): the exercises stand on the page, no fold');
+  assert.doesNotMatch(o, /<details|<summary/, 'v199 (owner): the exercises stand on the page, no fold');
   assert.ok(o.indexOf('<RouteCard') < o.indexOf('oef-choose') && o.indexOf('oef-choose') < o.indexOf('<VocabGames') && o.indexOf('<VocabGames') < o.indexOf('<SelfPractice'), 'the daily route stays first');
   assert.doesNotMatch(o, /Officieel huiswerk/, 'no separate link card: the menu has Huiswerk');
 });

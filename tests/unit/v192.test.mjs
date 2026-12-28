@@ -148,7 +148,7 @@ test('lesson mistakes: the sentence of the learner never goes to the writer; the
 });
 /* fixed sentences (27 December 2026, the owner: "Ja, vaste zinnen") */
 test('fixed sentences: every row is complete, is right by its own rules and can be answered', () => {
-  assert.equal(BANK.length, 40); assert.equal(new Set(BANK.map(b => b.nr)).size, 40); assert.ok(APPROVED.every(n => n >= 1 && n <= 892));
+  assert.equal(BANK.length, 40); assert.equal(new Set(BANK.map(b => b.nr)).size, 40); assert.ok(APPROVED.filter(n => n < 5000 /* v197: Portuguese has its own numbers */).every(n => n >= 1 && n <= 892));
   for (const b of BANK) { const e = toExercise(b), cue = e.cue.split(' / '); assert.deepEqual([...cue].sort(), [b.subject, ...b.parts, b.inf].sort(), b.nr); assert.ok(e.sentence.length >= 5 && e.cue.length <= 200);
     for (const a of e.answers) { assert.equal(judge(a, e), 'correct'); const at = b.topic === 'nl-inversion' ? a[0].startsWith(`${e.forms[0]} ${b.subject} `) : a[0].startsWith(b.subject + ' ') && a[0].endsWith(' ' + e.forms[0]); assert.ok(at, `${b.nr} ${a[0]}`); }
     assert.equal(judge([[b.subject, e.forms[0], ...b.parts].join(' ')], e), 'wrong', `${b.nr}: the verb in the wrong place`); assert.ok(e.notes[0].a.every(Boolean)); }

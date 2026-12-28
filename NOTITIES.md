@@ -412,6 +412,12 @@ Pas aan voor leerlingen na uitdrukkelijk akkoord.
 - SQL: `supabase/v195.sql` (na v165; het nummer v192 is bij de eigenaar al gebruikt voor v194). Zonder deze stap worden vaste zinnen niet bewaard en komen er alleen woordoefeningen.
 - Leerlingen zien niets tot de docent bij die leerling "Laten zien aan deze leerling" aanvinkt (functie `set_word_practice_enabled`, v196). Standaard uit. Uitzetten brengt de oude dagelijkse vragen terug.
 
+## v197 — dagelijkse oefeningen voor Braziliaans Portugees (wens eigenaar 28 december 2026)
+- Zelfde opzet als Nederlands: aangevinkte grammatica, eigen woorden en fouten uit gepubliceerde lesverslagen. 32 onderwerpen (A1 tot en met B2) met 384 vaste zinnen, nr 5001-5384, en 100 zinnen bij woorden uit de ingebouwde lijst, nr 6001-6100 (`lib/wordex/bankPt.ts`).
+- Voor Portugees gaat er niets naar OpenAI, ook niet voor woorden. Een eigen woord zonder zin in `PT_WORDS` krijgt dus geen oefening.
+- De code maakt alle werkwoordsvormen (`lib/wordex/ptverb.ts`) en controleert elk antwoord daarmee.
+- Op de site gezet om te testen (eigenaar, 28 december 2026: "zet alles op main, ik test het daarop"). Geen moedertaalspreker heeft de zinnen nog gelezen. Een leerling ziet niets zolang de oefeningen voor die leerling uit staan. SQL: `supabase/v197.sql` (na v195).
+
 ## v198 — leerlingdashboard: elke dag oefenen staat voorop (wens eigenaar 27 december 2026)
 - Volgorde: dagelijkse oefeningen (groot, links), volgende les (rechts), open huiswerk, dan "Mijn voortgang" met vier cijfers. Schermdelen in `components/StudentToday.tsx`.
 - Mijn talen, betalingen en docenten staan niet meer op het dashboard, wel in het menu. Alleen een onbetaalde les geeft nog een regel. "Taal toevoegen" staat in het menu en opent Instellingen.
