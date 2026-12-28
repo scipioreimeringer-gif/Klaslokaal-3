@@ -434,3 +434,6 @@ Pas aan voor leerlingen na uitdrukkelijk akkoord.
 - Uitschrijven kost daardoor de helft (één spoor in plaats van twee). De fouten blijven "zeker": elke regel is van de leerling (`studentOnly` in `lib/analysis/core.ts`).
 - Het verslag mist de vragen, uitleg en verbeteringen van de docent. "Behandeld" en nieuwe woorden komen uit lesdoelen, notities, bord en wat de leerling zelf zegt. Spreektijd van de docent wordt niet meer gemeten.
 - Oude opnames (met docentspoor) en geïmporteerde audio werken zoals voorheen.
+
+## v203 — gekozen grammatica geeft altijd oefeningen (melding eigenaar 28 december 2026)
+- Koos de docent een onderwerp dat boven het niveau van de leerling begint, dan kwamen er 0 oefeningen, met de onjuiste melding dat er geen goedgekeurde zinnen zijn. Nu krijgt de leerling de makkelijkste zinnen van dat onderwerp (`bankFor`) en ziet de docent vanaf welk niveau het onderwerp begint (`startsAbove`). Geldt voor Nederlands, Portugees en Engels. Geen SQL.

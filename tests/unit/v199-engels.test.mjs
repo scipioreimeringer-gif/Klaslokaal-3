@@ -39,9 +39,9 @@ test('short and long forms are both right, a missing apostrophe may be typed aga
   assert.equal(judge(['go'], ex('We {went} to the beach')), 'wrong'); assert.equal(judge(['childs'], ex('{children}')), 'wrong'); assert.equal(judge(['has stopped'], ex('As soon as the rain')), 'correct');
   assert.ok(!(ex('{had been destroyed}').extra.near || []).some(n => n.a[0] === 'is destroyed'));
 });
-test('hidden until the owner approves; never above the level; a normal day has five different sentences', () => {
+test('hidden until the owner approves; the level of the learner; a normal day has five different sentences', () => {
   for (const t of T) assert.equal(t.ready, EN_ON, t.code); assert.deepEqual(EN.approved.length, EN_ON ? 820 : 0); if (!EN_ON) assert.equal(bankFor('en-present', 'C1').length, 0);
-  assert.ok(bankFor('en-inversion', 'B1', all).length === 0 && bankFor('en-inversion', 'C1', all).length === 12); assert.ok(bankFor('en-present', 'A1', all).every(b => b.level === 'A1'));
+  assert.ok(bankFor('en-inversion', 'B1', all).every(b => b.level === 'B2') && bankFor('en-inversion', 'C1', all).length === 12); assert.ok(bankFor('en-present', 'A1', all).every(b => b.level === 'A1'));
   const sql = read('supabase/v199.sql'); for (const t of T) assert.ok(sql.includes(`('${t.code}', 'en', '${t.title}'`), t.code); assert.doesNotMatch(sql, /\b(drop|delete|truncate)\b/i);
   const items = pickFixed(['en-present', 'en-article'], 'A1', 12, [], [], all).map((e, i) => ({...e, id: 'z' + i})), day = pickDaily({items, combos: [], topics: ['en-present', 'en-article'], count: 5, day: '2026-12-28'}); assert.equal(new Set(day.map(x => x.variant)).size, 5);
 });

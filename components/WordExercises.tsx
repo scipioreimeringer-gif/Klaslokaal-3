@@ -16,7 +16,7 @@ import {hasTopics, HINTS, LEVELS, MAX_TOPICS, readyTopics, TOPICS, topicTitle, t
 import {ExplainLangSelect, NoteList, useExplainLang} from './ExplainLang';
 import {PER_DAY, PER_DAY_CHOICES, pickDaily, stockDays} from '../lib/wordex/daily';
 import type {Combo} from '../lib/wordex/plan';
-import {bankFor, isFixed} from '../lib/wordex/bank';
+import {bankFor, isFixed, startsAbove} from '../lib/wordex/bank';
 import {loadFocus, type Focus} from '../lib/wordex/mistakes';
 import {Sel} from './Dropdown';
 import {Gapped} from './ExerciseBits';
@@ -136,6 +136,7 @@ function Exercises({studentId, lang, onMissing}: {studentId: string; lang: strin
     {wrong.length > 0 && <><h4>{t('Fouten uit de les')}</h4><ul className="gram-errs">{wrong.map(f => { const on = topics.includes(f.topic); return <li key={f.topic}><b>{t(topicTitle(f.topic))}</b> <span className="muted">{f.count}×</span><small>{f.original} → <b>{f.corrected}</b></small>
       {on ? <small className="muted"><Check size={13} aria-hidden/> {t('Komt vaker terug in de oefeningen')}</small> : full ? <small className="muted">{t('Zet eerst een ander onderwerp uit om dit te oefenen.')}</small>
         : <button type="button" className="linklike small" onClick={() => void toggle(f.topic)}><Plus size={13} aria-hidden/> {t('Ook laten oefenen')}</button>}</li>; })}</ul></>}
+    {chosen.map(c => ({c, from: startsAbove(c, fresh.level)})).filter(x => x.from).map(({c, from}) => <p key={'up-' + c} className="muted small">{t('“{0}” begint op niveau {1}, je leerling staat op {2}. Je leerling krijgt de makkelijkste zinnen van dit onderwerp.', t(topicTitle(c)), from!, fresh.level)}</p>)}
     {few.map(c => <p key={c} className="notice small">{t(isFixed(c) ? 'Voor “{0}” zijn er nog geen goedgekeurde zinnen.' : 'Voor “{0}” zijn er nog geen passende goedgekeurde woorden.', t(topicTitle(c)))}</p>)}
     <p className="small">{t('{0} goedgekeurde woorden', words.length)} · {t('{0} beheerst', words.filter(w => w.status === 'mastered').length)}</p>
     <p className="muted small">{t('Een nieuw woord krijgt de betekenis en de eerste letter, daarna één van de twee en na drie keer goed zo min mogelijk hulp. Kan je leerling het dan nog, dan is het beheerst en komt het niet meer terug.')}</p>
