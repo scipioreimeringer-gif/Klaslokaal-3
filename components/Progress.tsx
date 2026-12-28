@@ -7,7 +7,7 @@ import Link from 'next/link';
 import {BookOpenCheck,Clock3,Flame,Languages,ClipboardList,Route,Target,Dumbbell,TrendingUp,AlertCircle,CheckCircle2} from 'lucide-react';
 import {supabase} from '../lib/supabase';
 import {t} from '../lib/i18n';
-import {mergeLessons,lessonSeconds,withPlanned,type AgendaTime,type LessonLike,type SessionLike} from '../lib/stats';
+import {mergeLessons,lessonSeconds,lessonsGiven,withPlanned,type AgendaTime,type LessonLike,type SessionLike} from '../lib/stats';
 import {lessonStats,practiceStats,streaks,vocabStats,homeworkStats,grammarStats,perWeek,correctPerWeek,perMonth,wordGrowth,type Period,type PracticeRow,type VocabRow} from '../lib/progressStats';
 import {BarChart,CHART,ChartCard,LineChart,StatTile} from './Charts';
 import {LearningPath} from './LearningPath';
@@ -17,7 +17,7 @@ import {practiceDays} from '../lib/motivation';
 import {MilestoneList} from './Motivation';
 import {subjectOf} from '../lib/learning';
 
-type Raw={lessons:ReturnType<typeof mergeLessons>;practice:PracticeRow[];vocab:(VocabRow&{student_id:string})[];assignments:{id:string;published_at:string|null}[];submitted:string[];reviewed:number;submittedAt:string[];
+type Raw={/** in the classroom (XP and milestones) */lessons:ReturnType<typeof mergeLessons>;/** v212: every lesson that took place, the number shown everywhere */given:ReturnType<typeof lessonsGiven>;practice:PracticeRow[];vocab:(VocabRow&{student_id:string})[];assignments:{id:string;published_at:string|null}[];submitted:string[];reviewed:number;submittedAt:string[];
  progress:{status:string;updated_at?:string|null}[];focus:{key:string;status:string}[];/* v79: measured talk time per reported lesson */talk:{date:string;st:number;te:number|null}[]};
 const today=()=>new Date().toLocaleDateString('en-CA');
 /** v74: one load per relation set for a minute — the dashboard sections and Voortgang share it (no duplicate queries). */
@@ -45,53 +45,50 @@ async function loadStats(key:string,ids:string[]):Promise<{d:Raw;err:string}>{co
   const sub=pub.length?await db.from('homework_submissions').select('assignment_id,feedback_published_at,submitted_at').in('assignment_id',pub).limit(5000):{data:[]};
   const e=[le,se,pr,vo,as].find(x=>x.error&&!/does not exist|schema cache/.test(x.error.message));
   const subs=(sub.data||[]) as {assignment_id:string;feedback_published_at:string|null;submitted_at?:string}[];
-  const raw:Raw={lessons:mergeLessons((le.data||[]) as LessonLike[],se.error?null:withPlanned((se.data||[]) as SessionLike[],ag.error?[]:(ag.data||[]) as AgendaTime[])),practice:(pr.data||[]) as PracticeRow[],vocab:(vo.data||[]) as Raw['vocab'],
+  const agenda=ag.error?[]:(ag.data||[]) as AgendaTime[],lessons=mergeLessons((le.data||[]) as LessonLike[],se.error?null:withPlanned((se.data||[]) as SessionLike[],agenda));
+  const raw:Raw={lessons,given:lessonsGiven(agenda,lessons),practice:(pr.data||[]) as PracticeRow[],vocab:(vo.data||[]) as Raw['vocab'],
    assignments:(as.data||[]) as Raw['assignments'],submitted:subs.map(s=>s.assignment_id),reviewed:subs.filter(s=>s.feedback_published_at).length,submittedAt:subs.map(s=>s.submitted_at||'').filter(Boolean),
    progress:((gp.data||[]) as {status:string;updated_at?:string|null;hidden?:boolean}[]).filter(p=>!p.hidden),focus:(fo as {key:string;status:string}[][]).flat(),talk};
   CACHE.set(key,{at:Date.now(),d:raw});return {d:raw,err:e?.error?.message||''};
 }
 export function summarize(d:Raw,p:Period){
  const days=practiceDays(d.practice); // v74: one definition of a practice day (local time zone) for every streak
- return {les:lessonStats(d.lessons as never,p),pr:practiceStats(d.practice,p),st:streaks(days,today()),voc:vocabStats(d.vocab,p),hw:homeworkStats(d.assignments,d.submitted),gr:grammarStats(d.progress,d.focus)};
+ return {les:lessonStats(d.given,p),pr:practiceStats(d.practice,p),st:streaks(days,today()),voc:vocabStats(d.vocab,p),hw:homeworkStats(d.assignments,d.submitted),gr:grammarStats(d.progress,d.focus)};
 }
 
 
 const PER:[Period,string][]=[['week','Deze week'],['month','Deze maand'],['all','Alles']];
 export function StatsView({ids}:{ids:string[]}){
- const {d,err}=useStats(ids);const [p,setP]=useState<Period>('month');
+ const {d,err}=useStats(ids);const [p,setP]=useState<Period>('month');const [more,setMore]=useState(false);
  const charts=useMemo(()=>d?{
   practice:perWeek(d.practice,r=>r.created_at,()=>1,8),correct:correctPerWeek(d.practice,8),words:wordGrowth(d.vocab,6),
-  minutes:perMonth(d.lessons as {lesson_date:string;session?:{joint_seconds:number;planned_seconds?:number}}[],l=>l.lesson_date,l=>Math.round(lessonSeconds(l.session)/60),6),
+  minutes:perMonth(d.given,l=>l.lesson_date,l=>Math.round(lessonSeconds(l.session)/60),6),
   mastered:perMonth(d.progress.filter(x=>x.status==='mastered'),x=>x.updated_at,()=>1,6)}:null,[d]);
  if(err)return <p className="notice">{err}</p>;
  if(!d||!charts)return <div className="loader small"/>;
  const s=summarize(d,p);const none=(x:number)=>x===0;
+ // v212 (owner): four numbers first; everything else is behind "Meer cijfers"
  return <div className="stats-view">
   <div className="chipbar period" role="group" aria-label={t('Periode')}>{PER.map(([k,l])=><button key={k} aria-pressed={p===k} onClick={()=>setP(k)}>{t(l)}</button>)}</div>
-  <h4 className="stats-h">{t('Lesactiviteit')}</h4>
-  <div className="statgrid compact">
+  <div className="statgrid compact four">
+   <StatTile icon={Flame} tone="coral" value={s.st.current} label={t('Huidige reeks (dagen)')} hint={t('Langste reeks: {0}',s.st.longest)}/>
+   <StatTile icon={CheckCircle2} tone="mint" value={s.pr.pct!==null?s.pr.pct+'%':'—'} label={t('Correct beantwoord')} hint={t('{0} vragen beantwoord',s.pr.answered)}/>
+   <StatTile icon={Languages} tone="sky" value={s.voc.total} label={t('In je woordenbank')} hint={t('{0} beheerst',s.voc.mastered)}/>
    <StatTile icon={BookOpenCheck} value={s.les.count} label={t('Gevolgde lessen')} hint={p!=='month'?t('{0} deze maand',s.les.thisMonth):undefined}/>
+  </div>
+  <details className="fold-stats" onToggle={e=>setMore((e.currentTarget as HTMLDetailsElement).open)}><summary><TrendingUp size={16} aria-hidden/> {t('Meer cijfers')}</summary>{more&&<>
+  <h4 className="stats-h">{t('Lessen en oefenen')}</h4>
+  <div className="statgrid compact four">
    <StatTile icon={Clock3} tone="mint" value={s.les.measured?t('{0} u {1} min',Math.floor(s.les.minutes/60),s.les.minutes%60):'—'} label={t('Lestijd')} hint={s.les.measured<s.les.count?t('bekend van {0} van de {1} lessen',s.les.measured,s.les.count):undefined}/>
    <StatTile icon={Clock3} tone="sky" value={s.les.avgMinutes!==null?t('{0} min',s.les.avgMinutes):'—'} label={t('Gemiddelde lesduur')}/>
+   <StatTile icon={Dumbbell} value={s.pr.sessions} label={t('Oefeningen voltooid')}/>
+   <StatTile icon={ClipboardList} value={s.hw.assigned?Math.round(s.hw.done/s.hw.assigned*100)+'%':'—'} label={t('Huiswerk afgerond')} hint={t('{0} van {1}',s.hw.done,s.hw.assigned)+' · '+t('{0} open · {1} met feedback',s.hw.open,d.reviewed)}/>
   </div>
   <TalkTiles talk={d.talk}/>
-  <h4 className="stats-h">{t('Zelfstandig oefenen')}</h4>
-  <div className="statgrid compact">
-   <StatTile icon={Dumbbell} value={s.pr.sessions} label={t('Oefeningen voltooid')} hint={t('{0} vragen beantwoord',s.pr.answered)}/>
-   <StatTile icon={CheckCircle2} tone="mint" value={s.pr.pct!==null?s.pr.pct+'%':'—'} label={t('Correct beantwoord')}/>
-   <StatTile icon={Flame} tone="coral" value={s.st.current} label={t('Huidige reeks (dagen)')} hint={t('Langste reeks: {0}',s.st.longest)}/>
-  </div>
-  <p className="muted small">{t('Oefentijd wordt nog niet betrouwbaar gemeten en wordt daarom niet getoond.')}</p>
-  <h4 className="stats-h">{t('Woordenschat')}</h4>
-  <div className="statgrid compact">
-   <StatTile icon={Languages} value={s.voc.total} label={t('In je woordenbank')} hint={t('{0} nieuw in deze periode',s.voc.added)}/>
-   <StatTile icon={Dumbbell} tone="sky" value={s.voc.practised} label={t('Geoefend')}/>
-   <StatTile icon={CheckCircle2} tone="mint" value={s.voc.mastered} label={t('Aantoonbaar beheerst')}/>
+  <h4 className="stats-h">{t('Woorden en grammatica')}</h4>
+  <div className="statgrid compact four">
+   <StatTile icon={Dumbbell} tone="sky" value={s.voc.practised} label={t('Woorden geoefend')} hint={t('{0} nieuw in deze periode',s.voc.added)}/>
    <StatTile icon={AlertCircle} tone="coral" value={s.voc.review} label={t('Herhaling nodig')}/>
-  </div>
-  <h4 className="stats-h">{t('Huiswerk en grammatica')}</h4>
-  <div className="statgrid compact">
-   <StatTile icon={ClipboardList} value={s.hw.assigned?Math.round(s.hw.done/s.hw.assigned*100)+'%':'—'} label={t('Huiswerk afgerond')} hint={t('{0} van {1}',s.hw.done,s.hw.assigned)+' · '+t('{0} open · {1} met feedback',s.hw.open,d.reviewed)}/>
    <StatTile icon={Route} tone="mint" value={s.gr.covered} label={t('Onderwerpen behandeld')} hint={t('{0} beheerst · {1} in ontwikkeling',s.gr.mastered,s.gr.developing)}/>
    <StatTile icon={Target} tone="coral" value={s.gr.extra} label={t('Extra oefening nodig')}/>
   </div>
@@ -101,7 +98,7 @@ export function StatsView({ids}:{ids:string[]}){
    <ChartCard className="span2" title={t('Groei van je woordenbank')} subtitle={t('Aantal woorden aan het eind van de maand')} empty={!d.vocab.length} emptyText={t('Nog geen woorden in je woordenbank.')} table={charts.words}><LineChart data={charts.words} color={CHART.violet}/></ChartCard>
    <ChartCard title={t('Lestijd per maand')} subtitle={t('Minuten · volgens de agenda')} empty={charts.minutes.every(x=>none(x.value))} emptyText={t('Nog geen lestijd.')} table={charts.minutes}><BarChart data={charts.minutes} color={CHART.teal} unit={' '+t('min')}/></ChartCard>
    <ChartCard title={t('Grammatica beheerst')} subtitle={t('Onderwerpen op “beheerst” gezet per maand · docentbeoordeling')} empty={charts.mastered.every(x=>none(x.value))} emptyText={t('Nog geen onderwerpen als beheerst gemarkeerd.')} table={charts.mastered}><BarChart data={charts.mastered} color={CHART.ochre}/></ChartCard>
-  </div>
+  </div></>}</details>
  </div>
 }
 
@@ -145,7 +142,7 @@ export function ProgressHub({student,initial}:{student:React.ComponentProps<type
  const TABS:[HubTab,string,typeof TrendingUp][]=[['stats','Statistieken',TrendingUp],['leerlijn','Mijn leerlijn',Route],['werkpunten','Werkpunten',Target]];
  return <div className="progress-hub">
   <nav className="tabs hub-tabs" role="tablist">{TABS.map(([k,l,I])=><button key={k} role="tab" aria-selected={tab===k} className={tab===k?'active':''} onClick={()=>setTab(k)}><I size={15}/> {t(l)}</button>)}</nav>
-  <section className="card">{tab==='stats'?<><MilestoneList studentId={student.id} lang={subjectOf(student as never)}/><StatsView ids={[student.id]}/></>:tab==='leerlijn'?<LearningPath student={student} viewer="student"/>:<Werkpunten studentId={student.id}/>}</section>
+  <section className="card">{tab==='stats'?<><StatsView ids={[student.id]}/><MilestoneList studentId={student.id} lang={subjectOf(student as never)}/></>:tab==='leerlijn'?<LearningPath student={student} viewer="student"/>:<Werkpunten studentId={student.id}/>}</section>
  </div>
 }
 

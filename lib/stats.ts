@@ -102,13 +102,22 @@ export function distinctWords(vocab: {student_id: string; term?: string | null}[
 }
 
 /** v144 (owner): lessons given = lessons in the agenda that are over (not cancelled, nobody missing), recorded or not, plus
- *  classroom lessons on days without one in the agenda. */
-export type AgendaLike = {student_id: string; starts_at: string; ends_at: string; status: string};
-export function lessonsGiven(agenda: AgendaLike[], classroom: LessonLike[], now = Date.now()): LessonLike[] {
+ *  classroom lessons that are not in the agenda. v212: one rule for every place that counts lessons (the learner's language page,
+ *  Voortgang, the teacher's page, and lib/lessonBook for the list): a classroom lesson and an agenda lesson of the same day are one
+ *  lesson, but a second agenda lesson on that day counts too. The time is the length in the agenda (v151). */
+export type AgendaLike = {id?: string; student_id: string; starts_at: string; ends_at: string; status: string};
+type InClass = LessonLike & {session?: {joint_seconds: number; planned_seconds?: number; lesson_id?: string | null}};
+export const isOver = (l: {status: string; ends_at: string}, now = Date.now()) => l.status === 'completed' || l.status === 'scheduled' && Date.parse(l.ends_at) <= now;
+/** The agenda lessons that have no classroom lesson of their own: linked ones first, then one per classroom lesson of that day. */
+export function withoutClass<A extends {id?: string}>(agenda: A[], classes: {day: string; lesson?: string | null}[], dayOf: (l: A) => string): A[] {
+  const ids = new Set(agenda.map(l => l.id).filter(Boolean)), linked = new Set(classes.map(c => c.lesson).filter(x => x && ids.has(x))), free = new Map<string, number>();
+  for (const c of classes) if (!c.lesson || !ids.has(c.lesson)) free.set(c.day, (free.get(c.day) || 0) + 1);
+  return agenda.filter(l => { if (l.id && linked.has(l.id)) return false; const d = dayOf(l), n = free.get(d) || 0; if (n) free.set(d, n - 1); return !n; });
+}
+export function lessonsGiven(agenda: AgendaLike[], classroom: InClass[], now = Date.now()): InClass[] {
   const day = (iso: string) => { const d = new Date(iso); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-  const own = agenda.filter(l => l.status === 'completed' || l.status === 'scheduled' && Date.parse(l.ends_at) <= now).map(l => ({student_id: l.student_id, lesson_date: day(l.starts_at)}));
-  const days = new Set(own.map(l => l.student_id + '|' + l.lesson_date));
-  return [...own, ...classroom.filter(l => !days.has(l.student_id + '|' + l.lesson_date))].sort((a, b) => a.lesson_date.localeCompare(b.lesson_date));
+  const extra = withoutClass(agenda.filter(l => isOver(l, now)), classroom.map(l => ({day: l.student_id + '|' + l.lesson_date, lesson: l.session?.lesson_id})), l => l.student_id + '|' + day(l.starts_at));
+  return [...classroom, ...extra.map(l => ({student_id: l.student_id, lesson_date: day(l.starts_at), session: {joint_seconds: 0, planned_seconds: Math.max(0, Math.round((Date.parse(l.ends_at) - Date.parse(l.starts_at)) / 1000))}}))].sort((a, b) => a.lesson_date.localeCompare(b.lesson_date));
 }
 
 /** v151 (owner): the time of a lesson = its length in the agenda; never the measured minutes or the overtime. A session belongs

@@ -379,7 +379,7 @@ export function TeacherDailyOverview({studentId}: {studentId: string}) {
   // development: share of correct answers per week (last 4 weeks with practice), from stored sessions only
   const weeks = new Map<string, {ok: number; tot: number}>(); for (const x of d.sessions) { const dt = new Date(x.created_at); const wk = new Date(dt.getTime() - ((dt.getDay() + 6) % 7) * 86400e3).toISOString().slice(0, 10); const w = weeks.get(wk) || {ok: 0, tot: 0}; w.ok += x.score; w.tot += x.total; weeks.set(wk, w); }
   const trend = [...weeks.entries()].sort().slice(-4);
-  if (!d.sessions.length && !d.any) return <p className="muted small">{t('Je leerling heeft de dagelijkse oefeningen nog niet gedaan.')}</p>;
+  if (!d.sessions.length) return null;   // v212: DailyDone above already says so
   return <div className="dp-teacher">
     <div className="dp-days" aria-label={t('Oefendagen, laatste 14 dagen')}>{last14.map(x => <span key={x} className={days.includes(x) ? 'on' : ''} title={new Date(x + 'T12:00:00').toLocaleDateString(locale(), {day: 'numeric', month: 'short'})}/>)}</div>
     <div className="dp-facts"><span><Flame size={13} aria-hidden/> {t('{0} dagen op rij met de dagelijkse oefeningen', streakOf(days, day))}</span><span>{t('{0} oefeningen voltooid', d.sessions.length)}</span>{tot > 0 && <span>{t('{0}% goed', Math.round(ok / tot * 100))}</span>}</div>
