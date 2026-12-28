@@ -449,3 +449,18 @@ Pas aan voor leerlingen na uitdrukkelijk akkoord.
 - Inloggen gaat via het browservenster van iOS en komt terug op `lingavio://login`. In Supabase bij Redirect URLs toevoegen: `lingavio://login/**`.
 - Alleen in de app: dagelijkse herinnering bij Instellingen (op de telefoon zelf gepland) en de knop "Inloggen met een wachtwoord" voor Apples keurders. Beheer zit niet in de app.
 - Proefbouw zonder Apple-account: GitHub Actions `iphone-app` (simulator, met schermfoto's).
+
+## v203 — gekozen grammatica geeft altijd oefeningen (melding eigenaar 28 december 2026)
+- Koos de docent een onderwerp dat boven het niveau van de leerling begint, dan kwamen er 0 oefeningen, met de onjuiste melding dat er geen goedgekeurde zinnen zijn. Nu krijgt de leerling de makkelijkste zinnen van dat onderwerp (`bankFor`) en ziet de docent vanaf welk niveau het onderwerp begint (`startsAbove`). Geldt voor Nederlands, Portugees en Engels. Geen SQL.
+
+## v204 — onderwerpen per taal (melding eigenaar 28 december 2026)
+- Kreeg een leerling een andere lestaal, dan hielden de onderwerpen van de vorige taal de drie plaatsen bezet en was er niets aan te vinken. Nu tellen alleen onderwerpen en klaarstaande oefeningen van de huidige taal (`readyTopics`, `lang`). Een nieuwe keuze vervangt de oude in de database. Geen SQL.
+
+## v205 — na het nakijken staat het hele woord er (melding eigenaar 28 december 2026)
+- Staat de eerste letter al klaar en typt de leerling alleen de rest ("alar"), dan toont het scherm na het nakijken het hele woord ("falar"), ook bij een fout antwoord (`whole` in `lib/wordex/check.ts`). Het nakijken zelf is niet veranderd. Geldt voor alle talen. Geen SQL.
+
+## v207 — elke dag zes korte rondes, woorden komen vanzelf (wens eigenaar 28 december 2026)
+- Staat de schakelaar per leerling aan, dan maakt `lib/wordex/session.ts` de dag: flashcards, woorden, een ronde per grammaticaonderwerp, eigen lesfouten of koppelen. De rondes staan in `daily_runs.route`; het scherm is `components/WordSession.tsx` binnen `DailyRoute.tsx`. Schakelaar uit = de oude dagelijkse vragen.
+- `/api/word-exercises/fill` vult de voorraad aan zonder AI: wachtende canvaswoorden, dan woorden van het niveau (`source = 'level'`), dan vaste zinnen. 463 Nederlandse woordzinnen, nr 2001-2463 (`bankNlWords.ts`). De betekenis van niveauwoorden komt uit de lijst, `/api/vocab/gloss` slaat ze over.
+- Nieuwe woorden van canvas en lesverslag gaan nu standaard direct in de woordenlijst; de keuze "eerst goedkeuren" per leerling blijft gelden. De oude AI-route `/api/word-exercises` staat er nog, maar geen knop gebruikt hem.
+- SQL: `supabase/v207.sql` (na v196). Zonder die SQL vult de voorraad zich niet aan.

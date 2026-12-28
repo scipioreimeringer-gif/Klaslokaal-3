@@ -39,7 +39,7 @@ test('another tense is a good sentence, a missing accent may be typed again, ano
 });
 test('hidden until the owner approves; never above the level; the Dutch learner gets no Portuguese', () => {
   for (const t of PT) assert.equal(t.ready, PT_BANK.filter(b => b.topic === t.code).every(b => APPROVED_PT.includes(b.nr)), t.code);
-  if (!APPROVED_PT.length) assert.equal(bankFor('pt-present', 'B1').length, 0); assert.ok(bankFor('pt-crase', 'B1', all).length === 0 && bankFor('pt-crase', 'B2', all).length === 12); assert.ok(bankFor('pt-present', 'A1', all).every(b => b.level === 'A1'));
+  if (!APPROVED_PT.length) assert.equal(bankFor('pt-present', 'B1').length, 0); assert.ok(bankFor('pt-crase', 'B1', all).every(b => b.level === 'B2') && bankFor('pt-crase', 'B2', all).length === 12); assert.ok(bankFor('pt-present', 'A1', all).every(b => b.level === 'A1'));
   const sql = read('supabase/v197.sql'); for (const t of PT) assert.ok(sql.includes(`('${t.code}', 'pt', '${t.title}'`), t.code);
   const items = pickFixed(['pt-present', 'pt-serestar'], 'A1', 12, [], [], all).map((e, i) => ({...e, id: 'z' + i})), day = pickDaily({items, combos: [], topics: ['pt-present', 'pt-serestar'], count: 5, day: '2026-12-28'}); assert.equal(day.length, 5); assert.equal(new Set(day.map(x => x.variant)).size, 5);
 });
