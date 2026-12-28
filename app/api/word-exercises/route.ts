@@ -60,7 +60,7 @@ async function make(req: Request, body: Body): Promise<Response> {
     // v192: only on the Preview: the two separate checks on fixed sentences (scripts/proef-controle.mjs). Nothing is made or stored.
     const proof = (body as {proof?: unknown}).proof;
     if (proof && process.env.VERCEL_ENV === 'preview') {
-      const items = ItemSchema.array().max(80).parse(proof); await enforceLimit(db, user.id, 'exercises');
+      const items = ItemSchema.array().max(80).parse(proof); await enforceLimit(db, user.id, 'exercises', student.id);
       return Response.json(await second(items, String(student.level || 'A1').toUpperCase(), {log: {db, userId: user.id, kind: 'exercises', studentId: student.id}, names: []}));
     }
     const lang = subjectCode(student), level = String(student.level || 'A1').toUpperCase(), sid = student.id, count = Math.min(30, Math.max(1, Math.round(Number(body.count) || 10)));
@@ -89,7 +89,7 @@ async function make(req: Request, body: Body): Promise<Response> {
     }
     const plan = (list: Word[]) => planExercises(list, topics.filter(x => !isFixed(x)), Math.ceil(want * 2.4) + 2, listed, sid + old.length, combos, until, wrong); let plans = plan(words);
     if (!plans.length || want < 1) return Response.json({made: fixed.length, asked: count, saved: stored, exercises: fixed, dropped: [], few: want > 0});
-    await enforceLimit(db, user.id, 'exercises');
+    await enforceLimit(db, user.id, 'exercises', student.id);
     const log = {db, userId: user.id, kind: 'exercises' as const, studentId: sid}, nouns = new Map(words.filter(w => posOf(w.grammar, w.pos) === 'noun' && w.grammar?.article).map(w => [normAnswer(w.term).replace(/^(de|het|een) /, ''), w.grammar!.article!]));
     // v167: what a verb needs per meaning is asked once, and kept with the word
     const ask = words.filter(w => plans.some(p => p.wordId === w.id && p.verb) && !w.grammar?.use && !knownVerb(verbOf(w)?.inf || '')).slice(0, 20);

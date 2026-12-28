@@ -55,7 +55,7 @@ export async function POST(req: Request) {
     if (body.action === 'feedback') {
       const items = (Array.isArray(body.items) ? body.items : []).slice(0, 12).map((x: {prompt?: string; answer?: string; given?: string; type?: string; topic?: string; accept?: string[]}) => ({task: TASK[String(x.type)] || 'open', ...(x.topic ? {practises: String(x.topic).slice(0, 80)} : {}), prompt: String(x.prompt || '').slice(0, 400), model: String(x.answer || '').slice(0, 400), ...(Array.isArray(x.accept) && x.accept.length ? {also_correct: x.accept.slice(0, 4).map(a => String(a).slice(0, 200))} : {}), given: String(x.given || '').slice(0, 800)})).filter((x: {given: string}) => x.given.trim());
       if (!items.length) return Response.json({feedback: []});
-      await enforceLimit(db, user.id, 'exercises');
+      await enforceLimit(db, user.id, 'exercises', student.id);
       const Fb = z.object({feedback: z.array(z.object({index: z.number(), ok: z.boolean(), near: z.boolean(), spelling: z.string(), good: z.string(), improve: z.string(), example: z.string(), rule: z.string()}))});
       const r = await askFast(Fb, `You check open answers of a ${target} learner (level ${student.level || 'A2'}). Accept every correct formulation (the model answer is only one possibility). ` +
         'v108: task "correction" = the learner rewrites the wrong sentence: ok only when the error is fixed and the sentence is correct (another correct formulation is fine); task "translation" = ok when the meaning is conveyed in correct language (other correct translations are fine). ' +
@@ -65,7 +65,7 @@ export async function POST(req: Request) {
       return Response.json(r);
     }
 
-    await enforceLimit(db, user.id, 'exercises');
+    await enforceLimit(db, user.id, 'exercises', student.id);
     const minutes = Math.min(60, Math.max(5, Number(body.minutes) || 10));
     const level = /^(A0|A1|A2|B1|B2|C1|C2)$/.test(body.level) ? body.level : (student.level || 'A2');
     const focus: Focus = FOCUS.includes(body.focus) ? body.focus : body.source === 'lesson' ? 'last_lesson' : 'auto';

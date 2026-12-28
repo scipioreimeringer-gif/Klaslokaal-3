@@ -60,7 +60,7 @@ test('generation: only on the student\'s click, one batch, compact context, vali
   assert.match(r, /if \(need && \(tTargets\.length \|\| eTargets\.length \|\| rTarget\)\)/, 'no call when the bank already has today\'s questions');
   assert.match(r, /e\.status !== 'rejected' && !e\.later && e\.certainty === 'certain' && e\.kind === 'error'/, 'only certain, teacher-kept mistakes (no style, slips or transcription doubts)');
   assert.match(r, /recommendTopics\(goals,/, 'targets from the personal learning line');
-  assert.match(r, /invalidReason\(q, \{forbidden, lang: subject\}\)/); assert.match(r, /await enforceLimit\(db, user\.id, 'exercises'\);/);
+  assert.match(r, /invalidReason\(q, \{forbidden, lang: subject\}\)/); assert.match(r, /await enforceLimit\(db, user\.id, 'exercises', student\.id\);/);
   assert.ok(!/transcript/.test(r.replace(/\/\/.*$/gm, '')), 'no transcripts sent');
   const p = read('components/DailyPractice.tsx');
   assert.match(p, /if \(!d\.doneToday && !run\.finished\) void supabase\(\)!\.from\('practice_sessions'\)\.insert/, 'the daily session (and its XP) once per day');

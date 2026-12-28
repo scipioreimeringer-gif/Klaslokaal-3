@@ -429,6 +429,14 @@ Pas aan voor leerlingen na uitdrukkelijk akkoord.
 - Volgende taal: een bestand zoals `bankEn.ts` (zinnen, regels, werkwoordsvormen), een regel in `lib/wordex/langs.ts`, de onderwerpen in `topics.ts`, een functie in `mistakes.ts`, vertalingen en SQL. `lib/wordex/fixed.ts` blijft gelijk.
 - Een andere tijd die ook een goede zin geeft, wordt niet fout gerekend ("Goede zin, maar ..."). Korte en lange vormen (don't, do not) zijn allebei goed. Geen moedertaalspreker heeft de zinnen gelezen.
 
+## v200 — eisen van de App Store, deel 1 (28 december 2026)
+- SQL: `supabase/v200.sql` (na v197). Zonder deze SQL vraagt de app niets en verandert er niets.
+- Elke leerling beantwoordt één keer twee vragen (`components/PrivacyChoices.tsx`): 16 of ouder (anders naam en akkoord van een ouder) en wel of geen AI. Nooit vóór het klaslokaal. Aanpassen kan bij Instellingen.
+- De server vraagt `ai_blocked` in `enforceLimit` vóór elke AI-aanroep. Geen keuze = geen AI vanuit de leerling; "nee" geldt ook voor de docent bij die leerling. Lesopnames houden hun eigen toestemming per opname.
+- Chat: bericht melden (beheerder ziet alleen dat bericht op /beheer) en blokkeren (dan kan niemand in dat gesprek nog sturen; alleen wie blokkeerde kan het opheffen).
+- Inloggen: Apple verschijnt pas met `NEXT_PUBLIC_APPLE_LOGIN=1`, nadat Apple in Supabase is ingesteld. `/login?wachtwoord=1` is voor de testaccount van Apples keurders; zo'n account maakt de eigenaar zelf in Supabase.
+- Het privacybeleid is hierop aangepast.
+
 ## v200 — alleen de microfoon van de leerling opnemen (wens eigenaar 28 december 2026)
 - De opname bevat alleen het geluid van de leerling. De stem van de docent wordt niet opgenomen, bewaard of uitgeschreven. Eén bestand: `student_track_path` = `storage_path` (zo herkent `isStudentOnly` het). Geen SQL.
 - Uitschrijven kost daardoor de helft (één spoor in plaats van twee). De fouten blijven "zeker": elke regel is van de leerling (`studentOnly` in `lib/analysis/core.ts`).

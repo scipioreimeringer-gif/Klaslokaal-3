@@ -103,7 +103,7 @@ test('daily practice uses deduplicated, approved report errors; one AI call per 
   assert.match(c, /item_kind: qq\.source === 'word' \? 'word' : qq\.source === 'mistake' \? 'mistake' : qq\.source === 'homework' \? 'homework' : 'grammar'/, 'grammar items use the existing spaced repetition');
   assert.match(c, /\{!!q\.notes\?\.length && <NoteList className="dp-notes"/, 'feedback explains why (v67: in the explanation language)');
   assert.equal((c.match(/authedPost</g) || []).length, 3, 'one feedback call + v75: one prepare call on start + v110: one recheck on the learner click');
-  const r = read('app/api/practice/check/route.ts'); assert.match(r, /The learner answers this question/); assert.match(r, /await enforceLimit\(db, user\.id, 'exercises'\);/);
+  const r = read('app/api/practice/check/route.ts'); assert.match(r, /The learner answers this question/); assert.match(r, /await enforceLimit\(db, user\.id, 'exercises', student\.id\);/);
   assert.match(read('supabase/v48.sql'), /item_key ~ '\^\(err\|hw\|gr\):/, 'gr: keys already allowed: no migration needed');
 });
 test('settings menu: three sections, same controls, portal on top of the video, student link popover with copy', () => {

@@ -23,7 +23,7 @@ export async function POST(req: Request) {
     const p = row.data.payload as BankPayload;
     const known = cachedVerdict(p, given);
     if (known) return Response.json({verdict: known, explanation: '', cached: true});
-    await enforceLimit(db, user.id, 'exercises');
+    await enforceLimit(db, user.id, 'exercises', student.id);
     const r = await askFast(RecheckSchema, recheckSystem(langName(subject), level, explain === 'pt' ? 'Brazilian Portuguese' : langName(explain)),
       JSON.stringify({kind: p.kind, instruction: p.instruction, sentence: p.prompt, cue: p.cue || '', expected: p.answer, also_correct: (p.accept || []).slice(0, 6), learner_answer: given}),
       {effort: 'low', maxTokens: 400, log: {db, userId: user.id, kind: 'exercises', studentId: sid}});

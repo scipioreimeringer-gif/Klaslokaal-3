@@ -51,7 +51,7 @@ test('own words: a sentence from the list, with or without the or to, and nothin
   assert.deepEqual(ids([], []), ['b', 's', 'c']); assert.deepEqual(ids([{vocab_id: 'b', topic: null, used_on: null}], ['b']), ['s', 'c'], 'still in stock'); assert.deepEqual(ids([{vocab_id: 's', topic: null, used_on: '2026-12-01'}], ['s'])[0], 's', 'due words first');
   const e = fixedWord(EN.words[0], own[0], EN), v = viewOf(e, 0); assert.deepEqual([v.cue, v.letter], ['het bed', 'b']); assert.equal(judge(['bed'], e), 'correct');
   assert.ok(ownWords('en') && ownWords('pt') && !ownWords('nl')); if (!EN_ON) assert.equal(ownWords('en')(own, 9, []).length, 0);
-  const route = read('app/api/word-exercises/route.ts'); assert.ok(route.indexOf('if (pickOwn) {') > 0 && route.indexOf('if (pickOwn) {') < route.indexOf("await enforceLimit(db, user.id, 'exercises');\n    const log"));
+  const route = read('app/api/word-exercises/route.ts'); assert.ok(route.indexOf('if (pickOwn) {') > 0 && route.indexOf('if (pickOwn) {') < route.indexOf("await enforceLimit(db, user.id, 'exercises', student.id);\n    const log"));
 });
 test('lesson mistakes: every mistake finds its topic', () => {
   for (const [o, c, k, cat, topic] of [['she work here', 'she works here', 'present_tense', 'Present simple', 'en-present'], ["he don't know", "he doesn't know", 'negation', 'Negation', 'en-dont'], ['i am agree in monday', 'i agree on monday', 'prepositions', 'Prepositions', 'en-verbprep'], ['in monday', 'on monday', 'prepositions', 'Prepositions', 'en-placetime'],

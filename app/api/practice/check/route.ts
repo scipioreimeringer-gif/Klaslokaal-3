@@ -23,7 +23,7 @@ export async function POST(req: Request) {
     // v51: an answer to a conversation question, and the grammar the sentence should show (e.g. a past tense)
     const question = String(b.question || '').trim().slice(0, 200), grammar = GRAMMAR[String(b.grammar || '')] || '';
     if (sentence.length < 2) throw new HttpError(400, 'Schrijf eerst een zin');
-    await enforceLimit(db, user.id, 'exercises');
+    await enforceLimit(db, user.id, 'exercises', student.id);
     const ui = await uiLanguage(db, user.id, b.uiLang);
     const target = langName(subjectCode(student));
     const r = await askFast(Result, [

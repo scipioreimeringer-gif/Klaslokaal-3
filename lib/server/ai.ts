@@ -93,7 +93,14 @@ export async function usageToday(db: SupabaseClient, userId: string, kind: Usage
   const {count, error} = await db.from('ai_usage').select('id', {count: 'exact', head: true}).eq('user_id', userId).eq('kind', kind).eq('cached', false).gte('created_at', since);
   return {used: error ? null : count || 0, limit: limits[kind]}; // null: v28 not installed yet, no limit bookkeeping possible
 }
-export async function enforceLimit(db: SupabaseClient, userId: string, kind: UsageKind) {
+/** v200: did the learner say yes to AI? (SQL ai_blocked.) Before v200.sql nothing changes; any other failure = no AI. */
+export async function aiBlocked(db: SupabaseClient, studentId?: string | null): Promise<boolean> {
+  const {data, error} = await db.rpc('ai_blocked', {p_student: studentId || null});
+  return error ? !(error.code === 'PGRST202' || error.code === '42883') : data === true;
+}
+/** Every AI route calls this first: the learner's choice, then the daily limit. Lesson recordings have their own consent. */
+export async function enforceLimit(db: SupabaseClient, userId: string, kind: UsageKind, studentId?: string | null) {
+  if (kind !== 'analysis' && await aiBlocked(db, studentId)) throw new HttpError(403, 'AI staat uit voor deze leerling. De leerling kan dit aanzetten bij Instellingen.');
   const {used, limit} = await usageToday(db, userId, kind);
   if (used !== null && used >= limit) throw new HttpError(429, `Daglimiet bereikt voor deze AI-functie (${limit} per 24 uur). Probeer het later opnieuw.`);
 }

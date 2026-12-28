@@ -23,7 +23,7 @@ export async function POST(req: Request) {
     const blocks = Array.isArray(body.blocks) ? body.blocks.slice(0, 400) : [];
     const text = blocks.map((b: {t?: string; text?: string}) => `[${String(b.t || 'p').slice(0, 3)}] ${String(b.text || '').slice(0, 1000)}`).join('\n').slice(0, 30000);
     if (text.trim().length < 3) throw new HttpError(400, 'Deze canvaspagina is leeg');
-    await enforceLimit(db, user.id, 'tidy');
+    await enforceLimit(db, user.id, 'tidy', student.id);
     const result = await askStrong(Result,
       'You reorganise a language teacher\'s shared lesson notes into a clear, well-structured page. ' +
       'Keep ALL content and its meaning; do not add new teaching content or invent examples. Group into sections with headings ' +
