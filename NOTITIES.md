@@ -423,6 +423,12 @@ Pas aan voor leerlingen na uitdrukkelijk akkoord.
 - Mijn talen, betalingen en docenten staan niet meer op het dashboard, wel in het menu. Alleen een onbetaalde les geeft nog een regel. "Taal toevoegen" staat in het menu en opent Instellingen.
 - De cijfers komen uit `useStats` en `motivationOf` (zelfde als Voortgang). Geen SQL, geen AI.
 
+## v199 — dagelijkse oefeningen voor Engels (wens eigenaar 28 december 2026)
+- Zelfde opzet als Portugees: aangevinkte grammatica, eigen woorden en fouten uit gepubliceerde lesverslagen. 60 onderwerpen (A1 tot en met C1) met 720 vaste zinnen, nr 7001-7720, en 100 zinnen bij woorden, nr 8001-8100 (`lib/wordex/bankEn.ts`). Niets gaat naar OpenAI.
+- Aan sinds het akkoord van de eigenaar (28 december 2026): `EN_ON = true` in `lib/wordex/topics.ts`; `false` verbergt Engels weer voor iedereen. SQL: `supabase/v199.sql` (na v195). Een leerling ziet niets zolang de oefeningen voor die leerling uit staan.
+- Volgende taal: een bestand zoals `bankEn.ts` (zinnen, regels, werkwoordsvormen), een regel in `lib/wordex/langs.ts`, de onderwerpen in `topics.ts`, een functie in `mistakes.ts`, vertalingen en SQL. `lib/wordex/fixed.ts` blijft gelijk.
+- Een andere tijd die ook een goede zin geeft, wordt niet fout gerekend ("Goede zin, maar ..."). Korte en lange vormen (don't, do not) zijn allebei goed. Geen moedertaalspreker heeft de zinnen gelezen.
+
 ## v200 — eisen van de App Store, deel 1 (28 december 2026)
 - SQL: `supabase/v200.sql` (na v197). Zonder deze SQL vraagt de app niets en verandert er niets.
 - Elke leerling beantwoordt één keer twee vragen (`components/PrivacyChoices.tsx`): 16 of ouder (anders naam en akkoord van een ouder) en wel of geen AI. Nooit vóór het klaslokaal. Aanpassen kan bij Instellingen.

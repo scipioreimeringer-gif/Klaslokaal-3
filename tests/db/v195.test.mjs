@@ -13,6 +13,7 @@ for (const f of [...MIGRATIONS, ...versions]) await pg.exec(sql(f));
 const last = (await pg.exec(sql('v195.sql'))).at(-1); ok(last.rows[0].klaar === true, 'twice = safe, ends with klaar = true');
 const next = (await pg.exec(sql('v196.sql'))).at(-1); ok(next.rows[0].klaar === true, 'v196 twice = safe, all topics are there');
 const pt = (await pg.exec(sql('v197.sql'))).at(-1); ok(pt.rows[0].klaar === true, 'v197 twice = safe, the Portuguese topics are there');
+await pg.exec(sql('v199.sql')); const en = (await pg.exec(sql('v199.sql'))).at(-1); ok(en.rows[0].klaar === true, 'v199 twice = safe, the English topics are there');
 const [T, T2, U, U2, A] = ['a1', 'a2', 'b1', 'b2', 'c1'].map(x => '00000000-0000-0000-0000-0000000192' + x);
 for (const [id, n, role] of [[T, 't', 'teacher'], [T2, 't2', 'teacher'], [U, 's', 'student'], [U2, 's2', 'student'], [A, 'adm', 'admin']]) {
   await pg.query(`insert into auth.users(id,email,email_confirmed_at) values ($1,$2,now())`, [id, n + '@x.test']);
