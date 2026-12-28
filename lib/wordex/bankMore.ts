@@ -83,7 +83,7 @@ const ROWS = `221|plural|A1|Ik heb twee {zussen}.|zus
 295|conjunction|A2|Het regent, {dus} ik neem een paraplu mee.|dus;want|1
 296|conjunction|A2|Ik wil graag komen, {maar} ik moet werken.|maar;want|1
 297|conjunction|A2|Wil je koffie {of} thee?|of;maar|1
-298|conjunction|A2|Ik bel je {als} ik thuis ben.|als;dat|1
+298|conjunction|A2|Ik bel je {als} ik thuis ben.|als;toen|1
 299|conjunction|B1|We gaan wandelen, {hoewel} het regent.|hoewel;zodat|1
 300|conjunction|B1|Ik spaar geld, {zodat} ik een auto kan kopen.|hoewel;zodat|1
 301|conjunction|B1|Was je handen {voordat} je gaat eten.|voordat;nadat|1
@@ -116,9 +116,9 @@ const ROWS = `221|plural|A1|Ik heb twee {zussen}.|zus
 328|infinitive|B1|We hopen {volgend jaar te verhuizen}.|volgend jaar;te;verhuizen
 329|question|A1|{waar} woon je?|waar;wie
 330|question|A1|{hoe} heet je?|hoe;wat
-331|question|A1|{wie} is die man?|wie;waar
-332|question|A1|{wat} is je telefoonnummer?|wat;hoe
-333|question|A1|{wanneer} begint de cursus?|wanneer;wie
+331|question|A1|{wie} is die man?|wie;wanneer
+332|question|A1|{wat} is je telefoonnummer?|wat;wie
+333|question|A1|{wanneer} begint de cursus?|wanneer;welke
 334|question|A1|{hoeveel} kost dit brood?|hoeveel;waar
 335|question|A2|{waarom} ben je te laat?|waarom;wat
 336|question|A2|{welke} trein moet ik nemen?|welke;welk
@@ -143,11 +143,11 @@ const ROWS = `221|plural|A1|Ik heb twee {zussen}.|zus
 355|conditional|B1|Ik beloof dat ik je morgen {zal} bellen.|zal;zou
 356|conditional|B1|Als ik rijk was, {zou} ik een boot kopen.|zal;zou
 357|conditional|B1|Als ik jou was, {zou} ik naar de dokter gaan.|zal;zou
-358|conditional|B1|Ik weet zeker dat het goed {zal} gaan.|zal;zou
-359|conditional|B1|{zal} ik de deur even voor je opendoen?|zal;zou
-360|conditional|B1|Zonder mijn fiets {zou} ik nooit op tijd komen.|zal;zou
-361|conditional|B1|{zullen} we morgen gaan zwemmen?|zullen;zouden
-362|conditional|B1|Mijn ouders {zouden} liever aan zee wonen.|zullen;zouden
+358|conditional|B1|Maak je geen zorgen, het {zal} goed gaan.|zal;zou
+359|conditional|B1|{zal} ik de deur even voor je opendoen?|zal;wil
+360|conditional|B1|Als ik geen fiets had, {zou} ik nooit op tijd komen.|zal;zou
+361|conditional|B1|{zullen} we morgen gaan zwemmen? Ja, leuk.|zullen;worden
+362|conditional|B1|Mijn ouders {zouden} liever aan zee wonen, maar een huis daar is te duur.|zullen;zouden
 363|conditional|B1|Als het niet regende, {zouden} we naar buiten gaan.|zullen;zouden
 364|conditional|B1|Ik {zal} het nooit meer doen, dat beloof ik.|zal;zou
 365|pluperfect|B1|Toen ik thuiskwam, {hadden} de kinderen al gegeten.

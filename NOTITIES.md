@@ -407,10 +407,10 @@ Pas aan voor leerlingen na uitdrukkelijk akkoord.
 ## v192 — oefeningen op basis van drie bronnen, grammatica met vaste zinnen
 - Bronnen: aangevinkte grammatica per leerling, goedgekeurde woorden en zekere fouten uit gepubliceerde lesverslagen (`lib/wordex/mistakes.ts`). Een fout over niet-aangevinkte grammatica staat als voorstel bij de docent.
 - Grammatica komt alleen uit vaste zinnen die de eigenaar goedkeurde (`lib/wordex/bank.ts`, `bankGap.ts`, `APPROVED`; 220 goedgekeurd op 27 december 2026). Woordenschat gaat nog via OpenAI. Geen testrondes meer die OpenAI-tegoed kosten.
-- De overige 15 onderwerpen (nr 221-400, `lib/wordex/bankMore.ts`) zijn geschreven maar verborgen tot de eigenaar ze goedkeurt: dan nummers in `APPROVED` en `ready: true` in `topics.ts`.
-- v196 (28 dec): de rest van de leerlijn (A1 t/m C1), 39 onderwerpen en 492 zinnen (nr 401-892, `lib/wordex/bankRest.ts`), plus de 180 van `bankMore.ts` (nr 221-400): alles verborgen tot akkoord. Dan: nummers in APPROVED, `ready: true` in topics.ts, `supabase/v196.sql` uitvoeren (na v195). Een goed gemaakte vaste zin komt niet terug; één onderwerp is na 1 tot 4 dagen op.
+- De overige 15 onderwerpen (nr 221-400, `lib/wordex/bankMore.ts`) staan sinds v196 ook aan.
+- v196 (28 dec): de hele leerlijn A1 t/m C1: 65 onderwerpen, 892 vaste zinnen (nr 401-892 in `lib/wordex/bankRest.ts`). Op verzoek van de eigenaar op Productie gezet om daar te testen; eerst `supabase/v196.sql` uitvoeren (na v195). Een goed gemaakte vaste zin komt niet terug; één onderwerp is na 1 tot 4 dagen op.
 - SQL: `supabase/v195.sql` (na v165; het nummer v192 is bij de eigenaar al gebruikt voor v194). Zonder deze stap worden vaste zinnen niet bewaard en komen er alleen woordoefeningen.
-- Leerlingen zien nog niets: `word_practice.enabled` staat uit.
+- Leerlingen zien niets tot de docent bij die leerling "Laten zien aan deze leerling" aanvinkt (functie `set_word_practice_enabled`, v196). Standaard uit. Uitzetten brengt de oude dagelijkse vragen terug.
 
 ## v197 — dagelijkse oefeningen voor Braziliaans Portugees (wens eigenaar 28 december 2026)
 - Zelfde opzet als Nederlands: aangevinkte grammatica, eigen woorden en fouten uit gepubliceerde lesverslagen. 32 onderwerpen (A1 tot en met B2) met 384 vaste zinnen, nr 5001-5384, en 100 zinnen bij woorden uit de ingebouwde lijst, nr 6001-6100 (`lib/wordex/bankPt.ts`).

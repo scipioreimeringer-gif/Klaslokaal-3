@@ -11,8 +11,9 @@ import {REST, restExercise, type Rest} from './bankRest.ts';
 import {APPROVED_PT, PT_BANK, ptExercise, type Pt} from './bankPt.ts';
 import type {TopicCode} from './topics.ts';
 
-/** The numbers the owner approved: all 220 ("ik vind alles goed", 27 December 2026). New sentences are not in here until the owner has read them. */
-export const APPROVED: number[] = [...Array.from({length: 220}, (_, i) => i + 1), ...APPROVED_PT];
+/** The numbers that are on the site: 1-220 approved by the owner ("ik vind alles goed", 27 December 2026); 221-892 put on the site
+ *  by the owner to test them there ("zet als alles op main, ik test het daarop", 28 December 2026). A new sentence waits for the owner. */
+export const APPROVED: number[] = [...Array.from({length: 892}, (_, i) => i + 1), ...APPROVED_PT];
 // nr | kind | level | begin | subject | parts, in order | infinitive | right answer | also right (; between)
 const ROWS = `1|inv|A1|Morgen|ik|een nieuwe jas|kopen|koop ik een nieuwe jas|
 2|inv|A1|Na het eten|we|altijd;koffie|drinken|drinken we altijd koffie|
