@@ -2,10 +2,10 @@
 // v102: shared exercise pieces for the daily route, the practice games and homework.
 // Gapped: every gap is the same fixed-width line (never the answer length). WordTiles: word order with clickable
 // tiles — click a word to place it, click a placed word to send it back, drag (or Alt+arrow keys) to reorder, reset.
-import {Fragment, useMemo, useRef, useState} from 'react';
-import {RotateCcw} from 'lucide-react';
+import {Fragment, useLayoutEffect, useMemo, useRef, useState} from 'react';
+import {ArrowLeft, ArrowRight, Plus, RotateCcw, Trash2} from 'lucide-react';
 import {t} from '../lib/i18n';
-import {gapParts, spotSentence, tenseLabel, verbMeaning, type Conj, type Gloss} from '../lib/exercise';
+import {fixSentence, fixWords, gapParts, tenseLabel, verbMeaning, type Conj, type FixWord, type Gloss} from '../lib/exercise';
 
 export function Gapped({text}: {text: string}) {
   const parts = gapParts(text);
@@ -54,26 +54,42 @@ export function WordTiles({words, end = '', disabled, initial, onChange}: {words
   </div>;
 }
 
-/** v109: "find the wrong word, type only its correction" — the sentence as clickable words; onChange gets the whole
- *  corrected sentence (judged like a typed sentence). */
-/** v170: which word was changed in a saved answer, and into what. */
-function spotOf(sentence: string, initial = ''): [number | null, string] {
-  const a = sentence.trim().split(/\s+/), b = initial.trim().split(/\s+/); if (!initial.trim() || a.join(' ') === b.join(' ')) return [null, ''];
-  let i = 0; while (i < a.length - 1 && a[i] === b[i]) i++;
-  return [i, b.slice(i, Math.max(i, b.length - (a.length - 1 - i))).join(' ').replace(/[.?!…,;:]+$/, '')];
-}
+/** v221 (owner: "de hele zin opnieuw typen is best veel werk"): the sentence as words you can tap. A tapped word becomes a
+ *  small text field; as many words as needed can be corrected, added, taken out or moved. onChange gets the whole
+ *  corrected sentence (judged like a typed sentence), '' while nothing was changed. initial = an answer to go on with. */
 export function SpotFix({sentence, disabled, initial, onChange}: {sentence: string; disabled?: boolean; initial?: string; onChange: (sentence: string, complete: boolean) => void}) {
-  const words = useMemo(() => String(sentence || '').trim().split(/\s+/), [sentence]);
-  const [start] = useState(() => spotOf(String(sentence || ''), initial)), [pick, setPick] = useState<number | null>(start[0]), [fix, setFix] = useState(start[1]);
-  const bare = (w: string) => w.replace(/^[¿¡"“«(]+|[.?!…,;:"”»)]+$/g, '');
-  const emit = (k: number | null, v: string) => onChange(k === null ? '' : spotSentence(sentence, k, v), k !== null && !!v.trim());
-  return <div className={'spot' + (disabled ? ' off' : '')}>
-    <div className="spot-words" role="group" aria-label={t('Klik op het foute woord')}>
-      {words.map((w, k) => <button key={k} type="button" className={'tile' + (pick === k ? ' picked' : '')} aria-pressed={pick === k} disabled={disabled}
-        onClick={() => { const next = pick === k ? null : k; setPick(next); const v = next === null ? '' : fix; emit(next, v); }}>{w}</button>)}
+  const own = useMemo(() => fixWords(sentence), [sentence]), known = useMemo(() => new Set(own.words.map(w => w.was)), [own]);
+  const [words, setWords] = useState<FixWord[]>(() => (initial?.trim() ? fixWords(initial).words : own.words)), [open, setOpen] = useState<number | null>(null);
+  const field = useRef<HTMLInputElement>(null), box = useRef<HTMLDivElement>(null), order = words.map(w => w.id).join();
+  useLayoutEffect(() => { const f = field.current; if (open === null || !f) return; f.focus(); f.setSelectionRange(0, f.value.length); }, [open, order]);
+  const set = (next: FixWord[]) => { setWords(next); const s = fixSentence(next, own.end), changed = s !== fixSentence(own.words, own.end) && next.some(w => w.now.trim()); onChange(changed ? s : '', changed); };
+  /** an added word that stayed empty disappears again */
+  const tidy = () => words.filter(w => w.was || w.now.trim());
+  const tap = (w: FixWord) => { set(tidy().map(x => (x.id === w.id && !x.now.trim() ? {...x, now: x.was} : x))); setOpen(w.id); };
+  const at = words.findIndex(w => w.id === open), cur = at < 0 ? null : words[at];
+  const move = (by: number) => { const n = words.slice(); const [x] = n.splice(at, 1); n.splice(at + by, 0, x); set(n); };
+  const add = () => { const id = Math.max(...words.map(w => w.id)) + 1, n = words.slice(); n.splice(at + 1, 0, {id, was: '', now: '', lead: '', end: ''}); set(n); setOpen(id); };
+  const take = () => { set(cur!.was ? words.map(w => (w.id === open ? {...w, now: ''} : w)) : words.filter(w => w.id !== open)); setOpen(null); };
+  const ready = () => { set(tidy()); setOpen(null); const f = box.current?.closest('form'); setTimeout(() => f?.querySelector<HTMLButtonElement>('button[type=submit]')?.focus(), 0); };
+  const keep = (e: React.PointerEvent | React.MouseEvent) => e.preventDefault();   // the keyboard of the phone stays open
+  return <div className={'spot' + (disabled ? ' off' : '')} ref={box}>
+    <div className="spot-words" role="group" aria-label={t('Tik op wat fout is')}>
+      {words.map(w => w.id === open && !disabled
+        ? <input key={w.id} ref={field} className="tile spot-in" value={w.now} style={{width: `calc(${Math.max(4, w.now.length + 1)}ch + 26px)`}} aria-label={w.was ? t('Verbetering van „{0}”', w.was) : t('Nieuw woord')}
+          autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck={false} enterKeyHint="done" onChange={e => set(words.map(x => (x.id === w.id ? {...x, now: e.target.value} : x)))}
+          onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); ready(); } if (e.key === 'Escape') ready(); }}/>
+        : !/[\p{L}\p{N}]/u.test(w.was + w.now) ? <span key={w.id} className="tiles-end">{w.now}</span>
+        : <button key={w.id} type="button" className={'tile' + (!w.now.trim() ? ' gone' : w.now === w.was && known.has(w.was) ? '' : ' fixed')} disabled={disabled}
+          aria-label={w.now.trim() ? undefined : t('„{0}” is weggehaald. Tik om het terug te zetten.', w.was)} onClick={() => tap(w)}>{w.now.trim() ? w.lead + w.now + w.end : w.was}</button>)}
+      {own.end.trim() && <span className="tiles-end" aria-hidden>{own.end.trim()}</span>}
     </div>
-    {pick !== null && <label className="spot-fix"><span>{t('Vervang „{0}” door:', bare(words[pick]))}</span>
-      <input className="field" autoFocus disabled={disabled} value={fix} onChange={e => { setFix(e.target.value); emit(pick, e.target.value); }} aria-label={t('Verbetering')}/></label>}
+    {cur && !disabled && <div className="spot-tools" role="group" aria-label={t('Verbetering')} onMouseDown={keep}>
+      <button type="button" onClick={add}><Plus size={16} aria-hidden/> {t('Woord erbij')}</button>
+      <button type="button" onClick={take}><Trash2 size={15} aria-hidden/> {t('Woord weg')}</button>
+      <button type="button" className="ic" aria-label={t('Naar links')} title={t('Naar links')} disabled={at < 1} onClick={() => move(-1)}><ArrowLeft size={18} aria-hidden/></button>
+      <button type="button" className="ic" aria-label={t('Naar rechts')} title={t('Naar rechts')} disabled={at >= words.length - 1} onClick={() => move(1)}><ArrowRight size={18} aria-hidden/></button>
+    </div>}
+    {!disabled && fixSentence(words) !== fixSentence(own.words) && <button type="button" className="linklike tiles-reset" onClick={() => { set(own.words); setOpen(null); }}><RotateCcw size={14} aria-hidden/> {t('Opnieuw beginnen')}</button>}
   </div>;
 }
 

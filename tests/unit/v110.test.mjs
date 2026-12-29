@@ -56,6 +56,6 @@ test('homework: why each topic was chosen — facts only, shown to the teacher b
   const draft = read('components/HomeworkDraft.tsx');
   assert.match(draft, /t\('Waarom dit onderwerp:'\)/);
   for (const k of ['Waarom dit onderwerp:', 'door jou gekozen', 'behandeld in de les van {0}', '{0} eigen fout(en) uit de lessen', 'leerlijn: extra oefenen', 'woordenschat: {0} woorden om te herhalen',
-    'Ik denk dat mijn antwoord ook goed is', 'Je antwoord is ook goed. Het wordt voortaan goedgekeurd.', 'Klik op het foute woord en typ alleen de verbetering.', 'Vervang „{0}” door:'])
+    'Ik denk dat mijn antwoord ook goed is', 'Je antwoord is ook goed. Het wordt voortaan goedgekeurd.', 'Tik op wat fout is en verbeter alleen dat.'])
     assert.equal(M[k]?.length, 5, k);
 });

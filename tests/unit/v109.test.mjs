@@ -3,7 +3,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import path from 'node:path';
-import {spotEligible, spotSentence, cleanGloss, judge} from '../../lib/exercise.ts';
+import {cleanGloss, judge} from '../../lib/exercise.ts';
 import {pickBank, recentPrompts, toQuestion, payloadOf} from '../../lib/dailyAi.ts';
 const root = path.resolve(import.meta.dirname, '../..');
 const read = f => readFileSync(path.join(root, f), 'utf8');
@@ -40,34 +40,6 @@ test('variation: the generator gets the sentences of the last two weeks (never a
   assert.match(r, /never repeat them or their situation/);
 });
 
-test('less typing: one wrong word → click it and type only the correction (six languages)', () => {
-  const cases = [
-    ['pt', 'Nós faz compras no sábado.', 'Nós fazemos compras no sábado.', 1, 'fazemos'],
-    ['nl', 'Morgen werkt jij thuis.', 'Morgen werk jij thuis.', 1, 'werk'],
-    ['en', 'She go to work by bus.', 'She goes to work by bus.', 1, 'goes'],
-    ['es', 'Ellos trabaja en un banco.', 'Ellos trabajan en un banco.', 1, 'trabajan'],
-    ['fr', 'Hier, j’ai allé au marché.', 'Hier, je suis allé au marché.', 1, 'je suis'],
-    ['de', 'Gestern habe ich nach Hause gegangen.', 'Gestern bin ich nach Hause gegangen.', 1, 'bin'],
-  ];
-  for (const [lang, wrong, right, k, fix] of cases) {
-    assert.equal(spotEligible(wrong, right), true, lang);
-    assert.equal(judge(spotSentence(wrong, k, fix), [right]), 'correct', lang);
-  }
-  // punctuation glued to the word is kept; a wrong click gives a wrong sentence (judged as usual)
-  assert.equal(spotSentence('Ele vai ao cinema ontem.', 4, 'hoje'), 'Ele vai ao cinema hoje.');
-  assert.equal(judge(spotSentence('Nós faz compras.', 2, 'fazemos'), ['Nós fazemos compras.']), 'wrong');
-  // several wrong words, a missing word, or a gap → the normal full-sentence task
-  assert.equal(spotEligible('Ele não gosta de nada isso.', 'Ele não gosta nada disso.'), false);
-  assert.equal(spotEligible('Ik heb gewerkt gisteren.', 'Ik heb gisteren gewerkt.'), false);
-  assert.equal(spotEligible('Ik ___ thuis.', 'Ik werk thuis.'), false);
-  const dp = read('components/DailyPractice.tsx'), hw = read('components/Learning.tsx');
-  assert.match(dp, /const spot = !!q && q\.kind === 'correct' && spotEligible\(q\.prompt, q\.answers\[0\]\)/);
-  assert.match(dp, /<SpotFix key=\{q\.id \+ '-' \+ tried\.length\}/);
-  assert.match(hw, /it\.type==='correct_error'&&!checked&&spotEligible\(it\.prompt,it\.answer\)\?/);
-  assert.match(read('components/ExerciseBits.tsx'), /export function SpotFix/);
-  // after a first miss the tiles start again, so the old (wrong) sentence cannot be sent again unchanged
-  assert.match(dp, /setTried\(\[pick\]\); setComplete\(false\);/);
-});
 
 test('translation help: difficult words with their translation, never the tested word, never a name', () => {
   const q = {prompt: 'Depois das férias, a Ana vai ___ o curso de inglês. (retomar)', answer: 'retomar', cue: 'retomar', options: [], accept: []};
