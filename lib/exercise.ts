@@ -282,22 +282,25 @@ export function tenseLabel(raw: string, ex: string, tr: (lang: string, key: stri
   return normAnswer(name) === normAnswer(k[1]) ? name : `${name} (${k[1]})`;
 }
 
-/* ------------------------------------------------------------------ v109: less typing — spot the wrong word */
-/** A correction item where exactly ONE word is wrong (replaced by 1–3 words) becomes "click the wrong word and type
- *  only the correction" instead of retyping the whole sentence. */
-export function spotEligible(prompt: string, answer: string): boolean {
-  const p = String(prompt || '').trim(), a = String(answer || '').trim();
-  if (!p || !a || hasGap(p) || p.split(/\s+/).length < 3) return false;
-  const d = diffSpan(p, a);
-  return d.from.split(' ').filter(Boolean).length === 1 && d.to.split(' ').filter(Boolean).length >= 1 && d.to.split(' ').length <= 3;
+/* ------------------------------------------------------------------ v221: tap what is wrong, correct only that */
+/** One word on the screen: its own text (was), what it is now (now; '' = taken out), and the punctuation glued to it. */
+export type FixWord = {id: number; was: string; now: string; lead: string; end: string};
+/** The sentence as separate words; the end mark is kept apart, because it stays at the end when words move. */
+export function fixWords(sentence: string): {words: FixWord[]; end: string} {
+  const s = String(sentence || '').trim(), end = (/\s*[.?!…]+["”»)]*$/.exec(s) || [''])[0];
+  return {end, words: s.slice(0, s.length - end.length).split(/\s+/).filter(Boolean).map((w, id) => {
+    const m = /^([¿¡"“«„(]*)(.*?)([.?!…,;:"”»)]*)$/.exec(w)!, was = m[2];
+    return was ? {id, was, now: was, lead: m[1], end: m[3]} : {id, was: w, now: w, lead: '', end: ''};
+  })};
 }
-/** The sentence with word k replaced by the learner's correction (punctuation glued to the word is kept). */
-export function spotSentence(sentence: string, k: number, fix: string): string {
-  const w = String(sentence || '').trim().split(/\s+/);
-  if (k < 0 || k >= w.length) return '';
-  const lead = (/^[¿¡"“«(]+/.exec(w[k]) || [''])[0], end = (/[.?!…,;:"”»)]+$/.exec(w[k]) || [''])[0];
-  w[k] = lead + String(fix || '').trim() + end;
-  return w.join(' ');
+/** The whole sentence again (this is what gets judged, like a typed sentence). */
+export const fixSentence = (words: FixWord[], end = '') => words.map(w => ({...w, now: w.now.trim().replace(/\s+/g, ' ')})).filter(w => w.now).map(w => w.lead + w.now + w.end).join(' ') + end;
+/** Can the sentence be corrected word by word? Not with a gap, one loose word, or an answer that is another sentence altogether. */
+export function fixEligible(prompt: string, answer: string): boolean {
+  const p = normAnswer(prompt).split(' ').filter(Boolean), a = normAnswer(answer).split(' ').filter(Boolean);
+  if (p.length < 2 || !a.length || hasGap(prompt) || /\n/.test(String(prompt).trim())) return false;
+  const left = a.slice(); let same = 0; for (const w of p) { const k = left.indexOf(w); if (k >= 0) { left.splice(k, 1); same++; } }
+  return Math.max(p.length, a.length) - same <= 3 || same / Math.max(p.length, a.length) >= 0.4;
 }
 
 /* ------------------------------------------------------------------ v109: translation help for difficult words */
