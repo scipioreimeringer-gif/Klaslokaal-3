@@ -31,7 +31,7 @@ export function gameGrammar(lang: string): GItem[] {
     const told = b.help.split(';').slice(1).find(x => x && x !== 'not' && x !== '?' && !x.startsWith('=')), who = told || v?.subject || /\b(I|you|he|she|it|we|they) ___/i.exec(e.sentence!)?.[1] || '';
     const asked = v && !v.ask && who ? {verb: e.cue, tense: e.hints.join(', '), person: who === 'I' ? who : lang === 'en' && who === 'it' ? 'he / she / it' : who.toLowerCase()} : null;
     // v215: other forms of the word are never right because of an accent (hablo, habló)
-    const wrong = [...new Set([...e.forms, ...(e.extra?.near || []).map(n => n.a[0])])].filter(f => !answers.includes(f)), item: GItem = {key: `gr:${lang}:vast-${b.nr}`, lang, level: ['A1', 'A2', 'B1', 'B2', 'C1'].indexOf(b.level) + 1, topic: b.topic, label: title, kind: e.options.length ? 'choose' as const : 'fill' as const, sub: '', prompt: e.sentence!,
+    const wrong = [...new Set([...e.forms, ...(e.extra?.near || []).map(n => n.a[0])])].filter(f => !answers.includes(f)), item: GItem = {key: `gr:${lang}:vast-${b.nr}`, lang, level: ['A1', 'A2', 'B1', 'B2', 'C1'].indexOf(b.level) + 1, topic: b.topic, label: title, kind: e.options.length ? 'choose' as const : 'fill' as const, sub: e.options.length ? 'Kies het goede woord.' : '', prompt: e.sentence!,
       hint: e.options.length ? e.options.join(' / ') : `(${[e.cue, ...e.hints].join(' · ')})`, ...(e.options.length ? {options: e.options} : {}), answers, notes: e.notes, exact: true, ...(asked || {}), ...(wrong.length && !e.options.length ? {wrong} : {})};
     if (!e.options.length || !CHECKED.has(lang) || MEANT.test(b.topic) || ALSO_FINE.has(b.nr)) return [item];
     // v215: the same sentence with a wrong word, to be corrected; never one that only misses an accent
