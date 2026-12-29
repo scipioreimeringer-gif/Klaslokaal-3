@@ -581,3 +581,9 @@ Wens eigenaar: meldingen voor een les die eraan komt, om een les te plannen en v
 - Alleen als het goede antwoord een heel andere zin is, blijft het een tekstvak.
 - `lib/guess.ts` (`needsLesson`): een lesfout waarvan je het goede antwoord alleen in de les kon weten (chamá-lo / chamá-los, hem / haar, een andere tijd zonder tijdwoord) komt niet meer als vraag terug. Voor de grammatica telt de fout nog wel mee. Regels per taal, geen AI. De nagemaakte lessen in `tests/fixtures/lesfouten` blijven allemaal over.
 - Geen SQL en geen AI.
+
+## v224 — De pagina past op het iPhone-scherm, menu open met een veeg (wens eigenaar 29 december 2026)
+- iOS zoomt in op een veld met letters kleiner dan 16px en blijft daarna ingezoomd: de pagina schuift dan opzij. In `app/style.css`
+  (onderaan) hebben alle velden op een telefoon nu minstens 16px. Maak velden dus niet kleiner; overloop niet verbergen maar oplossen.
+- `lib/sideSwipe.ts`: vegen vanaf de linkerrand (36px) opent het menu, terugvegen sluit het. Alleen waar `.menu-btn` zichtbaar is, dus
+  niet in de oefenmodus (v223) en niet in het klaslokaal. De pagina's zitten in de iPhone-app: na een wijziging is een nieuwe build nodig.

@@ -2992,3 +2992,8 @@ html body .sd-daily.sd-wait small{color:#fff;font-size:14.5px;font-weight:600}
 /* v220: the teacher chooses the grammar of the daily exercises in the card with recommendations */
 .wk-daily{display:grid;gap:10px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}.wk-daily h4,.wk-daily p{margin:0}.wk-daily h4{font-size:14.5px}.wk-daily>.linklike{justify-self:start}
 .wk-pick{display:grid;gap:10px}.wk-pick .chipbar{margin:0}.wk-advice .muted+article{margin-top:10px}.wk-advice .gram-pick button{min-height:40px}
+
+/* v224: a page fits the phone. iOS zooms in on a field with letters under 16px and then stays zoomed, so that the page slides
+   sideways; !important because many components set their own size. */
+@media(max-width:900px),(pointer:coarse){html body :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=button],[type=submit]),textarea,select){font-size:max(16px,1em)!important}}
+@media(max-width:900px){html{overscroll-behavior-x:none;-webkit-text-size-adjust:100%}}
