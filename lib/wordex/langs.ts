@@ -3,11 +3,12 @@
 import {DE} from './bankDe.ts';
 import {EN} from './bankEn.ts';
 import {ES} from './bankEs.ts';
+import {FR} from './bankFr.ts';
 import {pickWordsPt} from './bankPt.ts';
 import type {Exercise} from './check.ts';
 import {pickFixedWords, type FixedLang, type OldRow, type Own} from './fixed.ts';
 
-export const FIXED_LANGS: Record<string, FixedLang> = {en: EN, es: ES, de: DE};
+export const FIXED_LANGS: Record<string, FixedLang> = {en: EN, es: ES, de: DE, fr: FR};
 export type PickWords = (words: Own[], count: number, old: OldRow[], due?: string[]) => Exercise[];
 /** Sentences for the learner's own words without AI; null = this language still writes them with the AI (Dutch). */
 export function ownWords(lang: string): PickWords | null {

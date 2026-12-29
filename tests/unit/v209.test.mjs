@@ -8,6 +8,7 @@ import {PT_WORDS} from '../../lib/wordex/bankPt.ts';
 import {DE} from '../../lib/wordex/bankDe.ts';
 import {EN} from '../../lib/wordex/bankEn.ts';
 import {ES} from '../../lib/wordex/bankEs.ts';
+import {FR} from '../../lib/wordex/bankFr.ts';
 import {REST} from '../../lib/wordex/bankRest.ts';
 import {hideAnswers} from '../../lib/wordex/session.ts';
 import {namesInDutch} from '../../lib/wordex/topics.ts';
@@ -26,7 +27,7 @@ test('a sentence never gives away the answer of a later one in the same round', 
 });
 
 test('no two word sentences give each other away, so an order always exists', () => {
-  for (const list of [NL_WORDS, PT_WORDS, EN.words, ES.words, DE.words]) { const l = list.map(b => ({t: b.text, a: ` ${normAnswer(b.word)} `, s: ` ${normAnswer(b.text.replace(/\{.*\}/, ' _ '))} `}));
+  for (const list of [NL_WORDS, PT_WORDS, EN.words, ES.words, DE.words, FR.words]) { const l = list.map(b => ({t: b.text, a: ` ${normAnswer(b.word)} `, s: ` ${normAnswer(b.text.replace(/\{.*\}/, ' _ '))} `}));
     for (const a of l) for (const b of l) if (a !== b) assert.ok(!(a.s.includes(b.a) && b.s.includes(a.a)), a.t + ' / ' + b.t); }
 });
 

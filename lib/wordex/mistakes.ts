@@ -11,6 +11,7 @@ import {posOf} from '../vocab/forms.ts';
 import {verbOf, type Word} from './plan.ts';
 import {FIXED_LANGS} from './langs.ts';
 import {topicOfDe} from './mistakesDe.ts';
+import {cutFr, topicOfFr} from './mistakesFr.ts';
 import {allForms, ODD_PRESENT} from './ptverb.ts';
 import {TOPICS, type TopicCode} from './topics.ts';
 
@@ -182,6 +183,7 @@ export function topicOf(x: Pick<Err, 'original' | 'corrected' | 'category' | 'ca
   const e = {...x, category: x.rule || x.category};   // v218: the report keeps wide categories; the name the analysis gave says which rule it was
   if (lang === 'es') return topicOfEs(e);   // v215
   if (lang === 'de') return topicOfDe(e);   // v216
+  if (lang === 'fr') return topicOfFr(e);   // v217
   if (NOT_GRAMMAR.has(e.category_key)) return null;
   if (lang === 'pt') return topicOfPt(e) || byWords(e, lang); if (lang === 'en') return topicOfEn(e) || (/-ed\b.*-ing\b|-ing\b.*-ed\b/i.test(e.category) ? null : byWords(e, lang));
   const c = String(e.category || '').toLowerCase(), terms = termKeys(c);
@@ -212,7 +214,7 @@ export function wordsIn(e: Pick<Err, 'original' | 'corrected'>, topic: TopicCode
   if (topic === 'nl-inversion' || topic === 'nl-subclause' || topic === 'nl-negation') return [];
   if (topic.startsWith('pt-')) { const said = new Set(normAnswer(e.corrected).split(' ')), first = (s: string) => normAnswer(s).replace(/^(o|a|os|as|um|uma) /, '');
     return words.filter(w => { const t = first(w.term); return said.has(t) || /^\p{L}+[aei]r$/u.test(t) && allForms(t).some(f => said.has(f)); }).map(w => w.id); }
-  const L = FIXED_LANGS[topic.slice(0, 2)]; if (L) { const said = ` ${normAnswer(e.corrected)} `; return words.filter(w => { const t = normAnswer(w.term).replace(L.small, ''); return !!t && [t, ...(/ /.test(t) ? [] : L.forms(t))].some(f => said.includes(` ${f} `)); }).map(w => w.id); }   // v199
+  const L = FIXED_LANGS[topic.slice(0, 2)]; if (L) { const said = ` ${L.lang === 'fr' ? cutFr(e.corrected).join(' ') : normAnswer(e.corrected)} `; return words.filter(w => { const t = normAnswer(w.term).replace(L.small, ''); return !!t && [t, ...(/ /.test(t) ? [] : L.forms(t))].some(f => said.includes(` ${f} `)); }).map(w => w.id); }   // v199
   const d = diffSpan(e.original, e.corrected), all = normAnswer(e.corrected).split(' ').filter(Boolean), changed = d.to.split(' ').filter(Boolean);
   if (topic === 'nl-article') {
     const nouns = words.filter(w => posOf(w.grammar, w.pos) === 'noun');

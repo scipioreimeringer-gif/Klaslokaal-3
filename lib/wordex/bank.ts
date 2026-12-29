@@ -87,12 +87,13 @@ export function latest<T extends {vocab_id: string | null; topic: string | null;
   if (!NOW.has(row.variant)) { const b = ALL.find(x => 'vast-' + x.nr === row.variant); if (!b) return row; NOW.set(row.variant, toExercise(b)); }
   const e = NOW.get(row.variant)!; return e.topic === row.topic ? {...row, ...e} : row;
 }
-const plain = (s: string) => s.toLowerCase().trim().replace(/^(de|het|een|zich|o|a|os|as) /, '');
+const plain = (s: string) => s.toLowerCase().trim().replace(/^(de|het|een|zich|o|a|os|as|les?|la|une?) |^l'/, '');
 /** Is this the word, or the preposition with its verb, that went wrong in the lesson? "twee huizen" → huizen, "wacht op de bus" → wacht op. */
 const SMALL = new Set('de het een ik je jij hij ze zij we wij is zijn heb heeft hebben niet geen mijn naar voor met van aan op in om que não com por para uma meu minha seu sua ele ela eles você nós está muito'.split(' '));
 export function saidIn(b: Any, said: string[]): boolean {
-  if ('fx' in b) { const e = toExercise(b), small = FIXED_LANGS[b.fx].common, target = normAnswer(e.answers[0][0]), rest = normAnswer(e.sentence.replace('___', ' ')).split(' ').filter(w => w.length > 2 && !small.has(w));
-    return said.some(s => { const w = normAnswer(s), l = w.split(' '); return ` ${w} `.includes(` ${target} `) && (!!b.key || rest.some(x => l.includes(x))); }); }   // v199: the answer can be more than one word
+  const loose = (s: string) => ('fx' in b && b.fx === 'fr' ? normAnswer(s).replace(/(?<=\p{L})'(?=\p{L})/gu, "' ") : normAnswer(s));   // v217: j'habite = j' + habite
+  if ('fx' in b) { const e = toExercise(b), small = FIXED_LANGS[b.fx].common, target = loose(e.answers[0][0]), rest = loose(e.sentence.replace('___', ' ')).split(' ').filter(w => w.length > 2 && !small.has(w));
+    return said.some(s => { const w = loose(s), l = w.split(' '); return ` ${w} `.includes(` ${target} `) && (!!b.key || rest.some(x => l.includes(x))); }); }   // v199: the answer can be more than one word
   if (!('help' in b || 'mode' in b || 'pt' in b)) return false; const e = toExercise(b), target = normAnswer(e.answers[0][0]), rest = normAnswer(e.sentence.replace('___', ' ')).split(' ').filter(w => w.length > 2 && !SMALL.has(w));
   return said.some(s => { const w = normAnswer(s).split(' '); return w.includes(target) && (!!b.key && b.topic !== 'nl-reflexive' || rest.some(x => w.includes(x))); });
 }

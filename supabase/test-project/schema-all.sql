@@ -9490,6 +9490,82 @@ on conflict (code) do nothing;
 select (select count(*) from public.practice_topics where lang = 'de') >= 66 as klaar;
 
 
+-- ===================== v217.sql =====================
+-- =====================================================================
+-- v217 — grammar of French for the word exercises (the owner, 28 and 29 December 2026).
+-- Only new rows in practice_topics: the teacher can choose a topic as soon as the site has French (FR_ON in lib/wordex/topics.ts).
+-- Additive and idempotent. Run after v195.sql. Ends with: klaar = true.
+-- =====================================================================
+insert into public.practice_topics (code, lang, title, sort) values
+  ('fr-etreavoir', 'fr', 'Être en avoir: je suis, j’ai', 1),
+  ('fr-present', 'fr', 'Werkwoorden op -er: je parle, nous parlons', 2),
+  ('fr-irregular', 'fr', 'Onregelmatig: aller, faire, venir, prendre', 3),
+  ('fr-article', 'fr', 'Le, la, les, un, une en des', 4),
+  ('fr-plural', 'fr', 'Meervoud: les gâteaux, les animaux', 5),
+  ('fr-adjective', 'fr', 'Petit, petite, petits: het bijvoeglijk naamwoord', 6),
+  ('fr-possessive', 'fr', 'Mon, ma, mes: van wie', 7),
+  ('fr-demonstrative', 'fr', 'Ce, cet, cette en ces', 8),
+  ('fr-question', 'fr', 'Vraagwoorden: où, quand, comment, quel', 9),
+  ('fr-ask', 'fr', 'Vragen met est-ce que of omkering', 10),
+  ('fr-negation', 'fr', 'Ontkenning: ne … pas en pas de', 11),
+  ('fr-cest', 'fr', 'C’est, il est of il y a', 12),
+  ('fr-contraction', 'fr', 'Au, aux, du, des en chez', 13),
+  ('fr-partitive', 'fr', 'Du, de la, des of de: hoeveelheid', 14),
+  ('fr-modal', 'fr', 'Vouloir, pouvoir, devoir en savoir', 15),
+  ('fr-nearfuture', 'fr', 'Futur proche: je vais partir', 16),
+  ('fr-preposition', 'fr', 'À, en, au, dans en sur', 17),
+  ('fr-reflexive', 'fr', 'Wederkerend: je me lève', 18),
+  ('fr-perfect', 'fr', 'Passé composé met avoir', 19),
+  ('fr-perfectetre', 'fr', 'Passé composé met être', 20),
+  ('fr-imperfect', 'fr', 'Imparfait: zo was het vroeger', 21),
+  ('fr-pastchoice', 'fr', 'Passé composé of imparfait', 22),
+  ('fr-future', 'fr', 'Futur simple: je partirai', 23),
+  ('fr-imperative', 'fr', 'De gebiedende wijs: écoute, allons, prenez', 24),
+  ('fr-object', 'fr', 'Le, la, les, lui en leur', 25),
+  ('fr-yen', 'fr', 'Y en en', 26),
+  ('fr-comparison', 'fr', 'Vergelijken: plus grand que, le meilleur', 27),
+  ('fr-morenegation', 'fr', 'Ne … jamais, rien, personne, plus', 28),
+  ('fr-relative', 'fr', 'Qui, que en où in een bijzin', 29),
+  ('fr-adverb', 'fr', 'Bon of bien, lent of lentement', 30),
+  ('fr-forsince', 'fr', 'Depuis, pendant, il y a en dans', 31),
+  ('fr-connector', 'fr', 'Parce que, donc, mais, à cause de', 32),
+  ('fr-polite', 'fr', 'Beleefd vragen: je voudrais, pourriez-vous', 33),
+  ('fr-pluperfect', 'fr', 'Plus-que-parfait: il était déjà parti', 34),
+  ('fr-conditional', 'fr', 'Conditionnel: à ta place, je parlerais', 35),
+  ('fr-ifclause', 'fr', 'Zinnen met si: si j’avais le temps', 36),
+  ('fr-subjunctive', 'fr', 'Subjonctif: il faut que tu fasses', 37),
+  ('fr-subjchoice', 'fr', 'Indicatif of subjonctif', 38),
+  ('fr-dont', 'fr', 'Dont, à qui en avec lequel', 39),
+  ('fr-twopronouns', 'fr', 'Twee voornaamwoorden: je le lui donne', 40),
+  ('fr-partagreement', 'fr', 'Het deelwoord aanpassen: les pommes que j’ai achetées', 41),
+  ('fr-passive', 'fr', 'Lijdende vorm: il a été construit', 42),
+  ('fr-reported', 'fr', 'Indirecte rede: il a dit que', 43),
+  ('fr-gerund', 'fr', 'Gérondif: en travaillant', 44),
+  ('fr-celui', 'fr', 'Celui, celle, le mien en le tien', 45),
+  ('fr-indefinite', 'fr', 'Tout, chaque, quelqu’un en quelques', 46),
+  ('fr-verbprep', 'fr', 'Werkwoorden met à, de of niets', 47),
+  ('fr-concession', 'fr', 'Bien que, malgré, pour que en pourtant', 48),
+  ('fr-futureperf', 'fr', 'Futur antérieur: quand tu auras fini', 49),
+  ('fr-thirdcond', 'fr', 'Si in het verleden: si j’avais su', 50),
+  ('fr-subjpast', 'fr', 'Subjonctif passé: que tu aies réussi', 51),
+  ('fr-subjconj', 'fr', 'Avant que, pour que, jusqu’à ce que', 52),
+  ('fr-lequel', 'fr', 'Lequel, auquel, duquel en laquelle', 53),
+  ('fr-cequi', 'fr', 'Ce qui, ce que, ce dont en nadruk', 54),
+  ('fr-causative', 'fr', 'Faire faire en laisser faire', 55),
+  ('fr-wordform', 'fr', 'Woordvorming: décider, la décision', 56),
+  ('fr-linking', 'fr', 'Par conséquent, en revanche, toutefois', 57),
+  ('fr-participle', 'fr', 'Deelwoordzinnen: étant malade, arrivée trop tard', 58),
+  ('fr-literary', 'fr', 'Passé simple: il fut, ils vinrent', 59),
+  ('fr-inversion', 'fr', 'Omkering: peut-être viendra-t-il', 60),
+  ('fr-nesubtle', 'fr', 'Ne zonder pas, ni … ni en ne … guère', 61),
+  ('fr-collocation', 'fr', 'Vaste combinaties: prendre des mesures', 62),
+  ('fr-hypothesis', 'fr', 'Voorwaarden: au cas où, faute de, pour peu que', 63),
+  ('fr-register', 'fr', 'Formeel en informeel Frans', 64)
+on conflict (code) do nothing;
+
+select (select count(*) from public.practice_topics where lang = 'fr') >= 64 as klaar;
+
+
 -- ===================== standard API privileges (like older Supabase projects) =====================
 do $g$ declare r text; begin
   foreach r in array array['anon','authenticated','service_role'] loop

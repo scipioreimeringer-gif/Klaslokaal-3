@@ -1,9 +1,9 @@
 // Pure helpers for practice (no imports, unit-tested).
 
 /** v102: answer normalisation — case, spaces and punctuation (also inside a sentence) do not matter; apostrophes
- *  inside words stay (d'água, l'eau), curly quotes count as straight ones. */
+ *  inside words stay (d'água, l'eau), curly quotes count as straight ones. v217: soeur = sœur (not on every keyboard). */
 export function normAnswer(s: string): string {
-  return String(s || '').normalize('NFC').toLowerCase().replace(/[’‘`´]/g, "'").replace(/[.,!?;:"“”«»„¿¡()[\]]/g, ' ')
+  return String(s || '').normalize('NFC').toLowerCase().replace(/œ/g, 'oe').replace(/æ/g, 'ae').replace(/[’‘`´]/g, "'").replace(/[.,!?;:"“”«»„¿¡()[\]]/g, ' ')
     .replace(/(^|\s)'+|'+(?=\s|$)/g, '$1').replace(/\s[-–—]\s/g, ' ').replace(/\s+/g, ' ').trim();
 }
 export const plainAnswer = (s: string) => normAnswer(s).normalize('NFD').replace(/[̀-ͯ]/g, '');
