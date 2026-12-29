@@ -9,6 +9,7 @@ import {categoryKey} from '../../../../lib/analysis/core';
 import {linkTopic} from '../../../../lib/curriculum/link';
 import {topicInfo} from '../../../../lib/curriculum/topics';
 import {notAnError} from '../../../../lib/exercise';
+import {markForeign} from '../../../../lib/vocab/language';
 import {practisable, vocabUnit} from '../../../../lib/vocab/unit';
 import {isRepeat} from '../../../../lib/exercise';
 
@@ -75,7 +76,7 @@ export async function POST(req: Request) {
 
     /* ---------- compact context (database queries only, capped) ---------- */
     const [vocab, summaries, focusRows, prog, practice, entries, feedback, lgoals] = await Promise.all([
-      db.from('vocab_items').select('term,translation,status,wrong_count,difficult,due_at,lesson_date,grammar,pos,source').eq('student_id', student.id).limit(400).then(r => practisable((r.data || []) as {term: string; pos?: string | null; source?: string | null; translation: string; status: string; wrong_count: number; difficult?: boolean; due_at?: string; lesson_date?: string | null; grammar?: {pos?: string; past_sg?: string; past_pl?: string; participle?: string; aux?: string} | null}[], subject)),
+      db.from('vocab_items').select('term,translation,status,wrong_count,difficult,due_at,lesson_date,grammar,pos,source').eq('student_id', student.id).limit(400).then(r => practisable(markForeign((r.data || []) as {term: string; pos?: string | null; source?: string | null; translation: string; status: string; wrong_count: number; difficult?: boolean; due_at?: string; lesson_date?: string | null; grammar?: {pos?: string; past_sg?: string; past_pl?: string; participle?: string; aux?: string} | null}[], subject), subject)),
       db.rpc('student_lesson_summaries', {sid: student.id}).then(r => (r.data || []) as {lesson_date: string; final: unknown}[]),
       db.rpc('memory_focus', {sid: student.id}).then(r => (r.error ? [] : r.data || []) as {key?: string; label: string; status: string}[], () => []),
       db.from('student_goal_progress').select('goal_id,status,lesson_date,updated_at,hidden,title_override,curriculum_goals(title,code,subject,level)').eq('student_id', student.id).then(r => (r.error ? [] : r.data || []) as unknown as {goal_id: string; status: string; lesson_date: string | null; updated_at: string; hidden?: boolean | null; title_override?: string | null; curriculum_goals: {title: string; code: string | null; subject: string; level: string} | null}[]),

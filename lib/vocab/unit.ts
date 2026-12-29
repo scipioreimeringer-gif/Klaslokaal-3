@@ -140,11 +140,11 @@ export function vocabUnit(term: string, o: UnitInfo = {}): Unit {
   return u.includes('phrase') ? 'phrase' : u.includes('expression') ? 'expression' : 'word';
 }
 
-export type VocabLike = {term?: string | null; pos?: string | null; lang?: string | null; source?: string | null};
+export type VocabLike = {term?: string | null; pos?: string | null; lang?: string | null; source?: string | null; /** v222: clearly a word of another language (lib/vocab/language.ts) */ foreign?: boolean};
 /** Typed in the list by the teacher or student, or kept by the teacher in the review: always part of the vocabulary. */
 export const vouched = (v: VocabLike) => v.source === 'teacher' || v.source === 'student';
-/** A stored row that still has to be looked at by the teacher (a sentence or loose combination from a lesson or canvas). */
-export const needsReview = (v: VocabLike, lang?: string | null) => !vouched(v) && vocabUnit(v.term || '', {lang: v.lang || lang, pos: v.pos}) === 'phrase';
+/** A stored row that still has to be looked at by the teacher (a sentence, a loose combination or a word of another language). */
+export const needsReview = (v: VocabLike, lang?: string | null) => !vouched(v) && (!!v.foreign || vocabUnit(v.term || '', {lang: v.lang || lang, pos: v.pos}) === 'phrase');
 /** The rows that games, flashcards, daily practice and homework may use. Nothing is deleted; the rest waits for the teacher. */
 export const practisable = <T extends VocabLike>(rows: T[], lang?: string | null): T[] => rows.filter(v => !needsReview(v, lang) && (onPurpose(v) || !isFunctionWord(v.term || '', v.lang || lang)));
 

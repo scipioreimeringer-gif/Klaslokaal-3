@@ -9,6 +9,7 @@ import {bare, dictionaryTerm, onlyNames, sameEntry, type Known} from './baseform
 import {grammarLabel} from './grammar.ts';
 import {EXPRESSION_RULE, SPLIT_RULE, VOCAB_RULE} from './quality.ts';
 import {putRight} from './nlverb.ts';
+import {inLanguage} from './language.ts';
 import {isFunctionWord, isLooseGroup, vocabUnit} from './unit.ts';
 
 const s = (d: string) => z.string().describe(d);
@@ -90,7 +91,7 @@ export async function detectPages(pages: Page[], opts: {existing: string[]; scan
     const blocks = canvasBlocks(p.html); const text = blocks.map(b => b.text).join('\n');
     if (!text.trim()) continue;
     const hash = pageHash(text); if (!opts.force && opts.scanned.has(hash)) continue; // unchanged page: no new work, no AI cost
-    const merged = mergeCandidates(candidatesFrom(blocks, p.title || ''));
+    const merged = mergeCandidates(inLanguage(candidatesFrom(blocks, p.title || ''), opts.targetCode || '').ok);   // v222: "krekel = grilo" is turned, a word of another language left out
     // known words are counted; the ones still without grammar (enrich) are checked again so they get it once
     const cands = merged.filter(c => { const k = normTerm(c.term); if (onlyNames(c.term, opts.names || [])) return false; if (all.some(a => normTerm(a.term) === k)) return false; if (have.has(k)) { known++; return !!opts.enrich?.has(k); } return true; })
       .slice(0, opts.maxCandidates || MAX_PER_PAGE);
@@ -110,8 +111,10 @@ const loose = (c: Candidate, lang?: string) => vocabUnit(c.term, {lang, pos: 'ex
  *  vocabulary; the ones written as "term = meaning" (a deliberate choice of the teacher) come back in `review`. */
 export async function checkBatch(all: Candidate[], opts: {targetName: string; explainName: string; level: string; ask: Ask; explainCode?: string; targetCode?: string; terms?: Known[]; names?: (string | null | undefined)[]}): Promise<{kept: Suggestion[]; dropped: Candidate[]; review: Candidate[]}> {
   const lang = opts.targetCode, name = (c: Candidate) => onlyNames(c.term, opts.names || []), out = (c: Candidate) => loose(c, lang) || name(c);
-  const batch = all.filter(c => !out(c)), dropped: Candidate[] = all.filter(out);
+  const {ok: own, out: foreign} = inLanguage(all, lang || '');   // v222: words of another language never go in, whatever the AI says
+  const batch = own.filter(c => !out(c)), dropped: Candidate[] = own.filter(out);
   const review = dropped.filter(c => c.reason === 'pair' && !name(c));
+  dropped.push(...foreign);
   if (!batch.length) return {kept: [], dropped, review};
   const r = await opts.ask(VocabCheckSchema, [
     `You check text from a ${opts.targetName} lesson canvas (student level ${opts.level}). Decide for each numbered candidate whether it is vocabulary to study (a word or a fixed expression).`,
@@ -151,5 +154,5 @@ export async function checkBatch(all: Candidate[], opts: {targetName: string; ex
     } else if (parts.length) for (const p of parts) put({...c, ...p, seen: [c.term]});   // het blauwe water → blauw + het water
     else { dropped.push(c); if (whole && c.reason === 'pair') review.push(c); }
   });
-  return {kept, dropped, review};
+  return {kept: inLanguage(kept, lang || '').ok, dropped, review};
 }
