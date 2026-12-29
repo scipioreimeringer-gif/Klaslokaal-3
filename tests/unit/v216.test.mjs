@@ -75,3 +75,8 @@ test('games: a German word is also right without its article', () => {
   assert.deepEqual([['der Käse', 'Käse'], ['sich beeilen', 'beeilen'], ['el queso', 'queso'], ["l'eau", 'eau'], ['de kaas', 'kaas'], ['to eat', 'eat']].map(([a, b]) => answerVariants(a).includes(b)), Array(6).fill(true)); assert.ok(!answerVariants('der Käse').includes('das Käse') && !answerVariants('derselbe').includes('selbe'));
   const [x] = sentenceSet([{id: '1', term: 'der Käse', translation: 'kaas', example: 'Ich esse gern Käse.'}], 'de', 'A2', 5, 1); assert.deepEqual([x.prompt, x.answers], ['Ich esse gern _____.', ['Käse']]);
 });
+test('the games of German: nouns with their article, a real person at a verb, no fixed wrong sentences yet', async () => {
+  const {gameGrammar, gameWords} = await import('../../lib/wordex/gameBank.ts'), words = gameWords('de', 'en'), items = gameGrammar('de');
+  assert.equal(words.length, 100); assert.ok(words.some(w => w.term === 'der Käse')); assert.ok(items.length > 700); assert.ok(items.every(x => x.answers.length && x.kind !== 'correct'));
+  assert.deepEqual([...new Set(items.filter(x => x.verb).map(x => x.person))].sort(), ['du', 'er / sie / es', 'ich', 'ihr', 'sie', 'wir']);
+});
