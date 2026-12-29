@@ -65,7 +65,7 @@ export async function wordsForLevel(lang: string, level: string | null | undefin
   if (n < 1) return [];
   const bank: BankItem[] = await loadBank(lang), known = new Set(have.map(x => termKey(core(x)))), levels = ['A1', 'A2', 'B1', 'B2'], from = levels.indexOf(bankLevel(level));
   const list = bank.length ? bank.filter(w => w.cat !== 'saying' && w.cat !== 'proverb').map(w => ({term: w.term, translation: w.en, level: w.level as string, pos: w.cat === 'verb' || w.cat === 'adjective' || w.cat === 'expression' ? w.cat : /^(de|het|os?|as?) /.test(w.term) ? 'noun' : null}))
-    : rowsOf(lang).map(b => ({term: b.term || b.word, translation: b.mean, level: b.level, pos: null}));
+    : rowsOf(lang).map(b => { const term = FIXED_LANGS[lang]?.listed?.(b.word) || b.word; return {term, translation: b.mean, level: b.level as string, pos: term === b.word ? null : 'noun'}; });
   const said = (w: {term: string}) => (sentences(lang).has(termKey(core(w.term))) ? 0 : 1);   // words with a sentence first
   return [...levels.slice(from), ...levels.slice(0, from).reverse()].flatMap(l => list.filter(w => w.level === l && w.translation && !known.has(termKey(core(w.term)))).sort((a, b) => said(a) - said(b) || hash(a.term + seed) - hash(b.term + seed))).filter(w => wordExercise(lang, {id: '', ...w})).slice(0, n).map(({term, translation, pos}) => ({term, translation, pos}));
 }

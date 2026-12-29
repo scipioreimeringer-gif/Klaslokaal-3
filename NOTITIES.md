@@ -511,3 +511,13 @@ Wens eigenaar: "sommige dingen zien er een beetje saai uit", "zet alles maar liv
 - Flashcards: in het midden, stapeltje, een kleur per kaart. Elke kaart is een nieuw element: terugdraaien liet eerst even het volgende antwoord zien.
 - "Soort onbekend" heet nu "Spelletjes". Lege agendadagen zijn op de telefoon één regel.
 - Homepage: drie vragen om zelf te proberen (`lib/landing/tryIt.ts`), vaste zinnen, er wordt niets opgeslagen.
+
+## v217 — Dagelijkse oefeningen Frans (29 december 2026)
+Wens eigenaar: dezelfde dagelijkse oefeningen voor alle talen. Geen AI: alles staat vast in de code.
+- 64 onderwerpen van A1 tot en met C1, 768 zinnen (11001-11768) en 150 woordzinnen (11801-11950) in `lib/wordex/bankFr.ts`. Vrij tot 11999.
+- `lib/wordex/frverb.ts` maakt de werkwoordsvormen; een test vergelijkt elk antwoord daarmee. `lib/wordex/mistakesFr.ts` zoekt het onderwerp bij een lesfout, ook als het verslag alleen een brede naam geeft.
+- Zelfstandige naamwoorden staan in lijsten en op kaarten met hun lidwoord (`listed`). Zonder lidwoord typen is ook goed.
+- `soeur` telt als `sœur`. Een vergeten accent is een tikfout: nog een keer proberen.
+- `slip` in `check.ts`: een andere vorm in een antwoord van meer woorden (te lève voor me lève) is geen tikfout. Geldt voor alle talen.
+- Vier nagemaakte lessen in `tests/fixtures/lesfouten/fr*.txt`.
+- SQL: `supabase/v217.sql` (na v195), alleen nieuwe onderwerpen. Nog niet nagekeken door een moedertaalspreker.

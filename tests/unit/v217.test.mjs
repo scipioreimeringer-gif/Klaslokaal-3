@@ -75,3 +75,9 @@ test('every explanation, hint, title and instruction has its translations', () =
   const texts = new Set([EXPLAIN_ASK, ...T.map(t => t.title), ...Object.values(FR.rules).map(r => r.why)]); for (const b of FR.rows) { const e = fixedExercise(b, FR); texts.add(e.instruction); for (const h of e.hints) texts.add(h).add(HINTS[h]); }
   for (const k of texts) assert.equal(M[k]?.length, 5, k);
 });
+test('soeur is sœur, and a word may be typed without its article', async () => {
+  const {checkText} = await import('../../lib/answers.ts'), {answerVariants} = await import('../../lib/quiz.ts');
+  assert.equal(checkText('Ma soeur est grande', ['Ma sœur est grande.']), 'correct'); assert.equal(checkText('ma seur', ['ma sœur']), 'wrong');
+  for (const [term, typed] of [['le fromage', 'fromage'], ['la mairie', 'mairie'], ["l'école", 'école'], ['les vacances', 'vacances']]) for (const x of [term, typed]) assert.equal(checkText(x, answerVariants(term)), 'correct', term);
+  assert.equal(FR.listed('maison'), 'la maison'); assert.equal(FR.listed('manger'), 'manger');
+});

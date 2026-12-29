@@ -1059,6 +1059,8 @@ const WORDS = `11801|A1|Tu veux du {pain} avec ton fromage ?|Wil je brood bij je
 /** In French a space that never breaks stands before ? ! ; : and inside « ». */
 const nb = <T extends {text: string}>(b: T): T => ({...b, text: b.text.replace(/ ([?!;:»])/g, '\u00a0$1').replace(/« /g, '«\u00a0')});
 const rows = parseRows('fr', ROWS).map(nb), words = parseWords(WORDS).map(nb);
+/** The nouns with their article: a learner sees "la maison" on a card and in the games. */
+const LISTED = new Map(words.map(w => [w.word, w.term || w.word]));
 const PAST = /\b(hier|derni(?:er|ère)|m'a promis|savais|à ta place|n'est pas là|ce jour-là|avant|autrefois|il y a (une?|deux|trois|dix)|en \d{4})\b/i, LATER = /\b(demain|ce soir|prochaine?|bientôt|dans (dix|deux|cinq|une?) )|dépêche/i, NOW = /\b(maintenant|depuis|aujourd'hui|encore)\b|regarde/i;
 export const FR: FixedLang = {
   lang: 'fr', rules: RULES, rows, words, approved: FR_ON ? [...rows, ...words].map(b => b.nr) : [], no: 'ne pas ',
@@ -1067,7 +1069,7 @@ export const FR: FixedLang = {
   names: {pres: ['présent'], impf: ['imparfait'], fut: ['futur simple'], near: ['futur proche'], pc: ['passé composé'], pqp: ['plus-que-parfait'], futant: ['futur antérieur'], cond: ['conditionnel présent'], subj: ['subjonctif présent'], subjp: ['subjonctif passé'], imp: ['impératif'], gerpart: ['gérondif'], partpres: ['participe présent'], ps: ['passé simple']},
   // a past tense is no good sentence next to demain or maintenant, a present tense or a future none next to hier
   allows: (text, tense) => !(/^(impf|pc|pqp|subjp)$/.test(tense) ? LATER.test(text) || NOW.test(text) : PAST.test(text) || /^(fut|near)$/.test(tense) && /\b(maintenant|depuis|aujourd'hui|encore)\b|regarde|^comment/i.test(text) || tense === 'pres' && /\bun jour\b|dans deux ans/i.test(text)),
-  same: sameFr, forms: allFormsFr,
+  listed: w => LISTED.get(w) || w, same: sameFr, forms: allFormsFr,
   slips: w => [...new Set([w, ...['s', 'x', 'e', 'es', 'ment', 'ement', 'té', 'tion', 'ance', 'té'].flatMap(x => [w + x, w.slice(0, -1) + x]), w.replace(/al$/, 'als'), w.replace(/al$/, 'aux')])].filter(x => x.length > 1),
   small: /^(les? |la |l'|une? |des |du |se |s')/, common: new Set('les des une dans sur pour par avec est sont ont avez avons suis vous nous elle elles ils mon mes ton tes son ses que qui pas plus très trop mais cette ces aux tout tous quand comme leur leurs c\'est n\'est j\'ai'.split(' ')),
 };
