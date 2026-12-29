@@ -13,6 +13,7 @@ import {usePathname} from 'next/navigation';
 import {PUBLIC_PATHS} from '../lib/legal/site';
 import {isDirect,trialOver} from '../lib/invite';
 import {LinkAccount} from './LinkAccount';
+import {loginReturn,nativeApp,signInWith} from '../lib/native';
 import {ChoicesGate} from './PrivacyChoices';
 import {OtherLogins} from './OtherLogins';
 
@@ -101,10 +102,10 @@ export function AuthGate({children}:{children:React.ReactNode}){
   <div className="auth-top"><div className="auth-logo"><Logo size={46}/> {tt("Lingavio")}</div><LanguagePicker/></div><LoginArt/><h1>{isNew?tt("Account aanmaken"):tt("Welkom")}</h1>
   <p className="auth-lead">{isNew?tt("Maak je account aan met Google of met een inloglink per e-mail. Daarna kies je je docent- of leerlingprofiel."):tt("Log in met je Google-account. Daarna kies je je docent- of leerlingprofiel. Beide werken met hetzelfde account.")}</p>
   <p className="muted small auth-ver" title={tt("Branch en commit van deze versie")}>{tt("Versie:")} {process.env.NEXT_PUBLIC_BUILD_ENV==='production'?tt("productie"):tt("preview")} · {process.env.NEXT_PUBLIC_BUILD_REF} · {process.env.NEXT_PUBLIC_BUILD_SHA}</p>
-  <button className="button auth-google" disabled={busy} onClick={async()=>{setBusy(true);const {error}=await db.auth.signInWithOAuth({provider:'google',options:{redirectTo:window.location.href}});if(error){setMessage(error.message);setBusy(false)}}}><span className="g-mark"><GoogleG/></span><span className="g-sep" aria-hidden="true"/><span>{tt("Inloggen met Google")}</span></button>
+  <button className="button auth-google" disabled={busy} onClick={async()=>{setBusy(true);const {error}=await signInWith(db,'google',window.location.href);if(error)setMessage(error.message);if(error||nativeApp())setBusy(false)}}><span className="g-mark"><GoogleG/></span><span className="g-sep" aria-hidden="true"/><span>{tt("Inloggen met Google")}</span></button>
   <OtherLogins/>
   <div className="auth-divider"><span>{tt("of ontvang een inloglink")}</span></div>
-  <form className="auth-form" onSubmit={async e=>{e.preventDefault();setBusy(true);setMessage('');const {error}=await db.auth.signInWithOtp({email:email.trim().toLowerCase(),options:{emailRedirectTo:window.location.href,shouldCreateUser:true}});setBusy(false);setMessage(error?error.message:tt("Controleer je e-mail en klik op de inloglink."));}}>
+  <form className="auth-form" onSubmit={async e=>{e.preventDefault();setBusy(true);setMessage('');const {error}=await db.auth.signInWithOtp({email:email.trim().toLowerCase(),options:{emailRedirectTo:loginReturn(window.location.href),shouldCreateUser:true}});setBusy(false);setMessage(error?error.message:tt("Controleer je e-mail en klik op de inloglink."));}}>
    <label className="auth-mail"><Mail size={19} aria-hidden/><input type="email" required autoComplete="email" aria-label={tt("E-mailadres")} value={email} onChange={e=>setEmail(e.target.value)} placeholder={tt("jij@voorbeeld.com")}/></label>
    <button className="button auth-send" disabled={busy} type="submit">{tt("Stuur link")}</button>
   </form>{message&&<p role="status">{message}</p>}
