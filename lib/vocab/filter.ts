@@ -33,7 +33,7 @@ export function vocabFacets(items: VocabRow[]) {
 
 /** v113: where a word stands in the list. Unlabelled words (from the lesson analysis) are recognised by their form: an article =
  *  noun, several words = expression; sentences that wait for the teacher get their own group at the end. */
-export function vocabGroup(i: {term: string; pos?: string | null; lang?: string | null; source?: string | null}): {unit: Unit; review: boolean; group: PosKind} {
+export function vocabGroup(i: {term: string; pos?: string | null; lang?: string | null; source?: string | null; foreign?: boolean}): {unit: Unit; review: boolean; group: PosKind} {
   const unit = vocabUnit(i.term, {lang: i.lang, pos: i.pos}), k = posKindOf(i.pos), review = needsReview(i);
   if (review) return {unit, review, group: 'sentence'};
   if (k !== 'other') return {unit, review, group: k};

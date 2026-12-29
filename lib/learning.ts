@@ -7,7 +7,7 @@ import {authFetch} from './authFetch';
 import {shownMeaning, type Gloss} from './gloss';
 
 export type VocabItem = {id: string; student_id: string; term: string; translation: string; example: string; kind: 'word' | 'expression'; status: 'new' | 'practicing' | 'mastered'; source: 'teacher' | 'lesson' | 'ai' | 'student' | 'level' | 'canvas';
-  /* v35 */ lang?: string | null; pos?: string | null; /* v44 */ level?: string | null; lesson_id?: string | null; source_page?: string | null; difficult?: boolean; /* v148 */ approved_at?: string | null; grammar?: unknown; created_at: string; lesson_date: string | null; correct_count: number; wrong_count: number; streak: number; due_at: string; last_practiced_at: string | null};
+  /* v35 */ lang?: string | null; pos?: string | null; /* v44 */ level?: string | null; lesson_id?: string | null; source_page?: string | null; difficult?: boolean; /* v148 */ approved_at?: string | null; grammar?: unknown; /* v222 */ foreign?: boolean; created_at: string; lesson_date: string | null; correct_count: number; wrong_count: number; streak: number; due_at: string; last_practiced_at: string | null};
 export type Goal = {id: string; code: string | null; subject: string; level: string; skill: string; title: string; description: string; sort: number; owner_teacher: string | null};
 export type GoalStatus = 'not_started' | 'in_progress' | 'covered' | 'review' | 'mastered';
 export type GoalProgress = {student_id: string; goal_id: string; status: GoalStatus; basis: 'teacher' | 'ai_confirmed' | 'practice' | 'intake'; note: string; lesson_date: string | null; updated_at: string;
@@ -46,9 +46,13 @@ export function withMeaning<T extends {id: string; translation: string}>(items: 
   return items.map(i => { const m = shownMeaning({translation: i.translation, gloss: g.glosses[i.id]}, level, g.tl); return {...i, translation: m.meaning, help: m.help}; });
 }
 
+/** v222: the stored words that belong to another language (decided on the server, no AI). Not reachable: nothing is marked. */
+export async function foreignWords(db: SupabaseClient, studentId: string): Promise<Set<string>> {
+  try { return new Set((await authedPost<{ids?: string[]}>(db, '/api/vocab/language', {studentId})).ids || []); } catch { return new Set(); }
+}
 export async function loadVocab(db: SupabaseClient, studentId: string) {
-  const r = await db.from('vocab_items').select('*').eq('student_id', studentId).order('created_at', {ascending: false});
-  return {items: (r.data || []) as VocabItem[], error: r.error?.message || null};
+  const [r, foreign] = await Promise.all([db.from('vocab_items').select('*').eq('student_id', studentId).order('created_at', {ascending: false}), foreignWords(db, studentId)]);
+  return {items: ((r.data || []) as VocabItem[]).map(v => (foreign.has(v.id) ? {...v, foreign: true} : v)), error: r.error?.message || null};
 }
 
 /** Insert words, skipping ones already in the list (case-insensitive unique index). */

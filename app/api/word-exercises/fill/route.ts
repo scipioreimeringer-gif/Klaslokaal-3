@@ -3,6 +3,7 @@
 // this costs nothing. What may be written is decided in the database (practice_words and practice_stock, v207.sql).
 import {authUser, HttpError, jsonError} from '../../../../lib/server/ai';
 import {studentAccess, subjectCode} from '../../../../lib/server/context';
+import {markForeign} from '../../../../lib/vocab/language';
 import {practisable} from '../../../../lib/vocab/unit';
 import {pickFixed} from '../../../../lib/wordex/bank';
 import type {Exercise} from '../../../../lib/wordex/check';
@@ -30,8 +31,8 @@ export async function POST(req: Request) {
       db.from('word_schedule').select('vocab_id,topic,step,due_on,done_at').eq('student_id', sid).limit(5000), db.from('student_topics').select('topic').eq('student_id', sid)]);
     const bad = ex.error || sc.error || tp.error; if (bad) throw new HttpError(400, bad.message);
     const old = (ex.data || []) as Old[], schedule = (sc.data || []) as Combo[], stock = new Set(old.filter(x => x.vocab_id && !x.topic && x.status === 'active' && !x.used_on).map(x => x.vocab_id!)), removed = new Set(old.filter(x => x.vocab_id && x.status !== 'active').map(x => x.vocab_id + '|' + x.variant));
-    type V = OwnWord & {lang: string | null; approved_at: string | null};
-    const read = async () => { const r = await db.from('vocab_items').select('id,term,translation,pos,grammar,lang,source,status,created_at,approved_at').eq('student_id', sid).order('created_at', {ascending: false}).limit(3000); if (r.error) throw new HttpError(400, r.error.message); return (r.data || []) as V[]; };
+    type V = OwnWord & {lang: string | null; approved_at: string | null; foreign?: boolean};
+    const read = async () => { const r = await db.from('vocab_items').select('id,term,translation,pos,grammar,lang,source,status,created_at,approved_at').eq('student_id', sid).order('created_at', {ascending: false}).limit(3000); if (r.error) throw new HttpError(400, r.error.message); return markForeign((r.data || []) as V[], lang); };
     // a sentence that was reported or removed does not come back; without another one the word waits
     const make = (w: OwnWord): Exercise | null => { const e = wordExercise(lang, w); return e && !removed.has(w.id + '|' + e.variant) ? e : null; };
     const able = (all: V[]) => practisable(all.filter(w => w.approved_at && (!w.lang || w.lang === lang)), lang).filter(w => stock.has(w.id) || make(w));
@@ -41,6 +42,7 @@ export async function POST(req: Request) {
       const more = await wordsForLevel(lang, level, [...all.filter(w => w.source !== 'level' || w.approved_at).map(w => w.term), ...(no?.data || []).map(x => String(x.term))], today.short, sid);
       if (more.length) { const r = await db.rpc('practice_words', {p_student: sid, p_lang: lang, p_words: more}); if (r.error) throw new HttpError(400, r.error.message); if (r.data) { all = await read(); words = able(all); today = wordsOfToday({words, schedule, count: size.words, day}); } }
     }
+    const foreign = all.filter(w => w.foreign).map(w => w.id);   // v222: an exercise that was made before for such a word is left out too
     const items: Exercise[] = [...today.due, ...today.fresh].filter(w => !stock.has(w.id)).flatMap(w => make(w) || []), back: string[] = [];
     const topics = readyTopics((tp.data || []).map(x => String(x.topic)), lang), wrong = topics.length ? await loadFocus(db, sid, words as Parameters<typeof loadFocus>[2], lang, day) : [];
     for (const topic of topics) {
@@ -50,6 +52,6 @@ export async function POST(req: Request) {
     }
     let made = 0;
     if (items.length || back.length) { const r = await db.rpc('practice_stock', {p_student: sid, p_lang: lang, p_level: level, p_items: items.slice(0, 60), p_back: back.slice(0, 60)}); if (r.error) throw new HttpError(400, r.error.message); made = Number(r.data) || 0; }
-    return Response.json({made, back: back.length, words: today.due.length + today.fresh.length, topics: topics.length});
+    return Response.json({made, back: back.length, words: today.due.length + today.fresh.length, topics: topics.length, foreign});
   } catch (e) { return jsonError(e); }
 }

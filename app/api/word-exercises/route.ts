@@ -7,6 +7,7 @@
 import {askCheck, askStrong, authUser, enforceLimit, HttpError, jsonError, usageToday} from '../../../lib/server/ai';
 import {studentAccess, subjectCode} from '../../../lib/server/context';
 import {namesOf} from '../../../lib/server/vocab';
+import {markForeign} from '../../../lib/vocab/language';
 import {practisable} from '../../../lib/vocab/unit';
 import {normAnswer} from '../../../lib/answers';
 import {posOf} from '../../../lib/vocab/forms';
@@ -71,7 +72,7 @@ async function make(req: Request, body: Body): Promise<Response> {
     if (v.error) throw new HttpError(400, 'Voer eerst supabase/v148.sql uit.');
     const stored = !t.error && !u.error && !x4.error;   // before v165.sql: a trial without storing
     const topics = readyTopics(!t.error ? (t.data || []).map(x => String(x.topic)) : Array.isArray(body.topics) ? body.topics.map(String).slice(0, 3) : [], lang);
-    const words = practisable((v.data || []) as (Word & {lang: string | null; source: string | null})[], lang).filter(w => !w.lang || w.lang === lang);
+    const words = practisable(markForeign((v.data || []) as (Word & {lang: string | null; source: string | null})[], lang), lang).filter(w => !w.lang || w.lang === lang);
     const old = (u.error ? [] : u.data || []) as unknown as (Used & {sentence: string})[], listed = old.filter(x => x.vocab_id);
     const combos = (sc.error ? [] : sc.data || []) as Combo[], until = new Date(Date.now() + 4 * 864e5).toISOString().slice(0, 10);   // repetitions of the next days get a new sentence first
     // v192: mistakes from the published lesson reports; they only decide the choice of grammar and word, and do not go to the AI

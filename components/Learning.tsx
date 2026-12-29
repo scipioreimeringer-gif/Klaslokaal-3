@@ -68,11 +68,11 @@ function PhraseReview({rows,onSaved}:{rows:Phrase[];onSaved:()=>void}){
  async function del(v:Phrase){if(!confirm(tt("\"{0}\" verwijderen?",v.term)))return;const r=await supabase()!.from('vocab_items').delete().eq('id',v.id);if(r.error)setMsg(r.error.message);else onSaved()}
  return <section className="vocab-suggest vocab-phrases">
   <div className="row between wrap"><h4><ListChecks size={15} aria-hidden/> {tt('Zinnen om na te kijken')} <span className="tag">{rows.length}</span></h4><button type="button" className="button small secondary" aria-expanded={open} onClick={()=>setOpen(!open)}>{open?tt('Sluiten'):tt('Nakijken')}</button></div>
-  <p className="muted small-print">{tt('Dit zijn zinnen of losse stukken zin, geen woorden of vaste uitdrukkingen. Ze doen niet mee in spellen en oefeningen tot je ze hebt nagekeken.')}</p>
+  <p className="muted small-print">{tt('Dit zijn zinnen of losse stukken zin, geen woorden of vaste uitdrukkingen. Ze doen niet mee in spellen en oefeningen tot je ze hebt nagekeken.')}{rows.some(v=>v.foreign)&&' '+tt('Woorden uit een andere taal staan er ook bij. Maak er een woord in de lestaal van of verwijder ze.')}</p>
   {msg&&<p className="notice" role="status">{msg}</p>}
   {open&&<ul className="phrase-list">{rows.map(v=>{const e=edit[v.id]||{},core=coreOf(v.term,v.lang),term=e.term??v.term,up=(p:{term?:string;translation?:string})=>setEdit(x=>({...x,[v.id]:{...x[v.id],...p}})),dirty=term.trim()!==v.term.trim()||(e.translation??v.translation)!==v.translation;return <li key={v.id}>
    <div className="phrase-fields"><input className="field" value={term} aria-label={tt('Woord of uitdrukking')} onChange={x=>up({term:x.target.value})}/><input className="field" value={e.translation??v.translation} aria-label={tt('Betekenis')} placeholder={tt('Betekenis')} onChange={x=>up({translation:x.target.value})}/></div>
-   <div className="row wrap">{core&&term===v.term&&<button type="button" className="button small secondary" onClick={()=>up({term:core,translation:''})}>{tt('Maak er "{0}" van',core)}</button>}
+   <div className="row wrap">{v.foreign&&<span className="tag">{tt('Andere taal')}</span>}{!v.foreign&&core&&term===v.term&&<button type="button" className="button small secondary" onClick={()=>up({term:core,translation:''})}>{tt('Maak er "{0}" van',core)}</button>}
     {dirty?<button type="button" className="button small" disabled={busy===v.id||!term.trim()} onClick={()=>void save(v,false)}><Check size={13}/> {tt('Opslaan')}</button>:<button type="button" className="button small secondary" disabled={busy===v.id} onClick={()=>void save(v,true)}>{tt('Zo houden')}</button>}
     <button type="button" className="iconbtn danger" title={tt('Verwijderen')} aria-label={tt('Verwijderen')} onClick={()=>void del(v)}><Trash2 size={14}/></button></div></li>})}</ul>}
  </section>
@@ -110,7 +110,7 @@ export function VocabManager({studentId,viewer,lang}:{studentId:string;viewer:'t
  async function del(v:VocabItem){if(!confirm(viewer==='teacher'?tt('"{0}" verwijderen? Het wordt niet opnieuw voorgesteld.',v.term):tt("\"{0}\" verwijderen?", v.term)))return;await supabase()!.from('vocab_items').delete().eq('id',v.id);await load()}
  if(!items)return <div className="loader small"/>;
  // v113: words, fixed expressions and (apart) sentences that still have to be checked
- const all=items.map(i=>({...i,...vocabGroup(i)})),phrases=all.filter(i=>i.review),listed=viewer==='teacher'?all.filter(i=>!i.review):all;
+ const all=items.map(i=>({...i,...vocabGroup(i)})),phrases=all.filter(i=>i.review),listed=all.filter(i=>viewer==='teacher'?!i.review:!(i.foreign&&i.review)); // v222: a word of another language waits for the teacher
  const counts={new:listed.filter(i=>i.status==='new').length,practicing:listed.filter(i=>i.status==='practicing').length,mastered:listed.filter(i=>i.status==='mastered').length};
  // v44: filters on the ONE central word list (same rows as the word list of a lesson; one row per word)
  const rows=listed.map(i=>({...i,lesson_dates:links.get(i.id)||(i.lesson_date?[i.lesson_date]:[])}));
