@@ -197,7 +197,8 @@ const ACCENT_REAL: Record<string, string> = {
   fr: 'a|à ou|où la|là sur|sûr du|dû',
   de: 'schon|schön konnte|könnte wurde|würde hatte|hätte war|wär mochte|möchte musste|müsste',
 };
-const accentReal = (l: string, a: string, b: string) => (ACCENT_REAL[l] || '').split(' ').some(p => { const [x, y] = p.split('|'); return (a === x && b === y) || (a === y && b === x); });
+// v216: in German an umlaut is another sound: er fahrt / er fährt, Bucher / Bücher, alter / älter are mistakes, no detail of the transcript
+const accentReal = (l: string, a: string, b: string) => l === 'de' && /[äöü]/.test(a) !== /[äöü]/.test(b) || (ACCENT_REAL[l] || '').split(' ').some(p => { const [x, y] = p.split('|'); return (a === x && b === y) || (a === y && b === x); });
 const EN_FULL: [RegExp, string][] = [[/n't\b/g, ' not'], [/\bcan not\b/g, 'cannot'], [/\bwo not\b/g, 'will not'], [/'m\b/g, ' am'], [/'re\b/g, ' are'], [/'ll\b/g, ' will'], [/'ve\b/g, ' have'],
   [/\b(it|that|there|here|what|who|where|he|she)'s\b/g, '$1 is'], [/\blet's\b/g, 'let us']];
 // UK ↔ US spelling and forms are both correct

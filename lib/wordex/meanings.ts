@@ -670,6 +670,108 @@ proud=orgulhoso|orgulloso|fier|stolz
 shy=tímido|tímido|timide|schüchtern
 refund=reembolso|reembolso|remboursement|Rückerstattung`;
 
+// v216: German; the meanings in English, Portuguese, Spanish and French (Dutch stands in bankDe.ts)
+const DE = `Bett=bed|cama|cama|lit
+Haus=house|casa|casa|maison
+Tisch=table|mesa|mesa|meuble pour manger
+Tür=door|porta|puerta|porte
+Fenster=window|janela|ventana|fenêtre
+Geld=money|dinheiro|dinero|argent
+Arzt=doctor|médico|médico|médecin
+Wasser=water|água|agua|eau
+Brot=bread|pão|pan|pain
+Kaffee=coffee|café|café|café
+Hund=dog|cachorro|perro|chien
+Katze=cat|gato|gato|chat
+Schule=school|escola|escuela|école
+Mutter=mother|mãe|madre|mère
+Bruder=brother|irmão|hermano|frère
+Schwester=sister|irmã|hermana|sœur
+Freund=friend|amigo|amigo|ami
+Stadt=city|cidade|ciudad|ville
+Bahnhof=station|estação de trem|estación de tren|gare
+Fahrrad=bicycle|bicicleta|bicicleta|vélo
+Buch=book|livro|libro|livre
+Sonne=sun|sol|sol|soleil
+Schnee=snow|neve|nieve|neige
+Apfel=apple|maçã|manzana|pomme
+Käse=cheese|queijo|queso|fromage
+Milch=milk|leite|leche|lait
+Fisch=fish|peixe|pescado|poisson
+Fleisch=meat|carne|carne|viande
+Küche=kitchen|cozinha|cocina|cuisine
+Zimmer=room|quarto|habitación|chambre
+Uhr=watch|relógio|reloj|montre
+Woche=week|semana|semana|semaine
+Jahr=year|ano|año|année
+gestern=yesterday|ontem|ayer|hier
+Wochenende=weekend|fim de semana|fin de semana|samedi et dimanche
+essen=to eat|comer|comer|manger
+trinken=to drink|beber|beber|boire
+schlafen=to sleep|dormir|dormir|dormir
+arbeiten=to work|trabalhar|trabajar|travailler
+kaufen=to buy|comprar|comprar|acheter
+lesen=to read|ler|leer|lire
+schreiben=to write|escrever|escribir|écrire
+groß=tall|alto|alto|grand
+kalt=cold|frio|frío|froid
+alt=old|velho|viejo|vieux
+teuer=expensive|caro|caro|cher
+müde=tired|cansado|cansado|fatigué
+krank=ill|doente|enfermo|malade
+schön=beautiful|bonito|bonito|beau
+neu=new|novo|nuevo|nouveau
+Termin=appointment|consulta, hora marcada|cita|rendez-vous
+Nachbar=neighbour|vizinho|vecino|voisin
+Flughafen=airport|aeroporto|aeropuerto|aéroport
+Reisepass=passport|passaporte|pasaporte|passeport
+Krankenhaus=hospital|hospital|hospital|hôpital
+Kopfschmerzen=headache|dor de cabeça|dolor de cabeza|mal de tête
+Rechnung=bill|conta|cuenta|addition
+Kühlschrank=fridge|geladeira|nevera|réfrigérateur
+Aufzug=lift|elevador|ascensor|ascenseur
+Ampel=traffic light|semáforo|semáforo|feu de circulation
+Geschenk=present|presente|regalo|cadeau
+Hochzeit=wedding|casamento|boda|mariage
+Schlüssel=key|chave|llave|clé
+Wetter=weather|tempo (clima)|tiempo (clima)|temps (météo)
+Urlaub=holiday|férias|vacaciones|vacances
+Frühstück=breakfast|café da manhã|desayuno|petit-déjeuner
+Wohnung=flat|apartamento|piso|appartement
+Regenschirm=umbrella|guarda-chuva|paraguas|parapluie
+Fahrkarte=ticket|passagem|billete|billet
+verlieren=to lose|perder|perder|perdre
+vergessen=to forget|esquecer|olvidar|oublier
+finden=to find|encontrar|encontrar|trouver
+verstehen=to understand|entender|entender|comprendre
+helfen=to help|ajudar|ayudar|aider
+bezahlen=to pay|pagar|pagar|payer
+umziehen=to move house|mudar de casa|mudarse|déménager
+aufräumen=to tidy up|arrumar|ordenar|ranger
+schwimmen=to swim|nadar|nadar|nager
+gesund=healthy|saudável|sano|sain
+schwer=heavy|pesado|pesado|lourd
+leise=quiet|silencioso|silencioso|silencieux
+leer=empty|vazio|vacío|vide
+gefährlich=dangerous|perigoso|peligroso|dangereux
+pünktlich=on time|pontual|puntual|à l'heure
+geschlossen=closed|fechado|cerrado|fermé
+arbeitslos=unemployed|desempregado|en paro|au chômage
+Erfahrung=experience|experiência|experiencia|expérience
+Meinung=opinion|opinião|opinión|avis
+Entscheidung=decision|decisão|decisión|décision
+Unfall=accident|acidente|accidente|accident
+Stau=traffic jam|engarrafamento|atasco|embouteillage
+Gehalt=salary|salário|sueldo|salaire
+Umwelt=environment|meio ambiente|medio ambiente|environnement
+verbessern=to improve|melhorar|mejorar|améliorer
+enttäuscht=disappointed|decepcionado|decepcionado|déçu
+stolz=proud|orgulhoso|orgulloso|fier
+schüchtern=shy|tímido|tímido|timide
+Bewerbung=job application|candidatura|solicitud de empleo|candidature
+kündigen=to resign|pedir demissão|dejar el trabajo|démissionner
+Verspätung=delay|atraso|retraso|retard`;
+
 // v215: Spanish: word=en|pt|fr|de
 const ES = `cama=bed|cama|lit|Bett
 casa=house|casa|maison|Haus
@@ -822,8 +924,8 @@ fiable=reliable|em que se pode acreditar|digne de confiance|zuverlässig
 verano=summer|estação quente do ano|été|Sommer
 cola=queue|fila|file d'attente|Schlange`;
 
-const COLS: Record<string, string[]> = {nl: ['pt', 'es', 'fr', 'de'], pt: ['nl', 'en', 'es', 'fr', 'de'], en: ['pt', 'es', 'fr', 'de'], es: ['en', 'pt', 'fr', 'de']}, SRC: Record<string, string> = {nl: NL, pt: PT, en: EN, es: ES};
-const read = new Map<string, Map<string, string[]>>(), small = /^(de|het|een|the|an?|to|os?|as?|uma?|el|los|las?|una?) (?=\S)/i;
+const COLS: Record<string, string[]> = {nl: ['pt', 'es', 'fr', 'de'], pt: ['nl', 'en', 'es', 'fr', 'de'], en: ['pt', 'es', 'fr', 'de'], es: ['en', 'pt', 'fr', 'de'], de: ['en', 'pt', 'es', 'fr']}, SRC: Record<string, string> = {nl: NL, pt: PT, en: EN, es: ES, de: DE};
+const read = new Map<string, Map<string, string[]>>(), small = /^(de|het|een|the|an?|to|os?|as?|uma?|el|los|las?|una?|der|die|das|eine?|sich) (?=\S)/i;
 function table(lang: string) { if (!read.has(lang)) read.set(lang, new Map((SRC[lang] || '').split('\n').filter(Boolean).map(l => { const i = l.indexOf('='); return [l.slice(0, i).toLowerCase(), l.slice(i + 1).split('|')]; }))); return read.get(lang)!; }
 export const meaningWords = (lang: string) => [...table(lang).keys()];
 /** The meaning of a word of the built-in list in another language, or '' when it is not there. */

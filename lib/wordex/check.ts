@@ -243,6 +243,7 @@ const VOWEL = /[aeiouy]/;
 function slip(given: string, right: string, forms: string[], verb: boolean): boolean {
   const g = normAnswer(given), a = normAnswer(right); if (g === a) return true;
   if (!g || forms.some(f => tokens(f).includes(g))) return false;
+  const gs = tokens(g), as = tokens(a); if (as.length > 1 && gs.length === as.length && gs.some((x, i) => x !== as[i] && forms.some(f => tokens(f).includes(x)))) return false;   // v216: another form in an answer of more words (konnten Sie for könnten Sie)
   if (plainAnswer(g) === plainAnswer(a)) return true;
   if (/n't\b|'(ll|ve|re|m|d)\b/.test(a) && g === a.replace(/'/g, '')) return true;   // v199: dont, didnt
   if (a.length < 4 || Math.abs(g.length - a.length) > 1) return false;
