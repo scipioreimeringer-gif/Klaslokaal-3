@@ -19,6 +19,7 @@ import {grammarBank,type GItem,type Note} from '../lib/grammar';
 import {hasBank,loadBank,type BankItem} from '../lib/wordbank';
 import {ownMistakes} from '../lib/wordex/mistakes';
 import {logPractice,type Attempt} from '../lib/practiceLog';
+import {useMoved,type Seen} from './PracticeMode';
 import {Listen} from './Listen';
 import {bankIn,ownGlosses} from '../lib/wordex/meanings';
 import {flashStart,flashAnswer,resting} from '../lib/wordSelect';
@@ -156,7 +157,7 @@ export function VocabManager({studentId,viewer,lang}:{studentId:string;viewer:'t
 type GameKind='flashcards'|'quiz'|'typing'|'match'|'sentence'|'conjugate'|'errors';
 const WHOLE=20;
 const GAME_KINDS:GameKind[]=['flashcards','quiz','typing','match','sentence','conjugate','errors'];
-export type Ctx={studentId:string|null;lang:string;level:Lvl;/* v67: explanation language of the feedback */ex:string;/* v170: who started it: the daily route or (default) the student */by?:'daily'|'student';/* v76: daily route — called once per answered item (v106: flashcards once per card that leaves the round, with its key) */onStep?:(ok:boolean,key?:string)=>void};
+export type Ctx={studentId:string|null;lang:string;level:Lvl;/* v67: explanation language of the feedback */ex:string;/* v170: who started it: the daily route or (default) the student */by?:'daily'|'student';/* v76: daily route — called once per answered item (v106: flashcards once per card that leaves the round, with its key) */onStep?:(ok:boolean,key?:string)=>void;/* v223: daily route — the answer, to look at once more (now = no feedback in between) */onSeen?:(a:Seen,now?:boolean)=>void};
 async function saveGameSession(ctx:Ctx,kind:string,score:number,total:number,started:number,details:Record<string,unknown>,assignmentId?:string|null){
  if(!ctx.studentId)return; // self-study without a teacher: nothing to store results with (no student record)
  const db=supabase()!;const {data:{user}}=await db.auth.getUser();if(!user)return;
@@ -165,7 +166,8 @@ async function saveGameSession(ctx:Ctx,kind:string,score:number,total:number,sta
 type Info=Omit<Attempt,'source'|'result'>&{source:Attempt['source'];result?:Attempt['result']};
 /** v106: ONE call per answer — practice log + the shared spaced repetition (own word → word bank, passive or active;
  *  grammar / own mistake → practice_items). Bank words are not in the student's list: nothing to remember. */
-function recordItem(ctx:Ctx,x:{vocabId?:string;itemKey?:string;label?:string;key?:string},ok:boolean,a:Info,o:{step?:boolean;srs?:boolean|null}={}){
+function recordItem(ctx:Ctx,x:{vocabId?:string;itemKey?:string;label?:string;key?:string},ok:boolean,a:Info,o:{step?:boolean;srs?:boolean|null;notes?:Note[]}={}){
+ const card=a.source==='flashcards';ctx.onSeen?.({prompt:a.prompt||'',given:a.answer,right:a.correct||'',ok,card,notes:o.notes,explain:a.explanation,ex:ctx.ex,lang:ctx.lang,say:card?a.direction==='passive'?a.prompt:a.correct:a.direction==='passive'?undefined:a.correct},card||a.source==='match');
  if(o.step!==false)ctx.onStep?.(ok,x.key);
  if(!ctx.studentId)return;
  const item=x.itemKey&&/^(gr|err):/.test(x.itemKey)?x.itemKey.slice(0,200):null;
@@ -282,6 +284,7 @@ export function LessonWordGames({studentId,lang,level,ids}:{studentId:string;lan
 const NO_GRAMMAR:GItem[]=[];
 
 function GameShell({title,i,n,onQuit,children,intro}:{title:string;i:number;n:number;onQuit:()=>void;children:React.ReactNode;intro?:string}){
+ useMoved(i);
  return <div className="game"><div className="row between"><b>{title}</b><div className="row"><span className="muted">{Math.min(i+1,n)} / {n}</span><button className="iconbtn" title={tt("Stoppen")} aria-label={tt("Stoppen")} onClick={onQuit}><X size={16}/></button></div></div>
   <div className="game-progress" role="progressbar" aria-valuemin={0} aria-valuemax={n} aria-valuenow={i} aria-label={tt('Voortgang')}><span style={{width:`${(i/Math.max(1,n))*100}%`}}/></div>{intro&&<p className="muted small pr-intro">{intro}</p>}{children}</div>
 }
@@ -324,7 +327,7 @@ export function Quiz({deck,pool,extra,ctx,onDone}:{deck:Card[];pool:Card[];extra
   ...extra.map(g=>({key:g.key,q:g.prompt,ask:tt(g.sub)+(g.hint&&!g.exact?' '+g.hint:''),options:g.options||[],right:g.answers[0],notes:g.notes,source:'bank' as const,itemKey:g.key,label:g.label}))].filter(x=>(x.options.length===4||x.key.includes(':vast-')&&x.options.length===3)&&x.options.filter(o=>o===x.right).length===1),rng(deck.length*13+extra.length)),[deck,pool,extra,ctx.level]);
  const [i,setI]=useState(0);const [picked,setPicked]=useState<string|null>(null);const score=useRef(0);const started=useRef(Date.now());const wrong=useRef<string[]>([]);
  const v=qs[i];
- function pick(o:string){if(picked)return;setPicked(o);const ok=o===v.right;recordItem(ctx,v.card||{itemKey:v.itemKey,label:v.label},ok,{source:'quiz',qtype:'mc',direction:v.card?'passive':null,prompt:v.q,answer:o,correct:v.right});if(ok)score.current++;else wrong.current.push(v.q)}
+ function pick(o:string){if(picked)return;setPicked(o);const ok=o===v.right;recordItem(ctx,v.card||{itemKey:v.itemKey,label:v.label},ok,{source:'quiz',qtype:'mc',direction:v.card?'passive':null,prompt:v.q,answer:o,correct:v.right},{notes:v.notes});if(ok)score.current++;else wrong.current.push(v.q)}
  async function next(){setPicked(null);if(i+1>=qs.length){await saveGameSession(ctx,'quiz',score.current,qs.length,started.current,{wrong:wrong.current});onDone(tt('Quiz: {0} van {1} goed',score.current,qs.length))}else setI(i+1)}
  if(!v)return null;
  return <GameShell title={tt("Meerkeuzequiz")} i={i} n={qs.length} onQuit={()=>onDone('')} intro={tt("Kies het juiste antwoord.")}>
@@ -361,7 +364,7 @@ export function TypeGame({title,intro,kind,items,ctx,onDone,long,conj}:{title:st
  const it=items[i];
  const norm=(s:string)=>conj?bareForm(s):long?s.replace(/[.,!?;:"“”'’¿¡]/g,'').replace(/\s+/g,' ').trim():s;
  async function submit(e:React.FormEvent){e.preventDefault();if(res){setRes(null);setVal('');if(i+1>=items.length){await saveGameSession(ctx,kind,score.current,items.length,started.current,{wrong:wrong.current,own:items.filter(x=>x.source==='own').length,bank:items.filter(x=>x.source==='bank').length});onDone(tt('{0}: {1} van {2} goed',title,score.current,items.length))}else{setI(i+1);setTimeout(()=>inp.current?.focus(),0)}return}
-  if(!val.trim())return;const said=normAnswer(val),form=it as FormItem,c0=form.wrong?.some(w=>normAnswer(w)===said)||long&&said===normAnswer(it.prompt)?'wrong':checkText(norm(val),it.answers.map(norm)),r0=c0==='wrong'&&long&&norm(val).toLowerCase()!==norm(it.prompt).toLowerCase()&&sameAnswer(val,it.answers,ctx.lang)?'correct':c0/* v218: "we" for "wij", "does not" for "doesn't" */,nr=r0==='wrong'&&!conj&&!form.exact?nearAnswer(val,it.answers,{type:long?'correct':'fill',topic:it.vocabId?null:it.label,prompt:it.prompt}):null,r=nr?'correct':r0;setNear(nr);setRes(r);const ok=r!=='wrong';recordItem(ctx,it,ok,{result:nr?'near':undefined,source:kind as Attempt['source'],qtype:long?'correct':'fill',direction:it.vocabId?'active':null,prompt:it.prompt,answer:val,correct:it.answers[0],accepted:it.answers.slice(1),hint:it.hint,explanation:it.explain});if(ok)score.current++;else wrong.current.push(it.answers[0])}
+  if(!val.trim())return;const said=normAnswer(val),form=it as FormItem,c0=form.wrong?.some(w=>normAnswer(w)===said)||long&&said===normAnswer(it.prompt)?'wrong':checkText(norm(val),it.answers.map(norm)),r0=c0==='wrong'&&long&&norm(val).toLowerCase()!==norm(it.prompt).toLowerCase()&&sameAnswer(val,it.answers,ctx.lang)?'correct':c0/* v218: "we" for "wij", "does not" for "doesn't" */,nr=r0==='wrong'&&!conj&&!form.exact?nearAnswer(val,it.answers,{type:long?'correct':'fill',topic:it.vocabId?null:it.label,prompt:it.prompt}):null,r=nr?'correct':r0;setNear(nr);setRes(r);const ok=r!=='wrong';recordItem(ctx,it,ok,{result:nr?'near':undefined,source:kind as Attempt['source'],qtype:long?'correct':'fill',direction:it.vocabId?'active':null,prompt:it.prompt,answer:val,correct:it.answers[0],accepted:it.answers.slice(1),hint:it.hint,explanation:it.explain},{notes:it.notes});if(ok)score.current++;else wrong.current.push(it.answers[0])}
  // v194: "Deze fout ken ik": counts like a right answer; the right sentence is shown, so the learner can check
  const mine=!!it?.itemKey?.startsWith('err:');
  function known(){if(!it||res)return;setNear(null);setRes('correct');score.current++;recordItem(ctx,it,true,{result:'self_known',source:kind as Attempt['source'],qtype:long?'correct':'fill',prompt:it.prompt,correct:it.answers[0]})}

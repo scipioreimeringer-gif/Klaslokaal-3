@@ -574,6 +574,15 @@ Wens eigenaar: meldingen voor een les die eraan komt, om een les te plannen en v
 - Staan de vaste zinnen uit, dan kiest de kaart uit de leerlijn en maakt de AI de vragen, zoals daarvoor.
 - Geen SQL en geen AI-aanroep voor de aanbevelingen.
 
+## v223 — Dagelijkse oefeningen op het hele scherm (wens eigenaar 29 december 2026)
+
+- `<Nav focus>` verbergt menu, bovenbalk en onderbalk. `components/PracticeMode.tsx` is het oefenscherm: kop, pijltje terug, vorig antwoord, kleur per ronde (`toneOf`).
+- Het pijltje vraagt "Wil je echt teruggaan?". De dagelijkse oefeningen gaan later verder waar je was; een gemengde oefening en "Nog een keer doen" beginnen opnieuw, en dat staat er dan bij. Na de laatste ronde gaat het pijltje meteen terug.
+- "Vorig antwoord" is alleen kijken: niets verandert aan het antwoord of de score. Een nieuw spel dat `recordItem` gebruikt doet vanzelf mee. Na verversen is het leeg tot het volgende antwoord.
+- Toetsenbord op de iPhone: de pagina zelf schuift niet meer, alleen het deel onder de kop. Velden hebben letters van 19px, want iOS zoomt in op kleinere. Oefeningen staan op een telefoon daarom bovenaan en niet in het midden.
+- Een andere taal kies je op Oefenen, niet meer op het oefenscherm zelf.
+- Geen SQL en geen AI.
+
 ## v224 — De pagina past op het iPhone-scherm, menu open met een veeg (wens eigenaar 29 december 2026)
 - iOS zoomt in op een veld met letters kleiner dan 16px en blijft daarna ingezoomd: de pagina schuift dan opzij. In `app/style.css`
   (onderaan) hebben alle velden op een telefoon nu minstens 16px. Maak velden dus niet kleiner; overloop niet verbergen maar oplossen.

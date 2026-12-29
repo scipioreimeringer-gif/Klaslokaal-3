@@ -4105,4 +4105,11 @@ export const M: Record<string, [string, string, string, string, string]> = {
  "Beleefd of niet echt zo: ich hätte, ich könnte.": ["Polite or not real: ich hätte, ich könnte.","Educado ou irreal: ich hätte, ich könnte.","Cortés o irreal: ich hätte, ich könnte.","Poli ou irréel : ich hätte, ich könnte.","Höflich oder nicht real: ich hätte, ich könnte."],
  "Plusquamperfekt": ["Plusquamperfekt","Plusquamperfekt","Plusquamperfekt","Plusquamperfekt","Plusquamperfekt"],
  "Al eerder gebeurd: er hatte gegessen, er war gegangen.": ["Already happened before: er hatte gegessen, er war gegangen.","Já tinha acontecido antes: er hatte gegessen, er war gegangen.","Ya había ocurrido antes: er hatte gegessen, er war gegangen.","Déjà arrivé avant : er hatte gegessen, er war gegangen.","Schon vorher passiert: er hatte gegessen, er war gegangen."],
+ // v223
+ "Vorig antwoord": ["Previous answer", "Resposta anterior", "Respuesta anterior", "Réponse précédente", "Vorherige Antwort"],
+ "Wil je echt teruggaan?": ["Do you really want to go back?", "Quer mesmo voltar?", "¿Seguro que quieres volver?", "Voulez-vous vraiment revenir en arrière ?", "Möchtest du wirklich zurückgehen?"],
+ "Ja, ga terug": ["Yes, go back", "Sim, voltar", "Sí, volver", "Oui, revenir", "Ja, zurück"],
+ "Nee, verder oefenen": ["No, keep practising", "Não, continuar", "No, seguir practicando", "Non, continuer", "Nein, weiter üben"],
+ "Je voortgang blijft bewaard. Straks ga je verder waar je was.": ["Your progress is saved. You can continue where you were later.", "Seu progresso fica salvo. Depois você continua de onde parou.", "Tu progreso queda guardado. Luego sigues donde estabas.", "Votre progression est conservée. Vous reprendrez plus tard où vous en étiez.", "Dein Fortschritt bleibt gespeichert. Später machst du dort weiter, wo du warst."],
+ "Deze oefening begint dan de volgende keer opnieuw.": ["This exercise will then start again next time.", "Este exercício vai recomeçar na próxima vez.", "Este ejercicio empezará de nuevo la próxima vez.", "Cet exercice recommencera alors la prochaine fois.", "Diese Übung beginnt dann beim nächsten Mal von vorn."],
 };
