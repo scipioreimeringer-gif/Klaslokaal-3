@@ -6,8 +6,13 @@ import {readFileSync, readdirSync} from 'node:fs';
 import {mergeChunks, parseUtterances, sentenceOf} from '../../lib/analysis/core.ts';
 import {keptMistakes, lessonFocus, ownMistakes, topicOf} from '../../lib/wordex/mistakes.ts';
 import {TOPICS} from '../../lib/wordex/topics.ts';
-import {correctionSet, wholeSentence} from '../../lib/practice.ts';
-import {sameAnswer} from '../../lib/exercise.ts';
+import {addGrammar, conjugationSet, correctionSet, LVLS, quizOptions, sentenceSet, wholeSentence, wordDeck} from '../../lib/practice.ts';
+import {gapCount, sameAnswer} from '../../lib/exercise.ts';
+import {grammarBank} from '../../lib/grammar.ts';
+import {loadBank} from '../../lib/wordbank/index.ts';
+import {FIXED_LANGS} from '../../lib/wordex/langs.ts';
+import {gameGrammar, gameWords} from '../../lib/wordex/gameBank.ts';
+import {bankIn} from '../../lib/wordex/meanings.ts';
 import {nearAnswer} from '../../lib/nearly.ts';
 const dir = new URL('../fixtures/lesfouten/', import.meta.url), files = readdirSync(dir).filter(f => f.endsWith('.txt'));
 export function lesson(file) {
@@ -50,4 +55,31 @@ test('a part of a sentence: the learner may also write the whole sentence', () =
 test('another accepted way to write the same answer is right', () => {
   assert.ok(sameAnswer("He does not like coffee.", ["He doesn't like coffee"], 'en')); assert.ok(sameAnswer('Morgen gaan wij naar huis', ['Morgen gaan we naar huis'], 'nl')); assert.ok(sameAnswer('Vou pra casa', ['Vou para casa'], 'pt'));
   assert.ok(!sameAnswer('He don\'t like coffee', ["He doesn't like coffee"], 'en')); assert.ok(!sameAnswer('A gente vamos', ['A gente vai'], 'pt'));
+});
+test('all mistakes of a lesson get their turn: missed ones first, then never asked, then known once', () => {
+  const own = ['een', 'twee', 'drie', 'vier'].map((w, i) => ({key: 'err:' + i, original: `fout ${w} hier`, corrected: `goed ${w} hier`, ...[{streak: 1}, {}, {streak: 0}, {streak: 1, later: true}][i]}));
+  for (let seed = 1; seed < 20; seed++) assert.deepEqual(correctionSet(own, 'xx', 'A1', 8, seed).map(x => x.key), ['err:2', 'err:1', 'err:0', 'err:3']);
+});
+test('games: the second meaning of a word is never offered as a wrong answer', () => {
+  const c = {key: 'a', term: 'de weg kwijt zijn', meaning: 'to be lost; to be confused', source: 'bank'}, p = ['to be confused', 'to be tired', 'to be hungry', 'to be late', 'to be early'].map((m, i) => ({key: 'p' + i, term: 'woord' + i, meaning: m, source: 'bank'}));
+  for (let seed = 1; seed < 40; seed++) { const o = quizOptions(c, p, 'B1', seed); assert.equal(o.length, 4); assert.ok(!o.includes('to be confused')); }
+});
+test('games: a language without its own word list plays with the sentences of its daily exercises', () => {
+  for (const lang of Object.keys(FIXED_LANGS)) {
+    const words = gameWords(lang, 'nl'), g = gameGrammar(lang); assert.ok(words.length > 50, lang); assert.ok(g.length > 100, lang); addGrammar(lang, g);
+    for (const x of g) { assert.equal(gapCount(x.prompt), 1, x.key); assert.ok(!x.answers.includes('–'), x.key); assert.match(x.key, /^gr:[A-Za-z0-9:_-]{1,200}$/); if (x.options) assert.equal(x.options.filter(o => x.answers.includes(o)).length, 1, x.key); else assert.match(x.hint, /^\(.+\)$/, x.key); if (x.tense) assert.ok(x.person && x.verb, x.key); }
+    for (const l of LVLS) { assert.equal(wordDeck([], words, l, 8, 3).cards.length, 8, l); assert.equal(sentenceSet([], lang, l, 10, 3).length, 10, l); assert.equal(conjugationSet(lang, l, 10, 3).length, 10, l); }
+  }
+});
+test('games: the meanings are in one language, the one of the learner', async () => {
+  const bank = await loadBank('pt'), nl = bankIn('pt', bank, 'nl', 'A1');
+  assert.ok(nl !== bank && nl.every(w => w.en)); assert.equal(nl.find(w => w.term === 'o sol')?.en, 'zon'); assert.equal(bankIn('pt', bank, 'en', 'A1'), bank); assert.equal(bankIn('pt', bank, 'nl', 'B2'), bank);
+});
+test('games: sentences with two good answers accept both, or do not offer the second', () => {
+  const pt = grammarBank('pt'), nl = grammarBank('nl');
+  for (const v of ['ter', 'estar', 'querer', 'poder']) for (const x of pt.filter(x => x.key.startsWith(`gr:pt:ch:${v}:pf:`))) { const imp = pt.find(y => y.key === x.key.replace(':ch:', ':cj:').replace(':pf:', ':imp:')).answers[0]; assert.equal(x.options.length, 4, x.key); assert.ok(!x.options.includes(imp), x.key); }
+  assert.ok(pt.find(x => x.prompt === 'Amanhã nós vamos ___ praia.').answers.includes('para a')); assert.ok(!pt.find(x => x.prompt === 'Hoje eu vou ___ cinema.').options.includes('no'));
+  assert.ok(nl.find(x => x.prompt === 'Gisteren ik heb mijn moeder gebeld.').answers.includes('Ik heb gisteren mijn moeder gebeld.'));
+  const m = [1, 2, 3, 4, 5, 6, 7, 8].flatMap(s => correctionSet([], 'nl', 'A2', 8, s)).find(x => x.prompt === 'Morgen ik ga naar Utrecht.'); assert.ok(m.answers.includes('Ik ga morgen naar Utrecht.')); assert.equal(m.answers[0], 'Morgen ga ik naar Utrecht.');
+  for (const s of [1, 2, 3]) for (const x of sentenceSet([], 'nl', 'A1', 10, s)) if (/^\(/.test(x.hint)) assert.match(x.hint, /tijd/);   // the tense stands next to the verb
 });

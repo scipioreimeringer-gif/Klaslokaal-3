@@ -9,18 +9,18 @@ import {supabase} from '../lib/supabase';
 import {addVocab,authedPost,loadVocab,loadGlosses,withMeaning,LEVELS,VOCAB_STATUS_LABEL,type VocabItem} from '../lib/learning';
 import {nearAnswer,isFormTopic} from '../lib/nearly';
 import {checkText,mcOptions,practiceOrder} from '../lib/answers';
-import {wordDeck,quizOptions,quizAnswer,grammarQuiz,matchDeck,flashFace,sentenceSet,conjugationSet,correctionSet,progressOf,levelNum,rng,shuffle,DECK,MATCH,type Lvl,type OwnWord,type Card,type TItem,type SessionRow,ownConjugations,bareForm} from '../lib/practice';
+import {wordDeck,quizOptions,quizAnswer,grammarQuiz,matchDeck,flashFace,sentenceSet,conjugationSet,correctionSet,addGrammar,progressOf,levelNum,rng,shuffle,DECK,MATCH,type Lvl,type OwnWord,type Card,type TItem,type SessionRow,ownConjugations,bareForm} from '../lib/practice';
 import {answerVariants} from '../lib/quiz';
 import {focusKeysOf} from '../lib/curriculum/focus';
 import {useExplainLang,ExplainLangSelect,NoteList} from './ExplainLang';
 import {Gapped,WordTiles,ConjInfo,SpotFix} from './ExerciseBits';
 import {orderTiles,sameAnswer,spotEligible} from '../lib/exercise';
 import {grammarBank,type GItem,type Note} from '../lib/grammar';
-import {loadBank,type BankItem} from '../lib/wordbank';
+import {hasBank,loadBank,type BankItem} from '../lib/wordbank';
 import {ownMistakes} from '../lib/wordex/mistakes';
 import {logPractice,type Attempt} from '../lib/practiceLog';
 import {Listen} from './Listen';
-import {ownGlosses} from '../lib/wordex/meanings';
+import {bankIn,ownGlosses} from '../lib/wordex/meanings';
 import {flashStart,flashAnswer,resting} from '../lib/wordSelect';
 import {mistakeRests} from '../lib/daily';
 const hasGrammar=(lang:string)=>grammarBank(lang).length>0;
@@ -179,10 +179,11 @@ const BankTag=({on}:{on:boolean})=>on?<span className="tag pr-bank" title={tt('N
 export function useGameSets(studentId:string|null,lang:string,level:Lvl,seed:number,exIn?:string){
  const [exDef]=useExplainLang(lang,studentId||undefined);const ex=exIn||exDef; // v95: translation language of word meanings
  const [focusKeys,setFocusKeys]=useState<string[]>([]);
- const [own,setOwn]=useState<OwnWord[]|null>(null);const [bank,setBank]=useState<BankItem[]>([]);const [errs,setErrs]=useState<{key:string;original:string;corrected:string;why?:string;later?:boolean;said?:string}[]>([]);
+ const [own,setOwn]=useState<OwnWord[]|null>(null);const [bank,setBank]=useState<BankItem[]>([]);const [errs,setErrs]=useState<{key:string;original:string;corrected:string;why?:string;later?:boolean;streak?:number;said?:string}[]>([]);
  const [sessions,setSessions]=useState<SessionRow[]>([]);const [due,setDue]=useState(0);
  const load=useCallback(async()=>{const db=supabase()!;
-  setBank(await loadBank(lang));
+  // v218: a language without a built-in word list (English, …) plays with the checked words and sentences of its daily exercises
+  if(hasBank(lang))setBank(bankIn(lang,await loadBank(lang),ex,level));else{const g=await import('../lib/wordex/gameBank');addGrammar(lang,g.gameGrammar(lang));setBank(g.gameWords(lang,ex))}
   if(!studentId){setOwn([]);setErrs([]);setSessions([]);return}
   const r=await loadVocab(db,studentId);r.items=practisable(r.items,lang); /* v113: words and expressions only */setDue(r.items.filter(i=>i.translation&&new Date(i.due_at).getTime()<=Date.now()).length);
   const gl=ownGlosses(await loadGlosses(db,studentId,ex),r.items,lang);const shown=withMeaning(r.items.filter(i=>i.translation||gl.glosses[i.id]),gl,level); // v95: A1 translation, from A2 meaning + translation as help
@@ -190,7 +191,7 @@ export function useGameSets(studentId:string|null,lang:string,level:Lvl,seed:num
   const [s,ps]=await Promise.all([db.rpc('student_lesson_summaries',{sid:studentId}),db.from('practice_items').select('item_key,streak,due_at').eq('student_id',studentId).like('item_key','err:%').limit(3000)]);
   const st=new Map(((ps.data||[]) as {item_key:string;streak:number;due_at:string}[]).map(x=>[x.item_key,x])); // v194: known twice = rests a month
   setErrs(ownMistakes((s.data||[]) as {id:string;final:unknown}[],lang)
-   .filter(e=>!mistakeRests(st.get(e.key))).map(e=>({...e,later:(st.get(e.key)?.streak||0)>0&&new Date(st.get(e.key)!.due_at).getTime()>Date.now()})));
+   .filter(e=>!mistakeRests(st.get(e.key))).map(e=>({...e,streak:st.get(e.key)?.streak,later:(st.get(e.key)?.streak||0)>0&&new Date(st.get(e.key)!.due_at).getTime()>Date.now()})));
   setFocusKeys((await focusKeysOf(db,studentId)).focus); // v68: learning-line topics in development / recent lesson topics first
   // v209: the words last: the sets are made (and today's route is planned) as soon as they are there, so the mistakes must be known by then
   setOwn(practiceOrder(shown).map(i=>({...i,grammar:(i as {grammar?:unknown}).grammar as never}))); // v106: + spaced-repetition fields for the shared word selector

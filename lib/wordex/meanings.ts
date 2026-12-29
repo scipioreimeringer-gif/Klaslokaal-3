@@ -692,3 +692,10 @@ export function ownGlosses<G extends {glosses: Record<string, Record<string, str
   for (const w of items) { const m = w.source === 'level' && !glosses[w.id]?.[key] ? meaningIn(lang, w.term, g.tl) : ''; if (m) glosses[w.id] = {...glosses[w.id], [key]: m}; }
   return {...g, glosses};
 }
+/** v218: the built-in words for the games with their meaning in the learner's own language, so a Dutch right answer never stands
+ *  between English wrong ones. Too few words of this level in that language: the English meanings stay. */
+export function bankIn<B extends {term: string; en: string; level: string}>(lang: string, bank: B[], into: string, level: string): B[] {
+  if (into === 'en') return bank;
+  const list = bank.flatMap(w => { const m = meaningIn(lang, w.term, into); return m ? [{...w, en: m}] : []; });
+  return list.filter(w => w.level === level).length >= 12 ? list : bank;
+}

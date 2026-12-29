@@ -511,3 +511,13 @@ Wens eigenaar: "sommige dingen zien er een beetje saai uit", "zet alles maar liv
 - Flashcards: in het midden, stapeltje, een kleur per kaart. Elke kaart is een nieuw element: terugdraaien liet eerst even het volgende antwoord zien.
 - "Soort onbekend" heet nu "Spelletjes". Lege agendadagen zijn op de telefoon één regel.
 - Homepage: drie vragen om zelf te proberen (`lib/landing/tryIt.ts`), vaste zinnen, er wordt niets opgeslagen.
+
+## v218 — Lesfouten en spelletjes getest (29 december 2026)
+
+Wens eigenaar: per taal een nagemaakte les met grammaticafouten, die goed terugkomen, en alle oefeningen en spelletjes nakijken.
+- Twaalf nagemaakte lessen (nl, pt, en) in `tests/fixtures/lesfouten/`. De stap waarin OpenAI de fouten uit de opname haalt is nagebootst, alles daarna is de echte code.
+- `lib/analysis/core.ts`: het verslag bewaart nu ook de eigen naam van de fout (`rule`) en de hele zin (`said`). Oude verslagen hebben die velden niet en blijven werken.
+- `lib/wordex/mistakes.ts`: `topicOf` kijkt ook naar de veranderde woorden; `ownMistakes` kiest wat er terugkomt.
+- `lib/practice.ts`: ronde "Fouten verbeteren" met de hele zin, en eerst wat fout ging, dan wat nog nooit gevraagd is.
+- `lib/wordex/gameBank.ts`: spelletjes voor talen zonder eigen woordenbank. `bankIn` (meanings.ts): betekenissen in de taal van de leerling.
+- Geen SQL en geen AI.
