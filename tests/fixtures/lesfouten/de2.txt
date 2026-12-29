@@ -1,0 +1,38 @@
+# Tweede nagemaakte les Duits, geschreven nadat de functie klaar was: andere fouten en andere namen
+Ja, ich war am Wochenende bei meiner Tante.
+Wir ist zu spät gekommen.|Wir ist zu spät gekommen|Wir sind zu spät gekommen|Hulpwerkwoord in het Perfekt|conjugation|de-be
+Du arbeitest zu viel und du schlaft zu wenig.|du schlaft zu wenig|du schläfst zu wenig|Verbkonjugation|conjugation|de-strong
+Ihr spielen immer am Computer.|Ihr spielen immer am Computer|Ihr spielt immer am Computer|Persoonsvorm|conjugation|de-present
+Mein Tochter ist sechs Jahre alt.|Mein Tochter|Meine Tochter|Possessivpronomen|grammar|de-possessive
+Ich möchte ein Kaffee.|Ich möchte ein Kaffee|Ich möchte einen Kaffee|Lidwoord in de vierde naamval|article|de-accusative
+Die Mädchen ist nett.|Die Mädchen ist nett|Das Mädchen ist nett|Geslacht van zelfstandige naamwoorden|article|de-article
+Ich habe viele Buchen gelesen.|viele Buchen|viele Bücher|Pluralformen|grammar|de-plural
+Ich trinke kein Alkohol.|kein Alkohol|keinen Alkohol|Akkusativ|grammar|de-negation
+Ich verstehe das kein.|Ich verstehe das kein|Ich verstehe das nicht|Nicht of kein|grammar|de-negation
+Am Samstag wir haben gegrillt.|Am Samstag wir haben gegrillt|Am Samstag haben wir gegrillt|Inversie|word_order|de-inversion
+Warum du lernst Deutsch?|Warum du lernst Deutsch?|Warum lernst du Deutsch?|Satzstellung|word_order|de-ask
+Ich glaube, dass er kommt morgen.|dass er kommt morgen|dass er morgen kommt|Verbstellung im Nebensatz|word_order|de-subclause
+Kannst du mir sagen, wo ist der Bahnhof?|wo ist der Bahnhof|wo der Bahnhof ist|Indirekte Frage|word_order|de-indirect
+Ich rufe an dich morgen.|Ich rufe an dich morgen|Ich rufe dich morgen an|Trennbare Verben|word_order|de-separable
+Ich muss zu gehen.|Ich muss zu gehen|Ich muss gehen|Infinitiv ohne zu|grammar|de-infinitive
+Wir haben im Juli in Urlaub gefahren.|Wir haben im Juli in Urlaub gefahren|Wir sind im Juli in Urlaub gefahren|Haben of zijn|conjugation|de-aux
+Er hat mir ein Brief geschreibt.|geschreibt|geschrieben|Partizip II|conjugation|de-perfect
+Gestern bin ich müde.|Gestern bin ich müde|Gestern war ich müde|Präteritum|conjugation|de-pastbe
+Damals gehte er jeden Tag schwimmen.|Damals gehte er|Damals ging er|Onregelmatige verleden tijd|conjugation|de-past
+In Montag habe ich Zeit.|In Montag|Am Montag|Voorzetsel van tijd|preposition|de-timeprep
+Ich bin hier seit zwei Jahre.|seit zwei Jahre|seit zwei Jahren|Dativ nach Präposition|grammar|de-dative
+Ich gehe in die Arbeit mit meinem Hund, und ich wohne mit meinen Eltern.|ich gehe in die Arbeit|ich gehe zur Arbeit|Präpositionen|preposition|de-direction
+Ich interessiere mich in Musik.|Ich interessiere mich in Musik|Ich interessiere mich für Musik|Verben mit Präpositionen|preposition|de-verbprep
+Das gefällt mich nicht.|Das gefällt mich nicht|Das gefällt mir nicht|Dativ|grammar|de-dativepron
+Ich habe ihm gesehen.|Ich habe ihm gesehen|Ich habe ihn gesehen|Akkusativ|grammar|de-pronoun
+Er wohnt in eine kleine Wohnung.|in eine kleine Wohnung|in einer kleinen Wohnung|Wechselpräpositionen|grammar|de-twoway
+Das ist ein gut Buch.|ein gut Buch|ein gutes Buch|Adjektivendungen|grammar|de-adjective
+Berlin ist größer wie Köln.|Berlin ist größer wie Köln|Berlin ist größer als Köln|Komparativ|grammar|de-comparison
+Er duscht er jeden Morgen, dann er frühstückt.|dann er frühstückt|dann frühstückt er|Woordvolgorde|word_order|de-connector
+Das ist die Frau, die ich geholfen habe.|die Frau, die ich geholfen habe|die Frau, der ich geholfen habe|Bijzin met betrekkelijk voornaamwoord|grammar|de-relative
+Ich gehe in den Supermarkt für Brot kaufen.|für Brot kaufen|um Brot zu kaufen|Doelzin met um zu|grammar|de-purpose
+Könntest Sie mir helfen?|Könntest Sie|Könnten Sie|Beleefdheidsvorm|conjugation|de-polite
+Wenn ich das wusste, wäre ich gekommen.|Wenn ich das wusste, wäre ich gekommen|Wenn ich das gewusst hätte, wäre ich gekommen|Konjunktiv II der Vergangenheit|conjugation|de-pastcond
+Er ist krank, deshalb er bleibt zu Hause.|deshalb er bleibt zu Hause|deshalb bleibt er zu Hause|Woordvolgorde na deshalb|word_order|de-connector
+Ich freue mich an das Wochenende.|Ich freue mich an das Wochenende|Ich freue mich auf das Wochenende|Vast voorzetsel|preposition|de-verbprep
+Ich habe das Auto von mein Bruder.|von mein Bruder|von meinem Bruder|Kasus|grammar|de-dative

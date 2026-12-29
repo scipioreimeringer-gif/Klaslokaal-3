@@ -10,6 +10,7 @@ import {mistakeFocus, NOT_GRAMMAR, termKeys} from '../grammarFocus.ts';
 import {posOf} from '../vocab/forms.ts';
 import {verbOf, type Word} from './plan.ts';
 import {FIXED_LANGS} from './langs.ts';
+import {topicOfDe} from './mistakesDe.ts';
 import {cutFr, topicOfFr} from './mistakesFr.ts';
 import {allForms, ODD_PRESENT} from './ptverb.ts';
 import {TOPICS, type TopicCode} from './topics.ts';
@@ -181,6 +182,7 @@ const SUBJECT = /^(ik|jij|je|u|hij|zij|ze|wij|we|jullie|het|dit|dat|de|een|mijn|
 export function topicOf(x: Pick<Err, 'original' | 'corrected' | 'category' | 'category_key' | 'rule'>, lang = 'nl'): TopicCode | null {
   const e = {...x, category: x.rule || x.category};   // v218: the report keeps wide categories; the name the analysis gave says which rule it was
   if (lang === 'es') return topicOfEs(e);   // v215
+  if (lang === 'de') return topicOfDe(e);   // v216
   if (lang === 'fr') return topicOfFr(e);   // v217
   if (NOT_GRAMMAR.has(e.category_key)) return null;
   if (lang === 'pt') return topicOfPt(e) || byWords(e, lang); if (lang === 'en') return topicOfEn(e) || (/-ed\b.*-ing\b|-ing\b.*-ed\b/i.test(e.category) ? null : byWords(e, lang));

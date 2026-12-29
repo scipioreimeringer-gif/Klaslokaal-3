@@ -1,0 +1,41 @@
+# Nagemaakte les Duits (alleen de leerling is opgenomen): zin | fout stuk | verbeterd | naam van de fout | soort | verwacht onderwerp (- = geen, x = geen fout)
+Guten Morgen, mir geht es gut, danke.
+Ich habe müde heute.|Ich habe müde heute|Ich bin müde heute|Haben of sein|grammar|de-be
+Meine Schwester wohnen in Hamburg.|Meine Schwester wohnen in Hamburg|Meine Schwester wohnt in Hamburg|Vervoeging tegenwoordige tijd|conjugation|de-present
+Er fahrt mit dem Auto.|Er fahrt mit dem Auto|Er fährt mit dem Auto|Tegenwoordige tijd|conjugation|de-strong
+Der Haus ist sehr groß.|Der Haus|Das Haus|Lidwoorden (der, die, das)|article|de-article
+Ich habe zwei Kinds.|zwei Kinds|zwei Kinder|Meervoud|grammar|de-plural
+Ich habe ein Bruder.|ich habe ein Bruder|ich habe einen Bruder|Accusatief|grammar|de-accusative
+Ich habe nicht Zeit.|Ich habe nicht Zeit|Ich habe keine Zeit|Ontkenning|grammar|de-negation
+Das ist mein Mutter.|Das ist mein Mutter|Das ist meine Mutter|Bezittelijke voornaamwoorden|grammar|de-possessive
+Wo gehst du heute Abend?|Wo gehst du heute Abend?|Wohin gehst du heute Abend?|Vraagwoorden|grammar|de-question
+Du kommst aus Italien?|Du kommst aus Italien?|Kommst du aus Italien?|Woordvolgorde in vragen|word_order|de-ask
+Morgen ich gehe ins Kino.|Morgen ich gehe ins Kino|Morgen gehe ich ins Kino|Woordvolgorde|word_order|de-inversion
+Ich aufstehe um sieben Uhr.|Ich aufstehe um sieben Uhr|Ich stehe um sieben Uhr auf|Scheidbare werkwoorden|word_order|de-separable
+Er kannt gut kochen.|Er kannt gut kochen|Er kann gut kochen|Modale werkwoorden|conjugation|de-modal
+Der Kurs beginnt am neun Uhr.|am neun Uhr|um neun Uhr|Voorzetsels|preposition|de-timeprep
+Ich fahre mit den Bus.|mit den Bus|mit dem Bus|Naamvallen|grammar|de-dative
+Ich wohne mit meinen Eltern in Köln, bei der Stadt.
+Ich fahre am Freitag zu Berlin.|Ich fahre am Freitag zu Berlin|Ich fahre am Freitag nach Berlin|Voorzetsels|preposition|de-direction
+Hilfst mir bitte!|Hilfst mir bitte!|Hilf mir bitte!|Imperativ|conjugation|de-imperative
+Kennst du er?|Kennst du er?|Kennst du ihn?|Persoonlijke voornaamwoorden|grammar|de-pronoun
+Ich habe gestern Pizza geesst.|Ich habe gestern Pizza geesst|Ich habe gestern Pizza gegessen|Perfekt|conjugation|de-perfect
+Ich habe nach Hause gegangen.|Ich habe nach Hause gegangen|Ich bin nach Hause gegangen|Perfekt|conjugation|de-aux
+Gestern ich war krank und ich könnte nicht kommen.|ich könnte nicht kommen|ich konnte nicht kommen|Verleden tijd|conjugation|de-pastbe
+Ich helfe dich gern.|Ich helfe dich gern|Ich helfe dir gern|Datief|grammar|de-dativepron
+Das Buch liegt auf den Tisch.|auf den Tisch|auf dem Tisch|Naamvallen|grammar|de-twoway
+Ich habe eine neues Tasche gekauft.|eine neues Tasche|eine neue Tasche|Uitgang van het bijvoeglijk naamwoord|grammar|de-adjective
+Mein Bruder ist mehr alt als ich.|Mein Bruder ist mehr alt als ich|Mein Bruder ist älter als ich|Vergrotende trap|grammar|de-comparison
+Ich freue auf den Urlaub.|Ich freue auf den Urlaub|Ich freue mich auf den Urlaub|Wederkerende werkwoorden|grammar|de-reflexive
+Ich bleibe zu Hause, weil ich bin krank.|weil ich bin krank|weil ich krank bin|Woordvolgorde|word_order|de-subclause
+Das ist nicht mein Bruder, aber mein Cousin.|nicht mein Bruder, aber mein Cousin|nicht mein Bruder, sondern mein Cousin|Voegwoorden|grammar|de-connector
+Ich versuche Deutsch lernen.|Ich versuche Deutsch lernen|Ich versuche, Deutsch zu lernen|Infinitief met zu|grammar|de-infinitive
+Ich warte für den Bus.|Ich warte für den Bus|Ich warte auf den Bus|Voorzetsels|preposition|de-verbprep
+Ich weiß nicht, wenn er kommt.|Ich weiß nicht, wenn er kommt|Ich weiß nicht, ob er kommt|Indirecte vragen|grammar|de-indirect
+Wann ich klein war, hatte ich einen Hund.|Wann ich klein war|Als ich klein war|Als, wenn of wann|grammar|de-timeconj
+Der Mann, wer neben mir wohnt, ist nett.|Der Mann, wer neben mir wohnt|Der Mann, der neben mir wohnt|Relativsatz|grammar|de-relative
+Wenn ich Zeit habe, würde ich mehr lesen.|Wenn ich Zeit habe, würde ich mehr lesen|Wenn ich Zeit hätte, würde ich mehr lesen|Konjunktiv II|conjugation|de-secondcond
+Das Haus wird in 1990 bauen.|Das Haus wird in 1990 bauen|Das Haus wurde 1990 gebaut|Lijdende vorm|conjugation|de-passive
+Wegen dem Regen sind wir geblieben.|Wegen dem Regen|Wegen des Regens|Genitief|grammar|de-genitive
+Ich mache das Buch.|Ich mache das Buch|Ich lese das Buch|Woordkeuze|word_choice|-
+Das ist schön.
