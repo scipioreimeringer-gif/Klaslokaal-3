@@ -577,11 +577,21 @@ Wens eigenaar: meldingen voor een les die eraan komt, om een les te plannen en v
 ## v222 — Alleen woorden van de lestaal (wens eigenaar 29 december 2026)
 
 - Aanleiding: "krekel" en "trip" stonden op de flashcards van een leerling Portugees. Ze kwamen uit het lesverslag: de leerling zei ze in een andere taal en de AI zette ze bij de nieuwe woorden.
-- `lib/vocab/language.ts` beslist zonder AI of een woord duidelijk bij een andere taal hoort: het wordt daar minstens tien keer zo vaak gebruikt en staat niet in het woordenboek van de lestaal. Onbekende woorden en leenwoorden blijven. Uitzonderingen: `BORROWED`. Duits heeft geen woordenboek in de lijst (licentie), alleen gebruik en onze eigen zinnen.
+- `lib/vocab/language.ts` beslist zonder AI of een woord duidelijk bij een andere taal hoort: het wordt daar minstens tien keer zo vaak gebruikt en staat niet in het woordenboek van de lestaal (of het wordt hier bijna nooit en elders meer dan honderd keer zo vaak gebruikt). Onbekende woorden en leenwoorden blijven. Uitzonderingen: `BORROWED`. Duits heeft geen woordenboek in de lijst (licentie), alleen gebruik en onze eigen zinnen.
 - De lijst `lib/vocab/languageData.ts` (ruim 200.000 woorden, 0,5 MB) is gemaakt met `scripts/build-word-languages.mjs`. Bron: FrequencyWords, CC BY-SA 4.0. Alleen op de server; de browser vraagt `/api/vocab/language` welke woorden wegblijven.
 - Nieuwe woorden (canvas, lesverslag): omgedraaid als dat zeker is ("krekel = grilo"), anders weggelaten. De AI van het lesverslag krijgt één regel extra: alleen woorden van de lestaal.
+- In een les wordt vaak even Engels of een andere taal gesproken. Een zin die voor minstens de helft uit woorden van een andere taal bestaat, telt niet als fout (`spokenElsewhere`); "Eu vi um trip" wel. Woorden die in beide talen bestaan (amigo, casa) en leenwoorden (meeting) blijven.
 - Woorden die er al staan: niets verwijderd. Ze doen niet mee en wachten bij de docent onder "Zinnen om na te kijken" (label "Andere taal"). "Zo houden" zet ze terug. Zelf getypte woorden worden nooit beoordeeld.
 - Geen SQL. Een dag die al begonnen is, houdt zijn kaarten; de volgende dag zijn ze weg. De iPhone-app heeft de pagina's zelf en heeft dus een nieuwe build nodig.
+
+## v223 — Dagelijkse oefeningen op het hele scherm (wens eigenaar 29 december 2026)
+
+- `<Nav focus>` verbergt menu, bovenbalk en onderbalk. `components/PracticeMode.tsx` is het oefenscherm: kop, pijltje terug, vorig antwoord, kleur per ronde (`toneOf`).
+- Het pijltje vraagt "Wil je echt teruggaan?". De dagelijkse oefeningen gaan later verder waar je was; een gemengde oefening en "Nog een keer doen" beginnen opnieuw, en dat staat er dan bij. Na de laatste ronde gaat het pijltje meteen terug.
+- "Vorig antwoord" is alleen kijken: niets verandert aan het antwoord of de score. Een nieuw spel dat `recordItem` gebruikt doet vanzelf mee. Na verversen is het leeg tot het volgende antwoord.
+- Toetsenbord op de iPhone: de pagina zelf schuift niet meer, alleen het deel onder de kop. Velden hebben letters van 19px, want iOS zoomt in op kleinere. Oefeningen staan op een telefoon daarom bovenaan en niet in het midden.
+- Een andere taal kies je op Oefenen, niet meer op het oefenscherm zelf.
+- Geen SQL en geen AI.
 
 ## v224 — De pagina past op het iPhone-scherm, menu open met een veeg (wens eigenaar 29 december 2026)
 - iOS zoomt in op een veld met letters kleiner dan 16px en blijft daarna ingezoomd: de pagina schuift dan opzij. In `app/style.css`

@@ -2,7 +2,7 @@
 // so the whole pipeline is testable without Supabase or OpenAI. One analysis = small bounded calls:
 //   chunk analyses (fast model, compact) → deterministic merge → one synthesis → one homework draft.
 import {z} from 'zod';
-import {isForeign} from '../vocab/language.ts';
+import {isForeign, spokenElsewhere} from '../vocab/language.ts';
 import {EXPRESSION_RULE, VOCAB_RULE} from '../vocab/quality.ts';
 import {dropRepeats} from '../exercise.ts';
 import {chunkUtterances, chunkText, mergeChunks, homeworkCategories, carryDecisions, guardSuggestions, legacyCategory, levelIndex, studentOnly, ERROR_TYPES,
@@ -186,7 +186,7 @@ export async function runPipeline(ctx: Context, ask: Ask, store: Store): Promise
     }
     /* 2. merge (deterministic) */
     await store.stage('merge', {total: chunks.length});
-    const merged = mergeChunks(done.sort((a, b) => a.index - b.index).map(p => p.result!), utts, {topics: ctx.topics, studentLevel: ctx.level, todayTopicIds: ctx.lessonGoals.map(g => g.topic_id).filter(Boolean) as string[], history: ctx.history, knownWords: ctx.knownWords, lang: ctx.targetLang, foreign: t => isForeign(t, ctx.targetLang || '')});
+    const merged = mergeChunks(done.sort((a, b) => a.index - b.index).map(p => p.result!), utts, {topics: ctx.topics, studentLevel: ctx.level, todayTopicIds: ctx.lessonGoals.map(g => g.topic_id).filter(Boolean) as string[], history: ctx.history, knownWords: ctx.knownWords, lang: ctx.targetLang, foreign: t => isForeign(t, ctx.targetLang || ''), elsewhere: (t, c) => spokenElsewhere(t, ctx.targetLang || '', c)});
     draft = {
       version: 2, report: null, categories: merged.categories, errors: ctx.previous?.length ? carryDecisions(merged.errors, ctx.previous) : merged.errors, later_note: '', covered: merged.covered,
       positives: merged.positives.map(p => ({utterance_id: p.utterance_id, text: byId.get(p.utterance_id)?.text || '', note: p.note})),

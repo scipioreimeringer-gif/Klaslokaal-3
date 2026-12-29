@@ -5,7 +5,7 @@
 // a new login or another device continues exactly there; nothing is generated again when a route is resumed.
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import Link from 'next/link';
-import {Sparkles,Play,Flame,Zap,CheckCircle2,ArrowRight,X,Clock3,Shuffle,PartyPopper,RotateCcw} from 'lucide-react';
+import {Sparkles,Play,Flame,Zap,CheckCircle2,ArrowRight,Clock3,Shuffle,PartyPopper,RotateCcw} from 'lucide-react';
 import {t} from '../lib/i18n';
 import {supabase} from '../lib/supabase';
 import {useExplainLang} from './ExplainLang';
@@ -26,6 +26,7 @@ import {levelOf} from '../lib/motivation';
 import {planRoute,roundXp,routeProgress,routeMinutes,routeXpMax,ROUND_LABEL,type RouteState,type Round,type RoundKind} from '../lib/route';
 import type {Card,TItem} from '../lib/practice';
 import {WaitBar} from './PrepLoader';
+import {PracticeScreen,toneOf,useSeen} from './PracticeMode';
 
 const today=()=>new Date().toLocaleDateString('en-CA');
 const lsKey=(sid:string,day:string)=>'teachy-route-'+sid+'-'+day;
@@ -70,41 +71,41 @@ export function DailyRoute({studentId,lang,level,userId,mode='daily',autoStart=f
   if(mode==='mixed'&&!mixed)setMixed(planRoute(day,available(sets),{level:lvl,mixed:true}))},[sets,daily.route,mixed,wp]);// eslint-disable-line react-hooks/exhaustive-deps
  const startPos=useRef<{cur:number;pos:number;dk?:string[]}|null>(null);
  if(r&&(!startPos.current||startPos.current.cur!==r.cur))startPos.current={cur:r.cur,pos:r.pos,dk:r.dk};
- const live=useRef(r);live.current=r;
+ const live=useRef(r);live.current=r;const seen=useSeen(); // v223: the previous answer
  function step(ok:boolean,kind:RoundKind,key?:string,miss?:string,redo?:string){const x=live.current;if(!x||x.done)return;if(kind==='match'&&!ok)return;
   const next={...x,pos:x.pos+1,rs:(x.rs||0)+(ok?1:0),...(key?{dk:[...(x.dk||[]),key]}:{}),...(miss?{miss:[...(x.miss||[]),miss]}:{}),...(redo?{redo:[...(x.redo||[]),redo]}:{})};live.current=next;save(next)}
- function finish(score:number,total:number,first=false,topics?:string[]){const x=live.current;if(!x||x.done)return;const rd=x.rounds[x.cur];
+ function finish(score:number,total:number,first=false,topics?:string[]){const x=live.current;if(!x||x.done)return;seen.moved();const rd=x.rounds[x.cur];
   const xp=roundXp(rd.kind,total,first||isWx(rd.kind)&&x.cur===lastWx(x));const cur=x.cur+1;const done=cur>=x.rounds.length;
   if(isWx(rd.kind)&&x.cur===lastWx(x)){const nums=x.rounds.map((y,i)=>isWx(y.kind)?i===x.cur?{score,total}:x.res[i]:null).filter(Boolean) as {score:number;total:number}[],miss=[...new Set(x.miss||[])];
    void endSession({studentId,userId,day,route:x,score:nums.reduce((a,b)=>a+b.score,0),total:nums.reduce((a,b)=>a+b.total,0),wrong:miss.filter(m=>!m.startsWith('#')),grammar:miss.filter(m=>m.startsWith('#')).map(m=>topicTitle(m.slice(1)))}).catch(()=>undefined)}
   const words=rd.kind==='words'?(rd.items as Row[]).map(c=>c.term):rd.kind==='flashcards'||rd.kind==='match'||rd.kind==='typing'?(rd.items as Card[]).map(c=>c.term):[];
   const next:R={...x,cur,pos:0,rs:0,dk:[],done,res:[...x.res,{score,total,xp}],topics:[...(x.topics||[]),...(topics||[])],words:[...(x.words||[]),...words]};
   live.current=next;save(next);setBetween({name:roundName(rd),score,total,xp})}
- if(!r&&mode==='daily'&&wp?.enabled)return <div className="route" role="status"><p className="muted">{t('Je oefeningen van vandaag worden klaargezet…')}</p><WaitBar fast={3}/></div>;
- if(!r||!sets)return <div className="loader small"/>;
+ const name=mode==='daily'?t('Dagelijkse oefeningen'):t('Gemengde oefening');
+ if(!r||!sets)return <PracticeScreen title={name}>{!r&&mode==='daily'&&wp?.enabled?<div className="route-wait" role="status"><p>{t('Je oefeningen van vandaag worden klaargezet…')}</p><WaitBar fast={3}/></div>:<div className="loader small"/>}</PracticeScreen>;
  const prog=routeProgress(r);const rd=r.rounds[r.cur];
- const head=<div className="route-head">
-  <div className="route-title"><b>{mode==='daily'?t('Dagelijkse oefeningen'):t('Gemengde oefening')}</b>{!r.done&&rd&&<span className="muted">{t('Ronde {0} van {1}',r.cur+1,r.rounds.length)} · {roundName(rd)}</span>}</div>
-  <span className="route-xp"><Zap size={14}/> {prog.xp} {t('XP')}</span>
-  <Link className="iconbtn" href="/oefenen" title={t('Stoppen (je voortgang blijft bewaard)')} aria-label={t('Stoppen')}><X size={16}/></Link>
-  <div className="route-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={prog.pct}><span style={{width:prog.pct+'%'}}/></div></div>;
- if(between&&!r.done){const nx=r.rounds[r.cur];return <div className="route">{head}<div className="route-between">
+ // v223: the whole screen; one part of the bar per round, and every round its own colour
+ const screen=(children:React.ReactNode)=><PracticeScreen title={name} sub={!r.done&&rd?t('Ronde {0} van {1}',r.cur+1,r.rounds.length)+' · '+roundName(rd):undefined} tone={rd&&!r.done?toneOf(rd.kind,rd.topic,r.cur):'violet'}
+  ask={again||!r.done?mode==='daily'&&!again?t('Je voortgang blijft bewaard. Straks ga je verder waar je was.'):t('Deze oefening begint dan de volgende keer opnieuw.'):''}
+  extra={<span className="route-xp"><Zap size={14}/> {prog.xp} {t('XP')}</span>}
+  bar={<div className="route-bar parts" role="progressbar" aria-label={t('Voortgang')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={prog.pct}>{r.rounds.map((x,n)=><span key={n}><i style={{width:(r.done||n<r.cur?100:n===r.cur?Math.min(100,r.pos/Math.max(1,x.n)*100):0)+'%'}}/></span>)}</div>}>{children}</PracticeScreen>;
+ if(between&&!r.done){const nx=r.rounds[r.cur];return screen(<div className="route-between">
   <CheckCircle2 size={30} className="ok-ic"/><h3>{between.name}: {t('{0} van {1} goed',between.score,between.total)}</h3>
   {between.xp>0&&<p className="xp-earned"><Zap size={15}/> {t('+{0} XP',between.xp)}</p>}
   <p className="muted">{t('Volgende: {0}',roundName(nx))}</p>
-  <button className="button big" autoFocus onClick={()=>setBetween(null)}>{t('Volgende ronde')} <ArrowRight size={16}/></button></div></div>}
+  <button className="button big" autoFocus onClick={()=>setBetween(null)}>{t('Volgende ronde')} <ArrowRight size={16}/></button></div>)}
  const redo=r.done&&mode==='daily'&&!r.redone?toRedo<Row>(r):[];
  // v211: the mistakes of today once more, at once. Nothing is stored: the first answer counts and decides when it comes back
- if(again&&redo.length)return <div className="route">{head}<h3 className="route-redo">{t('Je fouten van vandaag, nog een keer')}</h3><WordPlayer items={redo} lang={lang} studentId={studentId} onEnd={()=>{setAgain(false);if(live.current)save({...live.current,redone:true})}} onReport={async e=>{const x=await supabase()!.rpc('report_word_exercise',{p_id:e.id,p_note:''});if(x.error)throw new Error(x.error.message)}}/></div>;
- if(r.done)return <div className="route">{head}<RouteEnd studentId={studentId} lang={lang} r={r} mode={mode} redo={redo.length} onRedo={()=>setAgain(true)} again={()=>{setBetween(null);setSeed(s=>(s*48271+11)%2147483647);setMixed(null)}}/></div>;
- const ctx:Ctx={studentId,lang,level:lvl,ex,by:mode==='daily'?'daily':'student',onStep:(ok,k)=>step(ok,rd.kind,k)};
+ if(again&&redo.length)return screen(<div className="route-again-in"><h3 className="route-redo">{t('Je fouten van vandaag, nog een keer')}</h3><WordPlayer items={redo} lang={lang} studentId={studentId} onEnd={()=>{setAgain(false);if(live.current)save({...live.current,redone:true})}} onReport={async e=>{const x=await supabase()!.rpc('report_word_exercise',{p_id:e.id,p_note:''});if(x.error)throw new Error(x.error.message)}}/></div>);
+ if(r.done)return screen(<RouteEnd studentId={studentId} lang={lang} r={r} mode={mode} redo={redo.length} onRedo={()=>setAgain(true)} again={()=>{setBetween(null);setSeed(s=>(s*48271+11)%2147483647);setMixed(null)}}/>);
+ const ctx:Ctx={studentId,lang,level:lvl,ex,by:mode==='daily'?'daily':'student',onStep:(ok,k)=>step(ok,rd.kind,k),onSeen:seen.shown};
  const from=startPos.current?.pos||0;const doneKeys=new Set(startPos.current?.dk||[]); // snapshot at the start of the round (the deck stays stable while playing)
  const items=rd.kind==='flashcards'&&startPos.current?.dk?(rd.items as Card[]).filter(c=>!doneKeys.has(c.key)):(rd.items||[]).slice(from);const quit=(label:string)=>{if(label==='')window.location.assign('/oefenen');};
  const done=(label:string)=>{if(label===''){quit('');return}finish(live.current?.rs||0,rd.n)};
  const key=r.cur+'-'+from;
  // v106: a flashcard round whose cards were all done before a refresh simply continues with the next round
- if(rd.kind!=='daily'&&!items.length)return <div className="route">{head}<AutoNext go={()=>finish(live.current?.rs||0,rd.n)}/></div>;
- return <div className="route">{head}
+ if(rd.kind!=='daily'&&!items.length)return screen(<AutoNext go={()=>finish(live.current?.rs||0,rd.n)}/>);
+ return screen(<>
   {rd.kind==='daily'?wp===undefined?<div className="loader small"/>:(old=>wp.enabled?<WordDaily studentId={studentId} lang={lang} userId={userId} perDay={wp.per_day} autoStart={autoStart} old={old} onRoundDone={(s,tot,first,topics)=>finish(s,tot,first,topics)}/>:old)(<DailyPlayer studentId={studentId} level={level} lang={lang} userId={userId} autoStart={autoStart} onRoundDone={(s,tot,first,topics)=>finish(s,tot,first,topics)}/>)
   :isWx(rd.kind)?<WordRound key={key} items={rd.items as Row[]} from={from} lang={lang} studentId={studentId} day={day} carded={new Set(r.rounds.filter(x=>x.kind==='flashcards').flatMap(x=>(x.items as Card[]).map(c=>c.vocabId||'')))}
     onStep={ok=>{const e=(rd.items as Row[])[live.current?.pos||0];step(ok,rd.kind,undefined,ok||!e?undefined:e.topic?'#'+e.topic:e.term,ok||!e?undefined:e.id)}} onDone={()=>finish(live.current?.rs||0,rd.n,false,rd.topic?[t(topicTitle(rd.topic))]:[])}/>
@@ -115,7 +116,7 @@ export function DailyRoute({studentId,lang,level,userId,mode='daily',autoStart=f
   :rd.kind==='conjugate'?<TypeGame key={key} title={t('Werkwoorden vervoegen')} intro={t('Schrijf de juiste vorm van het werkwoord. Je ziet het hele werkwoord, de tijd en de persoon.')} kind="conjugate" items={items as TItem[]} ctx={ctx} onDone={done} conj/>
   :rd.kind==='sentence'?<TypeGame key={key} title={t('Zinnen aanvullen')} intro={t('Vul het ontbrekende woord in. De hint helpt je op weg.')} kind="sentence" items={items as TItem[]} ctx={ctx} onDone={done}/>
   :<TypeGame key={key} title={t('Fouten verbeteren')} intro={t('Schrijf het opnieuw, zonder fout.')} kind="errors" items={items as TItem[]} ctx={ctx} onDone={done} long/>}
- </div>
+ </>)
 }
 
 function AutoNext({go}:{go:()=>void}){const once=useRef(false);useEffect(()=>{if(!once.current){once.current=true;go()}},[go]);return <div className="loader small"/>}

@@ -23,6 +23,7 @@ import {logPractice} from '../lib/practiceLog';
 import {nearAnswer} from '../lib/nearly';
 import {practisable} from '../lib/vocab/unit';
 import {PrepLoader} from './PrepLoader';
+import {useMoved, useSeen} from './PracticeMode';
 import {buildDaily,checkAnswer,streakOf,summaryOf,type DailySet,type HwItem,type ItemState,type Mistake,type Question,type Word} from '../lib/daily';
 import {loadBank} from '../lib/wordbank';
 
@@ -131,7 +132,7 @@ export function DailyPlayer({studentId, level, lang, userId, autoStart = false, 
   // v102: a correct answer with another construction than the one practised → told so, and one more try
   const [other, setOther] = useState(false); const [complete, setComplete] = useState(false);
   const tx = (k: string, ...a: unknown[]) => tIn(ex, k, ...a); // instructions and feedback follow the explanation language
-  const rec = useRef<SR | null>(null);
+  const rec = useRef<SR | null>(null); const seen = useSeen(); useMoved(i);
   const loadRun = useCallback(async (off: () => boolean = () => false) => {
     const r = await supabase()!.from('daily_runs').select('questions,answers,finished_at').eq('student_id', studentId).eq('day', day).maybeSingle();
     if (off()) return;
@@ -215,7 +216,7 @@ export function DailyPlayer({studentId, level, lang, userId, autoStart = false, 
       if (r.verdict === 'wrong') { setFb(f => f && {...f, text: r.explanation || tx('Gecontroleerd: dit antwoord klopt hier niet.')}); return; }
       setFb({state: 'correct', text: (r.verdict === 'other' ? tx('Ook correct! Hier oefenden we wel deze vorm:') + ' ' + q.answers[0] : tx('Je antwoord is ook goed. Het wordt voortaan goedgekeurd.')) + (r.explanation ? ' ' + r.explanation : '')});
       setRes(x => x.map((y, k) => (k === x.length - 1 ? {...y, ok: true} : y)));
-      saveRun(true);
+      saveRun(true); keep(q, true, given, r.explanation);
     } catch { setRechecked(true); setFb(f => f && {...f, text: tx('Controleren lukte nu niet. Probeer het later opnieuw.')}); }
     finally { setBusy(false); }
   }
@@ -224,8 +225,14 @@ export function DailyPlayer({studentId, level, lang, userId, autoStart = false, 
     if (!q || fb) return;
     setFb(info || {state: ok ? 'correct' : 'wrong'});
     const next = [...res, {q, ok}]; setRes(next);
+    keep(q, ok, x.text ?? given, info?.text, info?.corrected);
     saveRun(ok);
     record(q, practiceOk, ok, {text: x.text ?? given, how: x.how});
+  }
+  /** v223: what "Vorig antwoord" shows */
+  function keep(qq: Question, ok: boolean, text: string, explain?: string, corrected?: string) {
+    const card = qq.kind === 'flash', right = card ? qq.flip || '' : corrected || qq.answers[0] || text;
+    seen.shown({prompt: qq.prompt || (qq.tiles || []).join(' / ') || tx(qq.sub || ''), given: text, right, ok, card, notes: qq.notes, explain: explain && explain !== right ? explain : qq.explain, ex, lang: lang});
   }
   /** first wrong answer on a closed question → hint + second try (returns true when the hint is shown) */
   function firstMiss(pick: string): boolean {

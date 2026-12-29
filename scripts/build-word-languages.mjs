@@ -7,7 +7,7 @@ import {spawnSync} from 'node:child_process';
 import {readFileSync, writeFileSync} from 'node:fs';
 import {brotliCompressSync, constants} from 'node:zlib';
 
-const LANGS = ['nl', 'pt', 'en', 'es', 'fr', 'de'], dir = process.argv[2], TIMES = 10, SEEN = 0.3, FLOOR = 0.02;   // per million words
+const LANGS = ['nl', 'pt', 'en', 'es', 'fr', 'de'], dir = process.argv[2], TIMES = 10, SEEN = 0.3, FLOOR = 0.02, MUCH = 100;   // per million words
 if (!dir) throw new Error('Geef de map met de woordlijsten.');
 const freq = {};
 for (const l of LANGS) {
@@ -25,7 +25,10 @@ LANGS.forEach((l, bit) => {
   let list = [...all].filter(w => { const here = Math.max(per(l, w), FLOOR); return !own[l].has(w) && LANGS.some(o => o !== l && per(o, w) >= (w.includes('-') ? 1 : SEEN) && per(o, w) > TIMES * here) && !(w.includes('-') && per(l, w.replace(/-/g, '')) >= SEEN); });
   if (l !== 'de') {
     const r = spawnSync('hunspell', ['-i', 'utf-8', '-d', `${dir}/dict/${l}`, '-l'], {input: list.filter(w => !w.includes('-')).join('\n') + '\n', encoding: 'utf8', maxBuffer: 1e9}); if (r.status) throw new Error(r.stderr);
-    const unknown = new Set(r.stdout.split('\n')); list = list.filter(w => w.includes('-') || unknown.has(w));
+    const unknown = new Set(r.stdout.split('\n')); // a word of the dictionary counts all the same when hardly anyone uses it here and very many do elsewhere (perro in Portuguese)
+    const more = (w, n) => LANGS.some(o => o !== l && per(o, w) > n * Math.max(per(l, w), FLOOR * 2));
+    const rare = w => (per(l, w) < 1 && more(w, MUCH)) || (per(l, w) < 3 && more(w, MUCH * 5));
+    list = list.filter(w => w.includes('-') || unknown.has(w) || rare(w));
   }
   console.log(l, list.length); for (const w of list) mask.set(w, (mask.get(w) || 0) | 1 << bit);
 });

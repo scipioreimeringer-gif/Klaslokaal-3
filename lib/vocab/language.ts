@@ -16,7 +16,7 @@ function words(): Map<string, number> {
 /** Borrowed words that people do use in this language, although the lists see them (almost) only in the other one. */
 const BORROWED: Record<string, Set<string>> = {
   pt: new Set(['home office', 'delivery', 'hostel', 'coach', 'pet shop', 'food truck', 'happy hour', 'check-up', 'fast-food', 'fast food', 'drink', 'milk-shake', 'baby-sitter', 'lockdown', 'influencer', 'home-office']),
-  en: new Set(['café', 'cafés']), es: new Set(['ticket', 'stock', 'shopping', 'smoking']), fr: new Set(['feedback']),
+  nl: new Set(['aula', 'mono']), en: new Set(['café', 'cafés', 'tempo', 'embargo', 'angst', 'salvo', 'rote', 'tort', 'toilette']), es: new Set(['ticket', 'stock', 'shopping', 'smoking']), fr: new Set(['feedback', 'tempo']),
 };
 const ARTICLES = new Set("de het een the an el la los las un una le les une der die das ein eine o a os as um uma to".split(' '));
 const code = (lang: string) => LANGS.indexOf(String(lang || '').slice(0, 2).toLowerCase());
@@ -44,6 +44,14 @@ export function inLanguage<T extends {term: string; translation: string; seen?: 
   const ok: T[] = [], out: T[] = [];
   for (const w of list) { const t = turned(w.term, w.translation, lang); if (t) ok.push({...w, term: t, translation: w.term, seen: [...(w.seen || []), w.term]}); else (isForeign(w.term, lang) ? out : ok).push(w); }
   return {ok, out};
+}
+/** A sentence or piece of one that was spoken in another language: at least half of its words are foreign. "Eu vi um trip" is a
+ *  Portuguese sentence with one foreign word, "the trip was nice" is not Portuguese. A word that begins like a word of the corrected
+ *  sentence is the learner's own attempt at it (zwei Kinds → zwei Kinder, yo quero → yo quiero), so it does not count as foreign. */
+export function spokenElsewhere(text: string, lang: string, corrected = ''): boolean {
+  const words = (t: string) => String(t || '').toLowerCase().match(/\p{L}{2,}/gu) || [];
+  const w = words(text), starts = new Set(words(corrected).map(x => x.slice(0, 2)));
+  return w.length > 0 && w.filter(x => !starts.has(x.slice(0, 2)) && isForeign(x, lang)).length * 2 >= w.length;
 }
 type Stored = {term?: string | null; lang?: string | null; source?: string | null};
 /** Words that are stored already: marked, never changed or removed. What the teacher or learner typed themselves, and our own level

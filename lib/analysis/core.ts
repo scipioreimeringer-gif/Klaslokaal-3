@@ -192,10 +192,10 @@ export function trendFor(key: string, count: number, studentUtts: number, histor
 }
 
 /** Merge all chunk results into grouped categories (max 2 examples each), sorted by relevance then frequency. */
-export function mergeChunks(results: RawChunk[], utts: Utterance[], opts: {topics: Topic[]; studentLevel: string; todayTopicIds: string[]; history: HistoryItem[]; knownWords?: string[]; /* v113 */ lang?: string; /** v222: a word of another language (lib/vocab/language.ts, server only) */ foreign?: (term: string) => boolean}) {
+export function mergeChunks(results: RawChunk[], utts: Utterance[], opts: {topics: Topic[]; studentLevel: string; todayTopicIds: string[]; history: HistoryItem[]; knownWords?: string[]; /* v113 */ lang?: string; /** v222: a word of another language (lib/vocab/language.ts, server only) */ foreign?: (term: string) => boolean; /** v222: this was said in another language, so it is no mistake */ elsewhere?: (text: string, corrected: string) => boolean}) {
   const byId = new Map(utts.map(u => [u.id, u]));
   const separated = speakersKnown(utts);
-  const every = results.flatMap(r => r.errors || []);
+  const every = results.flatMap(r => r.errors || []).filter(e => !opts.elsewhere?.(e.original, e.corrected));
   // v72: suspected transcription errors are never registered; style remarks are kept apart (not errors, not counted)
   const transcriptDoubts = every.filter(e => e.kind === 'transcript').length;
   const styleRaw = verifyErrors(every.filter(e => e.kind === 'style'), byId, separated).kept;
