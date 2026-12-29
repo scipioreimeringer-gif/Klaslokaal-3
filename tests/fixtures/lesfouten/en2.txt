@@ -1,0 +1,29 @@
+# Second made-up lesson: andere zinnen en andere namen, geschreven nadat de herkenning klaar was.
+My brother live in London.|My brother live in London|My brother lives in London|Present simple|conjugation|en-present
+There is many people here.|There is many people here|There are many people here|There is / there are|grammar|en-thereis
+She is have a cat.|She is have a cat|She has a cat|Werkwoordsvorm|conjugation|en-present
+You was late.|You was late|You were late|Verleden tijd van to be|conjugation|en-past
+Does he likes music?|Does he likes music?|Does he like music?|Vraagzin|grammar|en-ask
+I not understand.|I not understand|I don't understand|Ontkenning|grammar|en-dont
+She bought an new car.|an new car|a new car|A/an|article|en-article
+The life is hard.|The life is hard|Life is hard|Lidwoord|article|en-article
+Two woman came in.|Two woman|Two women|Meervoud|grammar|en-plural
+That is John book.|John book|John's book|Bezittelijke 's|grammar|en-possessive
+I like this shoes.|this shoes|these shoes|Demonstrative pronouns|grammar|en-demonstrative
+We arrived at Monday.|at Monday|on Monday|Voorzetsel|preposition|en-placetime
+Can you help I?|Can you help I?|Can you help me?|Voornaamwoord|grammar|en-objectpron
+I haven't many money.|I haven't many money|I don't have much money|Hoeveelheidswoorden|grammar|en-howmuch
+I buyed a phone last week.|I buyed a phone|I bought a phone|Onregelmatige werkwoorden (verleden tijd)|conjugation|en-past
+Did you saw the match?|Did you saw the match?|Did you see the match?|Vraag in de verleden tijd|conjugation|en-didnt
+I am living here since May.|I am living here since May|I have been living here since May|Present perfect continuous|conjugation|en-perfectcont
+My bag is heavyer than yours.|heavyer|heavier|Vergelijking|grammar|en-comparison
+I want going home.|I want going home|I want to go home|Infinitive|grammar|en-geruinf
+She speaks English good.|She speaks English good|She speaks English well|Adverbs|grammar|en-adverb
+If I will see him, I will tell him.|If I will see him|If I see him|Voorwaardelijke zin (type 1)|grammar|en-firstcond
+If I was knowing it, I would tell you.|If I was knowing it|If I knew it|Voorwaardelijke zin (type 2)|grammar|en-secondcond
+Everybody are happy.|Everybody are happy|Everybody is happy|Congruentie|conjugation|en-indefinite
+He said me that he was ill.|He said me|He told me|Woordgebruik say/tell|word_choice|-
+The cake was eat by the dog.|The cake was eat by the dog|The cake was eaten by the dog|Passive voice|conjugation|en-passive
+I am going to buy tomorrow a bike.|I am going to buy tomorrow a bike|I am going to buy a bike tomorrow|Word order|word_order|-
+I look forward to meet you.|I look forward to meet you|I look forward to meeting you|Gerund|grammar|en-geruinf
+She is boring of her job.|She is boring of her job|She is bored with her job|Adjectives -ed/-ing|grammar|-

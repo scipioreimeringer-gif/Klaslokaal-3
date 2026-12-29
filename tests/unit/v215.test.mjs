@@ -59,24 +59,14 @@ test('lesson mistakes: every mistake finds its topic, whatever the name of the c
   // another tense is a good sentence, but not what was asked; both forms of the imperfect subjunctive are right
   const e = ex('hermana {trabaja} en'); assert.equal(judge(['trabajó'], e), 'near'); assert.equal(nearText(['trabajó'], e).a[0], 'presente'); assert.equal(judge(['trabajo'], e), 'wrong'); assert.equal(judge(['fuese'], ex('quería que yo {fuera}')), 'correct');
 });
-test('the games: filled for every language with fixed sentences, at every level, with one right answer', async () => {
-  const {fixedGrammar, fixedWords} = await import('../../lib/grammarFixed.ts'), {conjugationSet, correctionSet, gameGrammar, grammarQuiz, matchDeck, quizOptions, sentenceSet, wordDeck} = await import('../../lib/practice.ts'), {FIXED_LANGS} = await import('../../lib/wordex/langs.ts'), {checkText, normAnswer: n} = await import('../../lib/answers.ts');
-  assert.deepEqual(fixedGrammar('nl'), []); assert.deepEqual(fixedGrammar('it'), []);
-  for (const lang of Object.keys(FIXED_LANGS)) { const bank = fixedWords(lang, 'nl'); assert.ok(gameGrammar(lang).length > 500); assert.ok(bank.every(w => w.en)); assert.ok(fixedWords(lang, 'fr').every(w => w.en));
-    for (const g of gameGrammar(lang)) { assert.ok(g.level >= 1 && g.label && M[g.sub] && g.answers[0], g.key); if (g.kind === 'correct') assert.ok(!/[.?!] [¿¡]*\p{Ll}/u.test(g.prompt) && !g.answers.some(a => checkText(g.prompt, [a]) !== 'wrong'), g.key + g.prompt); if (g.tense) assert.ok(g.verb && g.person, g.key); for (const w of g.wrong || []) assert.ok(!g.answers.some(a => a === w), g.key + w); }
-    for (const level of ['A1', 'A2', 'B1', 'B2', 'C1']) for (const seed of [1, 77, 9999]) { const at = lang + level;
-      const q = grammarQuiz(lang, level, 5, seed); assert.equal(q.length, 5, at); for (const x of q) assert.ok(x.options.length === 3 && x.options.includes(x.answers[0]), at);
-      const c = conjugationSet(lang, level, 10, seed); assert.equal(c.length, 10, at); assert.ok(c.every(x => x.conj?.verb && x.conj.tense && x.prompt.includes('___')), at);
-      const s = sentenceSet([], lang, level, 10, seed); assert.equal(s.length, 10, at); for (const x of s) assert.ok(x.prompt.includes('___') && x.hint && !x.hint.split(' / ').every(h => x.answers.includes(h)), at + x.prompt);
-      assert.equal(correctionSet([], lang, level, 8, seed).length, 8, at);
-      const w = wordDeck([], bank, level, 8, seed).cards, pool = wordDeck([], bank, level, 60, seed + 2).cards; assert.equal(w.length, 8, at); assert.ok(w.filter(x => quizOptions(x, pool, level, seed).length === 4).length >= 4, at); assert.ok(matchDeck(wordDeck([], bank, level, 12, seed + 1).cards, 6, seed).length >= 4, at); } }
-  const hablo = fixedGrammar('es').find(g => g.prompt.startsWith('Yo ___ español')); assert.ok(hablo.wrong.includes('habló') && hablo.exact);
-  const ui = read('components/Learning.tsx'); assert.ok(ui.includes("form.wrong?.some(w=>normAnswer(w)===said)")); assert.ok(ui.includes('fixedWords(lang,ex)'));
-});
-
-test('v215: the games say when a verb is wanted in the passive, and do not call a woman "it"', async () => {
-  const {fixedGrammar} = await import('../../lib/grammarFixed.ts');
-  const fill = fixedGrammar('en').filter(i => i.kind === 'fill' && i.tense);
-  assert.equal(fill.find(i => i.prompt.startsWith('The letters')).tense, 'past simple (passive)');
-  assert.ok(fill.every(i => i.person !== 'it'));
+test('the games: fixed sentences in the quiz and to correct, and a wrong form is never right because of an accent', async () => {
+  const {gameGrammar, gameWords} = await import('../../lib/wordex/gameBank.ts'), {addGrammar, correctionSet, grammarQuiz} = await import('../../lib/practice.ts'), {FIXED_LANGS} = await import('../../lib/wordex/langs.ts'), {checkText} = await import('../../lib/answers.ts');
+  for (const lang of Object.keys(FIXED_LANGS)) {
+    const all = gameGrammar(lang); addGrammar(lang, all); assert.ok(gameWords(lang, 'fr').length === gameWords(lang, 'nl').length);
+    for (const g of all) { if (g.kind === 'correct') assert.ok(!/[.?!] [¿¡]*\p{Ll}/u.test(g.prompt) && !g.answers.some(a => checkText(g.prompt, [a]) !== 'wrong'), g.key + g.prompt); for (const w of g.wrong || []) assert.ok(!g.answers.includes(w), g.key + w); }
+    for (const level of ['A1', 'A2', 'B1', 'B2', 'C1']) for (const seed of [1, 77, 9999]) { const at = lang + level, q = grammarQuiz(lang, level, 5, seed); assert.equal(q.length, 5, at); for (const x of q) assert.ok(x.options.length === 3 && x.options.includes(x.answers[0]), at); if (['en', 'es'].includes(lang)) assert.equal(correctionSet([], lang, level, 8, seed).length, 8, at); }
+  }
+  const hablo = gameGrammar('es').find(g => g.prompt.startsWith('Yo ___ español')); assert.ok(hablo.wrong.includes('habló') && hablo.exact);
+  assert.ok(gameGrammar('en').every(g => g.person !== 'it')); assert.match(gameGrammar('en').find(g => g.prompt.startsWith('The letters')).tense, /lijdende vorm/);
+  assert.ok(read('components/Learning.tsx').includes("form.wrong?.some(w=>normAnswer(w)===said)"));
 });

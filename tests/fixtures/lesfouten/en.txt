@@ -1,0 +1,40 @@
+# Nagemaakte les Engels (alleen de leerling is opgenomen). Zelfde opzet als nl.txt
+Good morning, I'm fine, thanks.
+She work in a hospital.|She work in a hospital|She works in a hospital|Derde persoon enkelvoud (-s)|conjugation|en-present
+I am agree with you.|I am agree with you|I agree with you|Tegenwoordige tijd|conjugation|en-present
+They is my neighbours.|They is my neighbours|They are my neighbours|To be: vervoeging|conjugation|en-be
+He don't like coffee.|He don't like coffee|He doesn't like coffee|Ontkenning met do/does|conjugation|en-dont
+Where you live now?|Where you live now?|Where do you live now?|Vraagzinnen met do|word_order|en-ask
+I am teacher in a school.|I am teacher|I am a teacher|Lidwoorden|article|en-article
+I have three childs.|three childs|three children|Onregelmatig meervoud|grammar|en-plural
+This is the car of my brother.|the car of my brother|my brother's car|Bezitsvorm|grammar|en-possessive
+These book is very good.|These book is very good|This book is very good|Aanwijzende voornaamwoorden|grammar|en-demonstrative
+It is a park near my house.|It is a park near my house|There is a park near my house|There is/there are|grammar|en-thereis
+I go always to work by bike.|I go always to work by bike|I always go to work by bike|Plaats van bijwoorden van frequentie|word_order|en-frequency
+My birthday is in Monday.|in Monday|on Monday|Voorzetsels van tijd|preposition|en-placetime
+I saw she yesterday.|I saw she yesterday|I saw her yesterday|Persoonlijke voornaamwoorden|grammar|en-objectpron
+How much friends do you have?|How much friends do you have?|How many friends do you have?|Much versus many|grammar|en-howmuch
+Yesterday I go to the cinema.|Yesterday I go to the cinema|Yesterday I went to the cinema|Past simple|conjugation|en-past
+I didn't went to school.|I didn't went to school|I didn't go to school|Ontkenning in de verleden tijd|conjugation|en-didnt
+Look, it rains now.|it rains now|it's raining now|Present simple versus present continuous|conjugation|en-simplecont
+I was cook when you called.|I was cook when you called|I was cooking when you called|Past continuous|conjugation|en-pastcont
+I have never saw that film.|I have never saw that film|I have never seen that film|Present perfect|conjugation|en-perfect
+I live here since two years.|I live here since two years|I have lived here for two years|Present perfect met for/since|conjugation|en-forsince
+She is more tall than me.|She is more tall than me|She is taller than me|Vergrotende trap|grammar|en-comparison
+I enjoy to swim.|I enjoy to swim|I enjoy swimming|Gerund of infinitief|grammar|en-geruinf
+The man which lives here is old.|The man which lives here|The man who lives here|Betrekkelijke voornaamwoorden|grammar|en-relative
+If it will rain, we stay home.|If it will rain, we stay home|If it rains, we'll stay home|First conditional|grammar|en-firstcond
+If I would have money, I would travel.|If I would have money|If I had money|Second conditional|grammar|en-secondcond
+He drives very careful.|He drives very careful|He drives very carefully|Bijwoorden|grammar|en-adverb
+The house was build in 1950.|The house was build in 1950|The house was built in 1950|Passief|conjugation|en-passive
+I have seen him yesterday.|I have seen him yesterday|I saw him yesterday|Present perfect versus past simple|conjugation|en-perfectpast
+When I arrived, the train already left.|the train already left|the train had already left|Past perfect|conjugation|en-pastperfect
+I don't know where is the station.|I don't know where is the station|I don't know where the station is|Woordvolgorde in indirecte vragen|word_order|en-indirect
+It depends of the weather.|It depends of the weather|It depends on the weather|Vaste voorzetsels|preposition|en-verbprep
+I must to go now.|I must to go now|I must go now|Modale werkwoorden|grammar|en-obligation
+I'm gonna call her tomorrow.|I'm gonna call her|I'm going to call her|Informeel|other|x
+I use to smoke when I was young.|I use to smoke|I used to smoke|Used to|grammar|en-usedto
+We have been there last year with my family.|We have been there last year|We were there last year|Verleden tijd|conjugation|en-perfectpast
+She has made her homework.|made her homework|done her homework|Woordkeuze|word_choice|-
+I like very much music.|I like very much music|I like music very much|Woordvolgorde|word_order|-
+She can to speak French.|She can to speak French|She can speak French|Modale hulpwerkwoorden|grammar|en-can
