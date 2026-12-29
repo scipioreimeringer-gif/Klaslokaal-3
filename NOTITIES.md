@@ -581,4 +581,10 @@ Wens eigenaar: meldingen voor een les die eraan komt, om een les te plannen en v
 - De lijst `lib/vocab/languageData.ts` (ruim 200.000 woorden, 0,5 MB) is gemaakt met `scripts/build-word-languages.mjs`. Bron: FrequencyWords, CC BY-SA 4.0. Alleen op de server; de browser vraagt `/api/vocab/language` welke woorden wegblijven.
 - Nieuwe woorden (canvas, lesverslag): omgedraaid als dat zeker is ("krekel = grilo"), anders weggelaten. De AI van het lesverslag krijgt één regel extra: alleen woorden van de lestaal.
 - Woorden die er al staan: niets verwijderd. Ze doen niet mee en wachten bij de docent onder "Zinnen om na te kijken" (label "Andere taal"). "Zo houden" zet ze terug. Zelf getypte woorden worden nooit beoordeeld.
-- Geen SQL. Een dag die al begonnen is, houdt zijn kaarten; de volgende dag zijn ze weg.
+- Geen SQL. Een dag die al begonnen is, houdt zijn kaarten; de volgende dag zijn ze weg. De iPhone-app heeft de pagina's zelf en heeft dus een nieuwe build nodig.
+
+## v224 — De pagina past op het iPhone-scherm, menu open met een veeg (wens eigenaar 29 december 2026)
+- iOS zoomt in op een veld met letters kleiner dan 16px en blijft daarna ingezoomd: de pagina schuift dan opzij. In `app/style.css`
+  (onderaan) hebben alle velden op een telefoon nu minstens 16px. Maak velden dus niet kleiner; overloop niet verbergen maar oplossen.
+- `lib/sideSwipe.ts`: vegen vanaf de linkerrand (36px) opent het menu, terugvegen sluit het. Alleen waar `.menu-btn` zichtbaar is, dus
+  niet in de oefenmodus (v223) en niet in het klaslokaal. De pagina's zitten in de iPhone-app: na een wijziging is een nieuwe build nodig.
