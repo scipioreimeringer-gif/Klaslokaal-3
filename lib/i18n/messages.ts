@@ -1,6 +1,15 @@
 // Interface translations. Key = Dutch source text. Row = [English, Português (Brasil), Español, Français, Deutsch].
 // Placeholders {0}, {1} must appear in every translation. Checked by tests/unit/i18n.test.mjs.
 export const M: Record<string, [string, string, string, string, string]> = {
+ // v220: choosing the grammar of the daily exercises next to the recommendations
+ "{0} komt niet meer in de dagelijkse oefeningen.": ["{0} will no longer be in the daily exercises.","{0} não aparecerá mais nos exercícios diários.","{0} ya no saldrá en los ejercicios diarios.","{0} ne sera plus dans les exercices quotidiens.","{0} kommt nicht mehr in den täglichen Übungen vor."],
+ "Dagelijks oefenen: {0}": ["Practise daily: {0}","Praticar todo dia: {0}","Practicar a diario: {0}","S’entraîner chaque jour : {0}","Täglich üben: {0}"],
+ "1 fout uit de les:": ["1 mistake from the lesson:","1 erro da aula:","1 error de la clase:","1 erreur du cours :","1 Fehler aus der Stunde:"],
+ "{0} fouten uit de les:": ["{0} mistakes from the lesson:","{0} erros da aula:","{0} errores de la clase:","{0} erreurs du cours :","{0} Fehler aus der Stunde:"],
+ "Past bij niveau {0}": ["Suits level {0}","Adequado ao nível {0}","Adecuado para el nivel {0}","Adapté au niveau {0}","Passt zu Niveau {0}"],
+ "In de dagelijkse oefeningen ({0} van {1})": ["In the daily exercises ({0} of {1})","Nos exercícios diários ({0} de {1})","En los ejercicios diarios ({0} de {1})","Dans les exercices quotidiens ({0} sur {1})","In den täglichen Übungen ({0} von {1})"],
+ "Nog geen grammatica gekozen.": ["No grammar chosen yet.","Nenhuma gramática escolhida ainda.","Aún no se ha elegido gramática.","Aucune grammaire choisie pour l’instant.","Noch keine Grammatik ausgewählt."],
+ "Zelf een onderwerp kiezen": ["Choose a topic yourself","Escolher um tema","Elegir un tema","Choisir un sujet soi-même","Selbst ein Thema wählen"],
  // v219: messages of the iPhone app
  "Morgen heb je les": ["You have a lesson tomorrow", "Você tem aula amanhã", "Mañana tienes clase", "Vous avez cours demain", "Morgen hast du Unterricht"],
  "Je les begint om {0}.": ["Your lesson starts at {0}.", "Sua aula começa às {0}.", "Tu clase empieza a las {0}.", "Votre cours commence à {0}.", "Dein Unterricht beginnt um {0} Uhr."],
