@@ -1,0 +1,32 @@
+# Derde nagemaakte les Duits, weer geschreven na het bijwerken van de functie: vooral brede namen en kleine stukken
+Hallo, wie geht es Ihnen?
+Meine Eltern arbeitet nicht mehr.|Meine Eltern arbeitet|Meine Eltern arbeiten|Overeenkomst onderwerp en werkwoord|conjugation|de-present
+Er lest gern Zeitung.|Er lest gern Zeitung|Er liest gern Zeitung|Onregelmatige werkwoorden|conjugation|de-strong
+Ich musst morgen arbeiten.|Ich musst morgen arbeiten|Ich muss morgen arbeiten|Werkwoordsvorm|conjugation|de-modal
+Ich brauche ein neuen Stuhl.|ein neuen Stuhl|einen neuen Stuhl|Lidwoorden|article|de-accusative
+Das ist die Problem.|die Problem|das Problem|Artikel|article|de-article
+Er kommt mit seine Frau.|mit seine Frau|mit seiner Frau|Naamvallen|grammar|de-dative
+Das Geschenk ist für mein Bruder.|für mein Bruder|für meinen Bruder|Naamvallen|grammar|de-accusative
+Das Bild hängt an die Wand.|an die Wand|an der Wand|Voorzetsels|preposition|de-twoway
+Wir gehen im Kino.|Wir gehen im Kino|Wir gehen ins Kino|Voorzetsels|preposition|de-direction
+Sie hat ein rote Auto.|ein rote Auto|ein rotes Auto|Uitgangen|grammar|de-adjective
+Ich habe gesehen ihn gestern.|Ich habe gesehen ihn gestern|Ich habe ihn gestern gesehen|Woordvolgorde|word_order|de-midfield
+Wenn ich habe Zeit, komme ich.|Wenn ich habe Zeit|Wenn ich Zeit habe|Woordvolgorde|word_order|de-subclause
+Vielleicht ich komme später.|Vielleicht ich komme später|Vielleicht komme ich später|Woordvolgorde|word_order|de-inversion
+Hast du gegessen? Ja, ich bin schon gegessen.|ich bin schon gegessen|ich habe schon gegessen|Voltooide tijd|conjugation|de-aux
+Er ist gestern angekommt.|Er ist gestern angekommt|Er ist gestern angekommen|Voltooide tijd|conjugation|de-perfect
+Früher ich habe hatte einen Hund.|ich habe hatte einen Hund|ich hatte einen Hund|Verleden tijd|conjugation|de-pastbe
+Er kommte gestern zu spät.|Er kommte gestern zu spät|Er kam gestern zu spät|Verleden tijd|conjugation|de-past
+Ich habe nichts Hunger.|Ich habe nichts Hunger|Ich habe keinen Hunger|Grammatica|grammar|de-negation
+Ich habe Angst für Hunde.|Ich habe Angst für Hunde|Ich habe Angst vor Hunden|Voorzetsels|preposition|de-nounprep
+Ich denke auf dich.|Ich denke auf dich|Ich denke an dich|Voorzetsels|preposition|de-verbprep
+Ich komme von Brasilien.|Ich komme von Brasilien|Ich komme aus Brasilien|Voorzetsels|preposition|de-dativeprep
+Wie geht es Sie?|Wie geht es Sie?|Wie geht es Ihnen?|Voornaamwoorden|grammar|de-dativepron
+Er setzt auf den Stuhl.|Er setzt auf den Stuhl|Er setzt sich auf den Stuhl|Grammatica|grammar|de-reflexive
+Ich mag Tee mehr als Kaffee, Tee ist gut als Kaffee.|Tee ist gut als Kaffee|Tee ist besser als Kaffee|Vergelijkingen|grammar|de-comparison
+Morgen ich werde regnen, glaube ich: es werdet regnen.|es werdet regnen|es wird regnen|Toekomende tijd|conjugation|de-future
+Ich bin krank, weil ich komme nicht.|Ich bin krank, weil ich komme nicht|Ich bin krank, deshalb komme ich nicht|Voegwoorden|grammar|de-connector
+Obwohl es regnet, trotzdem gehen wir raus, und das Auto von mein Vater ist da.|das Auto von mein Vater|das Auto meines Vaters|Genitief|grammar|de-genitive
+Der Brief war gestern geschickt.|Der Brief war gestern geschickt|Der Brief wurde gestern geschickt|Passief|conjugation|de-passive
+Kaufst du dieser Tisch?|Kaufst du dieser Tisch?|Kaufst du diesen Tisch?|Aanwijzend voornaamwoord|grammar|de-demonstrative
+Jungs, kommst bitte!|Jungs, kommst bitte!|Jungs, kommt bitte!|Bevel|conjugation|de-imperative

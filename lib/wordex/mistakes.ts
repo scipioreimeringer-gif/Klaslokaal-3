@@ -10,6 +10,7 @@ import {mistakeFocus, NOT_GRAMMAR, termKeys} from '../grammarFocus.ts';
 import {posOf} from '../vocab/forms.ts';
 import {verbOf, type Word} from './plan.ts';
 import {FIXED_LANGS} from './langs.ts';
+import {topicOfDe} from './mistakesDe.ts';
 import {allForms} from './ptverb.ts';
 import {TOPICS, type TopicCode} from './topics.ts';
 
@@ -64,7 +65,7 @@ const SUB = /(^| )(omdat|dat|terwijl|hoewel|zodat|voordat|nadat|totdat|doordat|w
 const SUBJECT = /^(ik|jij|je|u|hij|zij|ze|wij|we|jullie|het|dit|dat|de|een|mijn|jouw|zijn|haar|ons|onze|hun|en|maar|want|dus|of|wie|wat|waar|wanneer|hoe|waarom|welke?)$/;
 /** The topic of the exercises that practises this mistake; null = not one of them (pronunciation, spelling …). */
 export function topicOf(e: Pick<Err, 'original' | 'corrected' | 'category' | 'category_key'>, lang = 'nl'): TopicCode | null {
-  if (lang === 'pt') return topicOfPt(e); if (lang === 'en') return topicOfEn(e);
+  if (lang === 'pt') return topicOfPt(e); if (lang === 'en') return topicOfEn(e); if (lang === 'de') return topicOfDe(e);
   if (NOT_GRAMMAR.has(e.category_key)) return null;
   const c = String(e.category || '').toLowerCase(), terms = termKeys(c);
   if (/moda(al|le)/.test(c)) return 'nl-modal';

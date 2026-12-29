@@ -5,7 +5,7 @@
 // empty prompt, "undefined", "null" or a missing answer.
 import {grammarBank, describe, type GItem, type Note} from './grammar.ts';
 import type {BankItem} from './wordbank/types.ts';
-import {firstMeaning, pickDistractors, placeAnswer, singleConcept, validMc, wordClass} from './quiz.ts';
+import {firstMeaning, pickDistractors, placeAnswer, singleConcept, SMALL_WORD, validMc, wordClass} from './quiz.ts';
 import {selectWords, wholeBank, type SrsWord, type WordState} from './wordSelect.ts';
 
 export type Lvl = 'A1' | 'A2' | 'B1' | 'B2' | 'C1';
@@ -200,7 +200,7 @@ export function sentenceSet(own: OwnWord[], lang: string, level: Lvl, n: number,
   const r = rng(seed), L = levelNum(level), out: TItem[] = [];
   for (const w of shuffle(own.filter(w => w.example && (!w.level || levelNum(w.level) <= L)), r)) {
     if (out.length >= Math.ceil(n * 0.6)) break;
-    const t = w.term.replace(/^(de|het|een|o|a|os|as|um|uma)\s+/i, '').trim(); if (!t) continue;
+    const t = w.term.replace(SMALL_WORD, '').trim(); if (!t) continue;
     const re = new RegExp('(^|[^\\p{L}])' + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?=$|[^\\p{L}])', 'iu');
     if (!re.test(w.example!)) continue;
     out.push({key: 'v:' + w.id, vocabId: w.id, prompt: w.example!.replace(re, '$1_____'), hint: w.translation || '', answers: [t], notes: [], source: 'own', label: ''});

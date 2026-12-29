@@ -511,3 +511,12 @@ Wens eigenaar: "sommige dingen zien er een beetje saai uit", "zet alles maar liv
 - Flashcards: in het midden, stapeltje, een kleur per kaart. Elke kaart is een nieuw element: terugdraaien liet eerst even het volgende antwoord zien.
 - "Soort onbekend" heet nu "Spelletjes". Lege agendadagen zijn op de telefoon één regel.
 - Homepage: drie vragen om zelf te proberen (`lib/landing/tryIt.ts`), vaste zinnen, er wordt niets opgeslagen.
+
+## v216 — dagelijkse oefeningen voor Duits (wens eigenaar 28 en 29 december 2026)
+- Zelfde opzet als Engels: 66 onderwerpen (A1 tot en met C1) met 792 vaste zinnen, nr 10001-10792, en 100 zinnen bij woorden, nr 10851-10950 (`lib/wordex/bankDe.ts`). Werkwoordsvormen: `lib/wordex/deverb.ts`. Geen AI, geen kosten. Twee keer door Claude nagelezen, niet door een moedertaalspreker.
+- `DE_ON` in `lib/wordex/topics.ts`; `false` verbergt Duits voor iedereen. SQL: `supabase/v216.sql` (na v195), alleen nieuwe rijen in `practice_topics`. Een leerling ziet niets zolang de oefeningen voor die leerling uit staan.
+- Lesfouten: `topicOfDe` in `lib/wordex/mistakesDe.ts` kijkt eerst naar de naam van de fout en daarna naar de woorden die veranderden, omdat namen als "Naamvallen" en "Voorzetsels" te breed zijn. Drie nagemaakte lessen in `tests/fixtures/lesfouten/de*.txt`.
+- Een vergeten umlaut (er fahrt, Bucher) is in het Duits een echte fout (`accentReal` in `lib/exercise.ts`); ss voor ß en ue voor ü zijn goed.
+- Zelfstandige naamwoorden staan met hun lidwoord op de kaart en in de woordenlijst (`listed`). Vertaalspel: een woord is ook goed zonder lidwoord, nu voor alle talen (`SMALL_WORD` in `lib/quiz.ts`).
+- Een andere vorm in een antwoord van meer woorden (konnten Sie in plaats van könnten Sie) telt niet meer als typefout; geldt voor alle talen.
+- Er is geen ingebouwde woordenbank voor Duits: 30 Seconds, Taboe en Flashcards in het klaslokaal gebruiken alleen de eigen woorden van de leerling. Zinnen aanvullen en Werkwoorden vervoegen staan er bij Duits niet.
