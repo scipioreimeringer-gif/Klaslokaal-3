@@ -2984,3 +2984,55 @@ html body .sd-daily.sd-wait small{color:#fff;font-size:14.5px;font-weight:600}
 /* v220: the teacher chooses the grammar of the daily exercises in the card with recommendations */
 .wk-daily{display:grid;gap:10px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}.wk-daily h4,.wk-daily p{margin:0}.wk-daily h4{font-size:14.5px}.wk-daily>.linklike{justify-self:start}
 .wk-pick{display:grid;gap:10px}.wk-pick .chipbar{margin:0}.wk-advice .muted+article{margin-top:10px}.wk-advice .gram-pick button{min-height:40px}
+
+/* === v223: the daily exercises have the whole screen: no menu, an arrow back, and a colour per round ===
+   The page itself never scrolls or zooms (letters in a field are 16px or more: iOS zooms in on smaller ones); only .route-body does. */
+.shell.is-focus>.side,.shell.is-focus>.side-scrim,.shell.is-focus>.bottomnav,.shell.is-focus>.main>.topbar{display:none!important}
+html[data-oef]{--pc:#0f8f86;--pd:#0a625c;--pb:#ddf4ef;--pe:#bfe9e0;overflow:hidden;background:var(--pb)}html[data-oef] body{background:var(--pb)}
+html[data-oef=violet]{--pc:#6455cf;--pd:#43379c;--pb:#ebe8fd;--pe:#d3ccfa}html[data-oef=blue]{--pc:#2a6cbd;--pd:#1a4a87;--pb:#e2eefc;--pe:#c3dbf7}html[data-oef=gold]{--pc:#a8650c;--pd:#744404;--pb:#fdf0d5;--pe:#fadfa6}html[data-oef=coral]{--pc:#c24f38;--pd:#8b3220;--pb:#fee9e2;--pe:#fccfc1}html[data-oef=green]{--pc:#25824a;--pd:#175a31;--pb:#e1f5e8;--pe:#bfe8cd}
+.is-focus .route{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;gap:0;color:var(--ink);background:radial-gradient(circle at 104% 16%,var(--pe) 0 120px,transparent 121px),radial-gradient(circle at -6% 74%,var(--pe) 0 96px,transparent 97px),radial-gradient(circle at 92% 98%,var(--pe) 0 62px,transparent 63px),var(--pb);transition:background-color .3s}
+html.oef-keys .is-focus .route{top:var(--oef-t,0);bottom:auto;height:var(--oef-h,100%)}
+.is-focus .route-head{flex:none;display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:8px 12px;width:min(920px,100%);margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 20px 10px;border-radius:0;background:none}
+.is-focus .route-head .iconbtn.route-back{width:46px;height:46px;border:0;border-radius:15px;background:#fff;color:var(--pd);box-shadow:0 3px 0 var(--pe)}
+.is-focus .route-title b{font-size:17px;line-height:1.25;color:var(--pd)}.is-focus .route-title span{font-size:14px;line-height:1.35;color:var(--pd)}
+.is-focus .route-xp{padding:6px 12px;border-radius:99px;background:#fff;color:var(--pd);font-size:14px;white-space:nowrap}
+.route-prev{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 15px;border:0;border-radius:99px;background:#fff;color:var(--pd);font-size:14.5px;white-space:nowrap;cursor:pointer}html body .route-prev{font-weight:600}.route-prev:disabled{opacity:.5;cursor:default}
+.route-bar.parts{display:flex;gap:5px;height:12px;overflow:visible;border-radius:0;background:none;order:9}.route-bar.parts>span{flex:1;width:auto;height:100%;overflow:hidden;border-radius:99px;background:#fff}.route-bar.parts i{display:block;height:100%;border-radius:99px;background:var(--pc);transition:width .35s ease}
+.is-focus .route-body{flex:1;min-height:0;overflow:hidden auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.is-focus .route-in{box-sizing:border-box;display:flex;flex-direction:column;width:min(760px,100%);min-height:100%;margin:0 auto;padding:12px 20px calc(24px + env(safe-area-inset-bottom))}
+.is-focus .route-in>*{width:100%;max-width:none;margin-inline:0;box-sizing:border-box}
+.is-focus .route-in input,.is-focus .route-in textarea,.is-focus .route-in select{font-size:max(17px,1em)}
+.route-wait{display:grid;gap:14px;margin:auto 0;padding:24px;border-radius:24px;background:#fff;text-align:center}.route-wait p{margin:0;font-size:17px;font-weight:600}
+/* chunky buttons, like the exercise on the homepage */
+.is-focus .route .button,.oef-ask .button{min-height:52px;padding-inline:22px;border:0;border-radius:16px;font-size:16.5px;background:var(--pc);color:#fff;box-shadow:0 4px 0 var(--pd);transition:transform .1s,box-shadow .1s}
+.is-focus .route .button.secondary,.oef-ask .button.secondary{background:#fff;color:var(--pd);box-shadow:0 4px 0 var(--pe),inset 0 0 0 2px var(--pe)}
+.is-focus .route .button:not(:disabled):active,.oef-ask .button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--pd)}.is-focus .route .button:disabled{opacity:1;background:#fff;color:#5d7378;box-shadow:inset 0 0 0 2px var(--pe)}
+.is-focus .route .linklike{min-height:44px;color:var(--pd)}
+/* the question on a white card */
+.is-focus .we-player,.is-focus .we-player form{gap:14px}.is-focus .we-player>form,.is-focus .drill-card,.is-focus .dp-q,.is-focus .quiz-q,.is-focus .dp-intro,.is-focus .route-between,.is-focus .route-end{padding:22px 20px;border:0;border-radius:26px;background:#fff;box-shadow:0 6px 0 var(--pe)}
+.is-focus .drill-card{max-width:none;gap:16px}.is-focus .drill-card>.row{display:grid;gap:14px}.is-focus .drill-card .button{width:100%}
+.is-focus .drill-q strong{font-size:24px;line-height:1.35}.is-focus .drill-q strong.long{font-size:21px}.is-focus .drill-q small{font-size:14.5px}
+.is-focus .we-sentence{font-size:clamp(21px,3.2vw,26px)}.is-focus .we-player .field.we-gap{font-size:19px;border:2px solid var(--pe);border-radius:14px}.is-focus .drill-card .field,.is-focus .dp-input .field{min-height:54px;font-size:19px;border:2px solid var(--pe);border-radius:16px}
+.is-focus .route .field:focus{border-color:var(--pc);box-shadow:0 0 0 3px var(--pe)}
+.is-focus .dp-sub{color:var(--pd);font-size:14px;letter-spacing:0;text-transform:none}
+.is-focus .dp-opt,.is-focus .quiz-opt{min-height:58px;border:2px solid var(--pe);border-radius:18px;background:#fff;font-size:18px;box-shadow:0 4px 0 var(--pe)}.is-focus .dp-opt:hover:not(:disabled){border-color:var(--pc);background:#fff}
+.is-focus .match-item{min-height:58px;border:2px solid var(--pe);border-radius:18px;font-size:16.5px;box-shadow:0 4px 0 var(--pe)}.is-focus .match-item.sel{border-color:var(--pc);background:var(--pb)}
+.is-focus .dp-feedback,.is-focus div.drill-result{padding:16px;border-radius:20px;gap:10px;animation:oef-up .28s cubic-bezier(.2,.8,.2,1)}.is-focus .dp-feedback>b{font-size:19px}.is-focus .dp-feedback .button{justify-self:stretch}
+.is-focus .route-end .chips li{overflow-wrap:anywhere}
+/* flashcards: the card grows with the screen, the two buttons are at the bottom */
+.is-focus .route-in>.game{flex:1;display:flex;flex-direction:column;gap:14px;max-width:none}.is-focus .route-in>.game:has(.fc-deck)>.row.between{justify-content:center}.is-focus .game>.row.between{min-height:0}
+.is-focus .fc-deck{flex:1 1 auto;min-height:210px;max-height:520px;margin:2px 2px 20px}.is-focus .route .fc-deck .flipcard{height:100%;min-height:210px;--c1:var(--pe);--c2:var(--pc)}.is-focus .fc-deck .flipcard .face{border-radius:28px}.is-focus .fc-deck .flipcard strong{font-size:clamp(32px,7vw,48px)}.is-focus .fc-deck .flipcard small{font-size:15px}
+.is-focus .fc-deck::before{border:0;background:color-mix(in srgb,var(--pe) 60%,#fff)}.is-focus .fc-deck::after{border:0;background:var(--pe)}.is-focus .fc-answer .button{min-height:58px;padding-inline:8px}.is-focus .flash-dir{align-self:center;background:#fff}.is-focus .pr-ask{margin:0;font-size:15px}
+.is-focus .route-between,.is-focus .route-end{margin-block:auto}.is-focus .route-between{gap:14px;padding-block:36px}.is-focus .route-between .ok-ic{width:64px;height:64px;color:var(--pc);animation:oef-up .4s cubic-bezier(.2,1.6,.4,1)}.is-focus .route-between h3{font-size:22px}
+.route-again-in{display:grid;gap:14px}
+@keyframes oef-up{from{opacity:0;transform:translateY(14px)}}
+.oef-ask{width:min(440px,calc(100vw - 32px));max-height:min(86dvh,640px);box-sizing:border-box;margin:auto;padding:0;border:0;border-radius:26px;background:#fff;color:var(--ink);box-shadow:0 24px 70px rgba(6,40,48,.3);overscroll-behavior:contain;animation:oef-up .22s ease-out}.oef-ask::backdrop{background:rgba(6,40,48,.45)}
+.oef-ask-in{display:grid;gap:14px;padding:24px 22px}.oef-ask h2,.oef-ask p{margin:0}html body .oef-ask h2{font-size:22px;color:var(--pd)}
+.oef-ask-btns{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding-bottom:4px}.oef-ask-btns.one{grid-template-columns:1fr}.oef-ask-btns .button{padding-inline:10px}
+.oef-look{display:grid;justify-items:start;gap:12px}.oef-look p{overflow-wrap:anywhere}.oef-look p>small{display:block;font-size:13.5px}.oef-look p>span,.oef-look p>b{font-size:18px}.oef-look .oef-q{font-size:20px;font-weight:600;line-height:1.4}
+.oef-mark{display:inline-flex;align-items:center;gap:6px;padding:5px 13px;border-radius:99px;font-weight:600}.oef-mark.ok{background:#e1f5e8;color:#175a31}.oef-mark.bad{background:#fdf0d5;color:#744404}
+@media(max-width:640px){.is-focus .route-head{grid-template-columns:auto minmax(0,1fr) auto;padding:calc(8px + env(safe-area-inset-top)) 14px 6px}.route-bar.parts{order:0;height:10px}.route-prev{order:9;grid-column:1/-1;justify-self:end;min-height:44px;background:none;padding:0 4px;text-decoration:underline;text-underline-offset:3px}.is-focus .route-in{padding:4px 14px calc(18px + env(safe-area-inset-bottom))}.is-focus .route-title b{font-size:14px;font-weight:500}.is-focus .route-title span{font-size:16px;font-weight:600}.is-focus .route-end .row{display:grid;width:100%}.oef-ask-btns{grid-template-columns:1fr}.oef-ask-btns .secondary{order:2}}
+/* no keyboard on the screen: the exercise may stand in the middle */
+@media(min-width:901px) and (pointer:fine){.is-focus .route-in>.we-player,.is-focus .route-in>.dp-player,.is-focus .route-in>.dp-intro,.is-focus .route-in>.route-again-in{margin-block:auto}.is-focus .route-in>.game:not(:has(.fc-deck)){flex:none;margin-block:auto}.is-focus .fc-deck{flex-basis:0}}
+@media(prefers-reduced-motion:reduce){.is-focus .route,.is-focus .route *,.oef-ask{animation:none!important;transition:none!important}}
+.is-focus .we-letter{margin-right:7px}@media(max-width:640px){.is-focus .route-title:has(span) b{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}

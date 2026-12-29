@@ -22,6 +22,7 @@ import {bankLevel} from '../lib/wordex/levelWords';
 import {lengthOf, LENGTHS} from '../lib/wordex/session';
 import {readSession} from './WordSession';
 import {Listen} from './Listen';
+import {useMoved, useSeen} from './PracticeMode';
 import {inOwnLanguage} from '../lib/wordex/meanings';
 
 export type Row = Exercise & {id: string; used_on?: string | null; /** v165: how often the word itself was right in a row (steps.ts) */ right?: number; status: 'active' | 'reported'; reported_by?: string | null; report_note?: string; created_at: string};
@@ -37,12 +38,16 @@ function Hint({name, ex, lang, after}: {name: string; ex: string; lang: string; 
 export function WordPlayer({items, lang, studentId, from = 0, onClose, onReport, onAnswer, onEnd}: {items: Row[]; lang: string; studentId: string; /** v160: continue here after a refresh */ from?: number; onClose?: () => void; onReport: (e: Row) => Promise<void>; onAnswer?: (e: Row, mark: Mark, given: string[]) => void; /** v160: instead of the end screen */ onEnd?: () => void}) {
   const [ex, setEx] = useExplainLang(lang, studentId), [i, setI] = useState(from), [given, setGiven] = useState<string[]>([]), [mark, setMark] = useState<Mark | null>(null), [score, setScore] = useState(0), [reported, setReported] = useState(false), [helped, setHelped] = useState(0), [near, setNear] = useState<Note | null>(null);
   const raw = items[i], q = raw && inOwnLanguage(raw, lang, ex) /* v211: the meaning in the language of the learner */, tx = (k: string, ...a: unknown[]) => tIn(ex, k, ...a);
+  const seen = useSeen(); useMoved(i);
   if (!q) return <div className="we-player" role="status"><h4>{t('{0} van {1} goed', score, items.length)}</h4>{onClose && <button type="button" className="button" onClick={onClose}>{t('Sluiten')}</button>}</div>;
   const v = viewOf(q, q.right), asked = {...q, answers: v.answers, letter: v.letter}, help = helpFor(q, v), shown = help.slice(0, helped);
   const parts = gapParts(q.sentence), gaps = parts.length - 1, done = mark === 'correct' || mark === 'wrong' || mark === 'shown', full = Array.from({length: gaps}, (_, n) => given[n] || ''), ready = full.every((x, n) => x.trim() || v.loose && n > 0);
-  function check(a: string[]) { const m = judge(a, asked); setGiven(a); setMark(m); setNear(m === 'near' ? nearText(a, asked) : null); if (m === 'typo' || m === 'near') return; if (m === 'correct') setScore(s => s + 1); onAnswer?.(raw, m, a); }
+  // v223: what "Vorig antwoord" shows
+  function keep(ok: boolean, a: string[]) { const right = filled(q.sentence, (ok && q.answers.find(x => judge(a, {...asked, answers: [x], extra: {}}) === 'correct')) || q.answers[0]), said = whole(a, asked), cue = [v.cue, ...v.hints].filter(Boolean).join(', ');
+    seen.shown({prompt: q.form === 'order' ? cue : q.sentence + (cue ? ` (${cue})` : ''), given: a.some(x => x.trim()) ? filled(q.sentence, said) : '', right, ok, notes: ok ? [] : q.notes.slice(0, 1), ex, lang, say: right}); }
+  function check(a: string[]) { const m = judge(a, asked); setGiven(a); setMark(m); setNear(m === 'near' ? nearText(a, asked) : null); if (m === 'typo' || m === 'near') return; if (m === 'correct') setScore(s => s + 1); keep(m === 'correct', a); onAnswer?.(raw, m, a); }
   // the last help is the word itself: not counted as right, and it comes back tomorrow
-  function more() { const n = helped + 1; setHelped(n); if (help[n - 1]?.k === 'word') { setMark('shown'); onAnswer?.(raw, 'shown', []); } }
+  function more() { const n = helped + 1; setHelped(n); if (help[n - 1]?.k === 'word') { setMark('shown'); keep(false, []); onAnswer?.(raw, 'shown', []); } }
   function next() { if (onEnd && i + 1 >= items.length) { onEnd(); return; } setI(n => n + 1); setGiven([]); setMark(null); setNear(null); setHelped(0); setReported(false); }
   const cue = (v.cue || v.hints.length > 0) && <span className="we-cue">({v.cue}{v.hints.map((h, n) => <span key={h}>{(v.cue || n) ? ', ' : ''}<Hint name={h} ex={ex} lang={lang} after={n === v.hints.length - 1 ? ')' : ''}/></span>)}{v.hints.length ? '' : ')'}</span>;
   return <div className="we-player">
@@ -58,7 +63,7 @@ export function WordPlayer({items, lang, studentId, from = 0, onClose, onReport,
       {mark === 'near' && near && <p className="dp-hintbox" role="status"><b>{tx(near.k, ...(near.a || []))}</b> {tx('Probeer het nog een keer. Dit telt niet als fout.')}</p>}
       {!done && shown.length > 0 && <p className="we-help" role="status">{shown.map(h => <span key={h.k}>{h.k === 'meaning' ? tx('Betekenis: {0}', h.text) : tx('Eerste letter: {0}', h.text)}</span>)}</p>}
       {!done && <div className="row wrap">{!q.options.length && <button type="submit" className="button" disabled={!ready}>{t('Controleren')}</button>}
-        {helped < help.length ? <button type="button" className="button secondary" onClick={more}><Lightbulb size={15} aria-hidden/> {help[helped].k === 'word' ? t('Hulp: toon het woord') : t('Hulp')}</button> : <button type="button" className="linklike" onClick={() => { setMark('wrong'); onAnswer?.(raw, 'wrong', []); }}>{t('Weet ik niet')}</button>}</div>}
+        {helped < help.length ? <button type="button" className="button secondary" onClick={more}><Lightbulb size={15} aria-hidden/> {help[helped].k === 'word' ? t('Hulp: toon het woord') : t('Hulp')}</button> : <button type="button" className="linklike" onClick={() => { setMark('wrong'); keep(false, []); onAnswer?.(raw, 'wrong', []); }}>{t('Weet ik niet')}</button>}</div>}
       {done && <div className={'dp-feedback ' + (mark === 'correct' ? 'ok' : 'bad')} role="status"><b>{mark === 'correct' ? tx('Goed!') : mark === 'shown' ? tx('Dit is het woord. Morgen komt het terug.') : tx('Nog niet helemaal.')}</b>
         {mark !== 'correct' && <p className="dp-right">{tx('Goed is:')} <b>{filled(q.sentence, q.answers[0])}</b></p>}
         <Listen text={/^los-/.test(q.variant) ? q.term : filled(q.sentence, (mark === 'correct' && q.answers.find(a => judge(given, {...asked, answers: [a], extra: {}}) === 'correct')) || q.answers[0])} lang={lang}/>
