@@ -1,0 +1,31 @@
+# Tweede nagemaakte les Frans: andere zinnen en andere namen, geschreven nadat de herkenning klaar was.
+Ma femme travailler dans une école.|Ma femme travailler|Ma femme travaille|Persoonsvorm|conjugation|fr-present
+Vous est fatigué ?|Vous est fatigué ?|Vous êtes fatigué ?|Verbe être|conjugation|fr-etreavoir
+Mes enfants va à l'école.|Mes enfants va à l'école|Mes enfants vont à l'école|Werkwoordsvorm|conjugation|fr-irregular
+Je veux mange maintenant.|Je veux mange maintenant|Je veux manger maintenant|Infinitif après vouloir|conjugation|fr-modal
+Le maison est belle.|Le maison|La maison|Genre du nom|article|fr-article
+Elle porte une jupe blanc.|une jupe blanc|une jupe blanche|Accord de l'adjectif|grammar|fr-adjective
+J'ai une rouge voiture.|une rouge voiture|une voiture rouge|Place de l'adjectif|word_order|fr-adjective
+Je bois de le café.|Je bois de le café|Je bois du café|Article partitif|article|fr-contraction
+Je voudrais le pain.|Je voudrais le pain|Je voudrais du pain|Article partitif|article|fr-partitive
+Je vais à docteur.|Je vais à docteur|Je vais chez le docteur|Préposition|preposition|fr-contraction
+Je suis né à Canada.|né à Canada|né au Canada|Préposition devant un pays|preposition|fr-preposition
+Où tu habites est-ce que ?|Où tu habites est-ce que ?|Où est-ce que tu habites ?|Formation de la question|word_order|fr-ask
+Quoi est ton nom ?|Quoi est ton nom ?|Quel est ton nom ?|Mot interrogatif|word_choice|fr-question
+Je ne mange jamais pas de viande.|Je ne mange jamais pas de viande|Je ne mange jamais de viande|Négation|grammar|fr-morenegation
+Hier, elle est arrivé tard.|elle est arrivé tard|elle est arrivée tard|Accord du participe passé|conjugation|fr-perfectetre
+Nous avons allés à la mer.|Nous avons allés|Nous sommes allés|Auxiliaire être/avoir|conjugation|fr-perfectetre
+J'ai prendu le bus.|J'ai prendu le bus|J'ai pris le bus|Participe passé irrégulier|conjugation|fr-perfect
+Avant, je travaille dans un café.|Avant, je travaille|Avant, je travaillais|Temps du passé|conjugation|fr-imperfect
+Demain, je vais aller à Lille et je visitera le musée.|je visitera le musée|je visiterai le musée|Futur simple|conjugation|fr-future
+Je vais mange au restaurant.|Je vais mange|Je vais manger|Futur proche|conjugation|fr-nearfuture
+Écoutes ta mère !|Écoutes ta mère !|Écoute ta mère !|Impératif|conjugation|fr-imperative
+Je veux dormir parce que je ne veux pas parler avec elles, je leur connais.|je leur connais|je les connais|Pronom COD/COI|grammar|fr-object
+Du café ? Oui, je le veux un peu.|je le veux un peu|j'en veux un peu|Pronom en|grammar|fr-yen
+Ma sœur est plus bonne que moi en maths.|plus bonne que moi|meilleure que moi|Comparatif irrégulier|grammar|fr-comparison
+La ville que j'habite est petite.|La ville que j'habite|La ville où j'habite|Pronom relatif où|grammar|fr-relative
+Je suis arrivé en France avant deux ans.|avant deux ans|il y a deux ans|Il y a / depuis|preposition|fr-forsince
+Je reste à la maison à cause de je suis malade.|à cause de je suis malade|parce que je suis malade|Voegwoord|grammar|fr-connector
+Je veux que tu viens demain.|Je veux que tu viens|Je veux que tu viennes|Présent au lieu du subjonctif|conjugation|fr-subjunctive
+Si j'avais su, je serai venu.|Si j'avais su, je serai venu|Si j'avais su, je serais venu|Phrase hypothétique|conjugation|fr-thirdcond
+Je me suis levé et j'ai me lavé.|j'ai me lavé|je me suis lavé|Passé composé des verbes pronominaux|conjugation|fr-reflexive

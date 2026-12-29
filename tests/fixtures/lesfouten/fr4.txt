@@ -1,0 +1,30 @@
+# Vierde les: eindproef na de laatste aanpassing.
+Mon mari aimer le foot.|Mon mari aimer le foot|Mon mari aime le foot|Werkwoord vervoegen|conjugation|fr-present
+J'ai faim et je suis soif.|je suis soif|j'ai soif|Avoir soif|conjugation|fr-etreavoir
+Vous faisez du sport ?|Vous faisez du sport ?|Vous faites du sport ?|Verbe irrégulier|conjugation|fr-irregular
+J'ai deux gâteau.|deux gâteau|deux gâteaux|Pluriel des noms|grammar|fr-plural
+Mes amies sont très gentil.|Mes amies sont très gentil|Mes amies sont très gentilles|Overeenkomst bijvoeglijk naamwoord|grammar|fr-adjective
+Son amie, c'est ma amie aussi.|ma amie|mon amie|Déterminant possessif|grammar|fr-possessive
+Cet femme est ma voisine.|Cet femme|Cette femme|Déterminant démonstratif|grammar|fr-demonstrative
+Il joue de le piano.|Il joue de le piano|Il joue du piano|Contraction de + le|preposition|fr-contraction
+Il n'a pas une voiture.|Il n'a pas une voiture|Il n'a pas de voiture|Pas de|grammar|fr-negation
+J'achète un kilo des tomates.|un kilo des tomates|un kilo de tomates|Quantité|article|fr-partitive
+Je vais à France en été.|Je vais à France|Je vais en France|Voorzetsel bij landen|preposition|fr-preposition
+Ma mère a venue hier.|Ma mère a venue|Ma mère est venue|Perfectum met être|conjugation|fr-perfectetre
+Nous avons finir le travail.|Nous avons finir|Nous avons fini|Passé composé|conjugation|fr-perfect
+Quand j'étais jeune, je joue au tennis.|je joue au tennis|je jouais au tennis|Verleden tijd|conjugation|fr-imperfect
+Il pleuvait quand je sortais de la maison hier à huit heures.|quand je sortais|quand je suis sorti|Imparfait ou passé composé|conjugation|fr-pastchoice
+Ils couchent tard.|Ils couchent tard|Ils se couchent tard|Verbe pronominal|conjugation|fr-reflexive
+Je lui vois souvent.|Je lui vois|Je le vois|Lui / le|grammar|fr-object
+Je pense à mon travail, je le pense toujours.|je le pense toujours|j'y pense toujours|Pronom y|grammar|fr-yen
+Je travaille ici dans 2020.|Je travaille ici dans 2020|Je travaille ici depuis 2020|Préposition de temps|preposition|fr-forsince
+Ce livre est le plus intéressant que l'autre.|le plus intéressant que|plus intéressant que|Vergrotende trap|grammar|fr-comparison
+Je connais une fille que parle russe.|une fille que parle russe|une fille qui parle russe|Relatief voornaamwoord|grammar|fr-relative
+Elle conduit prudent.|Elle conduit prudent|Elle conduit prudemment|Bijwoord|grammar|fr-adverb
+Si je serais riche, je voyagerais.|Si je serais riche|Si j'étais riche|Si-zin|conjugation|fr-ifclause
+Il faut que nous partons.|Il faut que nous partons|Il faut que nous partions|Subjonctif na il faut que|conjugation|fr-subjunctive
+J'essaie à comprendre.|J'essaie à comprendre|J'essaie de comprendre|Essayer de|preposition|fr-verbprep
+Tu peux parles plus fort ?|Tu peux parles|Tu peux parler|Infinitief na modaal werkwoord|conjugation|fr-modal
+Je n'ai vu rien.|Je n'ai vu rien|Je n'ai rien vu|Place de rien|word_order|fr-morenegation
+Qu'est-ce que se passe ?|Qu'est-ce que se passe ?|Qu'est-ce qui se passe ?|Vraag|grammar|fr-question
+Hier j'ai mangé avec Paul et puis nous mangerons une glace.|nous mangerons une glace|nous avons mangé une glace|Tijd|conjugation|fr-perfect

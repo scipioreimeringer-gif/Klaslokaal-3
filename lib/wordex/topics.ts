@@ -5,10 +5,13 @@ export type TopicCode = 'nl-present' | 'nl-past' | 'nl-participle' | 'nl-aux' | 
   | 'nl-personal' | 'nl-ask' | 'nl-going' | 'nl-gladly' | 'nl-clock' | 'nl-diminutive' | 'nl-placeorder' | 'nl-modalpast' | 'nl-timeconj' | 'nl-verbprep' | 'nl-preppron' | 'nl-relprep' | 'nl-progressive' | 'nl-letting' | 'nl-needing' | 'nl-indirect' | 'nl-doubleinf' | 'nl-indefinite' | 'nl-signal' | 'nl-wordform' | 'nl-passiveperf' | 'nl-reduced' | 'nl-participial' | 'nl-nominal' | 'nl-particle' | 'nl-passivemodal' | 'nl-reference' | 'nl-collocation' | 'nl-irrealis' | 'nl-midfield' | 'nl-relwhat' | 'nl-supposition' | 'nl-dtspelling' | 'nl-linking' | 'nl-focus' | 'nl-modalperf' | 'nl-pairs' | 'nl-agreement' | 'nl-register'
   | 'pt-present' | 'pt-irregular' | 'pt-serestar' | 'pt-article' | 'pt-plural' | 'pt-adjective' | 'pt-contraction' | 'pt-possessive' | 'pt-demonstrative' | 'pt-question' | 'pt-negation' | 'pt-future' | 'pt-gerund' | 'pt-perfect' | 'pt-imperfect' | 'pt-pastchoice' | 'pt-reflexive' | 'pt-comparison' | 'pt-object' | 'pt-imperative' | 'pt-porpara' | 'pt-conjunction' | 'pt-subjunctive' | 'pt-futuresubj' | 'pt-imperfectsubj' | 'pt-conditional' | 'pt-relative' | 'pt-passive' | 'pt-pluperfect' | 'pt-personalinf' | 'pt-verbprep' | 'pt-crase'
   | 'pt-ter' | 'pt-pronoun' | 'pt-modal' | 'pt-time' | 'pt-preposition' | 'pt-much' | 'pt-futuresimple' | 'pt-timeword' | 'pt-prepphrase' | 'pt-superlative' | 'pt-diminutive' | 'pt-adverb' | 'pt-know' | 'pt-ifclause' | 'pt-sepassive' | 'pt-reported' | 'pt-linking' | 'pt-aspect' | 'pt-perfcomp' | 'pt-compsubj' | 'pt-thirdcond' | 'pt-clitic' | 'pt-concession' | 'pt-regency' | 'pt-agreement' | 'pt-wordform' | 'pt-relprep' | 'pt-doublepart' | 'pt-idiom' | 'pt-connadv' | 'pt-academic' | 'pt-regadv' | 'pt-concadv' | 'pt-subtle' | 'pt-reduced'
-  | 'en-be' | 'en-present' | 'en-dont' | 'en-ask' | 'en-article' | 'en-plural' | 'en-possessive' | 'en-demonstrative' | 'en-thereis' | 'en-can' | 'en-continuous' | 'en-question' | 'en-frequency' | 'en-placetime' | 'en-objectpron' | 'en-howmuch' | 'en-past' | 'en-didnt' | 'en-simplecont' | 'en-pastcont' | 'en-perfect' | 'en-forsince' | 'en-future' | 'en-comparison' | 'en-obligation' | 'en-geruinf' | 'en-relative' | 'en-firstcond' | 'en-phrasal' | 'en-connector' | 'en-adverb' | 'en-perfectpast' | 'en-perfectcont' | 'en-pastperfect' | 'en-secondcond' | 'en-passive' | 'en-reported' | 'en-deduction' | 'en-usedto' | 'en-tags' | 'en-indirect' | 'en-verbprep' | 'en-indefinite' | 'en-thirdcond' | 'en-futureperf' | 'en-passiveadv' | 'en-pastmodal' | 'en-wish' | 'en-causative' | 'en-reporting' | 'en-participle' | 'en-linking' | 'en-wordform' | 'en-inversion' | 'en-cleft' | 'en-subjunctive' | 'en-condadv' | 'en-collocation' | 'en-perfinf' | 'en-nounprep';
+  | 'en-be' | 'en-present' | 'en-dont' | 'en-ask' | 'en-article' | 'en-plural' | 'en-possessive' | 'en-demonstrative' | 'en-thereis' | 'en-can' | 'en-continuous' | 'en-question' | 'en-frequency' | 'en-placetime' | 'en-objectpron' | 'en-howmuch' | 'en-past' | 'en-didnt' | 'en-simplecont' | 'en-pastcont' | 'en-perfect' | 'en-forsince' | 'en-future' | 'en-comparison' | 'en-obligation' | 'en-geruinf' | 'en-relative' | 'en-firstcond' | 'en-phrasal' | 'en-connector' | 'en-adverb' | 'en-perfectpast' | 'en-perfectcont' | 'en-pastperfect' | 'en-secondcond' | 'en-passive' | 'en-reported' | 'en-deduction' | 'en-usedto' | 'en-tags' | 'en-indirect' | 'en-verbprep' | 'en-indefinite' | 'en-thirdcond' | 'en-futureperf' | 'en-passiveadv' | 'en-pastmodal' | 'en-wish' | 'en-causative' | 'en-reporting' | 'en-participle' | 'en-linking' | 'en-wordform' | 'en-inversion' | 'en-cleft' | 'en-subjunctive' | 'en-condadv' | 'en-collocation' | 'en-perfinf' | 'en-nounprep'
+  | 'fr-etreavoir' | 'fr-present' | 'fr-irregular' | 'fr-article' | 'fr-plural' | 'fr-adjective' | 'fr-possessive' | 'fr-demonstrative' | 'fr-question' | 'fr-ask' | 'fr-negation' | 'fr-cest' | 'fr-contraction' | 'fr-partitive' | 'fr-modal' | 'fr-nearfuture' | 'fr-preposition' | 'fr-reflexive' | 'fr-perfect' | 'fr-perfectetre' | 'fr-imperfect' | 'fr-pastchoice' | 'fr-future' | 'fr-imperative' | 'fr-object' | 'fr-yen' | 'fr-comparison' | 'fr-morenegation' | 'fr-relative' | 'fr-adverb' | 'fr-forsince' | 'fr-connector' | 'fr-polite' | 'fr-pluperfect' | 'fr-conditional' | 'fr-ifclause' | 'fr-subjunctive' | 'fr-subjchoice' | 'fr-dont' | 'fr-twopronouns' | 'fr-partagreement' | 'fr-passive' | 'fr-reported' | 'fr-gerund' | 'fr-celui' | 'fr-indefinite' | 'fr-verbprep' | 'fr-concession' | 'fr-futureperf' | 'fr-thirdcond' | 'fr-subjpast' | 'fr-subjconj' | 'fr-lequel' | 'fr-cequi' | 'fr-causative' | 'fr-wordform' | 'fr-linking' | 'fr-participle' | 'fr-literary' | 'fr-inversion' | 'fr-nesubtle' | 'fr-collocation' | 'fr-hypothesis' | 'fr-register';
 export type Topic = {code: TopicCode; lang: string; title: string; /** false = not shown yet */ ready: boolean; /** where it stands in the learning line: groups the list of the teacher */ level: string};
 /** v199: the one switch for English: false = nobody sees it, neither teacher nor learner. The owner said yes on 28 December 2026. */
 export const EN_ON: boolean = true;
+/** v217: the same switch for French. */
+export const FR_ON: boolean = true;
 export const TOPICS: Topic[] = [
   {code: 'nl-present', lang: 'nl', title: 'Tegenwoordige tijd', ready: true, level: 'A1'}, {code: 'nl-past', lang: 'nl', title: 'Verleden tijd', ready: true, level: 'A2'},
   {code: 'nl-participle', lang: 'nl', title: 'Voltooid deelwoord', ready: true, level: 'A2'}, {code: 'nl-aux', lang: 'nl', title: 'Hebben of zijn', ready: true, level: 'A2'},
@@ -201,6 +204,70 @@ export const TOPICS: Topic[] = [
   {code: 'en-collocation', lang: 'en', title: 'Vaste verbindingen', ready: EN_ON, level: 'C1'},
   {code: 'en-perfinf', lang: 'en', title: 'To have done en having done', ready: EN_ON, level: 'C1'},
   {code: 'en-nounprep', lang: 'en', title: 'Naamwoorden met een vast voorzetsel', ready: EN_ON, level: 'C1'},
+  {code: 'fr-etreavoir', lang: 'fr', title: 'Être en avoir: je suis, j’ai', ready: FR_ON, level: 'A1'},
+  {code: 'fr-present', lang: 'fr', title: 'Werkwoorden op -er: je parle, nous parlons', ready: FR_ON, level: 'A1'},
+  {code: 'fr-irregular', lang: 'fr', title: 'Onregelmatig: aller, faire, venir, prendre', ready: FR_ON, level: 'A1'},
+  {code: 'fr-article', lang: 'fr', title: 'Le, la, les, un, une en des', ready: FR_ON, level: 'A1'},
+  {code: 'fr-plural', lang: 'fr', title: 'Meervoud: les gâteaux, les animaux', ready: FR_ON, level: 'A1'},
+  {code: 'fr-adjective', lang: 'fr', title: 'Petit, petite, petits: het bijvoeglijk naamwoord', ready: FR_ON, level: 'A1'},
+  {code: 'fr-possessive', lang: 'fr', title: 'Mon, ma, mes: van wie', ready: FR_ON, level: 'A1'},
+  {code: 'fr-demonstrative', lang: 'fr', title: 'Ce, cet, cette en ces', ready: FR_ON, level: 'A1'},
+  {code: 'fr-question', lang: 'fr', title: 'Vraagwoorden: où, quand, comment, quel', ready: FR_ON, level: 'A1'},
+  {code: 'fr-ask', lang: 'fr', title: 'Vragen met est-ce que of omkering', ready: FR_ON, level: 'A1'},
+  {code: 'fr-negation', lang: 'fr', title: 'Ontkenning: ne … pas en pas de', ready: FR_ON, level: 'A1'},
+  {code: 'fr-cest', lang: 'fr', title: 'C’est, il est of il y a', ready: FR_ON, level: 'A1'},
+  {code: 'fr-contraction', lang: 'fr', title: 'Au, aux, du, des en chez', ready: FR_ON, level: 'A1'},
+  {code: 'fr-partitive', lang: 'fr', title: 'Du, de la, des of de: hoeveelheid', ready: FR_ON, level: 'A1'},
+  {code: 'fr-modal', lang: 'fr', title: 'Vouloir, pouvoir, devoir en savoir', ready: FR_ON, level: 'A1'},
+  {code: 'fr-nearfuture', lang: 'fr', title: 'Futur proche: je vais partir', ready: FR_ON, level: 'A1'},
+  {code: 'fr-preposition', lang: 'fr', title: 'À, en, au, dans en sur', ready: FR_ON, level: 'A1'},
+  {code: 'fr-reflexive', lang: 'fr', title: 'Wederkerend: je me lève', ready: FR_ON, level: 'A2'},
+  {code: 'fr-perfect', lang: 'fr', title: 'Passé composé met avoir', ready: FR_ON, level: 'A2'},
+  {code: 'fr-perfectetre', lang: 'fr', title: 'Passé composé met être', ready: FR_ON, level: 'A2'},
+  {code: 'fr-imperfect', lang: 'fr', title: 'Imparfait: zo was het vroeger', ready: FR_ON, level: 'A2'},
+  {code: 'fr-pastchoice', lang: 'fr', title: 'Passé composé of imparfait', ready: FR_ON, level: 'A2'},
+  {code: 'fr-future', lang: 'fr', title: 'Futur simple: je partirai', ready: FR_ON, level: 'A2'},
+  {code: 'fr-imperative', lang: 'fr', title: 'De gebiedende wijs: écoute, allons, prenez', ready: FR_ON, level: 'A2'},
+  {code: 'fr-object', lang: 'fr', title: 'Le, la, les, lui en leur', ready: FR_ON, level: 'A2'},
+  {code: 'fr-yen', lang: 'fr', title: 'Y en en', ready: FR_ON, level: 'A2'},
+  {code: 'fr-comparison', lang: 'fr', title: 'Vergelijken: plus grand que, le meilleur', ready: FR_ON, level: 'A2'},
+  {code: 'fr-morenegation', lang: 'fr', title: 'Ne … jamais, rien, personne, plus', ready: FR_ON, level: 'A2'},
+  {code: 'fr-relative', lang: 'fr', title: 'Qui, que en où in een bijzin', ready: FR_ON, level: 'A2'},
+  {code: 'fr-adverb', lang: 'fr', title: 'Bon of bien, lent of lentement', ready: FR_ON, level: 'A2'},
+  {code: 'fr-forsince', lang: 'fr', title: 'Depuis, pendant, il y a en dans', ready: FR_ON, level: 'A2'},
+  {code: 'fr-connector', lang: 'fr', title: 'Parce que, donc, mais, à cause de', ready: FR_ON, level: 'A2'},
+  {code: 'fr-polite', lang: 'fr', title: 'Beleefd vragen: je voudrais, pourriez-vous', ready: FR_ON, level: 'A2'},
+  {code: 'fr-pluperfect', lang: 'fr', title: 'Plus-que-parfait: il était déjà parti', ready: FR_ON, level: 'B1'},
+  {code: 'fr-conditional', lang: 'fr', title: 'Conditionnel: à ta place, je parlerais', ready: FR_ON, level: 'B1'},
+  {code: 'fr-ifclause', lang: 'fr', title: 'Zinnen met si: si j’avais le temps', ready: FR_ON, level: 'B1'},
+  {code: 'fr-subjunctive', lang: 'fr', title: 'Subjonctif: il faut que tu fasses', ready: FR_ON, level: 'B1'},
+  {code: 'fr-subjchoice', lang: 'fr', title: 'Indicatif of subjonctif', ready: FR_ON, level: 'B1'},
+  {code: 'fr-dont', lang: 'fr', title: 'Dont, à qui en avec lequel', ready: FR_ON, level: 'B1'},
+  {code: 'fr-twopronouns', lang: 'fr', title: 'Twee voornaamwoorden: je le lui donne', ready: FR_ON, level: 'B1'},
+  {code: 'fr-partagreement', lang: 'fr', title: 'Het deelwoord aanpassen: les pommes que j’ai achetées', ready: FR_ON, level: 'B1'},
+  {code: 'fr-passive', lang: 'fr', title: 'Lijdende vorm: il a été construit', ready: FR_ON, level: 'B1'},
+  {code: 'fr-reported', lang: 'fr', title: 'Indirecte rede: il a dit que', ready: FR_ON, level: 'B1'},
+  {code: 'fr-gerund', lang: 'fr', title: 'Gérondif: en travaillant', ready: FR_ON, level: 'B1'},
+  {code: 'fr-celui', lang: 'fr', title: 'Celui, celle, le mien en le tien', ready: FR_ON, level: 'B1'},
+  {code: 'fr-indefinite', lang: 'fr', title: 'Tout, chaque, quelqu’un en quelques', ready: FR_ON, level: 'B1'},
+  {code: 'fr-verbprep', lang: 'fr', title: 'Werkwoorden met à, de of niets', ready: FR_ON, level: 'B1'},
+  {code: 'fr-concession', lang: 'fr', title: 'Bien que, malgré, pour que en pourtant', ready: FR_ON, level: 'B1'},
+  {code: 'fr-futureperf', lang: 'fr', title: 'Futur antérieur: quand tu auras fini', ready: FR_ON, level: 'B2'},
+  {code: 'fr-thirdcond', lang: 'fr', title: 'Si in het verleden: si j’avais su', ready: FR_ON, level: 'B2'},
+  {code: 'fr-subjpast', lang: 'fr', title: 'Subjonctif passé: que tu aies réussi', ready: FR_ON, level: 'B2'},
+  {code: 'fr-subjconj', lang: 'fr', title: 'Avant que, pour que, jusqu’à ce que', ready: FR_ON, level: 'B2'},
+  {code: 'fr-lequel', lang: 'fr', title: 'Lequel, auquel, duquel en laquelle', ready: FR_ON, level: 'B2'},
+  {code: 'fr-cequi', lang: 'fr', title: 'Ce qui, ce que, ce dont en nadruk', ready: FR_ON, level: 'B2'},
+  {code: 'fr-causative', lang: 'fr', title: 'Faire faire en laisser faire', ready: FR_ON, level: 'B2'},
+  {code: 'fr-wordform', lang: 'fr', title: 'Woordvorming: décider, la décision', ready: FR_ON, level: 'B2'},
+  {code: 'fr-linking', lang: 'fr', title: 'Par conséquent, en revanche, toutefois', ready: FR_ON, level: 'B2'},
+  {code: 'fr-participle', lang: 'fr', title: 'Deelwoordzinnen: étant malade, arrivée trop tard', ready: FR_ON, level: 'B2'},
+  {code: 'fr-literary', lang: 'fr', title: 'Passé simple: il fut, ils vinrent', ready: FR_ON, level: 'C1'},
+  {code: 'fr-inversion', lang: 'fr', title: 'Omkering: peut-être viendra-t-il', ready: FR_ON, level: 'C1'},
+  {code: 'fr-nesubtle', lang: 'fr', title: 'Ne zonder pas, ni … ni en ne … guère', ready: FR_ON, level: 'C1'},
+  {code: 'fr-collocation', lang: 'fr', title: 'Vaste combinaties: prendre des mesures', ready: FR_ON, level: 'C1'},
+  {code: 'fr-hypothesis', lang: 'fr', title: 'Voorwaarden: au cas où, faute de, pour peu que', ready: FR_ON, level: 'C1'},
+  {code: 'fr-register', lang: 'fr', title: 'Formeel en informeel Frans', ready: FR_ON, level: 'C1'},
 ];
 export const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1'];
 export const MAX_TOPICS = 3;
@@ -213,6 +280,7 @@ export const hasTopics = (lang: string) => TOPICS.some(t => t.lang === lang && t
 /** The hints a learner can tap, with their short explanation. */
 export const HINTS: Record<string, string> = {'meervoud': 'Meer dan één persoon of ding.', 'enkelvoud': 'Eén persoon of ding.', 'verleden tijd': 'Het is al gebeurd.', 'tegenwoordige tijd': 'Het gebeurt nu, straks of altijd.', 'voltooide tijd': 'Met hebben of zijn, zoals: ik heb gewerkt.', 'heel werkwoord': 'De vorm uit het woordenboek, zoals: werken.',
   'pretérito perfeito': 'Eén keer gebeurd en klaar: ontem eu trabalhei.', 'pretérito imperfeito': 'Zo was het vroeger, vaak of een tijd lang: eu trabalhava.', 'você': 'De beleefde vorm, zoals in: fale mais devagar.', 'presente do subjuntivo': 'Na een wens of twijfel: espero que você venha.', 'futuro do subjuntivo': 'Na se of quando, over later: quando eu tiver tempo.', 'imperfeito do subjuntivo': 'Als het niet echt zo is: se eu tivesse tempo.', 'futuro do presente': 'Wat er later zal gebeuren: eu farei.', 'futuro do pretérito': 'Wat er zou gebeuren: eu gostaria.',
-  'present simple': 'Altijd, vaak of een feit: she works.', 'past simple': 'Gebeurd en klaar: she worked.', 'present continuous': 'Nu bezig: she is working.', 'past continuous': 'Toen bezig: she was working.', 'present perfect': 'Gebeurd tot nu toe: she has worked.', 'present perfect continuous': 'Al een tijd bezig: she has been working.', 'past perfect': 'Al eerder gebeurd: she had worked.', 'toekomst met will': 'Later: she will work.', 'toekomst met going to': 'Een plan: she is going to work.', 'future continuous': 'Op dat moment bezig: she will be working.', 'future perfect': 'Voor dat moment klaar: she will have finished.', 'lijdende vorm': 'Het wordt gedaan: it is made.'};
+  'present simple': 'Altijd, vaak of een feit: she works.', 'past simple': 'Gebeurd en klaar: she worked.', 'present continuous': 'Nu bezig: she is working.', 'past continuous': 'Toen bezig: she was working.', 'present perfect': 'Gebeurd tot nu toe: she has worked.', 'present perfect continuous': 'Al een tijd bezig: she has been working.', 'past perfect': 'Al eerder gebeurd: she had worked.', 'toekomst met will': 'Later: she will work.', 'toekomst met going to': 'Een plan: she is going to work.', 'future continuous': 'Op dat moment bezig: she will be working.', 'future perfect': 'Voor dat moment klaar: she will have finished.', 'lijdende vorm': 'Het wordt gedaan: it is made.',
+  'présent': 'Het gebeurt nu, vaak of altijd: je parle.', 'imparfait': 'Zo was het vroeger, of het was bezig: je parlais.', 'passé composé': 'Eén keer gebeurd en klaar: j’ai parlé.', 'futur proche': 'Het gaat straks gebeuren: je vais parler.', 'futur simple': 'Later: je parlerai.', 'plus-que-parfait': 'Al eerder gebeurd dan iets anders: j’avais parlé.', 'futur antérieur': 'Klaar vóór een moment later: j’aurai parlé.', 'conditionnel présent': 'Zou, of een beleefde vraag: je parlerais.', 'subjonctif présent': 'Na een wens, gevoel, twijfel of il faut que: que je parle.', 'subjonctif passé': 'Subjonctif voor iets wat al gebeurd is: que j’aie parlé.', 'impératif': 'Je zegt wat iemand moet doen: parle, parlons, parlez.', 'gérondif': 'De vorm op -ant na en: en parlant.', 'participe présent': 'De vorm op -ant zonder en: parlant.', 'passé simple': 'De verleden tijd in boeken: il parla.'};
 /** v209: "tegenwoordige tijd" as the name of a tense is only worth learning in a Dutch course; elsewhere the learner sees it in the own language. */
 export const namesInDutch = (lang: string) => lang === 'nl';

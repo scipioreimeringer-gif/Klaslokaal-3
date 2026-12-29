@@ -9,11 +9,11 @@ import type {TopicCode} from './topics.ts';
 
 export type Rule = {/** explained after the answer; {0} = the whole sentence */ why: string; /** the tense of the verbs in this topic */ tense?: string; /** false = the tense is what the learner has to find out */ hint?: boolean; /** good sentences in another tense */ near?: string[]};
 export type FixedRow = {fx: string; nr: number; topic: TopicCode; level: string; text: string; help: string; nl: string; also: string[]; good: string[]; /** the word it is about, compared with the learner's own list */ key: string};
-export type WordRow = {nr: number; level: string; text: string; word: string; nl: string; mean: string; /** another word starts with the same letter: the meaning always stays */ meant: boolean};
+export type WordRow = {nr: number; level: string; text: string; word: string; nl: string; mean: string; /** another word starts with the same letter: the meaning always stays */ meant: boolean; /** v217: the word with its article, as it stands in a list: le pain */ term?: string};
 export type VerbSpec = {inf: string; subject: string; not: boolean; ask: boolean; tense: string};
 export type FixedLang = {lang: string; rules: Partial<Record<TopicCode, Rule>>; rows: FixedRow[]; words: WordRow[]; /** numbers a learner may get */ approved: number[];
   /** the verb form the rule makes */ verb: (v: VerbSpec) => string; /** names of the tenses, shown as hints */ names: Record<string, string[]>; /** does the sentence allow this other tense? */ allows: (text: string, tense: string) => boolean;
-  /** other spellings of the same answer */ same: (answer: string, before: string) => string[]; forms: (inf: string) => string[]; /** wrong forms of a word that are no typing mistakes */ slips: (word: string) => string[]; /** in front of a word in a list: the, to */ small: RegExp; /** words that do not tell which sentence it is */ common: Set<string>};
+  /** other spellings of the same answer */ same: (answer: string, before: string) => string[]; forms: (inf: string) => string[]; /** wrong forms of a word that are no typing mistakes */ slips: (word: string) => string[]; /** in front of a word in a list: the, to */ small: RegExp; /** words that do not tell which sentence it is */ common: Set<string>; /** v217: not in front of a verb; without it "not " */ no?: string};
 export const EXPLAIN_ASK = 'Maak de vraag af met deze woorden in de goede vorm.';
 export const targetOf = (text: string) => /\{([^}]+)\}/.exec(text)![1], gapOf = (text: string) => text.replace(/\{[^}]+\}/, '___');
 export function parseRows(lang: string, raw: string): FixedRow[] {
@@ -23,7 +23,7 @@ export function parseRows(lang: string, raw: string): FixedRow[] {
     out.push({fx: lang, nr: Number(nr), topic, level, text, help, nl, also: extra.filter(x => !x.startsWith('~')), good: extra.filter(x => x.startsWith('~')).map(x => x.slice(1)), key: /^[vw]:/.test(help) ? help.slice(2).split(';')[0] : ''}); }
   return out;
 }
-export const parseWords = (raw: string): WordRow[] => raw.split('\n').map(r => { const [nr, level, text, nl, mean, meant] = r.split('|'); return {nr: Number(nr), level, text, nl, mean, meant: meant === '*', word: targetOf(text)}; });
+export const parseWords = (raw: string): WordRow[] => raw.split('\n').map(r => { const [nr, level, text, nl, mean, meant, term] = r.split('|'); return {...(term ? {term} : {}), nr: Number(nr), level, text, nl, mean, meant: meant === '*', word: targetOf(text)}; });
 /** The same sentence always gives the same order. */
 const shuffled = (l: string[], nr: number) => l.map(x => ({x, h: hash(nr + x)})).sort((a, b) => a.h - b.h).map(y => y.x);
 /** The words of the answer, mixed: never in an order that is right. */
@@ -38,7 +38,7 @@ export function fixedExercise(b: FixedRow, L: FixedLang): Exercise {
   const good = b.good.map(a => ({k: 'word' as const, a: [a]})), v = specOf(b, rule);
   if (v) {
     const hints = rule.hint === false ? [] : L.names[v.tense] || [], near = hints.length ? (rule.near || []).filter(t => t !== v.tense && L.allows(whole, t)).map(t => L.verb({...v, tense: t})).flatMap(f => [f, ...L.same(f, b.text.split('{')[0])]).filter((f, i, l) => !right.includes(f) && l.indexOf(f) === i).map(f => ({k: 'tense' as const, a: [f]})) : [];
-    return out({form: 'conjugate', instruction: v.ask ? EXPLAIN_ASK : 'Vul de goede vorm in. Gebruik alleen het werkwoord tussen haakjes.', cue: v.ask ? `${v.subject} / ${v.inf}` : (v.not ? 'not ' : '') + v.inf, hints, forms: L.forms(v.inf), extra: near.length || good.length ? {near: [...near, ...good]} : {}});
+    return out({form: 'conjugate', instruction: v.ask ? EXPLAIN_ASK : 'Vul de goede vorm in. Gebruik alleen het werkwoord tussen haakjes.', cue: v.ask ? `${v.subject} / ${v.inf}` : (v.not ? L.no || 'not ' : '') + v.inf, hints, forms: L.forms(v.inf), extra: near.length || good.length ? {near: [...near, ...good]} : {}});
   }
   if (b.help.startsWith('w:')) return out({form: 'inflect', instruction: 'Vul de goede vorm van het woord in.', cue: b.key, forms: L.slips(b.key), extra: good.length ? {near: good} : {}});
   if (b.help.startsWith('o:')) { const parts = b.help.slice(2).split('/'); return out({form: 'order', instruction: 'Maak de zin af. Gebruik alleen deze woorden.', cue: mixedWords(parts, b.nr, right).join(' / '), forms: parts.flatMap(p => p.split(' '))}); }

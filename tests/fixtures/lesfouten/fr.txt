@@ -1,0 +1,29 @@
+# Nagemaakte les Frans (alleen de leerling is opgenomen). Regel | fout stuk | verbeterd | naam van de fout | soort | onderwerp van de oefening (- = geen grammatica, x = geen fout)
+Bonjour, ça va bien, merci.
+Je suis vingt ans.|Je suis vingt ans|J'ai vingt ans|Être/avoir|conjugation|fr-etreavoir
+Nous parle français à la maison.|Nous parle français|Nous parlons français|Vervoeging présent|conjugation|fr-present
+Ils prend le train.|Ils prend le train|Ils prennent le train|Onregelmatig werkwoord|conjugation|fr-irregular
+J'ai acheté une livre.|une livre|un livre|Lidwoord: mannelijk/vrouwelijk|article|fr-article
+Il y a deux cheval dans le jardin.|deux cheval|deux chevaux|Meervoud|grammar|fr-plural
+Ma maison est petit.|Ma maison est petit|Ma maison est petite|Bijvoeglijk naamwoord|grammar|fr-adjective
+Je parle avec ma frère.|ma frère|mon frère|Bezittelijk voornaamwoord|grammar|fr-possessive
+Ce maison est grande.|Ce maison|Cette maison|Aanwijzend voornaamwoord|grammar|fr-demonstrative
+Je vais à le marché.|à le marché|au marché|Voorzetsel met lidwoord|preposition|fr-contraction
+Je n'ai pas des enfants.|Je n'ai pas des enfants|Je n'ai pas d'enfants|Ontkenning|grammar|fr-negation
+Je mange beaucoup des légumes.|beaucoup des légumes|beaucoup de légumes|Delend lidwoord|article|fr-partitive
+J'habite en Paris.|J'habite en Paris|J'habite à Paris|Voorzetsel|preposition|fr-preposition
+Hier, j'ai allé au cinéma.|j'ai allé au cinéma|je suis allé au cinéma|Passé composé|conjugation|fr-perfectetre
+J'ai manger une pizza.|J'ai manger une pizza|J'ai mangé une pizza|Voltooid deelwoord|conjugation|fr-perfect
+Quand j'étais petit, j'ai joué toujours dehors.|j'ai joué toujours dehors|je jouais toujours dehors|Imparfait|conjugation|fr-pastchoice
+Je lève à sept heures.|Je lève à sept heures|Je me lève à sept heures|Wederkerend werkwoord|grammar|fr-reflexive
+Je le téléphone ce soir.|Je le téléphone|Je lui téléphone|Persoonlijk voornaamwoord|grammar|fr-object
+J'habite ici pour trois ans.|J'habite ici pour trois ans|J'habite ici depuis trois ans|Voorzetsel van tijd|preposition|fr-forsince
+Paul est plus grand de moi.|plus grand de moi|plus grand que moi|Vergelijking|grammar|fr-comparison
+C'est le film qui j'ai vu.|le film qui j'ai vu|le film que j'ai vu|Betrekkelijk voornaamwoord|grammar|fr-relative
+Si j'aurais le temps, je viendrais.|Si j'aurais le temps|Si j'avais le temps|Conditionnel|conjugation|fr-ifclause
+Il faut que je vais à la banque.|Il faut que je vais|Il faut que j'aille|Subjonctif|conjugation|fr-subjunctive
+C'est le livre que j'ai besoin.|le livre que j'ai besoin|le livre dont j'ai besoin|Pronom relatif|grammar|fr-dont
+J'ai oublié à fermer la porte.|oublié à fermer|oublié de fermer|Vast voorzetsel|preposition|fr-verbprep
+Il chante bon.|Il chante bon|Il chante bien|Adverbe|grammar|fr-adverb
+Je sais pas.|Je sais pas|Je ne sais pas|Ontkenning|grammar|x
+Je suis excité de venir.|Je suis excité|Je suis content|Woordkeuze|word_choice|-

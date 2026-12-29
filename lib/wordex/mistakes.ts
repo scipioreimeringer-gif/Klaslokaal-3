@@ -10,6 +10,7 @@ import {mistakeFocus, NOT_GRAMMAR, termKeys} from '../grammarFocus.ts';
 import {posOf} from '../vocab/forms.ts';
 import {verbOf, type Word} from './plan.ts';
 import {FIXED_LANGS} from './langs.ts';
+import {cutFr, topicOfFr} from './mistakesFr.ts';
 import {allForms} from './ptverb.ts';
 import {TOPICS, type TopicCode} from './topics.ts';
 
@@ -64,6 +65,7 @@ const SUB = /(^| )(omdat|dat|terwijl|hoewel|zodat|voordat|nadat|totdat|doordat|w
 const SUBJECT = /^(ik|jij|je|u|hij|zij|ze|wij|we|jullie|het|dit|dat|de|een|mijn|jouw|zijn|haar|ons|onze|hun|en|maar|want|dus|of|wie|wat|waar|wanneer|hoe|waarom|welke?)$/;
 /** The topic of the exercises that practises this mistake; null = not one of them (pronunciation, spelling …). */
 export function topicOf(e: Pick<Err, 'original' | 'corrected' | 'category' | 'category_key'>, lang = 'nl'): TopicCode | null {
+  if (lang === 'fr') return topicOfFr({...e, category: (e as {rule?: string}).rule || e.category});   // v217
   if (lang === 'pt') return topicOfPt(e); if (lang === 'en') return topicOfEn(e);
   if (NOT_GRAMMAR.has(e.category_key)) return null;
   const c = String(e.category || '').toLowerCase(), terms = termKeys(c);
@@ -86,7 +88,7 @@ export function wordsIn(e: Pick<Err, 'original' | 'corrected'>, topic: TopicCode
   if (topic === 'nl-inversion' || topic === 'nl-subclause' || topic === 'nl-negation') return [];
   if (topic.startsWith('pt-')) { const said = new Set(normAnswer(e.corrected).split(' ')), first = (s: string) => normAnswer(s).replace(/^(o|a|os|as|um|uma) /, '');
     return words.filter(w => { const t = first(w.term); return said.has(t) || /^\p{L}+[aei]r$/u.test(t) && allForms(t).some(f => said.has(f)); }).map(w => w.id); }
-  const L = FIXED_LANGS[topic.slice(0, 2)]; if (L) { const said = ` ${normAnswer(e.corrected)} `; return words.filter(w => { const t = normAnswer(w.term).replace(L.small, ''); return !!t && [t, ...(/ /.test(t) ? [] : L.forms(t))].some(f => said.includes(` ${f} `)); }).map(w => w.id); }   // v199
+  const L = FIXED_LANGS[topic.slice(0, 2)]; if (L) { const said = ` ${L.lang === 'fr' ? cutFr(e.corrected).join(' ') : normAnswer(e.corrected)} `; return words.filter(w => { const t = normAnswer(w.term).replace(L.small, ''); return !!t && [t, ...(/ /.test(t) ? [] : L.forms(t))].some(f => said.includes(` ${f} `)); }).map(w => w.id); }   // v199
   const d = diffSpan(e.original, e.corrected), all = normAnswer(e.corrected).split(' ').filter(Boolean), changed = d.to.split(' ').filter(Boolean);
   if (topic === 'nl-article') {
     const nouns = words.filter(w => posOf(w.grammar, w.pos) === 'noun');

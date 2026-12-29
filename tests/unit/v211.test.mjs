@@ -8,6 +8,7 @@ import {inOwnLanguage, meaningIn, meaningWords, ownGlosses} from '../../lib/word
 import {NL_WORDS} from '../../lib/wordex/bankNlWords.ts';
 import {PT_WORDS} from '../../lib/wordex/bankPt.ts';
 import {EN} from '../../lib/wordex/bankEn.ts';
+import {FR} from '../../lib/wordex/bankFr.ts';
 import {toRedo, wordExercise} from '../../lib/wordex/session.ts';
 import {googleLink, okTime, reminderFile, span} from '../../lib/reminder.ts';
 const read = f => readFileSync(new URL('../../' + f, import.meta.url), 'utf8');
@@ -33,7 +34,7 @@ test('the overview counts the first answers of the last 14 days; often is at lea
 });
 
 test('every word with a fixed sentence has a meaning in every language', () => {
-  for (const [lang, words, into] of [['nl', NL_WORDS, ['pt', 'es', 'fr', 'de']], ['pt', PT_WORDS, ['nl', 'en', 'es', 'fr', 'de']], ['en', EN.words, ['pt', 'es', 'fr', 'de']]]) {
+  for (const [lang, words, into] of [['nl', NL_WORDS, ['pt', 'es', 'fr', 'de']], ['pt', PT_WORDS, ['nl', 'en', 'es', 'fr', 'de']], ['en', EN.words, ['pt', 'es', 'fr', 'de']], ['fr', FR.words, ['en', 'pt', 'es', 'de']]]) {
     assert.deepEqual(new Set(meaningWords(lang)), new Set(words.map(b => b.word.toLowerCase())));
     for (const b of words) for (const l of into) assert.ok(meaningIn(lang, b.word, l), `${b.word} ${l}`); }
 });

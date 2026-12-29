@@ -1,6 +1,8 @@
 // v99: homepage classroom picture from the owner's design (example lesson per interface language) + translation scan fixes.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {FR} from '../../lib/wordex/bankFr.ts';
+import {TOPICS} from '../../lib/wordex/topics.ts';
 import {readFileSync, existsSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import path from 'node:path';
@@ -32,7 +34,9 @@ test('sign-up button says "create account" (Registreren means "record" in paymen
 
 test('French uses "vous" throughout (no mixed tu/vous)', () => {
   const M = Object.values(mod('lib/i18n/messages.ts')).find(v => v && typeof v === 'object' && Object.keys(v).length > 100);
-  const bad = Object.entries(M).filter(([, r]) => /(^|[\s(’'])(tu|ton|ta|tes|toi)(?=[\s,.!?;:)]|$)|\bt’/i.test(r[3])).map(([k, r]) => r[3]);
+  // v217: an explanation of French grammar names the forms themselves (je, tu, il); it does not speak to the learner
+  const grammar = new Set([...Object.values(FR.rules).map(r => r.why), ...TOPICS.filter(t => t.lang === 'fr').map(t => t.title)]);
+  const bad = Object.entries(M).filter(([k, r]) => !grammar.has(k) && /(^|[\s(’'])(tu|ton|ta|tes|toi)(?=[\s,.!?;:)]|$)|\bt’/i.test(r[3])).map(([k, r]) => r[3]);
   assert.deepEqual(bad, []);
 });
 
