@@ -12,6 +12,10 @@ const TFN = new Set(['t', 'tt', 'tx', 'T']);
 
 /** Texts passed to t() through a variable (tab labels, field labels, server messages). */
 export const DYNAMIC = [
+  // v214 the exercise on the homepage (lib/landing/tryIt.ts)
+  "Bij gaan gebruik je zijn: ik ben gegaan.", "Begint de zin met een tijd, dan komt het werkwoord vóór de persoon.", "Het is het huis. Na een krijgt het woord dan geen -e.", "Bij een beroep gebruik je ser: eu sou.", "Bij nós eindigt het werkwoord op -mos.", "Het is o Brasil. Em en o worden samen no.", "Yesterday is voorbij. De verleden tijd van go is went.", "Bij he, she en it gebruik je doesn't.", "Child heeft een eigen meervoud: children.",
+  // v200/v213 why AI is off (lib/server/ai.ts)
+  'AI staat uit voor deze leerling. De leerling kan dit aanzetten bij Instellingen.',
   // v207 the daily session (lib/wordex/session.ts, app/api/word-exercises/fill)
   'Schrijf het woord bij deze betekenis.', 'Voer eerst supabase/v207.sql uit.', 'Kort', 'Gewoon', 'Lang', 'Woorden invullen',
   // v175 notifications (lib/notifications.ts)

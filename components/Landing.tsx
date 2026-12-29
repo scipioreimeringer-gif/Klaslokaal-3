@@ -5,6 +5,7 @@ import Link from 'next/link';
 import {ArrowRight,BookOpen,CalendarDays,Check,ClipboardCheck,GraduationCap,Lock,MessageCircleMore,Mic,PenLine,Presentation,Sparkles,Target,TrendingUp,Video} from 'lucide-react';
 import {useLanguage} from './I18n';
 import {LESSON_DEMO,parts} from '../lib/landing/lessonDemo';
+import {LandingTry} from './LandingTry';
 import {PublicFooter,PublicHeader} from './PublicSite';
 import {t} from '../lib/i18n';
 
@@ -63,6 +64,11 @@ export function Landing(){
     <h2>{t("Alles wat je nodig hebt voor goede taallessen")}</h2>
     <p className="lp-sub">{t("Van de live les tot de oefening van morgen: alles sluit op elkaar aan.")}</p>
     <div className="lp-features">{FEATURES.map(f=><article key={f.title} className={'lp-card tone-'+f.tone}><span className="lp-icon"><f.icon size={22}/></span><h3>{t(f.title)}</h3><p>{t(f.text)}</p></article>)}</div>
+   </div></section>
+
+   <section className="lp-section lp-try" id="proberen"><div className="pub-wrap lp-try-in">
+    <div><h2>{t("Probeer zelf een oefening")}</h2><p className="lp-sub">{t("Drie korte vragen, zonder account. Zo voelt een oefenronde.")}</p></div>
+    <LandingTry/>
    </div></section>
 
    <section className="lp-section alt" id="voor-wie"><div className="pub-wrap">

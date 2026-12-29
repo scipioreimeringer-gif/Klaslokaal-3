@@ -56,7 +56,7 @@ test('"✨ Woorden" (canvas): infinitive, singular + article, adjective base for
 test('teacher/admin only: server checks the role; student never sees the AI buttons', () => {
   const ai = read('pages/api/ai.js');
   assert.match(ai, /data\.role === "teacher" \|\| data\.role === "admin"/);
-  assert.match(ai, /if \(!passOk && !\(await isSupabaseTeacher\(req\)\)\) return res\.status\(401\)/);
+  assert.match(ai, /if \(!\(await isSupabaseTeacher\(req\)\)\) return res\.status\(401\)/);
   assert.match(read('app/api/vocab/detect/route.ts'), /if \(role !== 'teacher'\) throw new HttpError\(403/);
   assert.match(read('app/api/ai/tidy/route.ts'), /if \(role !== 'teacher'\) throw new HttpError\(403/);
   const html = read('public/legacy/index.html');

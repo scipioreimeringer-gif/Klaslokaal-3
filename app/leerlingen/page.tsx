@@ -3,7 +3,8 @@ import {useCallback,useEffect,useMemo,useRef,useState,Suspense} from 'react';
 import {Sel} from '../../components/Dropdown';
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
-import {Video,Link2,ArrowLeft,Plus,FileText,UserCheck,UserX,Info,X,UsersRound,Languages as LangIcon,Ticket} from 'lucide-react';
+import {Video,Link2,ArrowLeft,Plus,FileText,UserCheck,UserX,Info,X,UsersRound,Languages as LangIcon,Ticket,Users} from 'lucide-react';
+import {PageIcon} from '../../components/PageIcon';
 import Nav from '../../components/Nav';
 import {useAuth} from '../../components/Auth';
 import {StudentWorkspace} from '../../components/StudentData';
@@ -127,7 +128,7 @@ function StudentsPage(){
  const levels=listed.map(s=>levelOf(s.level)),lvl=levels.includes(levelFilter)?levelFilter:'all',q=listed.length>8?find.trim().toLowerCase():'';
  const found=listed.filter(s=>(lvl==='all'||levelOf(s.level)===lvl)&&(!q||s.name.toLowerCase().includes(q)));
  return <>
-  <div className="page-head"><div><h1>{t("Mijn leerlingen")}</h1><p className="muted">{t("Elke leerling heeft een eigen klaslokaal met bord, notities, woorden, huiswerk en opnames.")}</p></div>
+  <div className="page-head ph tone-violet"><PageIcon icon={Users}/><div><h1>{t("Mijn leerlingen")}</h1><p className="muted">{t("Elke leerling heeft een eigen klaslokaal met bord, notities, woorden, huiswerk en opnames.")}</p></div>
    {!(adding||wantNew||trialForm)&&<div className="row"><button className="button secondary" onClick={()=>setTrialForm(true)}><Ticket size={16}/> {t('Proefles')}</button><button className="button" onClick={()=>{setAdding(true);setTimeout(()=>nameRef.current?.focus(),0)}}><Plus size={16}/> {t("Leerling toevoegen")}</button></div>}</div>
   {trialForm&&!adding&&!wantNew&&user&&<TrialForm teacher={user.id} onClose={()=>setTrialForm(false)} onMade={()=>void load()}/>}
   {message&&<p className="muted" role="status">{message}</p>}

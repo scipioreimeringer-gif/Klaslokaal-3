@@ -36,7 +36,7 @@ function ChoicesForm({start,onSaved,button}:{start:Choices|null;onSaved:()=>void
    <label className="choice-check"><input type="checkbox" checked={ok} onChange={e=>setOk(e.target.checked)}/><span>{t('Ik ben de ouder of voogd en vind het goed dat deze leerling Lingavio gebruikt.')}</span></label></div>}
   <fieldset><legend>{t('Mag Lingavio AI gebruiken voor je oefeningen?')}</legend>
    <p className="muted small">{t('Woorden, antwoorden, huiswerk en lesnotities gaan dan naar OpenAI, een Amerikaans bedrijf. Daarmee maakt Lingavio vertalingen, oefeningen en feedback. Je naam wordt vervangen waar Lingavio die herkent.')}</p>
-   {pick('ai',ai===true,()=>setAi(true),t('Ja, dat mag'))}{pick('ai',ai===false,()=>setAi(false),t('Nee, zonder AI'),t('Je lessen, huiswerk en de vaste oefeningen blijven gewoon werken.'))}</fieldset>
+   {pick('ai',ai===true,()=>setAi(true),t('Ja, dat mag'),t('Dit werkt zodra je docent je heeft toegevoegd aan Lingavio.'))}{pick('ai',ai===false,()=>setAi(false),t('Nee, zonder AI'),t('Je lessen, huiswerk en de vaste oefeningen blijven gewoon werken.'))}</fieldset>
   <p className="muted small">{t('Voor een lesopname vraagt je docent altijd apart toestemming.')} <Link href="/privacy">{t('Privacybeleid')}</Link></p>
   <button className="button" type="submit" disabled={!ready||busy}>{button}</button>{msg&&<p role="status" className="muted">{msg}</p>}
  </form>

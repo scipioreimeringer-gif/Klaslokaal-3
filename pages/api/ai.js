@@ -63,7 +63,7 @@ Schrijf in eenvoudig Nederlands dat past bij het niveau van de leerling (bij A0/
 Opbouw: begroeting met de naam, wat we vandaag deden (2 tot 4 korte punten), de nieuwe woorden (maximaal 10, met betekenis), het huiswerk, een korte positieve afsluiting. Onderteken met "Scip".
 Gebruik geen gedachtestreepjes (geen — of –). Gebruik geen markdown-koppen, alleen eenvoudige opsommingstekens zoals "-" aan het begin van een regel. Verzin niets wat niet in de notities staat.`;
 
-// v27: besides the old classroom password, accept a logged-in TeachyRooms
+// v27: accept a logged-in TeachyRooms
 // teacher (Supabase session token). The role is read from the database with
 // the user's own token, so RLS applies.
 async function isSupabaseTeacher(req) {
@@ -82,9 +82,8 @@ async function isSupabaseTeacher(req) {
 
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
-  const p = process.env.KLAS_PASSWORD;
-  const passOk = !!p && req.headers["x-klas-pass"] === p;
-  if (!passOk && !(await isSupabaseTeacher(req))) return res.status(401).json({ error: "wachtwoord" });
+  // v213: the old classroom password no longer opens AI; only an approved teacher who is logged in does.
+  if (!(await isSupabaseTeacher(req))) return res.status(401).json({ error: "wachtwoord" });
   if (!process.env.OPENAI_API_KEY) return res.status(500).json({ error: "AI staat nog niet aan: zet OPENAI_API_KEY in Vercel" });
   if (req.method !== "POST") return res.status(405).json({ error: "methode niet toegestaan" });
   try {

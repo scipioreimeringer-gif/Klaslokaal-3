@@ -1,7 +1,8 @@
 'use client';
 // v175: all notifications, also the ones that were read: unread first, then earlier ones. 40 at a time.
 import {useCallback, useEffect, useState} from 'react';
-import {CheckCheck, CheckCircle2} from 'lucide-react';
+import {Bell, CheckCheck, CheckCircle2} from 'lucide-react';
+import {PageIcon} from './PageIcon';
 import {supabase} from '../lib/supabase';
 import {t} from '../lib/i18n';
 import {NOTE_KINDS, notesFor, type Notification} from '../lib/notifications';
@@ -23,7 +24,7 @@ export function NotesPage() {
   const list = withRead(notesFor(rows || [], mode, new Set(studentLinks.map(l => l.id)))), fresh = list.filter(n => !n.read_at), old = list.filter(n => n.read_at), who = useWho(list), now = Date.now();
   async function markAll() { setBusy(true); const ok = await readAll(fresh, mode === 'student'); setBusy(false); setErr(ok ? '' : t('Opslaan is niet gelukt. Probeer het opnieuw.')); }
   const part = (l: Notification[]) => <ul className="notes-list">{l.map(n => <li key={n.id}><NoteRow n={n} who={who(n)} now={now}/></li>)}</ul>;
-  return <section className="notes-page"><header className="notes-top"><h1>{t('Meldingen')}</h1>{fresh.length > 0 && <button type="button" className="button secondary" disabled={busy} onClick={() => void markAll()}><CheckCheck size={16} aria-hidden/> {t('Alles als gelezen markeren')}</button>}</header>
+  return <section className="notes-page"><header className="notes-top page-head ph tone-violet"><PageIcon icon={Bell}/><h1>{t('Meldingen')}</h1>{fresh.length > 0 && <button type="button" className="button secondary" disabled={busy} onClick={() => void markAll()}><CheckCheck size={16} aria-hidden/> {t('Alles als gelezen markeren')}</button>}</header>
     {err && <p className="notice" role="alert">{err}</p>}
     {!rows ? !err && <div className="loader small"/> : <>
       <section className="card"><h2>{t('Ongelezen')}{fresh.length > 0 && <span className="chip-count">{fresh.length}</span>}</h2>{fresh.length ? part(fresh) : <p className="bell-calm" role="status"><CheckCircle2 size={20} aria-hidden/> {t('Je bent helemaal bij!')}</p>}</section>

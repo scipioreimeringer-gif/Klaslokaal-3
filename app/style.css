@@ -2902,3 +2902,78 @@ html body .route-between .button{justify-self:center}
  .lvl-list li>.grow{flex:1 1 calc(100% - 50px)}.lvl-list li>.trs{flex:1 1 100%}.lvl-list li>.trs .trs-btn{width:100%;min-height:42px}
 }
 @media(min-width:900px){.lp-class-tabs span:not(.on) svg{display:none}.lp-class-tabs span.on svg{flex:none}}
+
+/* === v214 (owner: some things look a bit dull): one coloured head per page, the next lesson on top of Klaslokaal, one card per teacher,
+   payments by what they mean, livelier flashcards, and an exercise to try on the homepage === */
+.ph.page-head{position:relative;overflow:hidden;align-items:center;flex-wrap:wrap;gap:12px 16px;margin-bottom:16px;padding:16px 20px;border:1px solid color-mix(in srgb,var(--tc) 20%,#fff);border-radius:20px;background:linear-gradient(115deg,#fff 5%,var(--tb) 62%,color-mix(in srgb,var(--tc) 20%,#fff))}
+.ph.page-head::before,.ph.page-head::after{content:'';position:absolute;z-index:0;border-radius:50%;background:var(--tc);opacity:.09;pointer-events:none}
+.ph.page-head::before{width:150px;height:150px;right:-34px;top:-70px}.ph.page-head::after{width:76px;height:76px;right:122px;bottom:-44px}
+.ph.page-head>*{position:relative;z-index:1}.ph.page-head>.ph-ic+*{flex:1 1 260px;min-width:0}
+.ph-ic{display:grid;place-items:center;flex:none;width:54px;height:54px;border-radius:17px 17px 17px 5px;color:#fff;background:linear-gradient(140deg,var(--tc),color-mix(in srgb,var(--tc) 72%,#0C4853));box-shadow:0 6px 14px color-mix(in srgb,var(--tc) 28%,transparent)}
+.ph.page-head h1{margin:0;padding:0}.ph.page-head h1::after{display:none}.ph.page-head p{margin:2px 0 0;max-width:62ch}.ph.page-head .eyebrow-dark{margin:0;color:color-mix(in srgb,var(--tc) 72%,#000)}
+@media(max-width:640px){.ph.page-head{gap:10px 12px;padding:12px 14px;border-radius:18px;margin-bottom:12px}.ph.page-head>.ph-ic+*{flex-basis:calc(100% - 62px)}.ph-ic{width:44px;height:44px;border-radius:14px 14px 14px 4px}.ph-ic svg{width:22px;height:22px}.ph.page-head p.muted{font-size:13.5px;line-height:1.4}.ph.page-head>.row{width:100%}.ph.page-head>.row .button{flex:1;padding-inline:10px}}
+.ph-empty{border:1px dashed color-mix(in srgb,var(--tc) 45%,#fff);border-radius:20px;background:var(--tb);padding:36px 18px}.ph-empty>svg{width:64px;height:64px;padding:16px;border-radius:20px;background:#fff;color:var(--tc)}
+
+:is(.ph,.lp-features .lp-card).tone-gold :is(.ph-ic,.lp-icon){background:linear-gradient(140deg,#efae35,#c7801a)}
+
+/* Klaslokaal */
+@media(min-width:641px){.room-grid{grid-template-columns:repeat(auto-fill,minmax(310px,1fr))}}
+.room-top{margin-bottom:16px}.room-top .nl2{padding:18px 20px;border-radius:20px}.room-flag{display:grid;place-items:center;flex:none;width:46px;height:46px;border-radius:14px;background:#fff;box-shadow:0 1px 5px rgba(12,72,83,.14)}
+.room-top .nl2-count{font-size:15px;color:#F5C85B}
+.room-top .nl2-empty .muted{margin:0}
+@media(min-width:700px){.room-top .nl2:not(:has(.nl2-empty)){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 24px}.room-top .nl2-top{grid-column:1/-1}.room-top .nl2>:not(.nl2-top):not(.nl2-open){grid-column:1}.room-top .nl2-open{grid-column:2;grid-row:2/span 3;align-self:center;margin:0;min-height:50px;padding:12px 24px;font-size:15.5px}}
+.room-card{transition:transform .16s,box-shadow .16s}.room-card:hover{transform:translateY(-2px)}
+
+/* Mijn docenten */
+.mt-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px;margin-bottom:14px}.mt-list .card+.card{margin-top:0}.mt-list .mt-card:only-child{max-width:760px}
+.mt-card{display:grid;gap:12px;align-content:start}.mt-top{display:flex;align-items:center;gap:14px}html body .mt-top h2{margin:0;font-size:20px;overflow-wrap:anywhere}.mt-top small{color:var(--muted);font-size:13.5px}
+.mt-card ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}.mt-card li{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:var(--teal-50)}
+.mt-main{flex:1;min-width:0}.mt-main strong{display:block;font-size:15px}.mt-main small{display:flex;align-items:center;gap:5px;color:var(--ink-2);font-size:13px}.mt-main:hover strong{text-decoration:underline}
+@media(max-width:560px){.mt-card li{flex-wrap:wrap;gap:8px 10px;padding:12px}.mt-card .mt-main{flex-basis:calc(100% - 90px)}.mt-card .button.small{order:3;flex:1 1 100%;min-height:42px;justify-content:center}.mt-card .iconbtn{order:2}}
+
+/* Betalingen of the learner */
+.my-pay{display:grid;gap:14px;max-width:860px}.my-pay .card+.card{margin-top:0}
+.mp-sum{display:flex;flex-wrap:wrap;align-items:center;gap:14px 16px;padding:18px 20px;border:1px solid color-mix(in srgb,var(--tc) 28%,#fff);border-radius:20px;background:linear-gradient(120deg,var(--tb),#fff)}
+.mp-ic{display:grid;place-items:center;flex:none;width:56px;height:56px;border-radius:50%;background:#fff;color:var(--tc);box-shadow:0 2px 8px rgba(12,72,83,.1)}
+.mp-sum>div{flex:1 1 200px;display:grid;gap:1px}.mp-sum small{font-weight:650;font-size:13px;color:color-mix(in srgb,var(--tc) 70%,#000)}.mp-sum b{font-family:var(--font-display),var(--font-sans),sans-serif;font-size:27px;line-height:1.2;font-variant-numeric:tabular-nums}.mp-sum div>span{color:var(--ink-2)}
+.mp-credit{display:flex;align-items:center;gap:7px;margin:0;padding:8px 13px;border-radius:99px;background:#fff;font-weight:600;font-size:13.5px}
+.mp-group{display:grid;gap:10px}html body .mp-group h2{margin:0;font-size:17px}.mp-group h2 small{color:var(--muted);font-weight:600}.mp-group p{margin:0}.mp-group>.linklike{justify-self:start;min-height:40px}
+.mp-group ul{list-style:none;margin:0;padding:0;display:grid}.mp-group li{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.mp-group li:first-child{border-top:0}
+.mp-day{display:grid;flex:none;width:44px;border-radius:11px;overflow:hidden;background:#fff;text-align:center;box-shadow:0 1px 5px rgba(12,72,83,.16)}.mp-day i{padding:2px 0;background:var(--petrol-700);color:#fff;font-style:normal;font-size:12px;font-weight:650;line-height:1.25}.mp-day b{padding:2px 0 4px;font-size:18px;line-height:1.2;font-variant-numeric:tabular-nums}
+.mp-group .grow>b{display:flex;align-items:center;gap:7px}.mp-group .grow>small{display:block;color:var(--muted);font-size:13px}.mp-price{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}.mp-group .pay-chip{align-items:center;gap:4px}.mp-group .button.small{min-height:40px}
+.mp-short{display:none}.mp-hist>summary{cursor:pointer;font-weight:650}
+@media(max-width:560px){.mp-group li{flex-wrap:wrap}.mp-group .grow{flex:1 1 calc(100% - 140px)}.mp-group li>.button{flex:1 1 100%}.mp-group li>.button.secondary{flex:none;margin-left:56px}.mp-long{display:none}.mp-short{display:inline!important}.mp-group li>.pay-chip{margin-left:56px}.mp-sum b{font-size:24px}}
+
+/* flashcards: in the middle, as a small pile, one colour per card */
+.route .game,.oef-play .game,.dp-page .game{margin-inline:auto;width:100%}.game:has(.fc-deck){margin-inline:auto;width:100%}.game:has(.fc-deck) .pr-intro{text-align:center;margin:0}
+.fc-deck{position:relative;display:grid;margin:2px 4px 18px;isolation:isolate}
+.fc-deck::before,.fc-deck::after{content:'';position:absolute;z-index:-1;inset:0;border-radius:22px;border:1px solid rgba(12,72,83,.08)}.fc-deck::before{inset:8px 2% -8px;background:#e3f1ee}.fc-deck::after{z-index:-2;inset:16px 4% -16px;background:#d3e8e4}
+.fc-deck .flipcard{--c1:#d9f2ee;--c2:#0f8f86;width:100%;height:min(260px,36vh);min-height:180px;animation:fc-in .28s cubic-bezier(.2,.8,.2,1)}.fc-deck .fc-1{--c1:#e8e4fc;--c2:#5f56c2}.fc-deck .fc-2{--c1:#fdeccb;--c2:#94600c}.fc-deck .fc-3{--c1:#ffe2d8;--c2:#b84a31}
+.fc-deck .flipcard .face{border-radius:22px}.fc-deck .front{background:linear-gradient(145deg,#fff 25%,var(--c1))}.fc-deck .back{background:linear-gradient(145deg,var(--c2),color-mix(in srgb,var(--c2) 78%,#0C4853))}.fc-deck .flipcard strong{font-size:clamp(26px,5vw,36px);line-height:1.2}.fc-deck .front small{color:var(--ink-2);opacity:1}.fc-deck .back small{opacity:.95}
+.fc-answer{display:grid;grid-template-columns:1fr 1fr;gap:12px}.fc-answer .button{min-height:50px;font-size:15px;border-radius:14px}
+@keyframes fc-in{from{opacity:0;transform:translateY(12px)}}
+@media(prefers-reduced-motion:reduce){.fc-deck .flipcard{animation:none}.room-card,.lp-card{transition:none}.room-card:hover,.lp-card:hover{transform:none}}
+@media(max-width:640px){.route .fc-deck .flipcard{height:170px;min-height:0}}
+
+/* Agenda on a phone: a day without anything is one line */
+@media(max-width:640px){.agenda-grid.week .agenda-day:not(.today):has(>.agenda-none){flex-direction:row;align-items:center;justify-content:space-between;padding-block:7px;background:rgba(255,255,255,.6);box-shadow:none}.agenda-grid.week .agenda-day:not(.today):has(>.agenda-none) .agenda-dhead{margin:0;border:0;padding:0}.agenda-grid.week .agenda-day .agenda-none{margin:0}}
+/* Mijn lessen on a phone: the languages and the facts each on one line that scrolls sideways */
+@media(max-width:640px){.lang-hero{gap:12px}.lang-hero>.flag,.lang-hero>img,.lang-hero>svg{width:40px}.lang-hero .eyebrow-dark{display:none}.lang-hero>.grow{flex:1 1 0}.lang-hero .sd-pills{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:2px 0}.lang-hero .sd-pills>*{flex:none}}
+.k-unknown{--kc:#20645f;--ki:#0f9a90;--kb:#e2f4f1}
+
+/* homepage */
+.lp-features .lp-card{--tc:var(--tone-teal);--tb:var(--tone-teal-bg);border-color:color-mix(in srgb,var(--tc) 20%,#fff);background:linear-gradient(155deg,var(--tb),#fff 70%);transition:transform .18s,box-shadow .18s}.lp-features .lp-card:hover{transform:translateY(-3px);box-shadow:0 14px 30px rgba(12,72,83,.11)}
+.lp-features .tone-violet{--tc:var(--tone-violet);--tb:var(--tone-violet-bg)}.lp-features .tone-blue{--tc:var(--tone-blue);--tb:var(--tone-blue-bg)}.lp-features .tone-gold{--tc:var(--tone-gold);--tb:var(--tone-gold-bg)}.lp-features .tone-green{--tc:var(--tone-green);--tb:var(--tone-green-bg)}
+.lp-features .lp-card .lp-icon{color:#fff;background:linear-gradient(140deg,var(--tc),color-mix(in srgb,var(--tc) 72%,#0C4853))}
+.lp-try{padding-top:0}.lp-try-in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);align-items:center;gap:24px 48px}.lp-try .lp-sub{margin:0}
+.lt{display:grid;gap:12px;min-width:0}.lt-langs{display:flex;flex-wrap:wrap;gap:8px}.lt-langs button{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 15px;border:1px solid var(--line-2);border-radius:99px;background:#fff;font-weight:600}.lt-langs button[aria-pressed=true]{border-color:var(--petrol-800);background:var(--petrol-800);color:#fff}
+.lt-card{display:grid;align-content:start;gap:18px;min-height:300px;padding:26px 28px;border-radius:24px;color:#fff;background:linear-gradient(118deg,#5a4bd0,#3f62b4 52%,#0c7a72);box-shadow:0 14px 32px rgba(74,62,170,.22)}
+.lt-q{margin:0;font-size:clamp(21px,2.4vw,27px);line-height:1.5;font-weight:600}.lt-q b{display:inline-block;min-width:76px;padding:0 12px;border-radius:12px;background:rgba(255,255,255,.2);text-align:center}.lt-q b.full{background:#fff;color:var(--petrol-800)}
+.lt-opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.lt-opts button{min-height:52px;padding:8px;border:0;border-radius:14px;background:#fff;color:var(--petrol-800);font-size:17px;font-weight:650;box-shadow:0 4px 0 rgba(6,30,60,.28);transition:transform .12s,box-shadow .12s}.lt-opts button:not(:disabled):hover{transform:translateY(-2px)}.lt-opts button:not(:disabled):active{transform:translateY(3px);box-shadow:none}.lt-opts button:disabled{cursor:default;opacity:.55;box-shadow:none}
+.lt-opts .right:disabled{opacity:1;background:#c9f3dd;color:#0f5a37}.lt-opts .not:disabled{opacity:1;background:#fdebc4;color:#6b4a07}
+.lt-foot{display:flex;flex-wrap:wrap;align-items:center;gap:12px;min-height:48px}.lt-foot p{flex:1 1 240px;margin:0;font-size:15.5px}.lt .lt-card .button{min-height:48px;background:#F5C85B;color:#3d2c02;border-color:transparent;box-shadow:none}.lt .lt-card .button.secondary{background:rgba(255,255,255,.16);color:#fff}
+.lt-end{display:grid;gap:12px;justify-items:center;align-self:center;text-align:center;padding:14px 0}.lt-end>b{font-size:28px}.lt-end p{margin:0;max-width:40ch;font-size:16px}
+@media(max-width:960px){.lp-try-in{grid-template-columns:minmax(0,1fr)}}@media(max-width:640px){.lt-card{padding:20px 16px;border-radius:20px}.lt-langs button{padding:0 12px;font-size:14px}.lt-opts button{font-size:16px}.lt-foot .button{width:100%}}
+@media(prefers-reduced-motion:reduce){.lt-opts button{transition:none}}
+/* the waiting text on the violet card of Oefenen was dark on violet */
+html body .sd-daily.sd-wait small{color:#fff;font-size:14.5px;font-weight:600}

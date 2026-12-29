@@ -36,7 +36,7 @@ export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   const conf = redisConf();
   if (req.method === "GET" && req.query && req.query.ping !== undefined) {
-    return res.status(200).json({ ok: true, storage: !!conf, password: !!process.env.KLAS_PASSWORD, ai: !!process.env.OPENAI_API_KEY });
+    return res.status(200).json({ ok: true, storage: !!conf, password: !!process.env.KLAS_PASSWORD, ai: false /* v213: AI only with a teacher's login, not with the old password */ });
   }
   if (!authed(req)) return res.status(401).json({ error: "wachtwoord" });
   if (!conf) return res.status(500).json({ error: "Opslag is nog niet gekoppeld in Vercel" });
