@@ -3,7 +3,7 @@ import {App} from '@capacitor/app';
 import {Browser} from '@capacitor/browser';
 import {LocalNotifications} from '@capacitor/local-notifications';
 
-const SITE = 'https://www.lingavio.com', LOGIN = 'lingavio://login', REMINDER = 1, KEY = 'lingavio-reminder';
+const SITE = 'https://www.lingavio.com', LOGIN = 'lingavio://login';
 
 // The pages are in the app; the server routes stay on the website.
 const webFetch = window.fetch.bind(window);
@@ -19,18 +19,23 @@ void App.addListener('appUrlOpen', ({url}) => {
   else window.location.replace('/login');
 });
 
+// A tapped message opens its page: only the two pages the messages are about.
+void LocalNotifications.addListener('localNotificationActionPerformed', ({notification}) => {
+  const path = (notification.extra as {path?: string} | undefined)?.path;
+  if (path === '/agenda' || path === '/oefenen') window.location.assign(path);
+});
+
+let planning: Promise<void> = Promise.resolve();
 window.LingavioApp = {
   site: SITE, login: LOGIN,
   open: url => Browser.open({url, presentationStyle: 'popover'}),
-  reminder: {
-    async get() { const {notifications} = await LocalNotifications.getPending(); return notifications.some(n => n.id === REMINDER) ? localStorage.getItem(KEY) : null; },
-    async set(time, title, body) {
-      await LocalNotifications.cancel({notifications: [{id: REMINDER}]});
-      if (!time) { localStorage.removeItem(KEY); return true; }
-      if ((await LocalNotifications.requestPermissions()).display !== 'granted') return false;
-      const [hour, minute] = time.split(':').map(Number);
-      await LocalNotifications.schedule({notifications: [{id: REMINDER, title, body, schedule: {on: {hour, minute}, repeats: true}}]});
-      localStorage.setItem(KEY, time); return true;
-    },
+  notices: {
+    async allowed(ask) { const now = (await LocalNotifications.checkPermissions()).display; return (ask && now !== 'granted' ? (await LocalNotifications.requestPermissions()).display : now) === 'granted'; },
+    // one after the other: two at the same time would leave messages of both
+    plan(list) { return planning = planning.catch(() => {}).then(async () => {
+      const {notifications} = await LocalNotifications.getPending();
+      if (notifications.length) await LocalNotifications.cancel({notifications: notifications.map(n => ({id: n.id}))});
+      if (list.length) await LocalNotifications.schedule({notifications: list.map((n, i) => ({id: i + 1, title: n.title, body: n.body, schedule: {at: new Date(n.at)}, extra: {path: n.path}}))});
+    }); },
   },
 };

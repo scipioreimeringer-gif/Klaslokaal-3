@@ -2977,3 +2977,6 @@ html body .route-between .button{justify-self:center}
 @media(prefers-reduced-motion:reduce){.lt-opts button{transition:none}}
 /* the waiting text on the violet card of Oefenen was dark on violet */
 html body .sd-daily.sd-wait small{color:#fff;font-size:14.5px;font-weight:600}
+
+/* v219: messages of the iPhone app */
+.notice-ask{margin-bottom:16px}.notice-ask .row{margin-top:12px}

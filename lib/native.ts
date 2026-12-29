@@ -2,12 +2,14 @@
 // the page starts; on the website it does not exist and everything here falls back to what it was.
 import type {Provider, SupabaseClient} from '@supabase/supabase-js';
 
+/** path: the page of the app that opens when the message is tapped. */
+export type AppNotice = {at: number; title: string; body: string; path: string};
 export type NativeApp = {
   /** The website: for links that are shared with somebody else. */ site: string;
   /** Start of the address that brings a sign-in back into the app. */ login: string;
   /** Google does not allow signing in inside an app's own page: this opens the system's browser sheet. */ open(url: string): Promise<void>;
-  /** Daily reminder on this phone ("HH:MM"), without a server. */
-  reminder: {get(): Promise<string | null>; set(time: string | null, title: string, body: string): Promise<boolean>};
+  /** Messages the phone shows by itself, without a server. plan() replaces everything that was planned before. */
+  notices: {allowed(ask: boolean): Promise<boolean>; plan(list: AppNotice[]): Promise<void>};
 };
 declare global { interface Window { LingavioApp?: NativeApp } }
 export const nativeApp = (): NativeApp | null => (typeof window === 'undefined' ? null : window.LingavioApp || null);
