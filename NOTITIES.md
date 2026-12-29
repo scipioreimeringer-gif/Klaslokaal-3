@@ -557,3 +557,11 @@ Wens eigenaar: per taal een nagemaakte les met grammaticafouten, die goed terugk
 - `lib/practice.ts`: ronde "Fouten verbeteren" met de hele zin, en eerst wat fout ging, dan wat nog nooit gevraagd is.
 - `lib/wordex/gameBank.ts`: spelletjes voor talen zonder eigen woordenbank. `bankIn` (meanings.ts): betekenissen in de taal van de leerling.
 - Geen SQL en geen AI.
+
+## v219 — Meldingen in de iPhone-app (29 december 2026)
+
+Wens eigenaar: meldingen voor een les die eraan komt, om een les te plannen en voor de dagelijkse oefeningen.
+- `lib/notices.ts` bepaalt wat en wanneer, `components/AppNotices.tsx` haalt de gegevens op en `mobile/src/app.ts` geeft ze aan de iPhone. De telefoon plant ze zelf: geen server, geen SQL, geen kosten. Op de website gebeurt er niets.
+- Les: een dag en een half uur van tevoren (ook voor de docent). Les plannen: 2 en 9 dagen na de laatste les als er geen nieuwe is. Oefenen: elke dag op de gekozen tijd, niet als het al gedaan is, wie de app niet opent krijgt ze steeds minder vaak en na 14 dagen niet meer.
+- De meldingen worden opnieuw gemaakt als de app opent of naar de achtergrond gaat. Wordt een les verzet terwijl de app dicht blijft, dan klopt de melding pas weer na het openen. Direct bericht bij een wijziging vraagt pushberichten via Apple en een server.
+- Geen namen in de tekst, want die kan op een vergrendeld scherm staan.

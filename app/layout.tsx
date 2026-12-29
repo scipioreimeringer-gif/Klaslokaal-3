@@ -4,6 +4,7 @@ import {Lexend,Bricolage_Grotesque} from 'next/font/google';
 import {AuthProvider,AuthGate} from '../components/Auth';
 import {LanguageProvider} from '../components/I18n';
 import {ErrorReporter} from '../components/ErrorReporter';
+import {NoticeSync} from '../components/AppNotices';
 // v88: Lexend (made for readability — text, buttons, forms) + Bricolage Grotesque (character — titles, big numbers, brand).
 // Both self-hosted by next/font (no requests to Google, no layout shift).
 const sans=Lexend({subsets:['latin','latin-ext'],display:'swap',variable:'--font-sans',weight:['400','500','600','700']});
@@ -15,4 +16,4 @@ export const viewport:Viewport={width:'device-width',initialScale:1,themeColor:'
 // of flashing the public landing page before the dashboard. Reads only whether the key exists, never its value.
 // v97: also restores the collapsed sidebar (html.side-min) before first paint, so it never flashes open.
 const SESSION_HINT="try{if(localStorage.getItem('teachy-side')==='collapsed')document.documentElement.classList.add('side-min')}catch(e){}try{var h=document.documentElement,u=location.href;if(/[?&#](code|access_token)=/.test(u))h.classList.add('has-session');else for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&/^sb-.*-auth-token$/.test(k)){h.classList.add('has-session');break}}}catch(e){}";
-export default function Layout({children}:{children:React.ReactNode}){return <html lang="nl" className={sans.variable+' '+display.variable} suppressHydrationWarning><head><script dangerouslySetInnerHTML={{__html:SESSION_HINT}}/></head><body><AuthProvider><ErrorReporter/><LanguageProvider><AuthGate>{children}</AuthGate></LanguageProvider></AuthProvider></body></html>}
+export default function Layout({children}:{children:React.ReactNode}){return <html lang="nl" className={sans.variable+' '+display.variable} suppressHydrationWarning><head><script dangerouslySetInnerHTML={{__html:SESSION_HINT}}/></head><body><AuthProvider><ErrorReporter/><LanguageProvider><NoticeSync/><AuthGate>{children}</AuthGate></LanguageProvider></AuthProvider></body></html>}

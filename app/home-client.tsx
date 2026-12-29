@@ -13,6 +13,7 @@ import {purgeExpired} from '../lib/learning';
 import {StatusChip} from '../components/Analysis';
 import {NextLessonPanel} from '../components/Agenda';
 import {rememberSpot,restoreSpot} from '../lib/backTo';
+import {NoticeInvite} from '../components/AppNotices';
 import {TeacherFigures,StudentHighlights} from '../components/TeacherOverview';
 import {AiQuality} from '../components/AiQuality';
 import {Earnings} from '../components/Earnings';
@@ -91,4 +92,4 @@ function TeacherHome(){
  </div>
 }
 
-export default function AppHome(){const {mode}=useAuth();return <Nav>{mode==='teacher'?<TeacherHome/>:<StudentOverview/>}</Nav>}
+export default function AppHome(){const {mode}=useAuth();return <Nav><NoticeInvite/>{mode==='teacher'?<TeacherHome/>:<StudentOverview/>}</Nav>}
