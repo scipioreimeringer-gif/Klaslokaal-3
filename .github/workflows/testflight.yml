@@ -10,7 +10,7 @@ concurrency: testflight
 jobs:
   upload:
     if: github.ref == 'refs/heads/main'
-    runs-on: xcode-27
+    runs-on: macos-26   # Xcode 26: fine for the App Store until April 2027; GitHub has too few machines with Xcode 27
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
