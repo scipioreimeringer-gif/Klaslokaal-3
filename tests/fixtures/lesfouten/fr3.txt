@@ -1,0 +1,23 @@
+# Derde les: gevorderde leerling.
+Les photos que j'ai pris sont belles.|Les photos que j'ai pris|Les photos que j'ai prises|Accord avec avoir|conjugation|fr-partagreement
+Quand je suis arrivé, le film a déjà commencé.|le film a déjà commencé|le film avait déjà commencé|Plus-que-parfait|conjugation|fr-pluperfect
+À ta place, je dirai la vérité.|je dirai la vérité|je dirais la vérité|Conditionnel présent|conjugation|fr-conditional
+Bien qu'il est malade, il travaille.|Bien qu'il est malade|Bien qu'il soit malade|Subjonctif|conjugation|fr-subjconj
+Je pense qu'il soit malade.|Je pense qu'il soit malade|Je pense qu'il est malade|Indicatif ou subjonctif|conjugation|fr-subjchoice
+La lettre a écrit par ma mère.|La lettre a écrit|La lettre a été écrite|Voix passive|conjugation|fr-passive
+Il m'a demandé qu'est-ce que je faisais.|qu'est-ce que je faisais|ce que je faisais|Discours indirect|grammar|fr-reported
+Je le leur ai donné, et le livre je leur l'ai rendu.|je leur l'ai rendu|je le leur ai rendu|Place des pronoms|word_order|fr-twopronouns
+Mon vélo est plus vieux que la tienne.|que la tienne|que le tien|Pronom possessif|grammar|fr-celui
+Elle apprend le français avec écouter la radio.|avec écouter la radio|en écoutant la radio|Gérondif|conjugation|fr-gerund
+Malgré il pleut, nous sortons.|Malgré il pleut|Bien qu'il pleuve|Conjonction de concession|grammar|fr-concession
+C'est la raison pour lequel je suis venu.|la raison pour lequel|la raison pour laquelle|Pronom relatif composé|grammar|fr-dont
+Je ne sais pas ce que se passe.|ce que se passe|ce qui se passe|Ce qui / ce que|grammar|fr-cequi
+Je m'intéresse pour l'histoire.|Je m'intéresse pour l'histoire|Je m'intéresse à l'histoire|Verbe + préposition|preposition|fr-verbprep
+Je fais ma voiture réparer.|Je fais ma voiture réparer|Je fais réparer ma voiture|Faire causatif|grammar|fr-causative
+Quand j'aurai fini, je t'appelle.|je t'appelle|je t'appellerai|Futur|conjugation|fr-future
+Il y a personne ici.|Il y a personne ici|Il n'y a personne ici|Négation|grammar|x
+Je suis content que tu as réussi hier.|que tu as réussi|que tu aies réussi|Subjonctif passé|conjugation|fr-subjpast
+Je voudrais que vous m'aider.|que vous m'aider|que vous m'aidiez|Subjonctif|conjugation|fr-subjunctive
+Peut-être il viendra demain.|Peut-être il viendra|Peut-être viendra-t-il|Inversion après peut-être|word_order|fr-inversion
+Il est un bon médecin.|Il est un bon médecin|C'est un bon médecin|C'est / il est|grammar|fr-cest
+Tous le monde est là.|Tous le monde|Tout le monde|Tout / tous|grammar|fr-indefinite
