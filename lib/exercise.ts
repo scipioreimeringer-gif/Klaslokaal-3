@@ -231,6 +231,9 @@ export function notAnError(original: string, corrected: string, lang: string): '
   return null;
 }
 
+/** v218: the learner wrote a right sentence in another accepted way ("we" for "wij", "does not" for "doesn't", "pra" for "para"). */
+export const sameAnswer = (given: string, answers: string[], lang: string) => answers.some(a => !!notAnError(given, a, lang) || !!notAnError(a, given, lang));
+
 /* ------------------------------------------------------------------ verbs */
 export type Conj = {verb: string; tense: string; person: string; meaning?: string};
 // meanings of the built-in verbs, per explanation language [en, nl, pt, es, fr, de]
@@ -273,7 +276,7 @@ const TENSE_KEY: Record<string, [string, string]> = {
 /** "tegenwoordige tijd" in Dutch, "present tense (presente)" in English …; unknown names are shown as they are. */
 export function tenseLabel(raw: string, ex: string, tr: (lang: string, key: string) => string): string {
   const k = TENSE_KEY[String(raw || '').trim().toLowerCase()];
-  if (!k) return raw;
+  if (!k) return String(raw || '').split(', ').map(x => tr(ex, x)).join(', ');   // v218: "present simple, lijdende vorm"
   if (ex === 'pt' && /^(presente|pretérito)/.test(k[1])) return k[1]; // Portuguese explanations use the Portuguese term
   const name = tr(ex, k[0]);
   return normAnswer(name) === normAnswer(k[1]) ? name : `${name} (${k[1]})`;

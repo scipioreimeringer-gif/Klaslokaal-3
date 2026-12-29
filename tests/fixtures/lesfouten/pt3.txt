@@ -1,0 +1,11 @@
+# Terceira aula: alleen bedoeld als eindproef.
+Você falam muito rápido.|Você falam muito rápido|Você fala muito rápido|Werkwoordsvorm|conjugation|pt-present
+Minha pai é médico.|Minha pai|Meu pai|Bezittelijk voornaamwoord|grammar|pt-possessive
+Ontem nós comemos fora e eu pago tudo.|eu pago tudo|eu paguei tudo|Tijd van het werkwoord|conjugation|pt-perfect
+Estou em a escola.|em a escola|na escola|Samentrekking em + a|preposition|pt-contraction
+Eu estou brasileiro agora.|Eu estou brasileiro|Eu sou brasileiro|Ser/estar|conjugation|pt-serestar
+Comprei duas flor.|duas flor|duas flores|Meervoudsvorm|grammar|pt-plural
+Ele é mais alto de mim.|mais alto de mim|mais alto do que eu|Vergelijking|grammar|pt-comparison
+Quando eu chegar, eu telefono você.|eu telefono você|eu telefono para você|Ontbrekend voorzetsel|missing_word|pt-verbprep
+A água estão fria.|A água estão fria|A água está fria|Persoonsvorm|conjugation|pt-irregular
+Se eu saber, eu falo.|Se eu saber|Se eu souber|Futuro do subjuntivo na "se"|conjugation|pt-futuresubj

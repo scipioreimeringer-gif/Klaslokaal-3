@@ -527,4 +527,22 @@ Wens eigenaar: "sommige dingen zien er een beetje saai uit", "zet alles maar liv
 - Een vergeten umlaut (er fahrt, Bucher) is in het Duits een echte fout (`accentReal` in `lib/exercise.ts`); ss voor ß en ue voor ü zijn goed.
 - Zelfstandige naamwoorden staan met hun lidwoord op de kaart en in de woordenlijst (`listed`). Vertaalspel: een woord is ook goed zonder lidwoord, nu voor alle talen (`SMALL_WORD` in `lib/quiz.ts`).
 - Een andere vorm in een antwoord van meer woorden (konnten Sie in plaats van könnten Sie) telt niet meer als typefout; geldt voor alle talen.
-- Er is geen ingebouwde woordenbank voor Duits: 30 Seconds, Taboe en Flashcards in het klaslokaal gebruiken alleen de eigen woorden van de leerling. Zinnen aanvullen en Werkwoorden vervoegen staan er bij Duits niet.
+- Spelletjes op de oefenpagina krijgen hun woorden en zinnen uit `gameBank.ts` (v218). Bij "Fouten verbeteren" heeft Duits nog geen vaste zinnen: eerst nakijken, dan pas in `CHECKED`. In het klaslokaal gebruiken 30 Seconds, Taboe en Flashcards alleen de eigen woorden van de leerling.
+
+## v215 — Spaans (29 december 2026)
+Wens eigenaar: dezelfde dagelijkse oefeningen voor alle talen, en de spelletjes en lesfouten getest met verzonnen lessen. Geen AI.
+- `lib/wordex/bankEs.ts`: 65 onderwerpen (A1 t/m C1), zinnen 9001-9780, woordzinnen 9801-9950. Vormen: `lib/wordex/esverb.ts`. Aan/uit: `ES_ON` in `topics.ts`.
+- Algemeen Spaans (Spanje en Latijns-Amerika), geen vosotros of vos. Nagelezen door Claude, niet door een moedertaalspreker.
+- Lesfouten: `topicOfEs` in `lib/wordex/mistakes.ts` zoekt het grammaticaonderwerp bij een fout. Vier verzonnen lessen met 128 fouten staan in `tests/fixtures/lesfouten/es*.txt`.
+- Spelletjes: v218 vult ze met de vaste zinnen (`lib/wordex/gameBank.ts`). Erbij in v215: grammatica in de meerkeuzequiz (drie keuzes), geen verkeerde werkwoordsvorm goedkeuren om een accent (hablo, habló), en vaste zinnen bij "Fouten verbeteren" voor Engels en Spaans. Daar staan alleen zinnen die op zichzelf fout zijn: onderwerpen waar het andere woord ook kan staan in `MEANT`, losse zinnen in `ALSO_FINE`. Voor een nieuwe taal eerst nakijken, dan pas in `CHECKED` zetten.
+- SQL: `supabase/v215.sql` (na v195). Zonder die SQL kan de docent de Spaanse onderwerpen niet opslaan.
+
+## v218 — Lesfouten en spelletjes getest (29 december 2026)
+
+Wens eigenaar: per taal een nagemaakte les met grammaticafouten, die goed terugkomen, en alle oefeningen en spelletjes nakijken.
+- Twaalf nagemaakte lessen (nl, pt, en) in `tests/fixtures/lesfouten/`. De stap waarin OpenAI de fouten uit de opname haalt is nagebootst, alles daarna is de echte code.
+- `lib/analysis/core.ts`: het verslag bewaart nu ook de eigen naam van de fout (`rule`) en de hele zin (`said`). Oude verslagen hebben die velden niet en blijven werken.
+- `lib/wordex/mistakes.ts`: `topicOf` kijkt ook naar de veranderde woorden; `ownMistakes` kiest wat er terugkomt.
+- `lib/practice.ts`: ronde "Fouten verbeteren" met de hele zin, en eerst wat fout ging, dan wat nog nooit gevraagd is.
+- `lib/wordex/gameBank.ts`: spelletjes voor talen zonder eigen woordenbank. `bankIn` (meanings.ts): betekenissen in de taal van de leerling.
+- Geen SQL en geen AI.

@@ -1,0 +1,38 @@
+# Tweede nagemaakte les Spaans, geschreven toen de regels al klaar waren: andere fouten, andere namen, ook B2
+Buenos días, profesora.
+Mis padres vive en Rotterdam.|Mis padres vive|Mis padres viven|Congruentie onderwerp en werkwoord|conjugation|es-present
+Yo sabo cocinar bien.|Yo sabo cocinar|Yo sé cocinar|Onregelmatige werkwoorden|conjugation|es-irregular
+Nosotros dormemos ocho horas.|Nosotros dormemos|Nosotros dormimos|Presente de indicativo|conjugation|es-present
+Mi hijo juga al tenis.|Mi hijo juga|Mi hijo juega|Verbos con cambio vocálico|conjugation|es-stemchange
+La agua está fría.|La agua|El agua|Lidwoorden|article|es-article
+Las clases son interesante.|son interesante|son interesantes|Concordancia adjetivo|grammar|es-adjective
+Me encanta las playas de Brasil.|Me encanta las playas|Me encantan las playas|Werkwoord gustar|conjugation|es-gustar
+A mi marido no gusta el pescado.|A mi marido no gusta|A mi marido no le gusta|Meewerkend voorwerp bij gustar|grammar|es-gustar
+No hay nada personas en la calle.|nada personas|ninguna persona|Ontkenning|grammar|es-indefinite
+Yo no como carne y también no como pescado.|también no como pescado|tampoco como pescado|Ontkenning|grammar|es-negation
+Esto libro es mío.|Esto libro|Este libro|Demostrativos|grammar|es-demonstrative
+Vendo mío coche.|mío coche|mi coche|Posesivos|grammar|es-possessive
+¿Qué es tu número de teléfono?|¿Qué es tu número|¿Cuál es tu número|Interrogativos|word_choice|es-question
+El sábado fuemos al cine.|fuemos al cine|fuimos al cine|Pasado|conjugation|es-pastirreg
+La semana pasada trabajó mucho, estoy cansada.|La semana pasada trabajó|La semana pasada trabajé|Pasado simple|conjugation|es-past
+Antes vivo en Utrecht.|Antes vivo|Antes vivía|Pretérito imperfecto|conjugation|es-imperfect
+Mi madre me ha decido la verdad.|me ha decido|me ha dicho|Participio irregular|conjugation|es-perfect
+Todavía no soy terminado.|no soy terminado|no he terminado|Hulpwerkwoord|conjugation|es-perfect
+Estudio español por viajar a Perú.|por viajar a Perú|para viajar a Perú|Por/para|preposition|es-porpara
+Vivo aquí por tres años.|Vivo aquí por tres años|Vivo aquí desde hace tres años|Tijdsbepaling|preposition|es-timeword
+Me casé a un brasileño.|Me casé a un brasileño|Me casé con un brasileño|Vast voorzetsel|preposition|es-verbprep
+Mañana llamaro al médico.|llamaro al médico|llamaré al médico|Futuro simple|conjugation|es-futuresimple
+Este restaurante es más bueno que el otro.|más bueno que|mejor que|Comparativos|grammar|es-comparison
+Es la mujer quien vive al lado.|la mujer quien vive|la mujer que vive|Betrekkelijke voornaamwoorden|grammar|es-relative
+Me gustaría que vienes mañana.|Me gustaría que vienes|Me gustaría que vinieras|Subjuntivo|conjugation|es-imperfectsubj
+No venas tarde, por favor.|No venas tarde|No vengas tarde|Negatieve gebiedende wijs|conjugation|es-negimperative
+Hace la puerta cerrada, por favor.|Hace la puerta cerrada|Cierra la puerta|Imperativo|conjugation|es-imperative
+Si lo habría sabido, no habría venido.|Si lo habría sabido|Si lo hubiera sabido|Voorwaardelijke zinnen|conjugation|es-thirdcond
+Busco un piso que tiene balcón, pero no encuentro ninguno.|Busco un piso que tiene balcón|Busco un piso que tenga balcón|Subjuntivo|conjugation|es-relsubj
+Espero que has dormido bien.|Espero que has dormido|Espero que hayas dormido|Subjuntivo|conjugation|es-perfectsubj
+La casa fue construido en 1900.|fue construido|fue construida|Pasiva|grammar|es-passive
+Mi profesor dijo que tengo que estudiar más ayer.|dijo que tengo que|dijo que tenía que|Indirecte rede|conjugation|es-reported
+No es caro, pero barato.|pero barato|sino barato|Voegwoorden|grammar|es-connector
+Dejé fumar el año pasado.|Dejé fumar|Dejé de fumar|Perífrasis verbal|grammar|es-periphrasis
+La chica con que trabajo es de Cuba.|La chica con que trabajo|La chica con la que trabajo|Betrekkelijk voornaamwoord met voorzetsel|grammar|es-relprep
+Comemos a las ocho de la tarde.

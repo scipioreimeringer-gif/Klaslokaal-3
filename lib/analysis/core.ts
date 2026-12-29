@@ -99,7 +99,13 @@ export function errorType(given: unknown, category: string): ErrorType {
 export type ErrorItem = {id: string; utterance_id: string; original: string; corrected: string; why: string; type: ErrorType; category: string; category_key: string;
   topic_id: string | null; start: number | null; certainty: 'certain' | 'uncertain'; kind: 'error' | 'slip'; repeats: number; later: boolean;
   word: string | null; word_en: string | null; status: 'pending' | 'approved' | 'rejected'; edited?: boolean;
-  /** v51: one entry per unique error — the moments it was made (repeats = how often) and the merged entries */ times?: (number | null)[]; ids?: string[]};
+  /** v51: one entry per unique error — the moments it was made (repeats = how often) and the merged entries */ times?: (number | null)[]; ids?: string[];
+  /** v218: the name the analysis gave, when it says more than the wide category ("Present perfect" under "Verleden tijd") */ rule?: string; /** v218: the whole sentence of the learner, when the mistake is only a part of it */ said?: string};
+/** v218: the sentence of the line in which the wrong words were said; '' when they are the whole sentence already. */
+export function sentenceOf(line: string, original: string): string {
+  const s = (String(line).match(/[^.!?…]+[.!?…]*/g) || []).map(x => x.trim()).find(x => ` ${norm(x)} `.includes(` ${norm(original)} `));
+  return s && norm(s) !== norm(original) && wordCount(s) <= 40 ? s : '';
+}
 const shortHash = (s: string) => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
 export type RawChunk = {errors: RawError[]; covered: {topic_id: string | null; label: string}[]; positives: {utterance_id: string; note: string}[]; new_words: {term: string; translation: string; status?: WordStatus; /* v113 */ kind?: 'word' | 'expression' | 'phrase'}[]};
 export type WordStatus = 'introduced' | 'practised' | 'difficult';
@@ -253,11 +259,11 @@ export function mergeChunks(results: RawChunk[], utts: Utterance[], opts: {topic
   // v46: ALL verified errors (not only 2 examples per category); the same correction in different sentences = a pattern
   const relOf = new Map(categories.map(c => [c.key, c.relevance]));
   const list = kept.filter(e => e.kind !== 'self_correction');
-  const errors: ErrorItem[] = dedupeErrors(list.map(e => { const {key, label} = categoryKey(e.category); return {
+  const errors: ErrorItem[] = dedupeErrors(list.map(e => { const {key, label} = categoryKey(e.category), rule = String(e.category || '').trim().slice(0, 60), said = sentenceOf(byId.get(e.utterance_id)?.text || '', e.original); return {
     id: 'e_' + e.utterance_id + '_' + shortHash(norm(e.original) + '|' + key), utterance_id: e.utterance_id, original: e.original.trim(), corrected: e.corrected.trim(),
     why: String(e.why || '').trim().slice(0, 200), type: errorType(e.type, e.category), category: label, category_key: key, topic_id: e.topic_id && topics.has(e.topic_id) ? e.topic_id : null,
     start: e.start, certainty: e.certainty, kind: (e.kind === 'slip' ? 'slip' : 'error') as ErrorItem['kind'], repeats: 1, later: relOf.get(key) === 'later',
-    word: e.word ? String(e.word).trim().slice(0, 120) || null : null, word_en: e.word_en ? String(e.word_en).trim().slice(0, 200) || null : null, status: 'pending' as const}; })
+    word: e.word ? String(e.word).trim().slice(0, 120) || null : null, word_en: e.word_en ? String(e.word_en).trim().slice(0, 200) || null : null, status: 'pending' as const, ...(rule && rule !== label ? {rule} : {}), ...(said ? {said} : {})}; })
     .sort((a, b) => (a.start ?? 1e9) - (b.start ?? 1e9) || a.utterance_id.localeCompare(b.utterance_id, undefined, {numeric: true})));
   return {categories, errors, covered: covered.slice(0, 16), positives, vocabulary: [...words.values()].sort((a, b) => rank[b.status] - rank[a.status]).slice(0, 60), dropped, separated, studentUtterances: studentUtts, style, transcriptDoubts};
 }
