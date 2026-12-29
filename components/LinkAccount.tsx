@@ -8,6 +8,7 @@ import {GoogleG} from './LoginArt';
 import {LanguagePicker} from './I18n';
 import {Logo} from './Logo';
 import {useAuth} from './Auth';
+import {signInWith} from '../lib/native';
 import {supabase} from '../lib/supabase';
 import {authFetch} from '../lib/authFetch';
 import {isDirect,isTrial,trialOver} from '../lib/invite';
@@ -25,7 +26,7 @@ export function LinkAccount({landing=false}:{landing?:boolean}){
   setBusy(false);if(proof)setMsg(t('Deze link is verlopen. Vraag hieronder een nieuwe aan.'))})()},[landing,user?.id]);// eslint-disable-line react-hooks/exhaustive-deps
  const email=wanted||user?.email||'';
  async function google(){setBusy(true);try{sessionStorage.setItem(WANT,email)}catch{}
-  const {error}=await supabase()!.auth.signInWithOAuth({provider:'google',options:{redirectTo:window.location.origin+'/koppelen',queryParams:{login_hint:email,prompt:'select_account'}}});if(error){setMsg(error.message);setBusy(false)}}
+  const {error}=await signInWith(supabase()!,'google',window.location.origin+'/koppelen',{login_hint:email,prompt:'select_account'});if(error){setMsg(error.message);setBusy(false)}}
  async function mail(){setBusy(true);const r=await post({action:'mail'});setBusy(false);setMsg(r.state==='ok'?t("Controleer je e-mail en klik op de inloglink."):t('Versturen is niet gelukt. Probeer het over een minuut opnieuw.'))}
  const top=<div className="auth-top"><div className="auth-logo"><Logo size={34}/> {t('Lingavio')}</div><LanguagePicker/></div>;
  const back=studentLinks.length>0&&<Link className="linklike" href={'/klaslokaal/live?student='+encodeURIComponent(studentLinks[0].id)}><Video size={15}/> {t('Terug naar de les')}</Link>;

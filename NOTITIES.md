@@ -443,6 +443,14 @@ Pas aan voor leerlingen na uitdrukkelijk akkoord.
 - Het verslag mist de vragen, uitleg en verbeteringen van de docent. "Behandeld" en nieuwe woorden komen uit lesdoelen, notities, bord en wat de leerling zelf zegt. Spreektijd van de docent wordt niet meer gemeten.
 - Oude opnames (met docentspoor) en geïmporteerde audio werken zoals voorheen.
 
+## v201 — iPhone-app (28 december 2026)
+- Map `mobile/` (Capacitor 9, Node 24, Xcode 27). `npm run sync` maakt van een kopie van de site losse pagina's en zet die in de app; `/api/…` blijft op www.lingavio.com. Geen kopie van de code: een wijziging in de site komt mee bij de volgende bouw.
+- De site herkent de app aan `window.LingavioApp` (`lib/native.ts`). In de browser verandert er niets.
+- Inloggen gaat via het browservenster van iOS en komt terug op `lingavio://login`. In Supabase bij Redirect URLs toevoegen: `lingavio://login/**`.
+- Alleen in de app: dagelijkse herinnering bij Instellingen (op de telefoon zelf gepland) en de knop "Inloggen met een wachtwoord" voor Apples keurders. Beheer zit niet in de app.
+- Proefbouw zonder Apple-account: GitHub Actions `iphone-app` (simulator, met schermfoto's).
+- Naar TestFlight: GitHub Actions `testflight`, alleen met de hand en vanaf `main`. Vraagt vier geheimen in GitHub (staan bovenin het bestand); de databasewaarden leest hij van www.lingavio.com. Nog nooit gedraaid: dat kan pas met het Apple-account.
+
 ## v203 — gekozen grammatica geeft altijd oefeningen (melding eigenaar 28 december 2026)
 - Koos de docent een onderwerp dat boven het niveau van de leerling begint, dan kwamen er 0 oefeningen, met de onjuiste melding dat er geen goedgekeurde zinnen zijn. Nu krijgt de leerling de makkelijkste zinnen van dat onderwerp (`bankFor`) en ziet de docent vanaf welk niveau het onderwerp begint (`startsAbove`). Geldt voor Nederlands, Portugees en Engels. Geen SQL.
 
