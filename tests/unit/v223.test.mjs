@@ -21,5 +21,5 @@ test('v223: every kind of exercise hands over its answer, and looking back chang
   const s = read('components/PracticeMode.tsx'); assert.doesNotMatch(s, /supabase|logPractice/);
 });
 test('v223: fields on the practice screen are 16px or more, so an iPhone does not zoom in', () => {
-  assert.match(read('app/style.css'), /\.is-focus \.route-in input,[^{]*\{font-size:max\(17px,1em\)\}/);
+  assert.match(read('app/style.css'), /\.is-focus \.route-in input,[^{]*\{font-size:19px!important\}/);
 });

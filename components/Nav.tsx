@@ -2,7 +2,7 @@
 import {Logo} from './Logo';
 import Link from 'next/link';
 import {usePathname,useRouter} from 'next/navigation';
-import {useEffect,useState,useSyncExternalStore} from 'react';
+import {useEffect,useRef,useState,useSyncExternalStore} from 'react';
 import {LayoutDashboard,UsersRound,Video,CalendarDays,Sparkles,Library,Settings,BookOpen,Menu,LogOut,Presentation,Home,Gamepad2,Wallet,TrendingUp,PanelLeftClose,PanelLeftOpen,Globe,ShieldCheck} from 'lucide-react';
 import {Bell} from './Bell';
 import {ChatButton} from './Chat';
@@ -17,6 +17,7 @@ import {SideLanguages} from './Languages';
 import {Suspense} from 'react';
 import {useQueryParam} from '../lib/useQuery';
 import {t as tt} from '../lib/i18n';
+import {useSideSwipe} from '../lib/sideSwipe';
 
 // v97: the collapsed sidebar is one shared state (localStorage + a class on <html> set before first paint by app/layout.tsx).
 // Every page renders its own <Nav>, so a per-mount useState(false) showed the open sidebar for a frame on each navigation.
@@ -39,6 +40,7 @@ function Frame({children,focus}:{children:React.ReactNode;focus?:boolean}){
  /** The menu button is the only toggle: desktop collapses fully (no reserved space), mobile opens/closes the drawer (also closes on outside click / Esc). */
  function toggleSide(){if(isMobile())setOpen(o=>!o);else persist(!collapsed)}
  useEffect(()=>{if(!open)return;const k=(e:KeyboardEvent)=>{if(e.key==='Escape')setOpen(false)};window.addEventListener('keydown',k);return()=>window.removeEventListener('keydown',k)},[open]);
+ const side=useRef<HTMLElement>(null);useSideSwipe(side,open,setOpen);
  // v162 (owner): one flat list for the teacher, nothing folds open. What belongs together is ONE item: v182: the material is
  // one page; connections and the account are under Instellingen. v176: the admin has Accounts beheren here too.
  const work=[{href:'/',icon:LayoutDashboard,label:tt('Dashboard')},{href:'/agenda',icon:CalendarDays,label:tt('Agenda')},{href:'/leerlingen',icon:UsersRound,label:tt('Leerlingen')},{href:'/leerlijnen',icon:Library,label:tt('Lesmateriaal')},{href:'/agenda/proeflessen',icon:Globe,label:tt('Proeflessen')},{href:'/betalingen',icon:Wallet,label:tt('Betalingen')},...(role==='admin'?[{href:'/beheer',icon:ShieldCheck,label:tt('Accounts beheren')}]:[]),{href:'/account',icon:Settings,label:tt('Instellingen')}];
@@ -56,7 +58,7 @@ function Frame({children,focus}:{children:React.ReactNode;focus?:boolean}){
  function switchTo(m:'teacher'|'student'){setMode(m);setOpen(false);router.push('/')}
  const choose=mode==='student'&&family.length>1&&!child&&!/^\/(agenda|account|klaslokaal|betalingen|meldingen)/.test(path);
  return <div className={'shell'+(collapsed?' side-collapsed':'')+(mode==='teacher'?' is-teacher':'')+(focus&&!choose?' is-focus':'')}>
-  <aside className={'side'+(open?' open':'')}>
+  <aside ref={side} className={'side'+(open?' open':'')}>
    <div className="side-head"><Link className="brand" href="/" onClick={()=>setOpen(false)}><Logo size={34}/><span>{tt("Lingavio")}</span></Link><button type="button" className="iconbtn side-fold" onClick={()=>persist(!collapsed)} title={collapsed?tt('Menu uitklappen'):tt('Menu inklappen tot iconen')} aria-label={collapsed?tt('Menu uitklappen'):tt('Menu inklappen tot iconen')}>{collapsed?<PanelLeftOpen size={18}/>:<PanelLeftClose size={18}/>}</button></div>
    <div className="navlabel">{mode==='teacher'?tt('Docent'):tt('Mijn leeromgeving')}</div>
    <nav className="navlinks">{links.map(item)}</nav>
