@@ -2,6 +2,13 @@
 // Placeholders {0}, {1} must appear in every translation. Checked by tests/unit/i18n.test.mjs.
 export const M: Record<string, [string, string, string, string, string]> = {
  // v200 App Store: age, AI, report and block, sign in
+ "Inloggen met een wachtwoord": ["Sign in with a password", "Entrar com senha", "Iniciar sesión con contraseña", "Se connecter avec un mot de passe", "Mit Passwort anmelden"],
+ "Herinnering om te oefenen": ["Reminder to practise", "Lembrete para praticar", "Recordatorio para practicar", "Rappel pour s’exercer", "Erinnerung zum Üben"],
+ "Herinner me elke dag": ["Remind me every day", "Lembrar todos os dias", "Recuérdamelo cada día", "Me le rappeler chaque jour", "Jeden Tag erinnern"],
+ "Hoe laat?": ["What time?", "A que horas?", "¿A qué hora?", "À quelle heure ?", "Um wie viel Uhr?"],
+ "Tijd om te oefenen": ["Time to practise", "Hora de praticar", "Hora de practicar", "C’est l’heure de s’exercer", "Zeit zum Üben"],
+ "Je dagelijkse oefeningen staan klaar.": ["Your daily exercises are ready.", "Seus exercícios diários estão prontos.", "Tus ejercicios diarios están listos.", "Vos exercices quotidiens sont prêts.", "Deine täglichen Übungen sind bereit."],
+ "Sta meldingen toe voor Lingavio in de instellingen van je telefoon.": ["Allow notifications for Lingavio in your phone’s settings.", "Permita as notificações do Lingavio nos ajustes do seu telefone.", "Permite las notificaciones de Lingavio en los ajustes de tu teléfono.", "Autorisez les notifications de Lingavio dans les réglages de votre téléphone.", "Erlaube Mitteilungen für Lingavio in den Einstellungen deines Telefons."],
  "Hoe oud is de leerling?": ["How old is the student?", "Quantos anos tem o aluno?", "¿Qué edad tiene el alumno?", "Quel âge a l’élève ?", "Wie alt ist die lernende Person?"],
  "16 jaar of ouder": ["16 or older", "16 anos ou mais", "16 años o más", "16 ans ou plus", "16 Jahre oder älter"],
  "Jonger dan 16 jaar": ["Under 16", "Menos de 16 anos", "Menos de 16 años", "Moins de 16 ans", "Unter 16 Jahren"],

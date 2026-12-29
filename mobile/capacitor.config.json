@@ -1,0 +1,7 @@
+{
+  "appId": "com.lingavio.app",
+  "appName": "Lingavio",
+  "webDir": "www",
+  "backgroundColor": "#EAF6F5",
+  "ios": {"contentInset": "always", "preferredContentMode": "mobile"}
+}
