@@ -5,10 +5,13 @@ export type TopicCode = 'nl-present' | 'nl-past' | 'nl-participle' | 'nl-aux' | 
   | 'nl-personal' | 'nl-ask' | 'nl-going' | 'nl-gladly' | 'nl-clock' | 'nl-diminutive' | 'nl-placeorder' | 'nl-modalpast' | 'nl-timeconj' | 'nl-verbprep' | 'nl-preppron' | 'nl-relprep' | 'nl-progressive' | 'nl-letting' | 'nl-needing' | 'nl-indirect' | 'nl-doubleinf' | 'nl-indefinite' | 'nl-signal' | 'nl-wordform' | 'nl-passiveperf' | 'nl-reduced' | 'nl-participial' | 'nl-nominal' | 'nl-particle' | 'nl-passivemodal' | 'nl-reference' | 'nl-collocation' | 'nl-irrealis' | 'nl-midfield' | 'nl-relwhat' | 'nl-supposition' | 'nl-dtspelling' | 'nl-linking' | 'nl-focus' | 'nl-modalperf' | 'nl-pairs' | 'nl-agreement' | 'nl-register'
   | 'pt-present' | 'pt-irregular' | 'pt-serestar' | 'pt-article' | 'pt-plural' | 'pt-adjective' | 'pt-contraction' | 'pt-possessive' | 'pt-demonstrative' | 'pt-question' | 'pt-negation' | 'pt-future' | 'pt-gerund' | 'pt-perfect' | 'pt-imperfect' | 'pt-pastchoice' | 'pt-reflexive' | 'pt-comparison' | 'pt-object' | 'pt-imperative' | 'pt-porpara' | 'pt-conjunction' | 'pt-subjunctive' | 'pt-futuresubj' | 'pt-imperfectsubj' | 'pt-conditional' | 'pt-relative' | 'pt-passive' | 'pt-pluperfect' | 'pt-personalinf' | 'pt-verbprep' | 'pt-crase'
   | 'pt-ter' | 'pt-pronoun' | 'pt-modal' | 'pt-time' | 'pt-preposition' | 'pt-much' | 'pt-futuresimple' | 'pt-timeword' | 'pt-prepphrase' | 'pt-superlative' | 'pt-diminutive' | 'pt-adverb' | 'pt-know' | 'pt-ifclause' | 'pt-sepassive' | 'pt-reported' | 'pt-linking' | 'pt-aspect' | 'pt-perfcomp' | 'pt-compsubj' | 'pt-thirdcond' | 'pt-clitic' | 'pt-concession' | 'pt-regency' | 'pt-agreement' | 'pt-wordform' | 'pt-relprep' | 'pt-doublepart' | 'pt-idiom' | 'pt-connadv' | 'pt-academic' | 'pt-regadv' | 'pt-concadv' | 'pt-subtle' | 'pt-reduced'
-  | 'en-be' | 'en-present' | 'en-dont' | 'en-ask' | 'en-article' | 'en-plural' | 'en-possessive' | 'en-demonstrative' | 'en-thereis' | 'en-can' | 'en-continuous' | 'en-question' | 'en-frequency' | 'en-placetime' | 'en-objectpron' | 'en-howmuch' | 'en-past' | 'en-didnt' | 'en-simplecont' | 'en-pastcont' | 'en-perfect' | 'en-forsince' | 'en-future' | 'en-comparison' | 'en-obligation' | 'en-geruinf' | 'en-relative' | 'en-firstcond' | 'en-phrasal' | 'en-connector' | 'en-adverb' | 'en-perfectpast' | 'en-perfectcont' | 'en-pastperfect' | 'en-secondcond' | 'en-passive' | 'en-reported' | 'en-deduction' | 'en-usedto' | 'en-tags' | 'en-indirect' | 'en-verbprep' | 'en-indefinite' | 'en-thirdcond' | 'en-futureperf' | 'en-passiveadv' | 'en-pastmodal' | 'en-wish' | 'en-causative' | 'en-reporting' | 'en-participle' | 'en-linking' | 'en-wordform' | 'en-inversion' | 'en-cleft' | 'en-subjunctive' | 'en-condadv' | 'en-collocation' | 'en-perfinf' | 'en-nounprep';
+  | 'en-be' | 'en-present' | 'en-dont' | 'en-ask' | 'en-article' | 'en-plural' | 'en-possessive' | 'en-demonstrative' | 'en-thereis' | 'en-can' | 'en-continuous' | 'en-question' | 'en-frequency' | 'en-placetime' | 'en-objectpron' | 'en-howmuch' | 'en-past' | 'en-didnt' | 'en-simplecont' | 'en-pastcont' | 'en-perfect' | 'en-forsince' | 'en-future' | 'en-comparison' | 'en-obligation' | 'en-geruinf' | 'en-relative' | 'en-firstcond' | 'en-phrasal' | 'en-connector' | 'en-adverb' | 'en-perfectpast' | 'en-perfectcont' | 'en-pastperfect' | 'en-secondcond' | 'en-passive' | 'en-reported' | 'en-deduction' | 'en-usedto' | 'en-tags' | 'en-indirect' | 'en-verbprep' | 'en-indefinite' | 'en-thirdcond' | 'en-futureperf' | 'en-passiveadv' | 'en-pastmodal' | 'en-wish' | 'en-causative' | 'en-reporting' | 'en-participle' | 'en-linking' | 'en-wordform' | 'en-inversion' | 'en-cleft' | 'en-subjunctive' | 'en-condadv' | 'en-collocation' | 'en-perfinf' | 'en-nounprep'
+  | 'es-present' | 'es-irregular' | 'es-stemchange' | 'es-serestar' | 'es-hay' | 'es-article' | 'es-plural' | 'es-adjective' | 'es-possessive' | 'es-demonstrative' | 'es-question' | 'es-negation' | 'es-gustar' | 'es-reflexive' | 'es-preposition' | 'es-modal' | 'es-future' | 'es-gerund' | 'es-much' | 'es-perfect' | 'es-past' | 'es-pastirreg' | 'es-imperfect' | 'es-pastchoice' | 'es-object' | 'es-indirect' | 'es-pronplace' | 'es-imperative' | 'es-porpara' | 'es-comparison' | 'es-indefinite' | 'es-relative' | 'es-periphrasis' | 'es-futuresimple' | 'es-connector' | 'es-timeword' | 'es-pluperfect' | 'es-conditional' | 'es-subjunctive' | 'es-subjdoubt' | 'es-subjtime' | 'es-negimperative' | 'es-ifclause' | 'es-reported' | 'es-impersonal' | 'es-relprep' | 'es-meaningchange' | 'es-verbprep' | 'es-linking' | 'es-imperfectsubj' | 'es-perfectsubj' | 'es-thirdcond' | 'es-condconn' | 'es-relsubj' | 'es-passive' | 'es-sevalues' | 'es-cuyo' | 'es-aspect' | 'es-neuterlo' | 'es-wordform' | 'es-mood' | 'es-nonfinite' | 'es-focus' | 'es-connadv' | 'es-collocation';
 export type Topic = {code: TopicCode; lang: string; title: string; /** false = not shown yet */ ready: boolean; /** where it stands in the learning line: groups the list of the teacher */ level: string};
 /** v199: the one switch for English: false = nobody sees it, neither teacher nor learner. The owner said yes on 28 December 2026. */
 export const EN_ON: boolean = true;
+/** v215: the same switch for Spanish. */
+export const ES_ON: boolean = true;
 export const TOPICS: Topic[] = [
   {code: 'nl-present', lang: 'nl', title: 'Tegenwoordige tijd', ready: true, level: 'A1'}, {code: 'nl-past', lang: 'nl', title: 'Verleden tijd', ready: true, level: 'A2'},
   {code: 'nl-participle', lang: 'nl', title: 'Voltooid deelwoord', ready: true, level: 'A2'}, {code: 'nl-aux', lang: 'nl', title: 'Hebben of zijn', ready: true, level: 'A2'},
@@ -201,6 +204,72 @@ export const TOPICS: Topic[] = [
   {code: 'en-collocation', lang: 'en', title: 'Vaste verbindingen', ready: EN_ON, level: 'C1'},
   {code: 'en-perfinf', lang: 'en', title: 'To have done en having done', ready: EN_ON, level: 'C1'},
   {code: 'en-nounprep', lang: 'en', title: 'Naamwoorden met een vast voorzetsel', ready: EN_ON, level: 'C1'},
+  // v215: Spanish (bankEs.ts); needs v215.sql
+  {code: 'es-present', lang: 'es', title: 'Tegenwoordige tijd: hablo, como, vivo', ready: ES_ON, level: 'A1'},
+  {code: 'es-irregular', lang: 'es', title: 'Onregelmatig: soy, voy, tengo, hago', ready: ES_ON, level: 'A1'},
+  {code: 'es-stemchange', lang: 'es', title: 'Klinkerwissel: quiero, puedo, pido', ready: ES_ON, level: 'A1'},
+  {code: 'es-serestar', lang: 'es', title: 'Ser of estar', ready: ES_ON, level: 'A1'},
+  {code: 'es-hay', lang: 'es', title: 'Hay of está', ready: ES_ON, level: 'A1'},
+  {code: 'es-article', lang: 'es', title: 'El, la, los, las, un of una', ready: ES_ON, level: 'A1'},
+  {code: 'es-plural', lang: 'es', title: 'Meervoud', ready: ES_ON, level: 'A1'},
+  {code: 'es-adjective', lang: 'es', title: 'Bijvoeglijk naamwoord aanpassen', ready: ES_ON, level: 'A1'},
+  {code: 'es-possessive', lang: 'es', title: 'Mi, tu, su, nuestro en mío', ready: ES_ON, level: 'A1'},
+  {code: 'es-demonstrative', lang: 'es', title: 'Este, ese, aquel en esto', ready: ES_ON, level: 'A1'},
+  {code: 'es-question', lang: 'es', title: 'Vraagwoorden', ready: ES_ON, level: 'A1'},
+  {code: 'es-negation', lang: 'es', title: 'No, nada, nadie, nunca en tampoco', ready: ES_ON, level: 'A1'},
+  {code: 'es-gustar', lang: 'es', title: 'Me gusta, le gustan', ready: ES_ON, level: 'A1'},
+  {code: 'es-reflexive', lang: 'es', title: 'Wederkerende werkwoorden', ready: ES_ON, level: 'A1'},
+  {code: 'es-preposition', lang: 'es', title: 'A, de, en, con, al en del', ready: ES_ON, level: 'A1'},
+  {code: 'es-modal', lang: 'es', title: 'Tener que, poder, querer en hay que', ready: ES_ON, level: 'A1'},
+  {code: 'es-future', lang: 'es', title: 'Toekomst: voy a + werkwoord', ready: ES_ON, level: 'A1'},
+  {code: 'es-gerund', lang: 'es', title: 'Nu bezig: estoy comiendo', ready: ES_ON, level: 'A1'},
+  {code: 'es-much', lang: 'es', title: 'Muy, mucho, poco en demasiado', ready: ES_ON, level: 'A1'},
+  {code: 'es-perfect', lang: 'es', title: 'He comido: pretérito perfecto', ready: ES_ON, level: 'A2'},
+  {code: 'es-past', lang: 'es', title: 'Pretérito indefinido: hablé, comí', ready: ES_ON, level: 'A2'},
+  {code: 'es-pastirreg', lang: 'es', title: 'Onregelmatig verleden: fui, tuve, hice', ready: ES_ON, level: 'A2'},
+  {code: 'es-imperfect', lang: 'es', title: 'Pretérito imperfecto: hablaba, comía', ready: ES_ON, level: 'A2'},
+  {code: 'es-pastchoice', lang: 'es', title: 'Indefinido of imperfecto', ready: ES_ON, level: 'A2'},
+  {code: 'es-object', lang: 'es', title: 'Lo, la, los of las', ready: ES_ON, level: 'A2'},
+  {code: 'es-indirect', lang: 'es', title: 'Me, te, le, les en se lo', ready: ES_ON, level: 'A2'},
+  {code: 'es-pronplace', lang: 'es', title: 'De plaats van lo, me en se', ready: ES_ON, level: 'A2'},
+  {code: 'es-imperative', lang: 'es', title: 'Gebiedende wijs', ready: ES_ON, level: 'A2'},
+  {code: 'es-porpara', lang: 'es', title: 'Por of para', ready: ES_ON, level: 'A2'},
+  {code: 'es-comparison', lang: 'es', title: 'Vergelijken: más que, tan como, mejor', ready: ES_ON, level: 'A2'},
+  {code: 'es-indefinite', lang: 'es', title: 'Algo, alguien, algún en ningún', ready: ES_ON, level: 'A2'},
+  {code: 'es-relative', lang: 'es', title: 'Que, quien, donde en lo que', ready: ES_ON, level: 'A2'},
+  {code: 'es-periphrasis', lang: 'es', title: 'Acabar de, seguir, dejar de en volver a', ready: ES_ON, level: 'A2'},
+  {code: 'es-futuresimple', lang: 'es', title: 'Toekomst: hablaré, tendré', ready: ES_ON, level: 'A2'},
+  {code: 'es-connector', lang: 'es', title: 'Porque, pero, sino, cuando en aunque', ready: ES_ON, level: 'A2'},
+  {code: 'es-timeword', lang: 'es', title: 'Desde, hace, ya en todavía', ready: ES_ON, level: 'A2'},
+  {code: 'es-pluperfect', lang: 'es', title: 'Voltooid verleden tijd', ready: ES_ON, level: 'B1'},
+  {code: 'es-conditional', lang: 'es', title: 'Zou: hablaría, haría', ready: ES_ON, level: 'B1'},
+  {code: 'es-subjunctive', lang: 'es', title: 'Quiero que vengas: subjuntivo', ready: ES_ON, level: 'B1'},
+  {code: 'es-subjdoubt', lang: 'es', title: 'Creo que es, no creo que sea', ready: ES_ON, level: 'B1'},
+  {code: 'es-subjtime', lang: 'es', title: 'Cuando llegues, para que, antes de que', ready: ES_ON, level: 'B1'},
+  {code: 'es-negimperative', lang: 'es', title: 'No lo hagas en dáselo', ready: ES_ON, level: 'B1'},
+  {code: 'es-ifclause', lang: 'es', title: 'Si llueve, si tuviera', ready: ES_ON, level: 'B1'},
+  {code: 'es-reported', lang: 'es', title: 'Indirecte rede', ready: ES_ON, level: 'B1'},
+  {code: 'es-impersonal', lang: 'es', title: 'Se habla, se venden: men doet', ready: ES_ON, level: 'B1'},
+  {code: 'es-relprep', lang: 'es', title: 'Con la que, del que, por el que', ready: ES_ON, level: 'B1'},
+  {code: 'es-meaningchange', lang: 'es', title: 'Ser listo of estar listo', ready: ES_ON, level: 'B1'},
+  {code: 'es-verbprep', lang: 'es', title: 'Werkwoorden met een vast voorzetsel', ready: ES_ON, level: 'B1'},
+  {code: 'es-linking', lang: 'es', title: 'Sin embargo, por eso, además', ready: ES_ON, level: 'B1'},
+  {code: 'es-imperfectsubj', lang: 'es', title: 'Quería que fuera: imperfecto de subjuntivo', ready: ES_ON, level: 'B2'},
+  {code: 'es-perfectsubj', lang: 'es', title: 'Espero que hayas dormido bien', ready: ES_ON, level: 'B2'},
+  {code: 'es-thirdcond', lang: 'es', title: 'Si hubiera sabido, habría venido', ready: ES_ON, level: 'B2'},
+  {code: 'es-condconn', lang: 'es', title: 'Aunque, a menos que, con tal de que', ready: ES_ON, level: 'B2'},
+  {code: 'es-relsubj', lang: 'es', title: 'Busco a alguien que sepa', ready: ES_ON, level: 'B2'},
+  {code: 'es-passive', lang: 'es', title: 'Lijdende vorm', ready: ES_ON, level: 'B2'},
+  {code: 'es-sevalues', lang: 'es', title: 'Se me olvidó, se le cayó', ready: ES_ON, level: 'B2'},
+  {code: 'es-cuyo', lang: 'es', title: 'Cuyo, el cual en lo cual', ready: ES_ON, level: 'B2'},
+  {code: 'es-aspect', lang: 'es', title: 'Llevar, deber de, llegar a en volverse', ready: ES_ON, level: 'B2'},
+  {code: 'es-neuterlo', lang: 'es', title: 'Lo importante, lo difícil que es', ready: ES_ON, level: 'B2'},
+  {code: 'es-wordform', lang: 'es', title: 'Woordvorming', ready: ES_ON, level: 'B2'},
+  {code: 'es-mood', lang: 'es', title: 'Fijne keuzes met de subjuntivo', ready: ES_ON, level: 'C1'},
+  {code: 'es-nonfinite', lang: 'es', title: 'Verkorte bijzinnen: al salir, terminada la reunión', ready: ES_ON, level: 'C1'},
+  {code: 'es-focus', lang: 'es', title: 'Nadruk: fue ella quien, sí que', ready: ES_ON, level: 'C1'},
+  {code: 'es-connadv', lang: 'es', title: 'No obstante, dado que, pese a', ready: ES_ON, level: 'C1'},
+  {code: 'es-collocation', lang: 'es', title: 'Vaste verbindingen', ready: ES_ON, level: 'C1'},
 ];
 export const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1'];
 export const MAX_TOPICS = 3;
@@ -213,6 +282,7 @@ export const hasTopics = (lang: string) => TOPICS.some(t => t.lang === lang && t
 /** The hints a learner can tap, with their short explanation. */
 export const HINTS: Record<string, string> = {'meervoud': 'Meer dan één persoon of ding.', 'enkelvoud': 'Eén persoon of ding.', 'verleden tijd': 'Het is al gebeurd.', 'tegenwoordige tijd': 'Het gebeurt nu, straks of altijd.', 'voltooide tijd': 'Met hebben of zijn, zoals: ik heb gewerkt.', 'heel werkwoord': 'De vorm uit het woordenboek, zoals: werken.',
   'pretérito perfeito': 'Eén keer gebeurd en klaar: ontem eu trabalhei.', 'pretérito imperfeito': 'Zo was het vroeger, vaak of een tijd lang: eu trabalhava.', 'você': 'De beleefde vorm, zoals in: fale mais devagar.', 'presente do subjuntivo': 'Na een wens of twijfel: espero que você venha.', 'futuro do subjuntivo': 'Na se of quando, over later: quando eu tiver tempo.', 'imperfeito do subjuntivo': 'Als het niet echt zo is: se eu tivesse tempo.', 'futuro do presente': 'Wat er later zal gebeuren: eu farei.', 'futuro do pretérito': 'Wat er zou gebeuren: eu gostaria.',
-  'present simple': 'Altijd, vaak of een feit: she works.', 'past simple': 'Gebeurd en klaar: she worked.', 'present continuous': 'Nu bezig: she is working.', 'past continuous': 'Toen bezig: she was working.', 'present perfect': 'Gebeurd tot nu toe: she has worked.', 'present perfect continuous': 'Al een tijd bezig: she has been working.', 'past perfect': 'Al eerder gebeurd: she had worked.', 'toekomst met will': 'Later: she will work.', 'toekomst met going to': 'Een plan: she is going to work.', 'future continuous': 'Op dat moment bezig: she will be working.', 'future perfect': 'Voor dat moment klaar: she will have finished.', 'lijdende vorm': 'Het wordt gedaan: it is made.'};
+  'present simple': 'Altijd, vaak of een feit: she works.', 'past simple': 'Gebeurd en klaar: she worked.', 'present continuous': 'Nu bezig: she is working.', 'past continuous': 'Toen bezig: she was working.', 'present perfect': 'Gebeurd tot nu toe: she has worked.', 'present perfect continuous': 'Al een tijd bezig: she has been working.', 'past perfect': 'Al eerder gebeurd: she had worked.', 'toekomst met will': 'Later: she will work.', 'toekomst met going to': 'Een plan: she is going to work.', 'future continuous': 'Op dat moment bezig: she will be working.', 'future perfect': 'Voor dat moment klaar: she will have finished.', 'lijdende vorm': 'Het wordt gedaan: it is made.',
+  'presente': 'Nu, altijd of vaak: hablo.', 'pretérito indefinido': 'Eén keer gebeurd en klaar: ayer hablé.', 'imperfecto': 'Zo was het vroeger, of vaak: hablaba.', 'pretérito perfecto': 'Gebeurd tot nu toe: he hablado.', 'pluscuamperfecto': 'Al eerder gebeurd: había hablado.', 'futuro simple': 'Later: hablaré.', 'ir a + infinitivo': 'Een plan: voy a hablar.', 'estar + gerundio': 'Nu bezig: estoy hablando.', 'condicional': 'Wat er zou gebeuren: hablaría.', 'imperativo': 'Je vraagt iemand iets te doen: habla, hable.', 'presente de subjuntivo': 'Na een wens, twijfel of verbod: quiero que hables.', 'imperfecto de subjuntivo': 'Na een wens in het verleden: quería que hablaras.', 'pretérito perfecto de subjuntivo': 'Een wens of twijfel over iets wat al gebeurd is: espero que hayas hablado.', 'pluscuamperfecto de subjuntivo': 'Als het anders was gegaan: si hubiera hablado.'};
 /** v209: "tegenwoordige tijd" as the name of a tense is only worth learning in a Dutch course; elsewhere the learner sees it in the own language. */
 export const namesInDutch = (lang: string) => lang === 'nl';

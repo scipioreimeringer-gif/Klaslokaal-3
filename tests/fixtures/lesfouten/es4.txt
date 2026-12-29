@@ -1,0 +1,28 @@
+# Vierde nagemaakte les Spaans: laatste eerlijke meting
+Buenas, ¿cómo está?
+Mi abuela tienen ochenta años.|Mi abuela tienen|Mi abuela tiene|Werkwoordsvorm|conjugation|es-irregular
+Yo no entendo la pregunta.|Yo no entendo|Yo no entiendo|Stamwisseling|conjugation|es-stemchange
+Los niños está en la escuela.|Los niños está|Los niños están|Getal van het werkwoord|conjugation|es-irregular
+Mi coche está rojo.|Mi coche está rojo|Mi coche es rojo|Ser of estar|conjugation|es-serestar
+Unas casas son caro.|Unas casas son caro|Unas casas son caras|Bijvoeglijke naamwoorden|grammar|es-adjective
+Los luzes están encendidas.|Los luzes|Las luces|Lidwoord en meervoud|article|es-article
+Me duele los ojos.|Me duele los ojos|Me duelen los ojos|Verbos como gustar|conjugation|es-gustar
+Le gusta a mi bailar.|Le gusta a mi bailar|A mí me gusta bailar|Gustar|grammar|es-gustar
+Ayer nosotros vemos una película.|Ayer nosotros vemos|Ayer nosotros vimos|Verleden tijd|conjugation|es-past
+Anoche comé demasiado.|Anoche comé|Anoche comí|Pretérito perfecto simple|conjugation|es-past
+De niña tuve el pelo rubio.|De niña tuve|De niña tenía|Imperfecto|conjugation|es-pastchoice
+Nunca he ver el mar.|Nunca he ver|Nunca he visto|Pretérito perfecto|conjugation|es-perfect
+Espero que tienes un buen viaje.|Espero que tienes|Espero que tengas|Subjuntivo presente|conjugation|es-subjunctive
+Es posible que llueve.|Es posible que llueve|Es posible que llueva|Subjuntivo|conjugation|es-subjdoubt
+No pienso que es verdad.|No pienso que es|No pienso que sea|Subjuntivo|conjugation|es-subjdoubt
+Si yo era rico, no trabajaría.|Si yo era rico|Si yo fuera rico|Imperfecto de subjuntivo|conjugation|es-ifclause
+Quería que mi hijo estudia medicina.|Quería que mi hijo estudia|Quería que mi hijo estudiara|Subjuntivo|conjugation|es-imperfectsubj
+Trabajo para la mañana.|Trabajo para la mañana|Trabajo por la mañana|Por en para|preposition|es-porpara
+Soy en Brasil desde marzo.|Soy en Brasil|Estoy en Brasil|Werkwoord kiezen|word_choice|es-serestar
+¿Conoces la respuesta? Sí, conozco lo.|conozco lo|la conozco|Lijdend voorwerp|grammar|es-object
+Nadie no vino a la fiesta.|Nadie no vino|Nadie vino|Dubbele ontkenning|grammar|es-negation
+Mi hermana es tan alta que yo.|tan alta que yo|tan alta como yo|Vergelijking|grammar|es-comparison
+Salí sin que mi jefe me vio.|sin que mi jefe me vio|sin que mi jefe me viera|Subjuntivo|conjugation|es-imperfectsubj
+Volvo a leer el libro.|Volvo a leer|Vuelvo a leer|Presente|conjugation|es-stemchange
+Ese es el razón.|el razón|la razón|Género|article|es-article
+Gracias y hasta luego.

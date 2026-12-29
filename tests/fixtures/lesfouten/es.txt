@@ -1,0 +1,39 @@
+# Nagemaakte les Spaans (alleen de leerling is opgenomen). Zelfde opzet als nl.txt: zin | fout stuk | verbeterd | naam | soort | verwacht onderwerp
+Hola, ¿qué tal?
+Yo es holandés y vivo en São Paulo.|Yo es holandés|Yo soy holandés|Presente|conjugation|es-irregular
+Hoy soy muy cansado.|soy muy cansado|estoy muy cansado|Ser versus estar|conjugation|es-serestar
+El banco es al lado del hotel.|El banco es al lado del hotel|El banco está al lado del hotel|Ser y estar|conjugation|es-serestar
+En mi calle está una farmacia.|está una farmacia|hay una farmacia|Hay / estar|conjugation|es-hay
+La problema es el dinero.|La problema|El problema|Geslacht van zelfstandige naamwoorden|article|es-article
+Compré dos pan ayer.|dos pan|dos panes|Meervoud|grammar|es-plural
+Vivo en una casa blanco.|una casa blanco|una casa blanca|Congruentie bijvoeglijk naamwoord|grammar|es-adjective
+Me gusta los perros.|Me gusta los perros|Me gustan los perros|Gustar|conjugation|es-gustar
+Mi hermana trabajo en un banco.|Mi hermana trabajo|Mi hermana trabaja|Werkwoordsvervoeging|conjugation|es-present
+Yo quero un café.|Yo quero|Yo quiero|Tegenwoordige tijd|conjugation|es-stemchange
+Mañana voy visitar a mi madre.|voy visitar|voy a visitar|Toekomende tijd (ir a)|grammar|es-future
+Yo levanto a las siete.|Yo levanto a las siete|Yo me levanto a las siete|Reflexieve werkwoorden|grammar|es-reflexive
+Ayer yo como paella con mis amigos.|Ayer yo como|Ayer yo comí|Verleden tijd|conjugation|es-past
+Ayer yo hací la cena.|yo hací|yo hice|Pretérito indefinido|conjugation|es-pastirreg
+Cuando era niño, jugué al fútbol todos los días.|jugué al fútbol todos los días|jugaba al fútbol todos los días|Indefinido vs imperfecto|conjugation|es-pastchoice
+Hoy ha comido con mi jefe.|Hoy ha comido|Hoy he comido|Pretérito perfecto|conjugation|es-perfect
+He escribido un correo.|He escribido|He escrito|Voltooid deelwoord|conjugation|es-perfect
+Este regalo es por ti.|es por ti|es para ti|Voorzetsels|preposition|es-porpara
+Voy a el trabajo en bici.|a el trabajo|al trabajo|Voorzetsel + lidwoord|preposition|es-preposition
+Pienso mucho de mis hijos.|Pienso mucho de mis hijos|Pienso mucho en mis hijos|Voorzetsels|preposition|es-verbprep
+Hay mucho gente en la playa.|mucho gente|mucha gente|Hoeveelheidswoorden|grammar|es-much
+Mi hermana es mucho simpática.|mucho simpática|muy simpática|Muy / mucho|word_choice|es-much
+Mi hermano es más alto de mí.|más alto de mí|más alto que yo|Vergelijkingen|grammar|es-comparison
+¿Y las llaves? No los encuentro.|No los encuentro|No las encuentro|Voornaamwoorden|grammar|es-object
+A mi madre la escribo un mensaje.|A mi madre la escribo|A mi madre le escribo|Meewerkend voorwerp|grammar|es-indirect
+Quiero que tú vienes a mi fiesta.|Quiero que tú vienes|Quiero que tú vengas|Subjuntivo|conjugation|es-subjunctive
+No creo que Ana tiene razón.|No creo que Ana tiene razón|No creo que Ana tenga razón|Aanvoegende wijs|conjugation|es-subjdoubt
+Cuando llego a casa mañana, te llamo.|Cuando llego a casa mañana|Cuando llegue a casa mañana|Subjuntivo|conjugation|es-subjtime
+Si tendría dinero, viajaría más.|Si tendría dinero|Si tuviera dinero|Condicional|conjugation|es-ifclause
+Cuando llegué, el tren ya ha salido.|el tren ya ha salido|el tren ya había salido|Voltooid verleden tijd|conjugation|es-pluperfect
+No tengo ninguno problema.|ninguno problema|ningún problema|Onbepaalde voornaamwoorden|grammar|es-indefinite
+Tengo trabajar mañana.|Tengo trabajar|Tengo que trabajar|Modale werkwoorden|grammar|es-modal
+Estoy lavo los platos.|Estoy lavo|Estoy lavando|Gerundio|conjugation|es-gerund
+Quiero lo comprar.|Quiero lo comprar|Quiero comprarlo|Plaats van voornaamwoorden|word_order|es-pronplace
+Mi casa es en el centro, sí.|Mi casa es en el centro|Mi casa está en el centro|Werkwoordkeuze|conjugation|es-serestar
+Aquí está rohibido fumar.|rohibido|prohibido|Uitspraak|pronunciation|x
+Sí, muy bien, gracias.

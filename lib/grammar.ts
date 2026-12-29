@@ -10,10 +10,11 @@ const T = (k: string) => k;
  *  other explanation languages (v67: feedback follows the chosen explanation language, never a mixed language). */
 export type Note = {k: string; a?: string[]; raw?: string; alt?: Partial<Record<string, string>>};
 export type GItem = {
-  key: string; lang: 'pt' | 'nl'; level: number; topic: string; label: string;
+  key: string; lang: string; level: number; topic: string; label: string;
   kind: 'choose' | 'fill' | 'conjugate' | 'pick' | 'correct' | 'order';   // pick = choose the correct sentence; correct = rewrite a wrong sentence (v54); order = word tiles (v102)
   sub: string; prompt: string; hint?: string; options?: string[]; answers: string[]; notes: Note[]; verb?: string;
   /** v54: shown with conjugation exercises (infinitive · tense · person) */ tense?: string; person?: string;
+  /** v215 (grammarFixed.ts): the answer is this form, no spelling slip counts */ exact?: boolean; /** other forms of the word: never right because of an accent (hablo / habló) */ wrong?: string[];
   /** v102: grammatically correct answers that do not use the practised form/construction ("correct, but …") */ other?: string[];
 };
 // level index: A0 0, A1 1, A2 2, B1 3, B2 4

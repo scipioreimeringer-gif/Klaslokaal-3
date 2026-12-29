@@ -6,6 +6,7 @@
 import {grammarBank, describe, type GItem, type Note} from './grammar.ts';
 import type {BankItem} from './wordbank/types.ts';
 import {firstMeaning, pickDistractors, placeAnswer, singleConcept, validMc, wordClass} from './quiz.ts';
+import {fixedGrammar} from './grammarFixed.ts';
 import {selectWords, wholeBank, type SrsWord, type WordState} from './wordSelect.ts';
 
 export type Lvl = 'A1' | 'A2' | 'B1' | 'B2' | 'C1';
@@ -64,7 +65,7 @@ export function wordDeck(own: OwnWord[], bank: BankItem[], level: Lvl, n: number
 }
 /** Bank words for a level. C1: the B2 words plus fixed expressions, sayings and proverbs (idiomatic language). */
 export function bankForLevel(bank: BankItem[], level: Lvl): BankItem[] {
-  if (level === 'C1') return bank.filter(b => b.level === 'B2' || ['expression', 'saying', 'proverb'].includes(b.cat));
+  if (level === 'C1') { const top = bank.filter(b => b.level === 'B2' || (b.level as string) === 'C1' || ['expression', 'saying', 'proverb'].includes(b.cat)); return top.length >= 12 ? top : bank; }
   const exact = bank.filter(b => b.level === level);
   return exact.length >= 12 ? exact : bank.filter(b => levelNum(b.level) <= levelNum(level));
 }
@@ -84,7 +85,7 @@ export const quizAnswer = (c: Card) => firstMeaning(c.meaning);
  *  pronouns, idioms …) — only items with exactly four options; the student's weak topics first. */
 export function grammarQuiz(lang: string, level: Lvl, n: number, seed: number, weak: string[] = []): GItem[] {
   const r = rng(seed), w = new Set(weak), L = levelNum(level);
-  const pool = atLevel(lang, level).filter(g => g.kind === 'choose' && g.prompt && validMc({options: g.options, answer: g.answers[0]}) && (L > 1 || g.level <= 1));
+  const pool = atLevel(lang, level).filter(g => g.kind === 'choose' && g.prompt && validMc({options: g.options, answer: g.answers[0]}, g.exact ? 3 : 4) && (L > 1 || g.level <= 1));
   const ranked = byLevel(pool, level, r).sort((a, b) => Number(w.has(b.topic)) - Number(w.has(a.topic)));
   const out: GItem[] = [], perTopic = new Map<string, number>(), verbs = new Set<string>();
   for (const g of ranked) {
@@ -130,8 +131,12 @@ export function flashFace(c: Card, level: Lvl, seed: number, rev: boolean): Flas
   return opts.length ? opts[Math.floor(seed / 3) % opts.length] : base;
 }
 
-const fromG = (g: GItem, prompt: string, hint: string): TItem => ({key: g.key, itemKey: g.key, prompt, hint, answers: g.answers, notes: g.notes, source: 'bank', label: g.label});
-const atLevel = (lang: string, level: Lvl) => grammarBank(lang).filter(g => g.level <= levelNum(level));
+/** v215: see GItem for exact and wrong. */
+export type FormItem = TItem & Pick<GItem, 'exact' | 'wrong'>;
+const fromG = (g: GItem, prompt: string, hint: string): FormItem => ({key: g.key, itemKey: g.key, prompt, hint, answers: g.answers, notes: g.notes, source: 'bank', label: g.label, ...(g.exact ? {exact: true} : {}), ...(g.wrong ? {wrong: g.wrong} : {})});
+/** v215: the grammar of the games: the built-in bank, or the fixed sentences of the other languages. */
+export const gameGrammar = (lang: string) => { const g = grammarBank(lang); return g.length ? g : fixedGrammar(lang); };
+const atLevel = (lang: string, level: Lvl) => gameGrammar(lang).filter(g => g.level <= levelNum(level));
 const VERB_TOPICS = new Set(['present_tense', 'past_tense', 'conjugation', 'auxiliary', 'participle']);
 /** Closer to the chosen level first (so B1 does not get mostly A1 material), then random for variety. */
 function byLevel<T extends {level: number}>(list: T[], level: Lvl, r: () => number) {

@@ -519,3 +519,11 @@ Wens eigenaar: "sommige dingen zien er een beetje saai uit", "zet alles maar liv
 - Flashcards: in het midden, stapeltje, een kleur per kaart. Elke kaart is een nieuw element: terugdraaien liet eerst even het volgende antwoord zien.
 - "Soort onbekend" heet nu "Spelletjes". Lege agendadagen zijn op de telefoon één regel.
 - Homepage: drie vragen om zelf te proberen (`lib/landing/tryIt.ts`), vaste zinnen, er wordt niets opgeslagen.
+
+## v215 — Spaans (29 december 2026)
+Wens eigenaar: dezelfde dagelijkse oefeningen voor alle talen, en de spelletjes en lesfouten getest met verzonnen lessen. Geen AI.
+- `lib/wordex/bankEs.ts`: 65 onderwerpen (A1 t/m C1), zinnen 9001-9780, woordzinnen 9801-9950. Vormen: `lib/wordex/esverb.ts`. Aan/uit: `ES_ON` in `topics.ts`.
+- Algemeen Spaans (Spanje en Latijns-Amerika), geen vosotros of vos. Nagelezen door Claude, niet door een moedertaalspreker.
+- Lesfouten: `topicOfEs` in `lib/wordex/mistakes.ts` zoekt het grammaticaonderwerp bij een fout. Vier verzonnen lessen met 128 fouten staan in `tests/fixtures/lesfouten/es*.txt`.
+- Spelletjes: de ingebouwde grammatica en woorden waren er alleen voor Nederlands en Portugees, dus bij Engels en Spaans bleven ze bijna leeg. `lib/grammarFixed.ts` vult ze met de vaste zinnen, vanzelf ook voor een volgende taal in `FIXED_LANGS`. Bij "Fouten verbeteren" staan alleen zinnen die op zichzelf fout zijn: onderwerpen waar het andere woord ook kan staan in `MEANT`, losse zinnen in `ALSO_FINE`. Kijk die lijsten na bij een nieuwe taal.
+- SQL: `supabase/v215.sql` (na v195). Zonder die SQL kan de docent de Spaanse onderwerpen niet opslaan.

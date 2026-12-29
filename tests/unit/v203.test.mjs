@@ -10,7 +10,7 @@ test('the case of the owner: a beginner without words, three topics of B1 and B2
   assert.deepEqual(['en-verbprep', 'en-thirdcond', 'en-inversion', 'en-be'].map(t => startsAbove(t, 'A1')), ['B1', 'B2', 'B2', null]); assert.ok(bankFor('en-verbprep', 'A1').every(b => b.level === 'B1'), 'only the easiest level');
 });
 test('every topic a teacher can choose has sentences at every level, and nothing above the level when there is something easier', () => {
-  for (const t of TOPICS.filter(x => x.ready && ['nl', 'pt', 'en'].includes(x.lang))) for (const l of ['A0', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2']) assert.ok(bankFor(t.code, l).length > 0, `${t.code} ${l}`);
+  for (const t of TOPICS.filter(x => x.ready && ['nl', 'pt', 'en', 'es'].includes(x.lang))) for (const l of ['A0', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2']) assert.ok(bankFor(t.code, l).length > 0, `${t.code} ${l}`);
   assert.equal(startsAbove('en-present', 'A1'), null); assert.ok(bankFor('en-present', 'A1').every(b => b.level === 'A1')); assert.equal(startsAbove('en-inversion', 'C1'), null);
 });
 test('the note for the teacher is translated', () => { assert.equal(M['“{0}” begint op niveau {1}, je leerling staat op {2}. Je leerling krijgt de makkelijkste zinnen van dit onderwerp.']?.length, 5); });

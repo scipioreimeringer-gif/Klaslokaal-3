@@ -8,8 +8,8 @@ import {niceDate} from '../lib/data';
 import {supabase} from '../lib/supabase';
 import {addVocab,authedPost,loadVocab,loadGlosses,withMeaning,LEVELS,VOCAB_STATUS_LABEL,type VocabItem} from '../lib/learning';
 import {nearAnswer,isFormTopic} from '../lib/nearly';
-import {checkText,mcOptions,practiceOrder} from '../lib/answers';
-import {wordDeck,quizOptions,quizAnswer,grammarQuiz,matchDeck,flashFace,sentenceSet,conjugationSet,correctionSet,progressOf,levelNum,rng,shuffle,DECK,MATCH,type Lvl,type OwnWord,type Card,type TItem,type SessionRow,ownConjugations,bareForm} from '../lib/practice';
+import {checkText,mcOptions,normAnswer,practiceOrder} from '../lib/answers';
+import {wordDeck,quizOptions,quizAnswer,grammarQuiz,matchDeck,flashFace,sentenceSet,conjugationSet,correctionSet,progressOf,levelNum,rng,shuffle,DECK,MATCH,type Lvl,type OwnWord,type Card,type TItem,type FormItem,type SessionRow,ownConjugations,bareForm} from '../lib/practice';
 import {answerVariants} from '../lib/quiz';
 import {focusKeysOf} from '../lib/curriculum/focus';
 import {useExplainLang,ExplainLangSelect,NoteList} from './ExplainLang';
@@ -19,11 +19,12 @@ import {grammarBank,type GItem,type Note} from '../lib/grammar';
 import {loadBank,type BankItem} from '../lib/wordbank';
 import {errorsOf} from '../lib/analysis/core';
 import {logPractice,type Attempt} from '../lib/practiceLog';
+import {fixedGrammar,fixedWords} from '../lib/grammarFixed';
 import {Listen} from './Listen';
 import {ownGlosses} from '../lib/wordex/meanings';
 import {flashStart,flashAnswer,resting} from '../lib/wordSelect';
 import {mistakeRests} from '../lib/daily';
-const hasGrammar=(lang:string)=>grammarBank(lang).length>0;
+const hasGrammar=(lang:string)=>grammarBank(lang).length>0||fixedGrammar(lang).length>0;
 import {PenLine,Repeat,Wrench,CalendarDays,Clock3,Languages} from 'lucide-react';
 import {WaitBar} from './PrepLoader';
 import {Select} from './Select';
@@ -182,7 +183,7 @@ export function useGameSets(studentId:string|null,lang:string,level:Lvl,seed:num
  const [own,setOwn]=useState<OwnWord[]|null>(null);const [bank,setBank]=useState<BankItem[]>([]);const [errs,setErrs]=useState<{key:string;original:string;corrected:string;why?:string;later?:boolean}[]>([]);
  const [sessions,setSessions]=useState<SessionRow[]>([]);const [due,setDue]=useState(0);
  const load=useCallback(async()=>{const db=supabase()!;
-  setBank(await loadBank(lang));
+  const built=await loadBank(lang);setBank(built.length?built:fixedWords(lang,ex)); // v215: the words of the fixed sentences for the other languages
   if(!studentId){setOwn([]);setErrs([]);setSessions([]);return}
   const r=await loadVocab(db,studentId);r.items=practisable(r.items,lang); /* v113: words and expressions only */setDue(r.items.filter(i=>i.translation&&new Date(i.due_at).getTime()<=Date.now()).length);
   const gl=ownGlosses(await loadGlosses(db,studentId,ex),r.items,lang);const shown=withMeaning(r.items.filter(i=>i.translation||gl.glosses[i.id]),gl,level); // v95: A1 translation, from A2 meaning + translation as help
@@ -321,7 +322,7 @@ type QuizQ={key:string;card?:Card;q:string;ask:string;options:string[];right:str
 export function Quiz({deck,pool,extra,ctx,onDone}:{deck:Card[];pool:Card[];extra:GItem[];ctx:Ctx;onDone:(s:string)=>void}){
  // v67: four options per question (validated); vocabulary and grammar mixed; an invalid question is left out
  const qs=useMemo<QuizQ[]>(()=>shuffle([...deck.map((c,k)=>({key:c.key,card:c,q:c.term,ask:tt('Wat betekent dit?'),options:quizOptions(c,pool,ctx.level,k*31+c.term.length+deck.length),right:quizAnswer(c),source:c.source})),
-  ...extra.map(g=>({key:g.key,q:g.prompt,ask:tt(g.sub)+(g.hint?' '+g.hint:''),options:g.options||[],right:g.answers[0],notes:g.notes,source:'bank' as const,itemKey:g.key,label:g.label}))].filter(x=>x.options.length===4&&x.options.filter(o=>o===x.right).length===1),rng(deck.length*13+extra.length)),[deck,pool,extra,ctx.level]);
+  ...extra.map(g=>({key:g.key,q:g.prompt,ask:tt(g.sub)+(g.hint?' '+g.hint:''),options:g.options||[],right:g.answers[0],notes:g.notes,source:'bank' as const,itemKey:g.key,label:g.label}))].filter(x=>(x.options.length===4||x.key.includes(':fx:')&&x.options.length===3)&&x.options.filter(o=>o===x.right).length===1),rng(deck.length*13+extra.length)),[deck,pool,extra,ctx.level]);
  const [i,setI]=useState(0);const [picked,setPicked]=useState<string|null>(null);const score=useRef(0);const started=useRef(Date.now());const wrong=useRef<string[]>([]);
  const v=qs[i];
  function pick(o:string){if(picked)return;setPicked(o);const ok=o===v.right;recordItem(ctx,v.card||{itemKey:v.itemKey,label:v.label},ok,{source:'quiz',qtype:'mc',direction:v.card?'passive':null,prompt:v.q,answer:o,correct:v.right});if(ok)score.current++;else wrong.current.push(v.q)}
@@ -361,7 +362,7 @@ export function TypeGame({title,intro,kind,items,ctx,onDone,long,conj}:{title:st
  const it=items[i];
  const norm=(s:string)=>conj?bareForm(s):long?s.replace(/[.,!?;:"“”'’¿¡]/g,'').replace(/\s+/g,' ').trim():s;
  async function submit(e:React.FormEvent){e.preventDefault();if(res){setRes(null);setVal('');if(i+1>=items.length){await saveGameSession(ctx,kind,score.current,items.length,started.current,{wrong:wrong.current,own:items.filter(x=>x.source==='own').length,bank:items.filter(x=>x.source==='bank').length});onDone(tt('{0}: {1} van {2} goed',title,score.current,items.length))}else{setI(i+1);setTimeout(()=>inp.current?.focus(),0)}return}
-  if(!val.trim())return;const r0=checkText(norm(val),it.answers.map(norm)),nr=r0==='wrong'&&!conj?nearAnswer(val,it.answers,{type:long?'correct':'fill',topic:it.vocabId?null:it.label,prompt:it.prompt}):null,r=nr?'correct':r0;setNear(nr);setRes(r);const ok=r!=='wrong';recordItem(ctx,it,ok,{result:nr?'near':undefined,source:kind as Attempt['source'],qtype:long?'correct':'fill',direction:it.vocabId?'active':null,prompt:it.prompt,answer:val,correct:it.answers[0],accepted:it.answers.slice(1),hint:it.hint,explanation:it.explain});if(ok)score.current++;else wrong.current.push(it.answers[0])}
+  if(!val.trim())return;const said=normAnswer(val),form=it as FormItem,r0=form.wrong?.some(w=>normAnswer(w)===said)||long&&said===normAnswer(it.prompt)?'wrong':checkText(norm(val),it.answers.map(norm)),nr=r0==='wrong'&&!conj&&!form.exact?nearAnswer(val,it.answers,{type:long?'correct':'fill',topic:it.vocabId?null:it.label,prompt:it.prompt}):null,r=nr?'correct':r0;setNear(nr);setRes(r);const ok=r!=='wrong';recordItem(ctx,it,ok,{result:nr?'near':undefined,source:kind as Attempt['source'],qtype:long?'correct':'fill',direction:it.vocabId?'active':null,prompt:it.prompt,answer:val,correct:it.answers[0],accepted:it.answers.slice(1),hint:it.hint,explanation:it.explain});if(ok)score.current++;else wrong.current.push(it.answers[0])}
  // v194: "Deze fout ken ik": counts like a right answer; the right sentence is shown, so the learner can check
  const mine=!!it?.itemKey?.startsWith('err:');
  function known(){if(!it||res)return;setNear(null);setRes('correct');score.current++;recordItem(ctx,it,true,{result:'self_known',source:kind as Attempt['source'],qtype:long?'correct':'fill',prompt:it.prompt,correct:it.answers[0]})}
