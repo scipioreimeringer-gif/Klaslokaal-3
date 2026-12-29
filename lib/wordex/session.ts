@@ -25,12 +25,12 @@ export type OwnWord = {id: string; term: string; translation: string; status?: s
 
 /* ---- one exercise for a word ---- */
 const NL: FixedLang = {lang: 'nl', rules: {}, rows: [], words: NL_WORDS, approved: NL_WORDS.map(b => b.nr), verb: () => '', names: {}, allows: () => false, same: () => [], forms: () => [], slips: () => [], small: /^(de|het|een) /, common: new Set()};
-const LEAD: Record<string, string> = {nl: 'In het Nederlands: ___', pt: 'Em português: ___', en: 'In English: ___', fr: 'En français\u00a0: ___'};
+const LEAD: Record<string, string> = {nl: 'In het Nederlands: ___', pt: 'Em português: ___', en: 'In English: ___', es: 'En español: ___', fr: 'En français\u00a0: ___'};
 const rowsOf = (lang: string): WordRow[] => (lang === 'nl' ? NL_WORDS : FIXED_LANGS[lang] ? FIXED_LANGS[lang].words.filter(b => FIXED_LANGS[lang].approved.includes(b.nr)) : []);
 /** The word itself, without the article: "de kaas" is asked as "kaas". */
-const core = (term: string) => term.trim().replace(/\s+/g, ' ').replace(/^(?:(?:de|het|een|zich|the|an?|to|os?|as?|uma?|les?|la|une?) (?=\S)|l['’](?=\S))/i, '');
+const core = (term: string) => term.trim().replace(/\s+/g, ' ').replace(/^(?:(?:de|het|een|zich|the|an?|to|os?|as?|uma?|el|los|las?|una?|les?|une) (?=\S)|l['’](?=\S))/i, '');
 /** A meaning stands without its article ("turtle", not "the turtle"): for a noun in any language, otherwise only de and het. */
-const bare = (term: string, meaning: string) => meaning.replace(/^(?:(?:de|het|een|the|os?|as?|uma?|les?|la|une?) |l['’])\S/i.test(term.trim()) ? /^(the|an?|de|het|een|os?|as?|uma?|el|los|las?|una?|les?|une|der|die|das|eine?) (?=\S)/i : /^(de|het) (?=\S)/i, '');
+const bare = (term: string, meaning: string) => meaning.replace(/^(?:(?:de|het|een|the|os?|as?|uma?|el|los|las?|una?|les?|une) |l['’])\S/i.test(term.trim()) ? /^(the|an?|de|het|een|os?|as?|uma?|el|los|las?|una?|les?|une|der|die|das|eine?) (?=\S)/i : /^(de|het) (?=\S)/i, '');
 /** The meaning without what gives the answer away: "the hotel" is no help for "het hotel". */
 export const clue = (term: string, translation: string) => translation.split(/\s*;\s*/).map(x => x.trim()).filter(x => x && termKey(core(x)) !== termKey(core(term))).map(x => bare(term, x)).join('; ').slice(0, 200);
 const found = new Map<string, Map<string, unknown>>();

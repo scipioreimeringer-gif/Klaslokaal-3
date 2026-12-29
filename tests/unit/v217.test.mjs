@@ -81,3 +81,9 @@ test('soeur is sœur, and a word may be typed without its article', async () => 
   for (const [term, typed] of [['le fromage', 'fromage'], ['la mairie', 'mairie'], ["l'école", 'école'], ['les vacances', 'vacances']]) for (const x of [term, typed]) assert.equal(checkText(x, answerVariants(term)), 'correct', term);
   assert.equal(FR.listed('maison'), 'la maison'); assert.equal(FR.listed('manger'), 'manger');
 });
+test('games: French words stand there with their article, and a sentence to correct is really wrong', async () => {
+  const {gameGrammar, gameWords} = await import('../../lib/wordex/gameBank.ts'), g = gameGrammar('fr'), bad = g.filter(x => x.kind === 'correct');
+  assert.equal(gameWords('fr', 'nl').find(w => w.en === 'huis').term, 'la maison'); assert.ok(gameWords('fr', 'en').every(w => w.en));
+  assert.ok(bad.length > 250); for (const x of bad) assert.ok(!x.answers.includes(x.prompt) && !/['’]lui/.test(x.prompt), x.prompt);
+  assert.ok(!bad.some(x => /^Voilà la maison où|je l'ai lu il y a/.test(x.prompt)));   // good sentences by themselves
+});

@@ -114,7 +114,7 @@ export function DailyRoute({studentId,lang,level,userId,mode='daily',autoStart=f
   :rd.kind==='match'?<Match key={key} deck={items as Card[]} ctx={ctx} onDone={done}/>
   :rd.kind==='conjugate'?<TypeGame key={key} title={t('Werkwoorden vervoegen')} intro={t('Schrijf de juiste vorm van het werkwoord. Je ziet het hele werkwoord, de tijd en de persoon.')} kind="conjugate" items={items as TItem[]} ctx={ctx} onDone={done} conj/>
   :rd.kind==='sentence'?<TypeGame key={key} title={t('Zinnen aanvullen')} intro={t('Vul het ontbrekende woord in. De hint helpt je op weg.')} kind="sentence" items={items as TItem[]} ctx={ctx} onDone={done}/>
-  :<TypeGame key={key} title={t('Fouten verbeteren')} intro={t('Schrijf de hele zin opnieuw, zonder fout.')} kind="errors" items={items as TItem[]} ctx={ctx} onDone={done} long/>}
+  :<TypeGame key={key} title={t('Fouten verbeteren')} intro={t('Schrijf het opnieuw, zonder fout.')} kind="errors" items={items as TItem[]} ctx={ctx} onDone={done} long/>}
  </div>
 }
 

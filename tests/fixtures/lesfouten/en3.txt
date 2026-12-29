@@ -1,0 +1,11 @@
+# Third lesson: alleen bedoeld als eindproef.
+He go to school by bus.|He go to school|He goes to school|Subject-verb agreement|conjugation|en-present
+Yesterday I have eaten pizza.|Yesterday I have eaten pizza|Yesterday I ate pizza|Tijdgebruik|conjugation|en-perfectpast
+You speak Dutch?|You speak Dutch?|Do you speak Dutch?|Vraagvorm|missing_word|en-ask
+She can sings.|She can sings|She can sing|Modal verbs|grammar|en-can
+I am born in Brazil.|I am born in Brazil|I was born in Brazil|Verleden tijd|conjugation|en-past
+We have less friends here.|less friends|fewer friends|Less/fewer|grammar|en-howmuch
+He is the most tall boy.|the most tall boy|the tallest boy|Superlative|grammar|en-comparison
+Him is my friend.|Him is my friend|He is my friend|Pronouns|grammar|en-objectpron
+I am waiting you.|I am waiting you|I am waiting for you|Verb + preposition|missing_word|en-verbprep
+What you did yesterday?|What you did yesterday?|What did you do yesterday?|Questions|word_order|en-didnt

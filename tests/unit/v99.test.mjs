@@ -36,7 +36,8 @@ test('French uses "vous" throughout (no mixed tu/vous)', () => {
   const M = Object.values(mod('lib/i18n/messages.ts')).find(v => v && typeof v === 'object' && Object.keys(v).length > 100);
   // v217: an explanation of French grammar names the forms themselves (je, tu, il); it does not speak to the learner
   const grammar = new Set([...Object.values(FR.rules).map(r => r.why), ...TOPICS.filter(t => t.lang === 'fr').map(t => t.title)]);
-  const bad = Object.entries(M).filter(([k, r]) => !grammar.has(k) && /(^|[\s(’'])(tu|ton|ta|tes|toi)(?=[\s,.!?;:)]|$)|\bt’/i.test(r[3])).map(([k, r]) => r[3]);
+  const bad = Object.entries(M).filter(([k, r]) => !grammar.has(k) && /(^|[\s(’'])(tu|ton|ta|tes|toi)(?=[\s,.!?;:)]|$)|\bt’/i.test(r[3].replace(/Mi, tu\b|cuál es tu nombre/g, '')))   // v215: Spanish examples in the grammar help
+    .map(([k, r]) => r[3]);
   assert.deepEqual(bad, []);
 });
 

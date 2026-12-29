@@ -1,0 +1,35 @@
+# Derde nagemaakte les Spaans, om na de verbeteringen eerlijk te meten: weer andere fouten en andere namen
+Hola, buenas tardes.
+Mi novio son de Chile.|Mi novio son de Chile|Mi novio es de Chile|Verb agreement|conjugation|es-irregular
+Tú bebe demasiado café.|Tú bebe|Tú bebes|Persoonsvorm|conjugation|es-present
+Estamos muy contento con el piso.|Estamos muy contento|Estamos muy contentos|Concordancia de género y número|grammar|es-adjective
+La sopa es fría.|La sopa es fría|La sopa está fría|Werkwoorden|conjugation|es-serestar
+Hay la leche en la nevera.|Hay la leche|Hay leche|Lidwoord|article|es-article
+Tengo muchas calor.|muchas calor|mucho calor|Mucho|grammar|es-much
+En mi clase son diez estudiantes.|son diez estudiantes|hay diez estudiantes|Haber impersonal|conjugation|es-hay
+Mis hermanos se llama Tom y Bas.|se llama Tom|se llaman Tom|Vervoeging|conjugation|es-present
+Voy en la playa mañana.|Voy en la playa|Voy a la playa|Voorzetsels|preposition|es-preposition
+Veo mi hermana todos los días.|Veo mi hermana|Veo a mi hermana|Persoonlijke a|preposition|es-preposition
+Ella acuesta a las diez.|Ella acuesta|Ella se acuesta|Wederkerend werkwoord|grammar|es-reflexive
+Yo quiero que ella viene también.|que ella viene|que ella venga|Subjunctive|conjugation|es-subjunctive
+Para que entiende, hablo despacio.|Para que entiende|Para que entienda|Aanvoegende wijs|conjugation|es-subjtime
+En 2010 yo vivía en Lima dos años y volví.|yo vivía en Lima dos años|yo viví en Lima dos años|Verleden tijden|conjugation|es-pastchoice
+El lunes yo fui a la oficina y escribo un informe.|escribo un informe|escribí un informe|Verleden tijd|conjugation|es-past
+Mi hermana me dió su libro y yo lo ha leído.|yo lo ha leído|yo lo he leído|Voltooid tegenwoordige tijd|conjugation|es-perfect
+Ellos han volvido tarde.|han volvido|han vuelto|Voltooid deelwoord|conjugation|es-perfect
+Ya comí cuando ella llegó, había como mucho.|había como mucho|había comido mucho|Pluscuamperfecto|conjugation|es-pluperfect
+En tu lugar yo hablaré con ella.|En tu lugar yo hablaré|En tu lugar yo hablaría|Condicional simple|conjugation|es-conditional
+Pagué el café para diez euros.|para diez euros|por diez euros|Voorzetsels|preposition|es-porpara
+¿El regalo? Ya le lo di.|Ya le lo di|Ya se lo di|Object pronouns|grammar|es-indirect
+¿Puedes me ayudar?|¿Puedes me ayudar?|¿Puedes ayudarme?|Woordvolgorde|word_order|es-pronplace
+Aquí hablan se tres idiomas.|Aquí hablan se|Aquí se hablan|Se impersonal|grammar|es-pronplace
+Yo olvidó mis llaves, se me olvidó las llaves.|se me olvidó las llaves|se me olvidaron las llaves|Se accidental|conjugation|es-sevalues
+Es el director cuyo hija es famosa.|cuyo hija|cuya hija|Cuyo|grammar|es-cuyo
+Aunque llueve mañana, iré igual.|Aunque llueve mañana|Aunque llueva mañana|Subjuntivo|conjugation|es-condconn
+Insisto de pagar yo.|Insisto de pagar|Insisto en pagar|Régimen preposicional|preposition|es-verbprep
+Tengo dos años viviendo, no, llevo dos años vivir aquí.|llevo dos años vivir aquí|llevo dos años viviendo aquí|Perífrasis|grammar|es-periphrasis
+El importante es descansar.|El importante|Lo importante|Lo + adjetivo|article|es-neuterlo
+Hice una decisión difícil.|Hice una decisión|Tomé una decisión|Colocaciones|word_choice|es-collocation
+Comemos el pescado los viernes, nunca carne no.|nunca carne no|nunca carne|Ontkenning|grammar|es-negation
+Dame lo, por favor.|Dame lo|Dámelo|Pronombres|grammar|es-pronplace
+Gracias, hasta la próxima semana.
