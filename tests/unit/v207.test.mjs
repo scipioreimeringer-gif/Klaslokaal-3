@@ -36,7 +36,7 @@ test('words of today: canvas first, words of the level only when there are too f
   assert.equal(wordsOfToday({words: all.slice(2), schedule: [], count: 6, day}).short, 2); assert.equal(wordsOfToday({words: [], schedule: [], count: 6, day}).short, 6);
   const due = Array.from({length: 9}, (_, i) => ({vocab_id: 'd' + i, topic: '', step: 1, due_on: plus(day, -i), done_at: null})), many = wordsOfToday({words: [...all, ...due.map(d => w(d.vocab_id, 'canvas'))], schedule: due, count: 6, day}); assert.deepEqual([many.due.map(x => x.id), many.fresh.map(x => x.id)], [['d8', 'd7', 'd6', 'd5'], ['c1', 'c2']]);
   const done = n => wordsOfToday({words: [w('k', 'canvas', {status: 'mastered'})], schedule: [{vocab_id: 'k', topic: '', step: 4, due_on: '2026-12-01', done_at: plus(day, -n) + 'T10:00:00Z'}], count: 6, day}).due.length; assert.equal(done(29), 0); assert.equal(done(30), 1);
-  for (const [lang, level] of [['nl', 'A1'], ['nl', 'B2'], ['nl', 'C1'], ['pt', 'A2'], ['en', 'A1'], ['nl', null]]) { const l = await wordsForLevel(lang, level, [], 6, 's'); assert.equal(l.length, 6, lang + level); for (const x of l) assert.ok(wordExercise(lang, {id: 'x', ...x}), x.term); }
+  for (const [lang, level] of [['nl', 'A1'], ['nl', 'B2'], ['nl', 'C1'], ['pt', 'A2'], ['en', 'A1'], ['es', 'A2'], ['nl', null]]) { const l = await wordsForLevel(lang, level, [], 6, 's'); assert.equal(l.length, 6, lang + level); for (const x of l) assert.ok(wordExercise(lang, {id: 'x', ...x}), x.term); }
   const first = await wordsForLevel('nl', 'A1', [], 6, 's'); assert.ok((await wordsForLevel('nl', 'A1', first.map(x => x.term), 6, 's')).every(x => !first.some(y => y.term === x.term)));
 });
 test('the session: about six short rounds, three sentences per topic, one set for the day', () => {
@@ -60,7 +60,7 @@ async function weeks(lang, level, topics, canvas, days, right) {
   return {log, words, schedule};
 }
 test('eight weeks every day: never an empty day, canvas words first, words and sentences come back', async () => {
-  for (const [lang, level, topics] of [['nl', 'A1', ['nl-plural', 'nl-present', 'nl-article']], ['nl', 'B1', ['nl-er']], ['pt', 'A1', ['pt-present']], ['en', 'A2', ['en-past']]].map(([l, v, t]) => [l, v, t.filter(x => pickFixed([x], v, 4, []).length)])) {
+  for (const [lang, level, topics] of [['nl', 'A1', ['nl-plural', 'nl-present', 'nl-article']], ['nl', 'B1', ['nl-er']], ['pt', 'A1', ['pt-present']], ['en', 'A2', ['en-past']], ['es', 'A2', ['es-past']]].map(([l, v, t]) => [l, v, t.filter(x => pickFixed([x], v, 4, []).length)])) {
     const x = await weeks(lang, level, topics, {10: [['stoeprand', 'kerb'], ['tuinslang', 'garden hose'], ['regenpijp', 'drainpipe']]}, 56, (n, e) => (n * 7 + e.sentence.length) % 5 > 0);
     for (const [n, d] of x.log.entries()) { assert.ok(d.words >= (lang === 'nl' ? 6 : lang === 'pt' ? 5 : n < 35 ? 4 : 1), JSON.stringify([lang, d])); for (const n of d.grammar) assert.equal(n, 3, JSON.stringify([lang, d])); assert.equal(d.grammar.length, topics.length); }
     assert.ok(x.log[10].fresh.filter(s => s === 'canvas').length >= 2, 'canvas words the same day'); assert.ok(x.schedule.some(c => c.step >= 3)); assert.ok(x.log[40].fresh.length >= 2 || lang !== 'nl');

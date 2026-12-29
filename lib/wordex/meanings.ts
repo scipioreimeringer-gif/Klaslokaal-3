@@ -670,8 +670,160 @@ proud=orgulhoso|orgulloso|fier|stolz
 shy=tímido|tímido|timide|schüchtern
 refund=reembolso|reembolso|remboursement|Rückerstattung`;
 
-const COLS: Record<string, string[]> = {nl: ['pt', 'es', 'fr', 'de'], pt: ['nl', 'en', 'es', 'fr', 'de'], en: ['pt', 'es', 'fr', 'de']}, SRC: Record<string, string> = {nl: NL, pt: PT, en: EN};
-const read = new Map<string, Map<string, string[]>>(), small = /^(de|het|een|the|an?|to|os?|as?|uma?) (?=\S)/i;
+// v215: Spanish: word=en|pt|fr|de
+const ES = `cama=bed|cama|lit|Bett
+casa=house|casa|maison|Haus
+mesa=table|mesa|table|Tisch
+puerta=door|porta|porte|Tür
+ventana=window|janela|fenêtre|Fenster
+dinero=money|dinheiro|argent|Geld
+médico=doctor|doutor|docteur|Arzt
+teléfono=phone|telefone|téléphone (appareil)|Telefon
+sol=sun|astro que nos dá luz e calor|soleil|Sonne
+lluvia=rain|chuva|pluie|Regen
+cocina=kitchen|cozinha|cuisine|Küche
+escuela=school|escola|école|Schule
+libro=book|livro|livre|Buch
+profesora=teacher (woman)|docente (mulher)|enseignante|Lehrerin
+agua=water|água|eau|Wasser
+leche=milk|leite|lait|Milch
+pan=bread|pão|pain|Brot
+tren=train|trem|train|Zug
+coche=car|carro|voiture|Auto
+cumpleaños=birthday|aniversário|anniversaire|Geburtstag
+madre=mother|mãe|mère|Mutter
+hija=daughter|filha|fille|Tochter
+semana=week|sete dias|semaine|Woche
+mes=month|mês|mois|Monat
+desayuno=breakfast|café da manhã|petit-déjeuner|Frühstück
+abrigo=coat|casaco|manteau|Mantel
+zapatos=shoes|sapatos|chaussures|Schuhe
+perro=dog|cachorro|chien|Hund
+mar=sea|praia, oceano|mer|Meer
+llave=key|chave|clé|Schlüssel
+color=tint, such as red or blue|cor|couleur|Farbe
+dormir=to sleep|pegar no sono|dormir (la nuit)|schlafen
+comer=to eat|almoçar, jantar|manger|essen
+beber=to drink|tomar (água, suco)|boire|trinken
+hermano=brother|irmão|frère|Bruder
+café=coffee|bebida preta e quente|boisson noire et chaude|Kaffee
+queso=cheese|queijo|fromage|Käse
+manzanas=apples|maçãs|pommes|Äpfel
+gato=cat|bichano|chat|Katze
+autobús=bus|ônibus|bus|Bus
+amigo=friend|colega próximo|ami|Freund
+calle=street|rua|rue|Straße
+frío=cold|temperatura baixa|froid|Kälte
+helado=ice cream|sorvete|glace|Eis
+piscina=swimming pool|lugar para nadar|bassin pour nager|Schwimmbad
+camarero=waiter|garçom|serveur|Kellner
+familia=parents, brothers and sisters together|pais e irmãos|parents, frères et sœurs|Familie
+cena=dinner|jantar|dîner|Abendessen
+noche=night|noite|nuit|Nacht
+tarjeta=bank card|cartão|carte bancaire|Karte
+tienda=shop|loja|magasin|Geschäft
+cómodo=comfortable|confortável|confortable|bequem
+avión=plane|aeronave|appareil qui vole|Flugzeug
+viajar=to travel|fazer turismo|voyager|reisen
+leer=to read|ler|lire|lesen
+playa=beach|areia junto ao mar|plage|Strand
+camisa=shirt|peça com botões e gola|chemise|Hemd
+cabeza=head|cabeça|tête|Kopf
+caro=expensive|de preço alto|cher|teuer
+barato=cheap|de preço baixo|bon marché|billig
+retraso=delay|atraso|retard|Verspätung
+aeropuerto=airport|lugar de onde saem aviões|aéroport|Flughafen
+maleta=suitcase|mala|valise|Koffer
+mapa=map|carta geográfica|plan (de la ville)|Stadtplan
+alquiler=rent|aluguel|loyer|Miete
+vecino=neighbour|vizinho|voisin|Nachbar
+jefe=boss|chefe|patron|Chef
+entrevista=interview|conversa para um emprego|entretien|Vorstellungsgespräch
+diente=tooth|parte da boca que morde|dent|Zahn
+fiebre=fever|febre|fièvre|Fieber
+farmacia=chemist's|loja de remédios|magasin de médicaments|Apotheke
+invierno=winter|estação fria do ano|hiver|Winter
+cuenta=bill|conta|addition|Rechnung
+huevos=eggs|ovos|œufs|Eier
+sal=salt|cloreto de sódio|sel|Salz
+azúcar=sugar|o que adoça|sucre|Zucker
+vacaciones=holiday|férias|période sans école|Ferien
+volumen=how loud the sound is|altura do som|force du son|Lautstärke
+regalo=present|presente|cadeau|Geschenk
+suelo=floor|chão|sol|Boden
+ascensor=lift|elevador|appareil pour monter les étages|Aufzug
+árboles=trees|plantas com tronco|arbres|Bäume
+jabón=soap|sabão|savon|Seife
+cocinar=to cook|fazer comida|faire à manger|kochen
+alquilar=to rent|usar pagando por dia|louer|mieten
+secreto=something nobody may know|segredo|chose à ne pas dire|Geheimnis
+luz=light|eletricidade|lumière|Licht
+puente=bridge|ponte|pont|Brücke
+río=river|curso de água doce|fleuve|Fluss
+mensaje=message|recado, texto|texto, SMS|Nachricht
+devolver=to return, to give back|entregar de volta|rendre|zurückgeben
+repetir=to repeat|dizer de novo|dire encore une fois|wiederholen
+buscar=to look for|procurar|chercher|suchen
+rojo=red|vermelho|rouge|rot
+cocinera=cook (woman)|chef de cozinha (mulher)|cuisinière|Köchin
+tranquilo=quiet|sossegado|calme|ruhig
+hambre=hunger|fome|faim|Hunger
+miedo=fear|temor|peur|Angst
+fácil=easy|simples|simple, pas dur|leicht
+viejo=old|idoso|vieux|alt
+grande=big|de tamanho maior|trop ample|groß
+bolígrafo=pen|caneta|stylo|Kugelschreiber
+paquete=parcel|encomenda|colis|Paket
+cielo=sky|firmamento|ciel|Himmel
+partido=match|jogo|match|Spiel
+estación=where trains stop|onde os trens param|gare|Bahnhof
+pañuelo=handkerchief|lenço|mouchoir|Taschentuch
+biblioteca=library|lugar que empresta livros|lieu où on emprunte des livres|Bücherei
+vela=candle|objeto de cera com pavio|bougie|Kerze
+contrato=signed agreement|acordo por escrito|accord signé|Vertrag
+recibo=receipt|nota fiscal|ticket de caisse|Quittung
+sueldo=wage|ordenado|paie|Gehalt
+accidente=crash|batida|collision|Unfall
+atasco=traffic jam|engarrafamento|embouteillage|Stau
+vergüenza=embarrassment|acanhamento|honte|Scham
+salud=health|saúde|santé|Gesundheit
+verdad=truth|o que é certo|vérité|Wahrheit
+ahorrar=to save (money)|poupar|économiser|sparen
+mejorar=to improve|aperfeiçoar|améliorer|verbessern
+ruido=noise|barulho|bruit|Lärm
+orgulloso=proud|cheio de satisfação|fier|stolz
+tímido=shy|envergonhado|qui n'ose pas parler|schüchtern
+maduro=ripe|pronto para comer|mûr|reif
+basura=rubbish|lixo|ordures|Müll
+medio ambiente=the environment|a natureza|environnement|Umwelt
+embajada=embassy|representação de um país no exterior|représentation d'un pays à l'étranger|Botschaft
+incendio=fire|fogo grande|feu|Brand
+huelga=strike|greve|grève|Streik
+queja=complaint|reclamação|réclamation|Beschwerde
+rumores=things people say that may be untrue|boatos|on-dit|Gerüchte
+consejo=advice|sugestão|recommandation|Rat
+obras=building work|reforma|travaux|Bauarbeiten
+puntual=on time|que chega na hora|à l'heure|pünktlich
+ladrón=thief|quem rouba|voleur|Dieb
+cerradura=lock|fechadura|serrure|Schloss
+inflación=general rise in prices|aumento geral dos preços|hausse générale des prix|Teuerung
+impuestos=taxes|tributos|taxes|Steuern
+culpable=guilty|que cometeu o crime|qui a commis le crime|schuldig
+beca=scholarship|bolsa de estudos|bourse|Stipendium
+brecha=gap|abismo|fossé|Kluft
+fomentar=to encourage|incentivar|encourager|fördern
+eludir=to avoid|fugir de|esquiver|ausweichen
+desconfianza=distrust|falta de fé no outro|méfiance|Misstrauen
+reglamento=set of rules|conjunto de regras|ensemble de règles|Vorschriften
+hipótesis=theory not yet proven|suposição científica|supposition scientifique|Annahme
+tregua=truce|pausa na guerra|trêve|Waffenruhe
+despertador=alarm clock|relógio que toca de manhã|réveil|Wecker
+fiable=reliable|em que se pode acreditar|digne de confiance|zuverlässig
+verano=summer|estação quente do ano|été|Sommer
+cola=queue|fila|file d'attente|Schlange`;
+
+const COLS: Record<string, string[]> = {nl: ['pt', 'es', 'fr', 'de'], pt: ['nl', 'en', 'es', 'fr', 'de'], en: ['pt', 'es', 'fr', 'de'], es: ['en', 'pt', 'fr', 'de']}, SRC: Record<string, string> = {nl: NL, pt: PT, en: EN, es: ES};
+const read = new Map<string, Map<string, string[]>>(), small = /^(de|het|een|the|an?|to|os?|as?|uma?|el|los|las?|una?) (?=\S)/i;
 function table(lang: string) { if (!read.has(lang)) read.set(lang, new Map((SRC[lang] || '').split('\n').filter(Boolean).map(l => { const i = l.indexOf('='); return [l.slice(0, i).toLowerCase(), l.slice(i + 1).split('|')]; }))); return read.get(lang)!; }
 export const meaningWords = (lang: string) => [...table(lang).keys()];
 /** The meaning of a word of the built-in list in another language, or '' when it is not there. */
@@ -691,4 +843,11 @@ export function ownGlosses<G extends {glosses: Record<string, Record<string, str
   const glosses = {...g.glosses}, key = 'tr_' + g.tl;
   for (const w of items) { const m = w.source === 'level' && !glosses[w.id]?.[key] ? meaningIn(lang, w.term, g.tl) : ''; if (m) glosses[w.id] = {...glosses[w.id], [key]: m}; }
   return {...g, glosses};
+}
+/** v218: the built-in words for the games with their meaning in the learner's own language, so a Dutch right answer never stands
+ *  between English wrong ones. Too few words of this level in that language: the English meanings stay. */
+export function bankIn<B extends {term: string; en: string; level: string}>(lang: string, bank: B[], into: string, level: string): B[] {
+  if (into === 'en') return bank;
+  const list = bank.flatMap(w => { const m = meaningIn(lang, w.term, into); return m ? [{...w, en: m}] : []; });
+  return list.filter(w => w.level === level).length >= 12 ? list : bank;
 }

@@ -1,0 +1,25 @@
+# Tweede nagemaakte les Nederlands: andere zinnen en andere namen, geschreven nadat de herkenning klaar was.
+Mijn dochter lees elke dag.|Mijn dochter lees elke dag|Mijn dochter leest elke dag|Persoonsvorm: hij-vorm|conjugation|nl-present
+De kinderen is buiten.|De kinderen is buiten|De kinderen zijn buiten|Congruentie onderwerp en werkwoord|conjugation|nl-present
+Meestal wij eten om zes uur.|Meestal wij eten om zes uur|Meestal eten wij om zes uur|Plaats van het werkwoord|word_order|nl-inversion
+Ik zoek een goede boek.|een goede boek|een goed boek|Adjectief|grammar|nl-adjective
+Ik zie het man op straat.|het man|de man|De/het|article|nl-article
+Heb jij geen gegeten?|Heb jij geen gegeten?|Heb jij niet gegeten?|Niet of geen|grammar|nl-negation
+We zijn gisteren hard gewerkt.|We zijn gisteren hard gewerkt|We hebben gisteren hard gewerkt|Hebben of zijn|conjugation|nl-aux
+Ik weet dat hij heeft een auto.|dat hij heeft een auto|dat hij een auto heeft|Bijzin|word_order|nl-subclause
+Hij is gisteren gevalt.|Hij is gisteren gevalt|Hij is gisteren gevallen|Voltooide tijd|conjugation|nl-participle
+Vroeger ik woonde in Lissabon.|Vroeger ik woonde in Lissabon|Vroeger woonde ik in Lissabon|Zinsbouw|word_order|nl-inversion
+Ik nodig uit mijn vrienden.|Ik nodig uit mijn vrienden|Ik nodig mijn vrienden uit|Scheidbaar werkwoord|word_order|nl-separable
+Hij wil te slapen.|Hij wil te slapen|Hij wil slapen|Infinitief na modaal werkwoord|grammar|nl-modal
+Dat is de boek van mij zus.|mij zus|mijn zus|Bezittelijk voornaamwoord|grammar|nl-pronoun
+Deze jas is de duurst van de winkel.|de duurst|de duurste|Overtreffende trap|grammar|nl-comparison
+Ik voel moe vandaag.|Ik voel moe vandaag|Ik voel me moe vandaag|Reflexief werkwoord|missing_word|nl-reflexive
+Ik probeer Nederlands spreken.|Ik probeer Nederlands spreken|Ik probeer Nederlands te spreken|Te + infinitief|missing_word|nl-infinitive
+Hoewel het regende, maar we gingen wandelen.|Hoewel het regende, maar we gingen wandelen|Hoewel het regende, gingen we wandelen|Voegwoorden|grammar|nl-conjunction
+De brief wordt gisteren gestuurd.|De brief wordt gisteren gestuurd|De brief werd gisteren gestuurd|Lijdende vorm|conjugation|nl-passive
+Kom je hier!|Kom je hier!|Kom hier!|Imperatief|grammar|nl-imperative
+Ik ben geïnteresseerd voor muziek.|geïnteresseerd voor muziek|geïnteresseerd in muziek|Voorzetsel|preposition|nl-preposition
+Ik zou graag een koffie, alstublieft.|Ik zou graag een koffie|Ik zou graag een koffie willen|Ontbrekend werkwoord|missing_word|-
+Waarom jij bent te laat?|Waarom jij bent te laat?|Waarom ben jij te laat?|Vraagzin|word_order|nl-ask
+Wij gaven hen een cadeautje, een klein pakje.
+Ik ga morgen naar me werk.|naar me werk|naar mijn werk|Bezittelijke voornaamwoorden|grammar|nl-pronoun

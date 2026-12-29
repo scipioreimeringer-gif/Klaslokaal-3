@@ -5,7 +5,7 @@
 // empty prompt, "undefined", "null" or a missing answer.
 import {grammarBank, describe, type GItem, type Note} from './grammar.ts';
 import type {BankItem} from './wordbank/types.ts';
-import {firstMeaning, pickDistractors, placeAnswer, singleConcept, validMc, wordClass} from './quiz.ts';
+import {answerVariants, firstMeaning, pickDistractors, placeAnswer, singleConcept, validMc, wordClass} from './quiz.ts';
 import {selectWords, wholeBank, type SrsWord, type WordState} from './wordSelect.ts';
 
 export type Lvl = 'A1' | 'A2' | 'B1' | 'B2' | 'C1';
@@ -24,6 +24,7 @@ export type OwnWord = SrsWord & {id: string; term: string; translation: string; 
 export type Card = {key: string; vocabId?: string; term: string; meaning: string; /** v95: translation as help when meaning is a definition */ help?: string; example?: string; pos?: string; source: 'own' | 'bank'; gram?: Gram | null;
   /** v106: new · known · difficult · mastered (own words) */ state?: WordState};
 export type TItem = {key: string; vocabId?: string; itemKey?: string; prompt: string; hint: string; answers: string[]; notes: Note[]; explain?: string; source: 'own' | 'bank'; label: string;
+  /** v218: the learner's whole sentence, when the mistake is a part of it */ said?: string;
   /** v102: infinitive · meaning · tense · person, always shown with conjugation */ conj?: {verb: string; tense: string; person: string; meaning?: string}};
 
 export const DECK: Record<Lvl, number> = {A1: 8, A2: 10, B1: 12, B2: 12, C1: 12};
@@ -64,15 +65,17 @@ export function wordDeck(own: OwnWord[], bank: BankItem[], level: Lvl, n: number
 }
 /** Bank words for a level. C1: the B2 words plus fixed expressions, sayings and proverbs (idiomatic language). */
 export function bankForLevel(bank: BankItem[], level: Lvl): BankItem[] {
-  if (level === 'C1') return bank.filter(b => b.level === 'B2' || ['expression', 'saying', 'proverb'].includes(b.cat));
+  const hard = level === 'C1' ? bank.filter(b => b.level === 'B2' || ['expression', 'saying', 'proverb'].includes(b.cat)) : []; if (hard.length) return hard;
   const exact = bank.filter(b => b.level === level);
   return exact.length >= 12 ? exact : bank.filter(b => levelNum(b.level) <= levelNum(level));
 }
+const meaningsOf = (s: string) => answerVariants(s.replace(/,\s+/g, '; ')).map(x => key(x.replace(/^(to|the|an?)\s+/i, ''))).filter(Boolean);
 /** v67: quiz options — exactly four, all translations (one language), the same word class, a similar form; the
  *  answer at a random position. Fewer than three good distractors → [] (the question is replaced, never shown). */
 export function quizOptions(card: Card, pool: Card[], level: Lvl, seed: number): string[] {
   const right = firstMeaning(card.meaning), cls = wordClass(card);
-  const d = pickDistractors({text: right, cls}, pool.filter(p => p.key !== card.key).map(p => ({text: p.meaning, cls: wordClass(p)})), seed, OPTIONS[level] - 1);
+  const mine = meaningsOf(card.meaning), other = (p: Card) => key(p.term) !== key(card.term) && !meaningsOf(p.meaning).some(m => mine.includes(m));   // v218: "to be lost; to be confused": the second meaning is no wrong option
+  const d = pickDistractors({text: right, cls}, pool.filter(p => p.key !== card.key && other(p)).map(p => ({text: p.meaning, cls: wordClass(p)})), seed, OPTIONS[level] - 1);
   if (d.length < OPTIONS[level] - 1) return [];
   const o = placeAnswer(right, d, seed * 7 + 3);
   return validMc({options: o, answer: right}) ? o : [];
@@ -84,7 +87,7 @@ export const quizAnswer = (c: Card) => firstMeaning(c.meaning);
  *  pronouns, idioms …) — only items with exactly four options; the student's weak topics first. */
 export function grammarQuiz(lang: string, level: Lvl, n: number, seed: number, weak: string[] = []): GItem[] {
   const r = rng(seed), w = new Set(weak), L = levelNum(level);
-  const pool = atLevel(lang, level).filter(g => g.kind === 'choose' && g.prompt && validMc({options: g.options, answer: g.answers[0]}) && (L > 1 || g.level <= 1));
+  const pool = atLevel(lang, level).filter(g => g.kind === 'choose' && g.prompt && validMc({options: g.options, answer: g.answers[0]}, g.exact ? 3 : 4) && (L > 1 || g.level <= 1));
   const ranked = byLevel(pool, level, r).sort((a, b) => Number(w.has(b.topic)) - Number(w.has(a.topic)));
   const out: GItem[] = [], perTopic = new Map<string, number>(), verbs = new Set<string>();
   for (const g of ranked) {
@@ -130,8 +133,13 @@ export function flashFace(c: Card, level: Lvl, seed: number, rev: boolean): Flas
   return opts.length ? opts[Math.floor(seed / 3) % opts.length] : base;
 }
 
-const fromG = (g: GItem, prompt: string, hint: string): TItem => ({key: g.key, itemKey: g.key, prompt, hint, answers: g.answers, notes: g.notes, source: 'bank', label: g.label});
-const atLevel = (lang: string, level: Lvl) => grammarBank(lang).filter(g => g.level <= levelNum(level));
+/** v215: see GItem for exact and wrong. */
+export type FormItem = TItem & Pick<GItem, 'exact' | 'wrong'>;
+const fromG = (g: GItem, prompt: string, hint: string): FormItem => ({key: g.key, itemKey: g.key, prompt, hint, answers: g.answers, notes: g.notes, source: 'bank', label: g.label, ...(g.exact ? {exact: true} : {}), ...(g.wrong ? {wrong: g.wrong} : {})});
+/** v218: sentences for the games of a language without a built-in grammar (lib/wordex/gameBank.ts), loaded together with its words. */
+const EXTRA: Record<string, GItem[]> = {};
+export const addGrammar = (lang: string, items: GItem[]) => { EXTRA[lang] = items; };
+const atLevel = (lang: string, level: Lvl) => [...grammarBank(lang), ...(EXTRA[lang] || [])].filter(g => g.level <= levelNum(level));
 const VERB_TOPICS = new Set(['present_tense', 'past_tense', 'conjugation', 'auxiliary', 'participle']);
 /** Closer to the chosen level first (so B1 does not get mostly A1 material), then random for variety. */
 function byLevel<T extends {level: number}>(list: T[], level: Lvl, r: () => number) {
@@ -212,22 +220,36 @@ export function sentenceSet(own: OwnWord[], lang: string, level: Lvl, n: number,
     const prompt = x.prompt.replace(/_{3,}/, '_____');
     const d = describe(x);
     // a choice item shows its options (e.g. "heb / ben"), a fill item the verb to use
-    out.push(fromG(x, prompt, x.hint || (x.kind === 'choose' && x.options ? x.options.join(' / ') : d ? `(${d.verb})` : '')));
+    // v218: "Ik ___ elke dag thuis" fits two tenses, so the tense stands next to the verb
+    out.push(fromG(x, prompt, x.kind === 'fill' && d ? `(${d.verb} · ${d.tense})` : x.hint || (x.kind === 'choose' && x.options ? x.options.join(' / ') : d ? `(${d.verb})` : '')));
   }
   return out.filter(validItem);
 }
 
+/** v218: the learner's sentence with only this mistake corrected; '' when the sentence is not known or was changed by the teacher. */
+export function wholeSentence(m: {original: string; corrected: string; said?: string}): string {
+  const o = m.original.trim().replace(/[.!?…]+$/, ''), at = m.said ? m.said.toLowerCase().indexOf(o.toLowerCase()) : -1; if (at < 0 || !o) return '';
+  const fix = m.corrected.trim().replace(/[.!?…]+$/, ''), c = m.said!.slice(0, at) + (at ? fix : fix.charAt(0).toUpperCase() + fix.slice(1)) + m.said!.slice(at + o.length);
+  return c.trim();
+}
 /** Correcting sentences: own approved mistakes first, then wrong sentences of the level (longer and subtler from B2). */
-export function correctionSet(own: {key: string; original: string; corrected: string; why?: string; later?: boolean}[], lang: string, level: Lvl, n: number, seed: number): TItem[] {
+export function correctionSet(own: {key: string; original: string; corrected: string; why?: string; later?: boolean; streak?: number; said?: string}[], lang: string, level: Lvl, n: number, seed: number): TItem[] {
   const r = rng(seed), out: TItem[] = [];
-  // v194: what is not known yet first; known once today = at the end
-  const open = shuffle(own, r).sort((a, b) => Number(!!a.later) - Number(!!b.later));
-  for (const m of open) { if (out.length >= n) break; out.push({key: m.key, itemKey: m.key, prompt: m.original, hint: '', answers: [m.corrected], notes: m.why ? [{k: m.why}] : [], source: 'own', label: ''}); }
+  // v194: what is not known yet first; known once today = at the end · v218: still wrong last time first, then what was never
+  // asked, then what was right once, so all mistakes of a lesson get their turn
+  const turn = (m: {later?: boolean; streak?: number}) => (m.later ? 3 : m.streak === undefined ? 1 : m.streak > 0 ? 2 : 0);
+  const open = shuffle(own, r).sort((a, b) => turn(a) - turn(b));
+  for (const m of open) { if (out.length >= n) break; const whole = wholeSentence(m), all = whole && own.filter(x => x !== m && x.said === m.said).reduce((t, x) => wholeSentence({...x, said: t}) || t, whole);   // all = the other mistakes of the same sentence corrected too
+    if (!whole && !/\s/.test(m.original.trim())) continue;   // v218: one loose word ("kochte") says nothing without its sentence
+    out.push({key: m.key, itemKey: m.key, prompt: m.original, hint: '', answers: [m.corrected, ...new Set([whole, all].filter(Boolean))], notes: m.why ? [{k: m.why}] : [], source: 'own', label: '', ...(whole ? {said: m.said} : {})}); }
   const g = atLevel(lang, level).filter(x => x.kind === 'correct' || (x.kind === 'pick' && x.options?.length === 2 && !x.prompt));
+  const orders = atLevel(lang, level).filter(x => x.kind === 'order');
   for (const x of byLevel(g, level, r)) {
     if (out.length >= n) break;
     const wrong = x.kind === 'correct' ? x.prompt : x.options!.find(o => !x.answers.includes(o))!;
-    out.push(fromG(x, wrong, ''));
+    // v218: another good order of the same words ("Ik ga morgen naar Utrecht") corrects the sentence just as well
+    const same = orders.find(o => o.answers.includes(x.answers[0])), item = fromG(x, wrong, '');
+    out.push(same ? {...item, answers: [...new Set([...x.answers, ...same.answers, ...(same.other || [])])]} : item);
   }
   return out.filter(validItem);
 }

@@ -6,6 +6,7 @@ import {normAnswer} from '../../lib/answers.ts';
 import {NL_WORDS} from '../../lib/wordex/bankNlWords.ts';
 import {PT_WORDS} from '../../lib/wordex/bankPt.ts';
 import {EN} from '../../lib/wordex/bankEn.ts';
+import {ES} from '../../lib/wordex/bankEs.ts';
 import {REST} from '../../lib/wordex/bankRest.ts';
 import {hideAnswers} from '../../lib/wordex/session.ts';
 import {namesInDutch} from '../../lib/wordex/topics.ts';
@@ -13,7 +14,7 @@ const read = f => readFileSync(new URL('../../' + f, import.meta.url), 'utf8');
 
 test('the words come last: the day is planned as soon as they are there, and then the mistakes of the lesson must be known', () => {
   const s = read('components/Learning.tsx'), from = s.indexOf('export function useGameSets'), load = s.slice(from, s.indexOf('return {sets,own,errs', from)), words = load.indexOf('setOwn(practiceOrder');
-  assert.ok(words > 0 && load.indexOf('setErrs(((s.data') > 0); assert.ok(words > load.indexOf('setErrs(((s.data')); assert.ok(words > load.indexOf('setFocusKeys((await'));
+  assert.ok(words > 0 && load.indexOf('setErrs(ownMistakes(') > 0); assert.ok(words > load.indexOf('setErrs(ownMistakes(')); assert.ok(words > load.indexOf('setFocusKeys((await'));
 });
 
 test('a sentence never gives away the answer of a later one in the same round', () => {
@@ -24,7 +25,7 @@ test('a sentence never gives away the answer of a later one in the same round', 
 });
 
 test('no two word sentences give each other away, so an order always exists', () => {
-  for (const list of [NL_WORDS, PT_WORDS, EN.words]) { const l = list.map(b => ({t: b.text, a: ` ${normAnswer(b.word)} `, s: ` ${normAnswer(b.text.replace(/\{.*\}/, ' _ '))} `}));
+  for (const list of [NL_WORDS, PT_WORDS, EN.words, ES.words]) { const l = list.map(b => ({t: b.text, a: ` ${normAnswer(b.word)} `, s: ` ${normAnswer(b.text.replace(/\{.*\}/, ' _ '))} `}));
     for (const a of l) for (const b of l) if (a !== b) assert.ok(!(a.s.includes(b.a) && b.s.includes(a.a)), a.t + ' / ' + b.t); }
 });
 

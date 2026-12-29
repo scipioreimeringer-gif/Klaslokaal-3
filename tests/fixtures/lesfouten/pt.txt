@@ -1,0 +1,38 @@
+# Nagemaakte les Braziliaans Portugees (alleen de leerling is opgenomen). Zelfde opzet als nl.txt
+Oi, tudo bem com você?
+Eu é holandês e moro em São Paulo.|Eu é holandês|Eu sou holandês|Ser: tegenwoordige tijd|conjugation|pt-irregular
+Hoje eu sou cansado.|Hoje eu sou cansado|Hoje eu estou cansado|Ser versus estar|conjugation|pt-serestar
+Minha irmã é uma professora bom.|uma professora bom|uma professora boa|Congruentie bijvoeglijk naamwoord|grammar|pt-adjective
+Nós trabalha muito.|Nós trabalha muito|Nós trabalhamos muito|Werkwoordsvervoeging|conjugation|pt-present
+Eu fazo o jantar todo dia.|Eu fazo o jantar todo dia|Eu faço o jantar todo dia|Onregelmatige werkwoorden (presente)|conjugation|pt-irregular
+O viagem foi muito longa.|O viagem|A viagem|Geslacht van zelfstandige naamwoorden|article|pt-article
+Comprei três pão.|três pão|três pães|Meervoud|grammar|pt-plural
+Eu moro em o centro.|Eu moro em o centro|Eu moro no centro|Contracties|preposition|pt-contraction
+Ela é a irmã de o Pedro.|a irmã de o Pedro|a irmã do Pedro|Voorzetsel + lidwoord|preposition|pt-contraction
+Meu casa é pequena.|Meu casa é pequena|Minha casa é pequena|Bezittelijke voornaamwoorden|grammar|pt-possessive
+Ontem eu vou ao cinema.|Ontem eu vou ao cinema|Ontem eu fui ao cinema|Pretérito perfeito|conjugation|pt-perfect
+Quando eu era criança, eu joguei futebol todo dia.|eu joguei futebol todo dia|eu jogava futebol todo dia|Pretérito imperfeito|conjugation|pt-imperfect
+Eu chamo Ana e levanto cedo.|Eu chamo Ana|Eu me chamo Ana|Wederkerende werkwoorden|missing_word|pt-reflexive
+Este carro é mais grande que o meu.|mais grande que o meu|maior que o meu|Vergrotende trap|grammar|pt-comparison
+Ele deu o livro para eu.|Ele deu o livro para eu|Ele deu o livro para mim|Persoonlijke voornaamwoorden|grammar|pt-object
+Eu fiz isso por você entender melhor.|Eu fiz isso por você entender melhor|Eu fiz isso para você entender melhor|Por versus para|preposition|pt-porpara
+Espero que você está bem.|Espero que você está bem|Espero que você esteja bem|Subjuntivo|conjugation|pt-subjunctive
+Quando eu ter tempo, vou viajar.|Quando eu ter tempo|Quando eu tiver tempo|Futuro do subjuntivo|conjugation|pt-futuresubj
+Se eu tenho dinheiro, eu compraria uma casa.|Se eu tenho dinheiro|Se eu tivesse dinheiro|Imperfeito do subjuntivo|conjugation|pt-imperfectsubj
+Eu gosto café sem açúcar.|Eu gosto café sem açúcar|Eu gosto de café sem açúcar|Regência verbal|preposition|pt-verbprep
+Eu vou à praia amanhã, depois eu vou a festa.|eu vou a festa|eu vou à festa|Crase|preposition|x
+Eu não vi alguém na rua.|Eu não vi alguém na rua|Eu não vi ninguém na rua|Dubbele ontkenning|grammar|pt-negation
+Eu estou trabalhar agora.|Eu estou trabalhar agora|Eu estou trabalhando agora|Gerúndio|conjugation|pt-gerund
+Amanhã eu vou trabalhando em casa.|Amanhã eu vou trabalhando em casa|Amanhã eu vou trabalhar em casa|Toekomende tijd (ir + infinitief)|conjugation|pt-future
+Eu conheço nadar muito bem.|Eu conheço nadar|Eu sei nadar|Saber versus conhecer|word_choice|pt-know
+Tenho muito amigos aqui.|muito amigos|muitos amigos|Muito als bijvoeglijk naamwoord|grammar|pt-much
+Ela canta muito bom.|Ela canta muito bom|Ela canta muito bem|Bijwoorden (bem/bom)|grammar|pt-adverb
+A gente vamos ao parque.|A gente vamos ao parque|A gente vai ao parque|Congruentie met "a gente"|conjugation|pt-pronoun
+A mulher quem mora aqui é médica.|A mulher quem mora aqui|A mulher que mora aqui|Betrekkelijke voornaamwoorden|grammar|pt-relative
+Fala mais devagar, por favor.
+Tô com fome, vou pra casa.|vou pra casa|vou para casa|Informeel taalgebruik|other|x
+Eu preciso comprar um presente.
+Ontem eu trabalhei muito e eu foi dormir cedo.|eu foi dormir cedo|eu fui dormir cedo|Verleden tijd|conjugation|pt-perfect
+O livro foi escrevido por ela.|O livro foi escrevido por ela|O livro foi escrito por ela|Onregelmatig voltooid deelwoord|conjugation|pt-passive
+Eu assisti uma filme ótimo.|uma filme ótimo|um filme ótimo|Lidwoorden|article|pt-article
+Você pode me ajudar com meu lição?|meu lição|minha lição|Possessivos|grammar|pt-possessive

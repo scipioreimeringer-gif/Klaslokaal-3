@@ -32,7 +32,8 @@ test('sign-up button says "create account" (Registreren means "record" in paymen
 
 test('French uses "vous" throughout (no mixed tu/vous)', () => {
   const M = Object.values(mod('lib/i18n/messages.ts')).find(v => v && typeof v === 'object' && Object.keys(v).length > 100);
-  const bad = Object.entries(M).filter(([, r]) => /(^|[\s(’'])(tu|ton|ta|tes|toi)(?=[\s,.!?;:)]|$)|\bt’/i.test(r[3])).map(([k, r]) => r[3]);
+  const bad = Object.entries(M).filter(([, r]) => /(^|[\s(’'])(tu|ton|ta|tes|toi)(?=[\s,.!?;:)]|$)|\bt’/i.test(r[3].replace(/Mi, tu\b|cuál es tu nombre/g, '')))   // v215: Spanish examples in the grammar help
+    .map(([k, r]) => r[3]);
   assert.deepEqual(bad, []);
 });
 

@@ -9335,6 +9335,83 @@ select to_regprocedure('public.has_active_teacher(uuid)') is not null and to_reg
   and exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'ai_blocked' and p.prosrc like '%ai_state%') as klaar;
 
 
+-- ===================== v215.sql =====================
+-- =====================================================================
+-- v215 — grammar of Spanish for the word exercises (the owner, 29 December 2026).
+-- Only new rows in practice_topics: the teacher can choose a topic once Spanish is switched on (ES_ON in lib/wordex/topics.ts).
+-- Additive and idempotent. Run after v195.sql. Ends with: klaar = true.
+-- =====================================================================
+insert into public.practice_topics (code, lang, title, sort) values
+  ('es-present', 'es', 'Tegenwoordige tijd: hablo, como, vivo', 1),
+  ('es-irregular', 'es', 'Onregelmatig: soy, voy, tengo, hago', 2),
+  ('es-stemchange', 'es', 'Klinkerwissel: quiero, puedo, pido', 3),
+  ('es-serestar', 'es', 'Ser of estar', 4),
+  ('es-hay', 'es', 'Hay of está', 5),
+  ('es-article', 'es', 'El, la, los, las, un of una', 6),
+  ('es-plural', 'es', 'Meervoud', 7),
+  ('es-adjective', 'es', 'Bijvoeglijk naamwoord aanpassen', 8),
+  ('es-possessive', 'es', 'Mi, tu, su, nuestro en mío', 9),
+  ('es-demonstrative', 'es', 'Este, ese, aquel en esto', 10),
+  ('es-question', 'es', 'Vraagwoorden', 11),
+  ('es-negation', 'es', 'No, nada, nadie, nunca en tampoco', 12),
+  ('es-gustar', 'es', 'Me gusta, le gustan', 13),
+  ('es-reflexive', 'es', 'Wederkerende werkwoorden', 14),
+  ('es-preposition', 'es', 'A, de, en, con, al en del', 15),
+  ('es-modal', 'es', 'Tener que, poder, querer en hay que', 16),
+  ('es-future', 'es', 'Toekomst: voy a + werkwoord', 17),
+  ('es-gerund', 'es', 'Nu bezig: estoy comiendo', 18),
+  ('es-much', 'es', 'Muy, mucho, poco en demasiado', 19),
+  ('es-perfect', 'es', 'He comido: pretérito perfecto', 20),
+  ('es-past', 'es', 'Pretérito indefinido: hablé, comí', 21),
+  ('es-pastirreg', 'es', 'Onregelmatig verleden: fui, tuve, hice', 22),
+  ('es-imperfect', 'es', 'Pretérito imperfecto: hablaba, comía', 23),
+  ('es-pastchoice', 'es', 'Indefinido of imperfecto', 24),
+  ('es-object', 'es', 'Lo, la, los of las', 25),
+  ('es-indirect', 'es', 'Me, te, le, les en se lo', 26),
+  ('es-pronplace', 'es', 'De plaats van lo, me en se', 27),
+  ('es-imperative', 'es', 'Gebiedende wijs', 28),
+  ('es-porpara', 'es', 'Por of para', 29),
+  ('es-comparison', 'es', 'Vergelijken: más que, tan como, mejor', 30),
+  ('es-indefinite', 'es', 'Algo, alguien, algún en ningún', 31),
+  ('es-relative', 'es', 'Que, quien, donde en lo que', 32),
+  ('es-periphrasis', 'es', 'Acabar de, seguir, dejar de en volver a', 33),
+  ('es-futuresimple', 'es', 'Toekomst: hablaré, tendré', 34),
+  ('es-connector', 'es', 'Porque, pero, sino, cuando en aunque', 35),
+  ('es-timeword', 'es', 'Desde, hace, ya en todavía', 36),
+  ('es-pluperfect', 'es', 'Voltooid verleden tijd', 37),
+  ('es-conditional', 'es', 'Zou: hablaría, haría', 38),
+  ('es-subjunctive', 'es', 'Quiero que vengas: subjuntivo', 39),
+  ('es-subjdoubt', 'es', 'Creo que es, no creo que sea', 40),
+  ('es-subjtime', 'es', 'Cuando llegues, para que, antes de que', 41),
+  ('es-negimperative', 'es', 'No lo hagas en dáselo', 42),
+  ('es-ifclause', 'es', 'Si llueve, si tuviera', 43),
+  ('es-reported', 'es', 'Indirecte rede', 44),
+  ('es-impersonal', 'es', 'Se habla, se venden: men doet', 45),
+  ('es-relprep', 'es', 'Con la que, del que, por el que', 46),
+  ('es-meaningchange', 'es', 'Ser listo of estar listo', 47),
+  ('es-verbprep', 'es', 'Werkwoorden met een vast voorzetsel', 48),
+  ('es-linking', 'es', 'Sin embargo, por eso, además', 49),
+  ('es-imperfectsubj', 'es', 'Quería que fuera: imperfecto de subjuntivo', 50),
+  ('es-perfectsubj', 'es', 'Espero que hayas dormido bien', 51),
+  ('es-thirdcond', 'es', 'Si hubiera sabido, habría venido', 52),
+  ('es-condconn', 'es', 'Aunque, a menos que, con tal de que', 53),
+  ('es-relsubj', 'es', 'Busco a alguien que sepa', 54),
+  ('es-passive', 'es', 'Lijdende vorm', 55),
+  ('es-sevalues', 'es', 'Se me olvidó, se le cayó', 56),
+  ('es-cuyo', 'es', 'Cuyo, el cual en lo cual', 57),
+  ('es-aspect', 'es', 'Llevar, deber de, llegar a en volverse', 58),
+  ('es-neuterlo', 'es', 'Lo importante, lo difícil que es', 59),
+  ('es-wordform', 'es', 'Woordvorming', 60),
+  ('es-mood', 'es', 'Fijne keuzes met de subjuntivo', 61),
+  ('es-nonfinite', 'es', 'Verkorte bijzinnen: al salir, terminada la reunión', 62),
+  ('es-focus', 'es', 'Nadruk: fue ella quien, sí que', 63),
+  ('es-connadv', 'es', 'No obstante, dado que, pese a', 64),
+  ('es-collocation', 'es', 'Vaste verbindingen', 65)
+on conflict (code) do nothing;
+
+select (select count(*) from public.practice_topics where lang = 'es') >= 65 as klaar;
+
+
 -- ===================== standard API privileges (like older Supabase projects) =====================
 do $g$ declare r text; begin
   foreach r in array array['anon','authenticated','service_role'] loop
