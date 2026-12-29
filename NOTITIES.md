@@ -565,3 +565,11 @@ Wens eigenaar: meldingen voor een les die eraan komt, om een les te plannen en v
 - Les: een dag en een half uur van tevoren (ook voor de docent). Les plannen: 2 en 9 dagen na de laatste les als er geen nieuwe is. Oefenen: elke dag op de gekozen tijd, niet als het al gedaan is, wie de app niet opent krijgt ze steeds minder vaak en na 14 dagen niet meer.
 - De meldingen worden opnieuw gemaakt als de app opent of naar de achtergrond gaat. Wordt een les verzet terwijl de app dicht blijft, dan klopt de melding pas weer na het openen. Direct bericht bij een wijziging vraagt pushberichten via Apple en een server.
 - Geen namen in de tekst, want die kan op een vergrendeld scherm staan.
+
+## v220 — Zelf aanbevolen grammatica in de dagelijkse oefeningen zetten (wens eigenaar 29 december 2026)
+
+- Kaart "Aanbevolen om te oefenen" bij het werk van een leerling (`components/TopicAdvice.tsx`) is niet meer leeg: eerst onderwerpen met minder dan 70% goed, dan fouten uit de les, dan onderwerpen van het niveau die nog niet goed gaan (`lib/topicPick.ts`). Samen hoogstens drie.
+- De kaart laat zien wat er in de dagelijkse oefeningen zit. De docent haalt daar iets weg of kiest zelf een onderwerp per niveau. Hoogstens drie; bij een vierde vraagt de kaart welk onderwerp eruit mag.
+- Een naam uit huiswerk of de leerlijn krijgt het bijbehorende onderwerp van de dagelijkse oefeningen (`dailyTopic`). Heet dat anders, dan staat de naam op de knop.
+- Staan de vaste zinnen uit, dan kiest de kaart uit de leerlijn en maakt de AI de vragen, zoals daarvoor.
+- Geen SQL en geen AI-aanroep voor de aanbevelingen.

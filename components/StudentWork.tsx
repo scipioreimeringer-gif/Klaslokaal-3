@@ -90,6 +90,6 @@ export function StudentWork({studentId, name, lang, level}: {studentId: string; 
       {show.length ? <ul className="wk-list">{show.map(r => <WorkRow key={r.key} r={r} studentId={studentId} name={name} open={open?.key === r.key} day={open?.key === r.key ? open.day : undefined} onToggle={() => setOpen(open?.key === r.key ? null : {key: r.key})} reload={load} onMsg={setMsg}/>)}</ul>
         : <p className="muted wk-none">{filter === 'all' ? t('{0} heeft nog niets gemaakt.', name) : t('Nog niets bij {0}.', kindText(filter as WorkKind, true))}</p>}
       {list.length > show.length && <button type="button" className="button secondary small" onClick={() => setMore(true)}>{t('Meer tonen')} ({list.length - show.length})</button>}
-    </div><TopicAdvice studentId={studentId} lang={lang} sessions={d.sessions} name={name} onHomework={topic => { setMsg(''); setFresh({topic, auto: true, n: Date.now()}); }}/></div>
+    </div><TopicAdvice studentId={studentId} lang={lang} level={level} sessions={d.sessions} name={name} onHomework={topic => { setMsg(''); setFresh({topic, auto: true, n: Date.now()}); }}/></div>
   </section>;
 }
