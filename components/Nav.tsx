@@ -28,7 +28,7 @@ let animTimer:ReturnType<typeof setTimeout>|undefined;
 /** Only a deliberate toggle animates (html.side-anim for the length of the transition). */
 function writeSide(v:boolean){try{localStorage.setItem(SIDE_KEY,v?'collapsed':'open')}catch{/* private mode */}const h=document.documentElement;h.classList.add('side-anim');clearTimeout(animTimer);animTimer=setTimeout(()=>h.classList.remove('side-anim'),260);h.classList.toggle('side-min',v);sideSubs.forEach(f=>f())}
 
-function Frame({children}:{children:React.ReactNode}){
+function Frame({children,focus}:{children:React.ReactNode;focus?:boolean}){
  const {user,role,mode,setMode,canTeach,studentLinks,family,child}=useAuth();
  // v56: AI lesson reports catch up by themselves — whenever a teacher opens Lingavio (at most every 10 minutes per
  // device) recordings with consent but without a report are processed, failed ones retried, waiting drafts published
@@ -56,7 +56,8 @@ function Frame({children}:{children:React.ReactNode}){
  const [tab,setTab]=useState<string|null>(null);
  const active=(href:string)=>href==='/'?path==='/':href===LESSONS_HREF?path==='/mijn-profiel'&&(tab==='lessen'||tab==='analyses'):href==='/agenda'?path==='/agenda'||path.startsWith('/agenda/google'):href==='/leerlijnen'?MATERIAL.test(path):path.startsWith(href);
  function switchTo(m:'teacher'|'student'){setMode(m);setOpen(false);router.push('/')}
- return <div className={'shell'+(collapsed?' side-collapsed':'')+(mode==='teacher'?' is-teacher':'')}>
+ const choose=mode==='student'&&family.length>1&&!child&&!/^\/(agenda|account|klaslokaal|betalingen|meldingen)/.test(path);
+ return <div className={'shell'+(collapsed?' side-collapsed':'')+(mode==='teacher'?' is-teacher':'')+(focus&&!choose?' is-focus':'')}>
   <aside ref={side} className={'side'+(open?' open':'')}>
    <div className="side-head"><Link className="brand" href="/" onClick={()=>setOpen(false)}><Logo size={34}/><span>{tt("Lingavio")}</span></Link><button type="button" className="iconbtn side-fold" onClick={()=>persist(!collapsed)} title={collapsed?tt('Menu uitklappen'):tt('Menu inklappen tot iconen')} aria-label={collapsed?tt('Menu uitklappen'):tt('Menu inklappen tot iconen')}>{collapsed?<PanelLeftOpen size={18}/>:<PanelLeftClose size={18}/>}</button></div>
    <div className="navlabel">{mode==='teacher'?tt('Docent'):tt('Mijn leeromgeving')}</div>
@@ -83,7 +84,7 @@ function Frame({children}:{children:React.ReactNode}){
    </header>
    {mode==='student'&&family.length>1&&<FamilyFromUrl/>}
    {/* v131: brothers/sisters on one account: first who is learning; agenda, account and classroom are for the whole family */}
-   <div className="page">{mode==='student'&&family.length>1&&!child&&!/^\/(agenda|account|klaslokaal|betalingen|meldingen)/.test(path)?<ChildChooser/>:children}</div>
+   <div className="page">{choose?<ChildChooser/>:children}</div>
   </main>
   <AssistantLauncher/>
   <nav className="bottomnav" aria-label={tt("Snelmenu")}>{links.slice(0,mode==='teacher'?3:4).map(({href,icon:Icon,label})=><Link key={href} href={href} className={active(href)?'active':''}><Icon size={20}/><span>{label}</span></Link>)}{/* v168/v170: the AI button is in this bar (phone) or in the top bar, for everybody: it never floats over a text */}{user&&<button type="button" onClick={()=>window.dispatchEvent(new Event('teachy-assistant'))} aria-label={tt('AI-assistent openen')}><Sparkles size={20}/><span>{'AI'}</span></button>}<button onClick={()=>setOpen(true)}><Menu size={20}/><span>{tt("Meer")}</span></button></nav>
@@ -93,4 +94,5 @@ const MATERIAL=/^\/(leerlijnen|bibliotheek)/;
 const LESSONS_HREF='/mijn-profiel?tab=lessen';
 /** The tab in the address (also when only the tab changes); in <Suspense>, because reading the address needs it. */
 function TabWatch({onTab}:{onTab:(t:string|null)=>void}){const tab=useQueryParam('tab');useEffect(()=>{onTab(tab)},[tab,onTab]);return null}
-export default function Nav({children}:{children:React.ReactNode}){return <Frame>{children}</Frame>}
+/** v223: focus = the page has the whole screen (the daily exercises): no menu, top bar or bar at the bottom. */
+export default function Nav({children,focus}:{children:React.ReactNode;focus?:boolean}){return <Frame focus={focus}>{children}</Frame>}
