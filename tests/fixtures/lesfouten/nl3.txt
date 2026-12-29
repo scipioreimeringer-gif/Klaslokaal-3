@@ -1,0 +1,11 @@
+# Derde les: alleen bedoeld als eindproef.
+Hij werken op zaterdag.|Hij werken op zaterdag|Hij werkt op zaterdag|Werkwoordsvorm (3e persoon)|conjugation|nl-present
+Straks ik bel je.|Straks ik bel je|Straks bel ik je|Inversie na tijdsbepaling|word_order|nl-inversion
+Ik heb een nieuw auto.|een nieuw auto|een nieuwe auto|Buigings-e|grammar|nl-adjective
+Ze heeft geslaapt.|Ze heeft geslaapt|Ze heeft geslapen|Onregelmatig voltooid deelwoord|conjugation|nl-participle
+Ik ben gisteren gelopen drie uur.|Ik ben gisteren gelopen drie uur|Ik heb gisteren drie uur gelopen|Perfectum|conjugation|nl-aux
+Omdat ik had geen geld, bleef ik thuis.|Omdat ik had geen geld|Omdat ik geen geld had|Woordvolgorde|word_order|nl-subclause
+Ik kan niet naar binnen gaan zonder kaartje.
+Deze meisje woont hier.|Deze meisje|Dit meisje|Deze/dit|grammar|nl-demonstrative
+Ik heb drie kopjes koffies.|kopjes koffies|kopjes koffie|Meervoudsvorm|grammar|nl-plural
+Dat is beter als gisteren.|beter als gisteren|beter dan gisteren|Als of dan|grammar|nl-comparison

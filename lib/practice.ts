@@ -24,6 +24,7 @@ export type OwnWord = SrsWord & {id: string; term: string; translation: string; 
 export type Card = {key: string; vocabId?: string; term: string; meaning: string; /** v95: translation as help when meaning is a definition */ help?: string; example?: string; pos?: string; source: 'own' | 'bank'; gram?: Gram | null;
   /** v106: new · known · difficult · mastered (own words) */ state?: WordState};
 export type TItem = {key: string; vocabId?: string; itemKey?: string; prompt: string; hint: string; answers: string[]; notes: Note[]; explain?: string; source: 'own' | 'bank'; label: string;
+  /** v218: the learner's whole sentence, when the mistake is a part of it */ said?: string;
   /** v102: infinitive · meaning · tense · person, always shown with conjugation */ conj?: {verb: string; tense: string; person: string; meaning?: string}};
 
 export const DECK: Record<Lvl, number> = {A1: 8, A2: 10, B1: 12, B2: 12, C1: 12};
@@ -217,12 +218,20 @@ export function sentenceSet(own: OwnWord[], lang: string, level: Lvl, n: number,
   return out.filter(validItem);
 }
 
+/** v218: the learner's sentence with only this mistake corrected; '' when the sentence is not known or was changed by the teacher. */
+export function wholeSentence(m: {original: string; corrected: string; said?: string}): string {
+  const o = m.original.trim().replace(/[.!?…]+$/, ''), at = m.said ? m.said.toLowerCase().indexOf(o.toLowerCase()) : -1; if (at < 0 || !o) return '';
+  const fix = m.corrected.trim().replace(/[.!?…]+$/, ''), c = m.said!.slice(0, at) + (at ? fix : fix.charAt(0).toUpperCase() + fix.slice(1)) + m.said!.slice(at + o.length);
+  return c.trim();
+}
 /** Correcting sentences: own approved mistakes first, then wrong sentences of the level (longer and subtler from B2). */
-export function correctionSet(own: {key: string; original: string; corrected: string; why?: string; later?: boolean}[], lang: string, level: Lvl, n: number, seed: number): TItem[] {
+export function correctionSet(own: {key: string; original: string; corrected: string; why?: string; later?: boolean; said?: string}[], lang: string, level: Lvl, n: number, seed: number): TItem[] {
   const r = rng(seed), out: TItem[] = [];
   // v194: what is not known yet first; known once today = at the end
   const open = shuffle(own, r).sort((a, b) => Number(!!a.later) - Number(!!b.later));
-  for (const m of open) { if (out.length >= n) break; out.push({key: m.key, itemKey: m.key, prompt: m.original, hint: '', answers: [m.corrected], notes: m.why ? [{k: m.why}] : [], source: 'own', label: ''}); }
+  for (const m of open) { if (out.length >= n) break; const whole = wholeSentence(m), all = whole && own.filter(x => x !== m && x.said === m.said).reduce((t, x) => wholeSentence({...x, said: t}) || t, whole);   // all = the other mistakes of the same sentence corrected too
+    if (!whole && !/\s/.test(m.original.trim())) continue;   // v218: one loose word ("kochte") says nothing without its sentence
+    out.push({key: m.key, itemKey: m.key, prompt: m.original, hint: '', answers: [m.corrected, ...new Set([whole, all].filter(Boolean))], notes: m.why ? [{k: m.why}] : [], source: 'own', label: '', ...(whole ? {said: m.said} : {})}); }
   const g = atLevel(lang, level).filter(x => x.kind === 'correct' || (x.kind === 'pick' && x.options?.length === 2 && !x.prompt));
   for (const x of byLevel(g, level, r)) {
     if (out.length >= n) break;

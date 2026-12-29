@@ -1,0 +1,39 @@
+# Nagemaakte les Nederlands (alleen de leerling is opgenomen). Regel | fout stuk | verbeterd | naam van de fout zoals het lesverslag die geeft | soort | onderwerp van de oefening (- = geen grammatica, x = geen fout)
+Goedemorgen, het gaat goed met mij.
+Gisteren ik heb met mijn zus gebeld.|Gisteren ik heb met mijn zus gebeld|Gisteren heb ik met mijn zus gebeld|Inversie|word_order|nl-inversion
+Ik heb zaterdag naar de markt gegaan.|Ik heb zaterdag naar de markt gegaan|Ik ben zaterdag naar de markt gegaan|Hulpwerkwoord hebben/zijn|conjugation|nl-aux
+Daar heb ik twee brood gekocht.|twee brood|twee broden|Meervoud|grammar|nl-plural
+Mijn man werk in een ziekenhuis.|Mijn man werk in een ziekenhuis|Mijn man werkt in een ziekenhuis|Werkwoordsvervoeging|conjugation|nl-present
+Hij vindt de huis te klein.|de huis|het huis|Lidwoorden|article|nl-article
+Wij hebben een groot tuin met bomen.|een groot tuin|een grote tuin|Bijvoeglijk naamwoord|grammar|nl-adjective
+Ik heb niet tijd om te koken.|Ik heb niet tijd|Ik heb geen tijd|Ontkenning (niet/geen)|grammar|nl-negation
+Ik blijf thuis omdat ik ben ziek.|omdat ik ben ziek|omdat ik ziek ben|Woordvolgorde in de bijzin|word_order|nl-subclause
+Vorige week ik koopte een nieuwe jas.|ik koopte een nieuwe jas|ik kocht een nieuwe jas|Onregelmatige verleden tijd|conjugation|nl-past
+Ik heb de film al geziet.|Ik heb de film al geziet|Ik heb de film al gezien|Voltooid deelwoord|conjugation|nl-participle
+Ik opbel mijn moeder elke avond.|Ik opbel mijn moeder elke avond|Ik bel mijn moeder elke avond op|Scheidbare werkwoorden|conjugation|nl-separable
+Ik moet morgen te werken.|Ik moet morgen te werken|Ik moet morgen werken|Modale hulpwerkwoorden|grammar|nl-modal
+Ik wacht voor de bus.|Ik wacht voor de bus|Ik wacht op de bus|Vaste voorzetsels|preposition|nl-verbprep
+Ik ga met de trein in Utrecht.|Ik ga met de trein in Utrecht|Ik ga met de trein naar Utrecht|Voorzetsels|preposition|nl-preposition
+Mijn broer is meer groot dan ik.|meer groot dan ik|groter dan ik|Vergrotende trap|grammar|nl-comparison
+Dit stad is heel mooi.|Dit stad is heel mooi|Deze stad is heel mooi|Aanwijzende voornaamwoorden|grammar|nl-demonstrative
+Ik ken hij al tien jaar.|Ik ken hij al tien jaar|Ik ken hem al tien jaar|Persoonlijke voornaamwoorden|grammar|nl-pronoun
+Ik herinner niet zijn naam.|Ik herinner niet zijn naam|Ik herinner me zijn naam niet|Wederkerende werkwoorden|grammar|nl-reflexive
+De man dat daar staat is mijn buurman.|De man dat daar staat|De man die daar staat|Betrekkelijk voornaamwoord|grammar|nl-relative
+Ik ga naar de winkel voor melk te kopen.|Ik ga naar de winkel voor melk te kopen|Ik ga naar de winkel om melk te kopen|Om te + infinitief|grammar|nl-infinitive
+Ik weet niet waar is mijn telefoon.|Ik weet niet waar is mijn telefoon|Ik weet niet waar mijn telefoon is|Indirecte vraag|word_order|nl-indirect
+Als ik rijk ben, ik zou een huis kopen.|Als ik rijk ben, ik zou een huis kopen|Als ik rijk was, zou ik een huis kopen|Voorwaardelijke zin|grammar|nl-conditional
+Dit huis is gebouwen in 1950.|Dit huis is gebouwen in 1950|Dit huis is in 1950 gebouwd|Passief|grammar|nl-passive
+In mijn straat is een bakker.|In mijn straat is een bakker|In mijn straat is er een bakker|Gebruik van er|missing_word|nl-er
+Ik heb een kleine hondje.|een kleine hondje|een klein hondje|Bijvoeglijk naamwoord zonder -e|grammar|nl-adjective
+Hoe laat begint jij morgen?|Hoe laat begint jij morgen?|Hoe laat begin jij morgen?|Tegenwoordige tijd na inversie|conjugation|nl-present
+Toen ik thuiskwam, hij heeft al gegeten.|hij heeft al gegeten|had hij al gegeten|Voltooid verleden tijd|conjugation|nl-pluperfect
+Ik houd van zwemmen en ook van koken maar vandaag ik kook niet.|vandaag ik kook niet|vandaag kook ik niet|V2-regel|word_order|nl-inversion
+Ik heb vier jaar in Brazilië gestudeerd voor ingenieur.|gestudeerd voor ingenieur|een ingenieursopleiding gedaan|Woordkeuze|word_choice|-
+Ze zijn gisteren aangekomen, geloof ik.
+Ik drink graag thee.
+Ik ben blij dat ik kan nu goed slapen.|dat ik kan nu goed slapen|dat ik nu goed kan slapen|Bijzinsvolgorde|word_order|nl-subclause
+Wij gaan volgende jaar verhuizen.|volgende jaar|volgend jaar|Verbuiging van het adjectief|grammar|nl-adjective
+Ik heb nog nooit in Groningen gegaan.|Ik heb nog nooit in Groningen gegaan|Ik ben nog nooit in Groningen geweest|Perfectum met zijn|conjugation|nl-aux
+Gisteren ik ging naar de dokter.|Gisteren ik ging naar de dokter|Gisteren ging ik naar de dokter|Woordvolgorde|word_order|nl-inversion
+Ze woont hier niet meer, zij is verhuisd.
+We hebben veel gelacht.|We hebben veel gelacht|We hebben veel gelachen|Verleden tijd (voltooid deelwoord)|conjugation|nl-participle

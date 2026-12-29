@@ -14,10 +14,10 @@ import {answerVariants} from '../lib/quiz';
 import {focusKeysOf} from '../lib/curriculum/focus';
 import {useExplainLang,ExplainLangSelect,NoteList} from './ExplainLang';
 import {Gapped,WordTiles,ConjInfo,SpotFix} from './ExerciseBits';
-import {orderTiles,spotEligible} from '../lib/exercise';
+import {orderTiles,sameAnswer,spotEligible} from '../lib/exercise';
 import {grammarBank,type GItem,type Note} from '../lib/grammar';
 import {loadBank,type BankItem} from '../lib/wordbank';
-import {errorsOf} from '../lib/analysis/core';
+import {ownMistakes} from '../lib/wordex/mistakes';
 import {logPractice,type Attempt} from '../lib/practiceLog';
 import {Listen} from './Listen';
 import {ownGlosses} from '../lib/wordex/meanings';
@@ -179,7 +179,7 @@ const BankTag=({on}:{on:boolean})=>on?<span className="tag pr-bank" title={tt('N
 export function useGameSets(studentId:string|null,lang:string,level:Lvl,seed:number,exIn?:string){
  const [exDef]=useExplainLang(lang,studentId||undefined);const ex=exIn||exDef; // v95: translation language of word meanings
  const [focusKeys,setFocusKeys]=useState<string[]>([]);
- const [own,setOwn]=useState<OwnWord[]|null>(null);const [bank,setBank]=useState<BankItem[]>([]);const [errs,setErrs]=useState<{key:string;original:string;corrected:string;why?:string;later?:boolean}[]>([]);
+ const [own,setOwn]=useState<OwnWord[]|null>(null);const [bank,setBank]=useState<BankItem[]>([]);const [errs,setErrs]=useState<{key:string;original:string;corrected:string;why?:string;later?:boolean;said?:string}[]>([]);
  const [sessions,setSessions]=useState<SessionRow[]>([]);const [due,setDue]=useState(0);
  const load=useCallback(async()=>{const db=supabase()!;
   setBank(await loadBank(lang));
@@ -187,10 +187,9 @@ export function useGameSets(studentId:string|null,lang:string,level:Lvl,seed:num
   const r=await loadVocab(db,studentId);r.items=practisable(r.items,lang); /* v113: words and expressions only */setDue(r.items.filter(i=>i.translation&&new Date(i.due_at).getTime()<=Date.now()).length);
   const gl=ownGlosses(await loadGlosses(db,studentId,ex),r.items,lang);const shown=withMeaning(r.items.filter(i=>i.translation||gl.glosses[i.id]),gl,level); // v95: A1 translation, from A2 meaning + translation as help
   // own mistakes: only those the teacher approved (never "for later" material), each unique mistake once
-  const [s,ps]=await Promise.all([db.rpc('student_lesson_summaries',{sid:studentId}),db.from('practice_items').select('item_key,streak,due_at').eq('student_id',studentId).like('item_key','err:%').limit(3000)]);const seen=new Set<string>();
+  const [s,ps]=await Promise.all([db.rpc('student_lesson_summaries',{sid:studentId}),db.from('practice_items').select('item_key,streak,due_at').eq('student_id',studentId).like('item_key','err:%').limit(3000)]);
   const st=new Map(((ps.data||[]) as {item_key:string;streak:number;due_at:string}[]).map(x=>[x.item_key,x])); // v194: known twice = rests a month
-  setErrs(((s.data||[]) as {id:string;final:unknown}[]).flatMap(x=>errorsOf(x.final as never).filter(e=>e.status!=='rejected'&&!e.later&&e.original&&e.corrected).map(e=>({key:`err:${x.id}:${e.id}`.slice(0,200),original:e.original,corrected:e.corrected,why:e.why})))
-   .filter(e=>{const k=(e.original+'|'+e.corrected).toLowerCase();if(seen.has(k))return false;seen.add(k);return true})
+  setErrs(ownMistakes((s.data||[]) as {id:string;final:unknown}[],lang)
    .filter(e=>!mistakeRests(st.get(e.key))).map(e=>({...e,later:(st.get(e.key)?.streak||0)>0&&new Date(st.get(e.key)!.due_at).getTime()>Date.now()})));
   setFocusKeys((await focusKeysOf(db,studentId)).focus); // v68: learning-line topics in development / recent lesson topics first
   // v209: the words last: the sets are made (and today's route is planned) as soon as they are there, so the mistakes must be known by then
@@ -230,7 +229,7 @@ export function VocabGames({studentId,lang,level,start}:{studentId:string|null;l
  if(game==='match')return <Match deck={sets.pairs.cards} ctx={ctx} onDone={done}/>;
  if(game==='sentence')return <TypeGame title={tt("Zinnen aanvullen")} intro={tt("Vul het ontbrekende woord in. De hint helpt je op weg.")} kind="sentence" items={sets.sentence} ctx={ctx} onDone={done}/>;
  if(game==='conjugate')return <TypeGame title={tt("Werkwoorden vervoegen")} intro={tt("Schrijf de juiste vorm van het werkwoord. Je ziet het hele werkwoord, de tijd en de persoon.")} kind="conjugate" items={sets.conjugate} ctx={ctx} onDone={done} conj/>;
- if(game==='errors')return <TypeGame title={tt("Fouten verbeteren")} intro={tt("Schrijf de hele zin opnieuw, zonder fout.")} kind="errors" items={sets.errors} ctx={ctx} onDone={done} long/>;
+ if(game==='errors')return <TypeGame title={tt("Fouten verbeteren")} intro={tt("Schrijf het opnieuw, zonder fout.")} kind="errors" items={sets.errors} ctx={ctx} onDone={done} long/>;
  const fromBank=sets.words.fromBank;
  // v199: the bar shows how much went well; a game that was never played says so
  const info=(k:GameKind)=>{const p=prog[k];return p?<span className="gt-stat">{p.pct!==null&&<i className="gt-bar" aria-hidden><i style={{width:p.pct+'%'}}/></i>}<small className="pr-stat">{p.pct!==null?tt('{0}% goed',p.pct)+' · ':''}{tt('{0}× geoefend',p.sessions)}{p.last?' · '+new Date(p.last).toLocaleDateString(locale(),{day:'numeric',month:'short'}):''}</small></span>:<span className="gt-stat"><small className="gt-new">{tt('Nog niet geoefend')}</small></span>};
@@ -361,7 +360,7 @@ export function TypeGame({title,intro,kind,items,ctx,onDone,long,conj}:{title:st
  const it=items[i];
  const norm=(s:string)=>conj?bareForm(s):long?s.replace(/[.,!?;:"“”'’¿¡]/g,'').replace(/\s+/g,' ').trim():s;
  async function submit(e:React.FormEvent){e.preventDefault();if(res){setRes(null);setVal('');if(i+1>=items.length){await saveGameSession(ctx,kind,score.current,items.length,started.current,{wrong:wrong.current,own:items.filter(x=>x.source==='own').length,bank:items.filter(x=>x.source==='bank').length});onDone(tt('{0}: {1} van {2} goed',title,score.current,items.length))}else{setI(i+1);setTimeout(()=>inp.current?.focus(),0)}return}
-  if(!val.trim())return;const r0=checkText(norm(val),it.answers.map(norm)),nr=r0==='wrong'&&!conj?nearAnswer(val,it.answers,{type:long?'correct':'fill',topic:it.vocabId?null:it.label,prompt:it.prompt}):null,r=nr?'correct':r0;setNear(nr);setRes(r);const ok=r!=='wrong';recordItem(ctx,it,ok,{result:nr?'near':undefined,source:kind as Attempt['source'],qtype:long?'correct':'fill',direction:it.vocabId?'active':null,prompt:it.prompt,answer:val,correct:it.answers[0],accepted:it.answers.slice(1),hint:it.hint,explanation:it.explain});if(ok)score.current++;else wrong.current.push(it.answers[0])}
+  if(!val.trim())return;const c0=checkText(norm(val),it.answers.map(norm)),r0=c0==='wrong'&&long&&norm(val).toLowerCase()!==norm(it.prompt).toLowerCase()&&sameAnswer(val,it.answers,ctx.lang)?'correct':c0/* v218: "we" for "wij", "does not" for "doesn't" */,nr=r0==='wrong'&&!conj?nearAnswer(val,it.answers,{type:long?'correct':'fill',topic:it.vocabId?null:it.label,prompt:it.prompt}):null,r=nr?'correct':r0;setNear(nr);setRes(r);const ok=r!=='wrong';recordItem(ctx,it,ok,{result:nr?'near':undefined,source:kind as Attempt['source'],qtype:long?'correct':'fill',direction:it.vocabId?'active':null,prompt:it.prompt,answer:val,correct:it.answers[0],accepted:it.answers.slice(1),hint:it.hint,explanation:it.explain});if(ok)score.current++;else wrong.current.push(it.answers[0])}
  // v194: "Deze fout ken ik": counts like a right answer; the right sentence is shown, so the learner can check
  const mine=!!it?.itemKey?.startsWith('err:');
  function known(){if(!it||res)return;setNear(null);setRes('correct');score.current++;recordItem(ctx,it,true,{result:'self_known',source:kind as Attempt['source'],qtype:long?'correct':'fill',prompt:it.prompt,correct:it.answers[0]})}
@@ -370,7 +369,7 @@ export function TypeGame({title,intro,kind,items,ctx,onDone,long,conj}:{title:st
  return <GameShell title={title} i={i} n={items.length} onQuit={()=>onDone('')} intro={intro}>
   <form className="drill-card" onSubmit={e=>void submit(e)}><div className="drill-q">
    {conj&&cj?<ConjInfo conj={cj} lang={ctx.lang} ex={ctx.ex} tr={tIn}/>:it.hint?<small className="muted">{it.hint}</small>:null}
-   <strong className={long?'long':''}>{conj&&cj&&it.prompt===cj.verb?<Gapped text={cj.person+' ___'}/>:<Gapped text={it.prompt}/>}</strong><BankTag on={it.source==='bank'}/></div>
+   <strong className={long?'long':''}>{conj&&cj&&it.prompt===cj.verb?<Gapped text={cj.person+' ___'}/>:<Gapped text={it.prompt}/>}</strong>{it.said&&<small className="muted">{tt('Je zei: “{0}”',it.said)}</small>}<BankTag on={it.source==='bank'}/></div>
    <div className="row">{long?<textarea ref={inp} autoFocus className="field grow" rows={2} spellCheck={false} aria-label={tt('Jouw antwoord')} value={val} readOnly={!!res} onChange={e=>setVal(e.target.value)} placeholder={tt("Schrijf de verbeterde zin…")}/>:<input ref={inp} autoFocus className="field grow" aria-label={tt('Jouw antwoord')} autoComplete="off" autoCapitalize="off" spellCheck={false} value={val} readOnly={!!res} onChange={e=>setVal(e.target.value)}/>}<button className="button" type="submit" disabled={!res&&!val.trim()}>{res?tt("Volgende"):tt("Controleer")}</button></div>
    {mine&&!res&&<button type="button" className="linklike" onClick={known}><Check size={14}/> {tt('Deze fout ken ik')}</button>}
    {res&&<Feedback ok={res!=='wrong'} accent={res==='accent'} near={near} right={it.answers[0]} notes={it.notes} ex={ctx.ex} say={long?ctx.lang:undefined}/>}</form>

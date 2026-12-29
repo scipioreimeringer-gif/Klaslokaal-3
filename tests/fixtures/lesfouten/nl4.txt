@@ -1,0 +1,9 @@
+# Vierde les: eindproef na de laatste aanpassing.
+Hij kan goed zwemt.|Hij kan goed zwemt|Hij kan goed zwemmen|Vorm na modaal werkwoord|conjugation|nl-modal
+Vanmorgen de bus was te laat.|Vanmorgen de bus was te laat|Vanmorgen was de bus te laat|Volgorde hoofdzin|word_order|nl-inversion
+Ik wil geen naar huis.|Ik wil geen naar huis|Ik wil niet naar huis|Geen/niet|grammar|nl-negation
+Wij woont in Den Haag.|Wij woont|Wij wonen|Onderwerp en persoonsvorm|conjugation|nl-present
+Zij hebben gisteren vertrokken.|Zij hebben gisteren vertrokken|Zij zijn gisteren vertrokken|Hulpwerkwoord in de voltooide tijd|conjugation|nl-aux
+Mijn ouders kochte een huis.|kochte|kochten|Imperfectum|conjugation|nl-past
+Het probleem die ik heb is klein.|Het probleem die ik heb|Het probleem dat ik heb|Relatief pronomen|grammar|nl-relative
+Ik ga leren rijden om te ik een auto heb.|om te ik een auto heb|omdat ik een auto heb|Verbindingswoord|grammar|nl-conjunction

@@ -1,0 +1,9 @@
+# Quarta aula: eindproef na de laatste aanpassing.
+Nós vai ao mercado.|Nós vai ao mercado|Nós vamos ao mercado|Persoonsvorm|conjugation|pt-irregular
+Ela tem dois filha.|dois filha|duas filhas|Getal en geslacht|grammar|pt-plural
+Eu nunca vou em a praia.|em a praia|à praia|Voorzetsel met lidwoord|preposition|pt-contraction
+Meus pais mora longe.|Meus pais mora longe|Meus pais moram longe|Onderwerp en werkwoord|conjugation|pt-present
+Eu era cansado ontem.|Eu era cansado ontem|Eu estava cansado ontem|Ser of estar (verleden)|conjugation|pt-serestar
+Eu lavo todo dia as mãos com sabão novas.|sabão novas|sabão novo|Overeenkomst adjectief|grammar|pt-adjective
+Ele falou que vem ontem.|que vem ontem|que veio ontem|Verleden tijd|conjugation|pt-perfect
+Tomara que chove amanhã.|Tomara que chove amanhã|Tomara que chova amanhã|Conjunctief|conjugation|pt-subjunctive

@@ -55,3 +55,6 @@ export const participle = (inf: string) => ODD[inf]?.part || inf.slice(0, -2) + 
 export const agree = (m: string) => (/o$/.test(m) ? [m, m.slice(0, -1) + 'a', m + 's', m.slice(0, -1) + 'as'] : [m]);
 /** Every form of the verb, once. */
 export const allForms = (inf: string) => [...new Set([inf, ...TENSES.flatMap(t => formsOf(inf, t)), gerund(inf), ...agree(participle(inf))])];
+
+/** v218: present forms that do not follow the rule (sou, faço, vai). */
+export const ODD_PRESENT = new Set(Object.values(ODD).flatMap(o => o.pres || []));

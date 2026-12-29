@@ -1,0 +1,9 @@
+# Fourth lesson: eindproef na de laatste aanpassing.
+We was at home.|We was at home|We were at home|Was/were|conjugation|en-past
+My sister have a dog.|My sister have a dog|My sister has a dog|Have/has|conjugation|en-present
+He is more old than me.|more old than me|older than me|Trappen van vergelijking|grammar|en-comparison
+I have been to Paris in 2019.|I have been to Paris in 2019|I went to Paris in 2019|Tense|conjugation|en-perfectpast
+You must not to smoke here.|You must not to smoke here|You must not smoke here|Modals|grammar|en-obligation
+There are a cat outside.|There are a cat|There is a cat|Enkelvoud/meervoud bij there|grammar|en-thereis
+I am used to get up early.|I am used to get up early|I am used to getting up early|Be used to + -ing|grammar|en-usedto
+Where she works?|Where she works?|Where does she work?|Vraag zonder hulpwerkwoord|word_order|en-ask

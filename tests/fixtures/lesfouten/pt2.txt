@@ -1,0 +1,26 @@
+# Segunda aula inventada: andere zinnen en andere namen, geschreven nadat de herkenning klaar was.
+Eles mora em Curitiba.|Eles mora em Curitiba|Eles moram em Curitiba|Concordância verbal|conjugation|pt-present
+Eu sabo a resposta.|Eu sabo a resposta|Eu sei a resposta|Verbos irregulares|conjugation|pt-irregular
+Nós é amigos.|Nós é amigos|Nós somos amigos|Ser: vervoeging|conjugation|pt-irregular
+O banco é fechado hoje.|O banco é fechado hoje|O banco está fechado hoje|Ser e estar|conjugation|pt-serestar
+A problema é grande.|A problema|O problema|Artigo e gênero|article|pt-article
+As casas são bonito.|As casas são bonito|As casas são bonitas|Concordância nominal|grammar|pt-adjective
+Os animal estão no jardim.|Os animal|Os animais|Plural|grammar|pt-plural
+Eu vou em o supermercado.|Eu vou em o supermercado|Eu vou ao supermercado|Contração|preposition|pt-contraction
+Nossa carro quebrou.|Nossa carro|Nosso carro|Pronome possessivo|grammar|pt-possessive
+Semana passada nós viaja para a Bahia.|nós viaja para a Bahia|nós viajamos para a Bahia|Passado|conjugation|pt-perfect
+Antigamente eu trabalhei todo sábado.|Antigamente eu trabalhei todo sábado|Antigamente eu trabalhava todo sábado|Perfeito versus imperfeito|conjugation|pt-pastchoice
+Ela levanta às sete e se veste.|Ela levanta às sete|Ela se levanta às sete|Verbo reflexivo|missing_word|pt-reflexive
+Esse café é o mais bom da cidade.|o mais bom da cidade|o melhor da cidade|Superlativo|grammar|pt-superlative
+Você vem com eu?|Você vem com eu?|Você vem comigo?|Pronomes pessoais|grammar|pt-object
+Obrigado para a ajuda.|Obrigado para a ajuda|Obrigado pela ajuda|Preposição|preposition|pt-porpara
+Quero que ele vem.|Quero que ele vem|Quero que ele venha|Presente do subjuntivo|conjugation|pt-subjunctive
+Eu preciso um médico.|Eu preciso um médico|Eu preciso de um médico|Verbos com preposição|missing_word|pt-verbprep
+Eu gostaria que você faz isso.|que você faz isso|que você fizesse isso|Imperfeito do subjuntivo|conjugation|pt-imperfectsubj
+Se eu ganhar na loteria, eu ia comprado uma casa.|eu ia comprado uma casa|eu compraria uma casa|Futuro do pretérito|conjugation|pt-conditional
+Mim gosta de samba.|Mim gosta de samba|Eu gosto de samba|Pronome sujeito|grammar|pt-pronoun
+Eu não tenho nenhuns amigos aqui, só colegas.|nenhuns amigos|nenhum amigo|Pronomes indefinidos|grammar|pt-negation
+Aquele casa é azul.|Aquele casa|Aquela casa|Pronomes demonstrativos|grammar|pt-demonstrative
+Tenho muita fome.
+Eles foram embora cedo porque eles está cansado.|eles está cansado|eles estão cansados|Congruentie|conjugation|pt-irregular
+Ontem eu tenho comprado pão.|Ontem eu tenho comprado pão|Ontem eu comprei pão|Pretérito perfeito composto|conjugation|pt-perfcomp

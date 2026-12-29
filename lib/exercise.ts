@@ -230,6 +230,9 @@ export function notAnError(original: string, corrected: string, lang: string): '
   return null;
 }
 
+/** v218: the learner wrote a right sentence in another accepted way ("we" for "wij", "does not" for "doesn't", "pra" for "para"). */
+export const sameAnswer = (given: string, answers: string[], lang: string) => answers.some(a => !!notAnError(given, a, lang) || !!notAnError(a, given, lang));
+
 /* ------------------------------------------------------------------ verbs */
 export type Conj = {verb: string; tense: string; person: string; meaning?: string};
 // meanings of the built-in verbs, per explanation language [en, nl, pt, es, fr, de]
