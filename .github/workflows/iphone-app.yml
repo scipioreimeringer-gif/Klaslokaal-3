@@ -70,4 +70,4 @@ jobs:
             tesseract $p.png $p --psm 11 >/dev/null 2>&1
             echo "::notice title=$p::$(tr -s '\n ' ' ' < $p.txt | cut -c1-600)"
           done
-          grep -qi google start.txt || { echo '::error::the sign-in page is not on the screen'; exit 1; }
+          grep -qi account start.txt || { echo '::error::the sign-in page is not on the screen'; exit 1; }

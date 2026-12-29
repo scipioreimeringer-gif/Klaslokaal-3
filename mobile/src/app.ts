@@ -3,6 +3,9 @@ import {App} from '@capacitor/app';
 import {Browser} from '@capacitor/browser';
 import {LocalNotifications} from '@capacitor/local-notifications';
 
+// v225: the pages run on behind the clock; app/style.css keeps the content free of it (.in-app).
+document.documentElement.classList.add('in-app');
+
 const SITE = 'https://www.lingavio.com', LOGIN = 'lingavio://login';
 
 // The pages are in the app; the server routes stay on the website.

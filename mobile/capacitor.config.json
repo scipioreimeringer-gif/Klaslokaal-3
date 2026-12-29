@@ -3,5 +3,5 @@
   "appName": "Lingavio",
   "webDir": "www",
   "backgroundColor": "#EAF6F5",
-  "ios": {"contentInset": "always", "preferredContentMode": "mobile"}
+  "ios": {"contentInset": "never", "preferredContentMode": "mobile"}
 }

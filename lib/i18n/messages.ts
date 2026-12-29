@@ -1,6 +1,14 @@
 // Interface translations. Key = Dutch source text. Row = [English, Português (Brasil), Español, Français, Deutsch].
 // Placeholders {0}, {1} must appear in every translation. Checked by tests/unit/i18n.test.mjs.
 export const M: Record<string, [string, string, string, string, string]> = {
+ // v225: first screen of the iPhone app
+ "Hoi!": ["Hi!","Oi!","¡Hola!","Bonjour !","Hallo!"],
+ "Klaar voor je les?": ["Ready for your lesson?","Pronto para a aula?","¿Listo para tu clase?","Prêt pour votre cours ?","Bereit für deine Stunde?"],
+ "Verder met Google": ["Continue with Google","Continuar com o Google","Continuar con Google","Continuer avec Google","Weiter mit Google"],
+ "Verder met Apple": ["Continue with Apple","Continuar com a Apple","Continuar con Apple","Continuer avec Apple","Weiter mit Apple"],
+ "of met e-mail": ["or with email","ou com e-mail","o con correo electrónico","ou par e-mail","oder per E-Mail"],
+ "Kijk in je e-mail": ["Check your email","Veja seu e-mail","Revisa tu correo","Consultez vos e-mails","Sieh in deine E-Mails"],
+ "Tik op de link in de e-mail aan {0}.": ["Tap the link in the email to {0}.","Toque no link do e-mail enviado para {0}.","Toca el enlace del correo enviado a {0}.","Touchez le lien dans l’e-mail envoyé à {0}.","Tippe auf den Link in der E-Mail an {0}."],
  // v220: choosing the grammar of the daily exercises next to the recommendations
  "{0} komt niet meer in de dagelijkse oefeningen.": ["{0} will no longer be in the daily exercises.","{0} não aparecerá mais nos exercícios diários.","{0} ya no saldrá en los ejercicios diarios.","{0} ne sera plus dans les exercices quotidiens.","{0} kommt nicht mehr in den täglichen Übungen vor."],
  "Dagelijks oefenen: {0}": ["Practise daily: {0}","Praticar todo dia: {0}","Practicar a diario: {0}","S’entraîner chaque jour : {0}","Täglich üben: {0}"],
