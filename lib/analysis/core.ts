@@ -192,7 +192,7 @@ export function trendFor(key: string, count: number, studentUtts: number, histor
 }
 
 /** Merge all chunk results into grouped categories (max 2 examples each), sorted by relevance then frequency. */
-export function mergeChunks(results: RawChunk[], utts: Utterance[], opts: {topics: Topic[]; studentLevel: string; todayTopicIds: string[]; history: HistoryItem[]; knownWords?: string[]; /* v113 */ lang?: string}) {
+export function mergeChunks(results: RawChunk[], utts: Utterance[], opts: {topics: Topic[]; studentLevel: string; todayTopicIds: string[]; history: HistoryItem[]; knownWords?: string[]; /* v113 */ lang?: string; /** v222: a word of another language (lib/vocab/language.ts, server only) */ foreign?: (term: string) => boolean}) {
   const byId = new Map(utts.map(u => [u.id, u]));
   const separated = speakersKnown(utts);
   const every = results.flatMap(r => r.errors || []);
@@ -249,7 +249,7 @@ export function mergeChunks(results: RawChunk[], utts: Utterance[], opts: {topic
   const known = new Set((opts.knownWords || []).map(norm));
   const words = new Map<string, {term: string; translation: string; status: WordStatus; kind: 'word' | 'expression'}>();
   for (const w of results.flatMap(r => r.new_words || [])) {
-    const k = norm(w.term); if (!k) continue;
+    const k = norm(w.term); if (!k || opts.foreign?.(w.term)) continue;
     // v113: only words and fixed expressions — a sentence or loose combination from the lesson never enters the list
     const unit = w.kind === 'phrase' ? 'phrase' : vocabUnit(w.term, {lang: opts.lang, pos: w.kind}); if (unit === 'phrase') continue;
     let st: WordStatus = w.status || 'introduced'; if (st === 'introduced' && known.has(k)) st = 'practised';

@@ -2,6 +2,7 @@
 // so the whole pipeline is testable without Supabase or OpenAI. One analysis = small bounded calls:
 //   chunk analyses (fast model, compact) → deterministic merge → one synthesis → one homework draft.
 import {z} from 'zod';
+import {isForeign} from '../vocab/language.ts';
 import {EXPRESSION_RULE, VOCAB_RULE} from '../vocab/quality.ts';
 import {dropRepeats} from '../exercise.ts';
 import {chunkUtterances, chunkText, mergeChunks, homeworkCategories, carryDecisions, guardSuggestions, legacyCategory, levelIndex, studentOnly, ERROR_TYPES,
@@ -145,6 +146,7 @@ export async function runPipeline(ctx: Context, ask: Ask, store: Store): Promise
       `Topic list (use the alias in "topic" when a mistake or covered topic belongs to it):\n${topicList || '(none)'}`,
       // v42: word translations are always English (the default flashcard back side), whatever the interface language
       'new_words: translations in English (natural meaning; for expressions the idiomatic English meaning, not word for word). status "difficult" only with evidence in the student lines.',
+      `new_words and "word" of an error contain ONLY words of ${ctx.targetName}. When someone says a word in another language (English, Dutch, …) because the ${ctx.targetName} word is missing, never list that word: list the ${ctx.targetName} word for it when it is said in the lesson, else nothing.`, // v222
       EXPRESSION_RULE, // v106
       VOCAB_RULE + ' This holds for new_words and for "word" of an error.', // v113
     ].join('\n');
@@ -184,7 +186,7 @@ export async function runPipeline(ctx: Context, ask: Ask, store: Store): Promise
     }
     /* 2. merge (deterministic) */
     await store.stage('merge', {total: chunks.length});
-    const merged = mergeChunks(done.sort((a, b) => a.index - b.index).map(p => p.result!), utts, {topics: ctx.topics, studentLevel: ctx.level, todayTopicIds: ctx.lessonGoals.map(g => g.topic_id).filter(Boolean) as string[], history: ctx.history, knownWords: ctx.knownWords, lang: ctx.targetLang});
+    const merged = mergeChunks(done.sort((a, b) => a.index - b.index).map(p => p.result!), utts, {topics: ctx.topics, studentLevel: ctx.level, todayTopicIds: ctx.lessonGoals.map(g => g.topic_id).filter(Boolean) as string[], history: ctx.history, knownWords: ctx.knownWords, lang: ctx.targetLang, foreign: t => isForeign(t, ctx.targetLang || '')});
     draft = {
       version: 2, report: null, categories: merged.categories, errors: ctx.previous?.length ? carryDecisions(merged.errors, ctx.previous) : merged.errors, later_note: '', covered: merged.covered,
       positives: merged.positives.map(p => ({utterance_id: p.utterance_id, text: byId.get(p.utterance_id)?.text || '', note: p.note})),

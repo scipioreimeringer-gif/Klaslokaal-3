@@ -21,6 +21,7 @@ import {mistakeRests} from '../../../../lib/daily';
 import {grammarPlan, missingOwn, pickOwn, type GrammarRow} from '../../../../lib/dailyGrammar';
 import {canvasTopics, exampleOf, howTo, mistakeFocus, NOT_GRAMMAR, placesFor, topicOfMistake, type CanvasPage} from '../../../../lib/grammarFocus';
 import {notAnError} from '../../../../lib/exercise';
+import {isForeign, markForeign} from '../../../../lib/vocab/language';
 import {practisable, vocabUnit} from '../../../../lib/vocab/unit';
 import {trLang} from '../../../../lib/gloss';
 import {LANG_GUIDE} from '../../../../lib/server/analysisRunner';
@@ -145,7 +146,7 @@ export async function POST(req: Request) {
     if (need && (tTargets.length || eTargets.length || rTarget)) try {
       await enforceLimit(db, user.id, 'exercises', student.id);
       const bank = ((await db.from('vocab_items').select('term,status,due_at,pos,source').eq('student_id', sid).order('updated_at', {ascending: false}).limit(60)).data || []) as {term: string; status: string; pos?: string | null; source?: string | null}[];
-      const words = [...new Set([...mat.vocab.filter(t => vocabUnit(t, {lang: subject}) !== 'phrase').slice(0, 12), ...practisable(bank, subject).map(w => w.term)])].filter(Boolean).slice(0, 18); // lesson words first
+      const words = [...new Set([...mat.vocab.filter(t => vocabUnit(t, {lang: subject}) !== 'phrase' && !isForeign(t, subject)).slice(0, 12), ...practisable(markForeign(bank, subject), subject).map(w => w.term)])].filter(Boolean).slice(0, 18); // lesson words first
       const T = tTargets.map((x, i) => ({id: 'T' + (i + 1), level: x.level, topic: x.title, from_lesson: !!x.lesson, ...(x.id && canvasOf.has(x.id) ? {canvas: canvasOf.get(x.id)} : {}), ...(ownNeed.includes(x) ? {chosen: true, n: Math.max(2, plan.per + 1)} : {}), focus: (topicInfo(x.code)?.sub.length ? topicInfo(x.code)!.sub : topicInfo(x.code)?.ex || []).slice(0, 4)}));
       const E = eTargets.map((e, i) => { const lk = linkOf(e), how = howTo(e.category_key, subject), points = lk ? (topicInfo(lk.code)?.sub.length ? topicInfo(lk.code)!.sub : topicInfo(lk.code)?.ex || []).slice(0, 4) : [];
         return {id: 'E' + (i + 1), rule: e.category, student_said: e.original, correct: e.corrected, why: e.why || '', ...(errPer > 1 ? {n: errPer + 1} : {}), ...(how ? {how} : {}), ...(lk ? {learning_line_topic: `${lk.title} (${lk.level})`, ...(points.length ? {points} : {})} : {})}; });

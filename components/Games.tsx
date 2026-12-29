@@ -9,7 +9,7 @@ import {createPortal} from 'react-dom';
 import {X,Pause,Play,Repeat2,Check,Ban,Sparkles,ChevronLeft,ChevronRight,RotateCcw,Square,Brain,Timer,Target,Dices,BookOpen,GraduationCap,Users,Layers,SkipForward} from 'lucide-react';
 import {supabase} from '../lib/supabase';
 import type {RealtimeChannel} from '@supabase/supabase-js';
-import {authedPost} from '../lib/learning';
+import {authedPost,foreignWords} from '../lib/learning';
 import {newGame,reduce,remaining,wire,fromWire,flashSummary,type Action,type GameState,type Kind,type Role} from '../lib/games/state';
 import {selectWords,describable,type Selection,type Word} from '../lib/vocab/core';
 import {practisable} from '../lib/vocab/unit';
@@ -121,7 +121,7 @@ function GamesView({studentId,role,open,onOpen,onClose,mount}:Props):ReactNode{
  const loadWords=useCallback(async()=>{const db=supabase()!;
   const r=await db.from('vocab_items').select('id,term,translation,example,status,lesson_date,created_at,correct_count,wrong_count,difficult,due_at,pos,kind,lang,source').eq('student_id',studentId);
   const rows=r.error?(await db.from('vocab_items').select('id,term,translation,example,status,lesson_date,created_at,correct_count,wrong_count,due_at').eq('student_id',studentId)).data:r.data; // v35 optional
-  setWords((rows||[]) as Word[]);
+  const foreign=await foreignWords(db,studentId);setWords(((rows||[]) as Word[]).filter(w=>!foreign.has(w.id))); // v222: no words of another language
   const p=await db.from('vocab_suggestions').select('id',{count:'exact',head:true}).eq('student_id',studentId).eq('status','pending');setPending(p.count||0)},[studentId]);
  useEffect(()=>{if(host&&open)void loadWords()},[host,open,loadWords]);
  // target language + level of this student → which bank, which default level

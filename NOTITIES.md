@@ -573,3 +573,12 @@ Wens eigenaar: meldingen voor een les die eraan komt, om een les te plannen en v
 - Een naam uit huiswerk of de leerlijn krijgt het bijbehorende onderwerp van de dagelijkse oefeningen (`dailyTopic`). Heet dat anders, dan staat de naam op de knop.
 - Staan de vaste zinnen uit, dan kiest de kaart uit de leerlijn en maakt de AI de vragen, zoals daarvoor.
 - Geen SQL en geen AI-aanroep voor de aanbevelingen.
+
+## v222 — Alleen woorden van de lestaal (wens eigenaar 29 december 2026)
+
+- Aanleiding: "krekel" en "trip" stonden op de flashcards van een leerling Portugees. Ze kwamen uit het lesverslag: de leerling zei ze in een andere taal en de AI zette ze bij de nieuwe woorden.
+- `lib/vocab/language.ts` beslist zonder AI of een woord duidelijk bij een andere taal hoort: het wordt daar minstens tien keer zo vaak gebruikt en staat niet in het woordenboek van de lestaal. Onbekende woorden en leenwoorden blijven. Uitzonderingen: `BORROWED`. Duits heeft geen woordenboek in de lijst (licentie), alleen gebruik en onze eigen zinnen.
+- De lijst `lib/vocab/languageData.ts` (ruim 200.000 woorden, 0,5 MB) is gemaakt met `scripts/build-word-languages.mjs`. Bron: FrequencyWords, CC BY-SA 4.0. Alleen op de server; de browser vraagt `/api/vocab/language` welke woorden wegblijven.
+- Nieuwe woorden (canvas, lesverslag): omgedraaid als dat zeker is ("krekel = grilo"), anders weggelaten. De AI van het lesverslag krijgt één regel extra: alleen woorden van de lestaal.
+- Woorden die er al staan: niets verwijderd. Ze doen niet mee en wachten bij de docent onder "Zinnen om na te kijken" (label "Andere taal"). "Zo houden" zet ze terug. Zelf getypte woorden worden nooit beoordeeld.
+- Geen SQL. Een dag die al begonnen is, houdt zijn kaarten; de volgende dag zijn ze weg.

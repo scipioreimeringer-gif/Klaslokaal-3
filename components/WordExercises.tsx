@@ -5,6 +5,7 @@ import {useCallback, useEffect, useMemo, useRef, useState, type ReactNode} from 
 import {ArrowRight, Check, Flag, Lightbulb, Play, Plus, RotateCcw, Sparkles, Trash2, X} from 'lucide-react';
 import {supabase} from '../lib/supabase';
 import {t, tIn} from '../lib/i18n';
+import {foreignWords} from '../lib/learning';
 import {practisable} from '../lib/vocab/unit';
 import {gapParts} from '../lib/exercise';
 import {fits, type Word} from '../lib/wordex/plan';
@@ -82,10 +83,10 @@ function Exercises({studentId, lang, earlier, onMissing}: {studentId: string; la
   const [busy, setBusy] = useState(false), [msg, setMsg] = useState(''), [err, setErr] = useState(''), [play, setPlay] = useState<Row[] | null>(null), [all, setAll] = useState(false), [level, setLevel] = useState('A1'), [step, setStep] = useState(-1), [openLevels, setOpenLevels] = useState<Set<string>>(new Set()), unfolded = useRef(false);
   const load = useCallback(async () => {
     const db = supabase()!;
-    const [v, s, e, c, p, st] = await Promise.all([db.from('vocab_items').select('id,term,translation,pos,grammar,lang,source,status').eq('student_id', studentId).not('approved_at', 'is', null).limit(2000),
+    const [v, s, e, c, p, st, foreign] = await Promise.all([db.from('vocab_items').select('id,term,translation,pos,grammar,lang,source,status').eq('student_id', studentId).not('approved_at', 'is', null).limit(2000),
       db.from('student_topics').select('topic').eq('student_id', studentId), db.from('word_exercises').select('*').eq('student_id', studentId).eq('lang', lang).neq('status', 'removed').order('created_at', {ascending: false}).limit(500),
       db.from('word_schedule').select('vocab_id').eq('student_id', studentId).limit(1), db.from('word_practice').select('per_day,enabled').eq('student_id', studentId).maybeSingle(),
-      db.from('students').select('level').eq('id', studentId).maybeSingle()]);
+      db.from('students').select('level').eq('id', studentId).maybeSingle(), foreignWords(db, studentId)]);   // v222: no words of another language
     if (v.error || s.error || e.error) { onMissing(); return; }
     const picked = readyTopics((s.data || []).map(x => String(x.topic)), lang);
     setLevel(bankLevel(st.data?.level));
@@ -93,9 +94,9 @@ function Exercises({studentId, lang, earlier, onMissing}: {studentId: string; la
     if (!unfolded.current) { unfolded.current = true; setOpenLevels(new Set([bankLevel(st.data?.level), ...TOPICS.filter(x => picked.includes(x.code)).map(x => x.level)])); }
     setSize(c.error || p.error ? null : Number(p.data?.per_day) || PER_DAY);   // null = before v160.sql
     setLive(!p.error && !!p.data?.enabled);
-    const list = practisable((v.data || []) as (Word & {lang: string | null; source: string | null})[], lang).filter(w => !w.lang || w.lang === lang);
+    const list = practisable((v.data || []) as (Word & {lang: string | null; source: string | null})[], lang).filter(w => (!w.lang || w.lang === lang) && !foreign.has(w.id));
     setWrong(await loadFocus(db, studentId, list, lang, new Date().toLocaleDateString('en-CA')));   // v192: mistakes from the published lesson reports
-    setWords(list); setTopics(picked); setRows(((e.data || []) as Row[]).map(latest));
+    setWords(list); setTopics(picked); setRows(((e.data || []) as Row[]).filter(x => !foreign.has(x.vocab_id || '')).map(latest));
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [studentId, lang]);
   useEffect(() => { if (hasTopics(lang)) void load(); }, [load, lang]);

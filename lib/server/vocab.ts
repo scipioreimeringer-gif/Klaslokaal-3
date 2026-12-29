@@ -6,6 +6,7 @@ import {askFast, langName, type UsageCtx} from './ai';
 import {subjectCode, type StudentCtx} from './context';
 import {detectPages, cleanGrammar, checkBatch, VocabCheckSchema, type Page, type Grammar, type Suggestion} from '../vocab/detect';
 import {grammarLabel} from '../vocab/grammar';
+import {inLanguage} from '../vocab/language';
 import {practisable, recordingsOn, vocabUnit} from '../vocab/unit';
 import {onlyNames, type Known} from '../vocab/baseform';
 import {cleanTaboo, canvasBlocks, candidatesFrom, mergeCandidates, normTerm, pageHash, type Candidate} from '../vocab/core';
@@ -36,7 +37,8 @@ type Merged = {added?: number; suggested?: number} | null;
  *  apart. One small AI call per report, only for words that are new. When it fails, the words go in as they are. */
 export async function checkReportWords(db: SupabaseClient, student: StudentCtx, list: {term: string; translation: string; difficult: boolean; kind: 'word' | 'expression'; pos?: string}[], o: {userId: string; ui: string}) {
   const subject = subjectCode(student), names = await namesOf(db, student), k = await knownWords(db, student.id), have = new Set(k.written.map(normTerm));
-  const rows = list.filter(w => !onlyNames(w.term, names)).map((w): Suggestion => ({example: '', page: '', reason: 'list', ...w, pos: w.pos || ''}));
+  // v222: what the learner said in another language is no word of the lesson language
+  const rows = inLanguage(list.filter(w => !onlyNames(w.term, names)).map((w): Suggestion => ({example: '', page: '', reason: 'list', ...w, pos: w.pos || ''})), subject).ok;
   const old = rows.filter(w => have.has(normTerm(w.term))), fresh = rows.filter(w => !have.has(normTerm(w.term)));
   if (!fresh.length) return mergeItems(old, subject);
   try {
