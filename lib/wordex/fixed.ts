@@ -13,7 +13,7 @@ export type WordRow = {nr: number; level: string; text: string; word: string; nl
 export type VerbSpec = {inf: string; subject: string; not: boolean; ask: boolean; tense: string};
 export type FixedLang = {lang: string; rules: Partial<Record<TopicCode, Rule>>; rows: FixedRow[]; words: WordRow[]; /** numbers a learner may get */ approved: number[];
   /** the verb form the rule makes */ verb: (v: VerbSpec) => string; /** names of the tenses, shown as hints */ names: Record<string, string[]>; /** does the sentence allow this other tense? */ allows: (text: string, tense: string) => boolean;
-  /** other spellings of the same answer */ same: (answer: string, before: string) => string[]; forms: (inf: string) => string[]; /** wrong forms of a word that are no typing mistakes */ slips: (word: string) => string[]; /** in front of a word in a list: the, to */ small: RegExp; /** words that do not tell which sentence it is */ common: Set<string>};
+  /** other spellings of the same answer */ same: (answer: string, before: string) => string[]; forms: (inf: string) => string[]; /** the word as it stands in a list: das Haus */ listed?: (word: string) => string; /** wrong forms of a word that are no typing mistakes */ slips: (word: string) => string[]; /** in front of a word in a list: the, to */ small: RegExp; /** words that do not tell which sentence it is */ common: Set<string>};
 export const EXPLAIN_ASK = 'Maak de vraag af met deze woorden in de goede vorm.';
 export const targetOf = (text: string) => /\{([^}]+)\}/.exec(text)![1], gapOf = (text: string) => text.replace(/\{[^}]+\}/, '___');
 export function parseRows(lang: string, raw: string): FixedRow[] {

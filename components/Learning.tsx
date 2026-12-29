@@ -10,7 +10,7 @@ import {addVocab,authedPost,loadVocab,loadGlosses,withMeaning,LEVELS,VOCAB_STATU
 import {nearAnswer,isFormTopic} from '../lib/nearly';
 import {checkText,mcOptions,normAnswer,practiceOrder} from '../lib/answers';
 import {wordDeck,quizOptions,quizAnswer,grammarQuiz,matchDeck,flashFace,sentenceSet,conjugationSet,correctionSet,addGrammar,progressOf,levelNum,rng,shuffle,DECK,MATCH,type Lvl,type OwnWord,type Card,type TItem,type FormItem,type SessionRow,ownConjugations,bareForm} from '../lib/practice';
-import {answerVariants} from '../lib/quiz';
+import {answerVariants,SMALL_WORD} from '../lib/quiz';
 import {focusKeysOf} from '../lib/curriculum/focus';
 import {useExplainLang,ExplainLangSelect,NoteList} from './ExplainLang';
 import {Gapped,WordTiles,ConjInfo,SpotFix} from './ExerciseBits';
@@ -349,7 +349,7 @@ export function Typing({deck,ctx,onDone}:{deck:Card[];ctx:Ctx;onDone:(s:string)=
  async function submit(e:React.FormEvent){e.preventDefault();if(res){setRes(null);setVal('');if(i+1>=deck.length){await saveGameSession(ctx,'typing',score.current,deck.length,started.current,{wrong:wrong.current});onDone(tt('Vertaalspel: {0} van {1} goed',score.current,deck.length))}else{setI(i+1);setTimeout(()=>inp.current?.focus(),0)}return}
   if(!val.trim())return;const r=checkText(val,answerVariants(v.term));setRes(r);const ok=r!=='wrong';recordItem(ctx,v,ok,{source:'typing',qtype:'type',direction:'active',prompt:v.meaning,answer:val,correct:v.term,accepted:answerVariants(v.term)});if(ok)score.current++;else wrong.current.push(v.term)}
  return <GameShell title={tt("Vertaalspel")} i={i} n={deck.length} onQuit={()=>onDone('')} intro={tt("Schrijf het woord in de taal die je leert.")}>
-  <form className="drill-card" onSubmit={e=>void submit(e)}><div className="drill-q"><small className="muted">{tt("Schrijf in de doeltaal")}</small><strong>{v.meaning}</strong>{L<=1&&!res&&<small className="muted">{tt('Begint met "{0}"',v.term.replace(/^(de|het|een|o|a|os|as|um|uma)\s+/i,'').charAt(0))}</small>}{v.example&&res&&<small className="muted">{v.example}</small>}<BankTag on={v.source==='bank'}/></div>
+  <form className="drill-card" onSubmit={e=>void submit(e)}><div className="drill-q"><small className="muted">{tt("Schrijf in de doeltaal")}</small><strong>{v.meaning}</strong>{L<=1&&!res&&<small className="muted">{tt('Begint met "{0}"',v.term.replace(SMALL_WORD,'').charAt(0))}</small>}{v.example&&res&&<small className="muted">{v.example}</small>}<BankTag on={v.source==='bank'}/></div>
    <div className="row"><input ref={inp} autoFocus className="field grow" aria-label={tt('Jouw antwoord')} autoComplete="off" autoCapitalize="off" spellCheck={false} value={val} readOnly={!!res} onChange={e=>setVal(e.target.value)}/><button className="button" type="submit" disabled={!res&&!val.trim()}>{res?tt("Volgende"):tt("Controleer")}</button></div>
    {res&&<Feedback ok={res!=='wrong'} accent={res==='accent'} right={v.term} ex={ctx.ex} say={ctx.lang}/>}</form>
  </GameShell>

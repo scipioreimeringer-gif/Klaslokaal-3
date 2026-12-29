@@ -19,10 +19,12 @@ export function singleConcept(term: string, kind?: string | null): boolean {
 /** A translation may list synonyms ("to remember / to recall"); the first one is shown in a quiz option. */
 export const firstMeaning = (s: string) => String(s || '').split(/\s*[\/;]\s*|,\s+/)[0].trim();
 /** All accepted variants of a stored answer ("de fiets / het rijwiel" → both, with and without article). */
+/** v216: the small word in front of a word in a list, for every language of the lessons: der Käse, el queso, le fromage, to eat. */
+export const SMALL_WORD = /^(de|het|een|zich|o|a|os|as|um|uma|the|an|to|der|die|das|ein|eine|sich|el|la|los|las|un|una|le|les|une)\s+|^l['’]/i;
 export function answerVariants(s: string): string[] {
   const parts = String(s || '').split(/\s*[\/;]\s*/).map(x => x.trim()).filter(Boolean);
   const out = new Set<string>();
-  for (const p of parts) { out.add(p); out.add(p.replace(/^(de|het|een|o|a|os|as|um|uma|to)\s+/i, '')); out.add(p.replace(/\s*\([^)]*\)\s*/g, ' ').trim()); }
+  for (const p of parts) { out.add(p); out.add(p.replace(SMALL_WORD, '')); out.add(p.replace(/\s*\([^)]*\)\s*/g, ' ').trim()); }
   return [...out].filter(Boolean);
 }
 
