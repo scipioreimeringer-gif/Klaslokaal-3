@@ -757,7 +757,7 @@ const ROWS = `# etreavoir
 11630|B2|Le parc près {duquel} j'habite est fermé.|duquel;dont;de lequel|Het park waar ik vlakbij woon, is gesloten.
 11631|B2|Les problèmes {auxquels} nous faisons face sont graves.|auxquels;auxquelles;que|De problemen waar we voor staan, zijn ernstig.
 11632|B2|La table sous {laquelle} le chat dort est ancienne.|laquelle;lequel;que|De tafel waaronder de kat slaapt, is antiek.
-11633|C1|Il y avait là une dizaine de témoins, parmi {lesquels} figurait le maire.|lesquels;lesquelles;desquels|Er waren een tiental getuigen, onder wie de burgemeester.
+11633|C1|Il y avait là une dizaine de témoins, parmi {lesquels} figurait le maire.|lesquels;lesquelles;desquels|Er was een tiental getuigen, onder wie de burgemeester.
 11634|C1|La réunion au cours {de laquelle} il a démissionné fut brève.|de laquelle;duquel;dont|De vergadering waarin hij aftrad, was kort.
 11635|C1|C'est un homme sur l'honnêteté {duquel} on peut compter.|duquel;dont;de laquelle|Het is een man op wiens eerlijkheid je kunt rekenen.
 11636|C1|Il a tout perdu, ce {à quoi} personne ne s'attendait.|à quoi;dont;auquel|Hij is alles kwijtgeraakt, iets wat niemand had verwacht.
@@ -900,7 +900,7 @@ const ROWS = `# etreavoir
 11762|C1|Texte administratif : « Le dossier doit être {remis} avant le 3 mai. »|remis;filé;refilé|Ambtelijke tekst: "Het dossier moet vóór 3 mei worden ingeleverd."
 11763|C1|Message officiel : « Nous avons le {regret} de vous informer que votre demande est refusée. »|regret;dommage;malheur|Officieel bericht: "Tot onze spijt delen wij u mee dat uw aanvraag is afgewezen."
 11764|C1|Mot familier pour « argent » : « Je n'ai plus de {fric}. »|fric;fonds;capital|Informeel woord voor geld: "Ik heb geen poen meer."
-11765|C1|Réponse polie à un client : « Je vous en {prie}, monsieur. »|prie;demande;remercie|Beleefd antwoord aan een klant: "Graag gedaan, meneer."
+11765|C1|Réponse polie à un client : « Je vous en {prie}, monsieur. »|prie;demande;fais|Beleefd antwoord aan een klant: "Graag gedaan, meneer."
 11766|C1|Formule soutenue : « {auriez-vous} l'amabilité de patienter ? »|auriez-vous;seriez-vous;feriez-vous|Formele zin: "Zou u zo vriendelijk willen zijn even te wachten?"
 11767|C1|Mot familier pour « voiture » : « Il a acheté une nouvelle {bagnole}. »|bagnole;automobile;berline|Informeel woord voor auto: "Hij heeft een nieuwe bak gekocht."
 11768|C1|Demande dans un courriel officiel : « Je me {permets} de vous écrire au sujet de votre annonce. »|permets;laisse;donne|Verzoek in een officiële e-mail: "Ik ben zo vrij u te schrijven over uw advertentie."`;
