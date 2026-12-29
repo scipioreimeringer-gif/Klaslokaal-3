@@ -9,13 +9,14 @@ import {Flame,Play,CheckCircle2,ArrowRight,Mic,MicOff,RotateCcw,Sparkles,Clock3,
 import {supabase} from '../lib/supabase';
 import {t,tIn,locale} from '../lib/i18n';
 import {Gapped,WordTiles,ConjInfo,SpotFix,GlossLine} from './ExerciseBits';
-import {spotEligible,tenseLabel} from '../lib/exercise';
+import {fixEligible,tenseLabel} from '../lib/exercise';
 import {authedPost,loadGlosses,withMeaning} from '../lib/learning';
 import {useExplainLang, ExplainLangSelect, NoteList} from './ExplainLang';
 import {NOT_GRAMMAR} from '../lib/grammarFocus';
 import {focusKeysOf} from '../lib/curriculum/focus';
 import {toQuestion,type BankRow} from '../lib/dailyAi';
 import {hintFor,SECOND_CHANCE} from '../lib/feedback';
+import {needsLesson} from '../lib/guess';
 import {errorsOf} from '../lib/analysis/core';
 import {practiceDays} from '../lib/motivation';
 import {streaks} from '../lib/progressStats';
@@ -62,7 +63,7 @@ export function useDaily(studentId: string, level?: string | null, lang?: string
     const weight = (k: string, r: number) => { const f = focus.get(k); return f === 'review' || f === 'learning' ? r + 3 : f === 'mastered' ? Math.max(1, r - 1) : r; };
     // only mistakes the teacher APPROVED (older reports: already approved), never "for later" material
     const mistakes: Mistake[] = ((s.data || []) as {id: string; lesson_date: string; final: unknown}[]).flatMap(r =>
-      errorsOf(r.final as never).filter(e => e.status !== 'rejected' && !e.later && e.original && e.corrected && !NOT_GRAMMAR.has(e.category_key)) // v56: reports are published without approval; only errors the teacher removed are left out
+      errorsOf(r.final as never).filter(e => e.status !== 'rejected' && !e.later && e.original && e.corrected && !NOT_GRAMMAR.has(e.category_key) && !needsLesson({...e, category: [e.rule, e.category].join(' '), said: undefined /* not shown here */}, lang || '')) // v56: reports are published without approval; only errors the teacher removed are left out
         .map(e => ({key: `err:${r.id}:${e.id}`.slice(0, 200), original: e.original, corrected: e.corrected, why: e.why, type: e.type, label: e.category, repeats: weight(e.category_key, e.repeats || 1), lesson_date: r.lesson_date})));
     const homework: HwItem[] = ((a.data || []) as {id: string; title: string; exercises: {items?: {type: string; prompt: string; options?: string[]; answer?: string; accept?: string[]; explanation?: string}[]} | null}[])
       .flatMap(x => (x.exercises?.items || []).map((it, i) => ({it, i, x})))
@@ -143,8 +144,8 @@ export function DailyPlayer({studentId, level, lang, userId, autoStart = false, 
   const qs = extra || run?.questions || [];
   const allRes = useMemo(() => extra ? res : (run?.answers || []).map((ok, n) => ({q: qs[n], ok})).filter(x => x.q), [run, res, qs, extra]);
   const q = qs[i];
-  // v109: one wrong word → click it and type only the correction (no retyping of the whole sentence)
-  const spot = !!q && q.kind === 'correct' && spotEligible(q.prompt, q.answers[0]);
+  // v221: tap what is wrong and correct only that (no retyping of the whole sentence)
+  const spot = !!q && q.kind === 'correct' && fixEligible(q.prompt, q.answers[0]);
   async function start() {
     if (!d || starting) return; setStarting(true); setNote('');
     // v94: the personal (AI) questions get at most PREPARE_WAIT ms; after that — or on any error — the day starts with the
@@ -311,7 +312,7 @@ export function DailyPlayer({studentId, level, lang, userId, autoStart = false, 
     <div className="dp-top"><div className="dp-bar big" role="progressbar" aria-valuemin={0} aria-valuemax={qs.length} aria-valuenow={i} aria-label={t('Vraag {0} van {1}', i + 1, qs.length)}><span style={{width: pct + '%'}}/></div><small className="muted">{i + 1}/{qs.length}</small><ExplainLangSelect value={ex} onChange={setEx}/></div>
     <div className={'dp-q k-' + q.kind} key={q.id}>
       {q.label && q.source !== 'word' && <span className="dp-topic">{q.label}</span>}
-      {q.sub && <p className="dp-sub">{spot ? tx('Klik op het foute woord en typ alleen de verbetering.') : tx(q.sub)}</p>}
+      {q.sub && <p className="dp-sub">{spot ? tx('Tik op wat fout is en verbeter alleen dat.') : tx(q.sub)}</p>}
       {q.conj && <ConjInfo conj={q.conj} lang={lang} ex={ex} tr={tIn}/>}
       {q.prompt && !(spot && !fb) && <p className={'dp-prompt' + (q.kind === 'correct' || q.kind === 'speak' ? ' wrong' : q.kind === 'answer' ? ' ask' : '')}><Gapped text={q.prompt}/></p>}
       <GlossLine gloss={q.gloss}/>
@@ -328,7 +329,7 @@ export function DailyPlayer({studentId, level, lang, userId, autoStart = false, 
           <button type="button" className="linklike" onClick={() => answer(false, {state: 'wrong'}, false, {text: '', how: 'unknown'})}>{t('Weet ik niet')}</button></div>
       </form>}
       {spot && !fb && <form className="dp-input" onSubmit={e => { e.preventDefault(); if (complete) check(); }}>
-        <SpotFix key={q.id + '-' + tried.length} sentence={q.prompt} onChange={(v, c) => { setGiven(v); setComplete(c); }}/>
+        <SpotFix key={q.id + '-' + tried.length} sentence={q.prompt} initial={tried.length ? given : undefined /* the second try goes on where the first ended */} onChange={(v, c) => { setGiven(v); setComplete(c); }}/>
         <div className="row"><button type="submit" className="button" disabled={!complete}>{t('Controleren')}</button>
           <button type="button" className="linklike" onClick={() => answer(false, {state: 'wrong'}, false, {text: '', how: 'unknown'})}>{t('Weet ik niet')}</button></div>
       </form>}

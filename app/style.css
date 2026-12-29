@@ -2031,13 +2031,21 @@ html:has(.pub){scroll-behavior:smooth}
 @media (max-width:640px){.pres-focus li{grid-template-columns:auto 1fr}.pres-focus li .button{grid-column:1/-1;justify-self:start}.pres-trend th,.pres-trend td{padding:4px 6px}}
 .pres .tag.soft{background:var(--mint-100);color:var(--petrol-800)}
 
-/* v109: spot the wrong word (click, then type only the correction) + translation of difficult words */
-.spot{display:grid;gap:10px}
-.spot-words{display:flex;flex-wrap:wrap;gap:8px}
-.tile.picked{background:#fff1f0;border-color:#e8a29b;text-decoration:line-through;text-decoration-color:#c0392b}
-.spot-fix{display:grid;gap:4px;max-width:420px}
-.spot-fix span{font-size:14px;color:var(--muted,#567)}
-.spot.off{opacity:.8}
+/* v221: tap what is wrong and correct only that · v109: translation of difficult words */
+.spot{display:grid;gap:10px;margin:4px 0 12px}
+.spot-words{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.spot-in,.spot-in:hover:not(:disabled){max-width:100%;background:#fff;border:2px solid var(--tone-teal);cursor:text;outline:none;box-shadow:0 0 0 3px var(--tone-teal-bg)}
+.tile.fixed{background:var(--tone-teal-bg);border-color:#9fd3cc;color:#0d6b5f}
+.tile.gone{background:#fff1f0;border-color:#e8a29b;color:#8d3a31;text-decoration:line-through}
+.spot-tools{display:flex;flex-wrap:wrap;gap:8px}
+.spot-tools button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:6px 12px;border-radius:12px;border:1px solid #cfe2df;background:transparent;color:inherit;font:inherit;font-size:15px;cursor:pointer;touch-action:manipulation}
+.spot-tools .ic{min-width:44px;padding:6px}
+.spot-tools button:hover:not(:disabled){background:var(--tone-teal-bg)}
+.spot-tools button:focus-visible{outline:3px solid var(--tone-teal);outline-offset:2px}
+.spot-tools button:disabled{opacity:.4;cursor:default}
+.spot.off{opacity:.85}
+.drill-q:empty{display:none}
+@media (max-width:560px){.spot-tools{gap:6px}.spot-tools button{font-size:14px;padding:6px 8px;gap:4px}.spot-tools button:not(.ic) svg{display:none}}
 .dp-gloss{display:flex;flex-wrap:wrap;gap:6px 14px;margin:2px 0 8px;font-size:14px;color:var(--muted,#567)}
 .dp-gloss span{background:var(--tone-teal-bg,#eaf6f4);border-radius:8px;padding:2px 8px}
 .dp-recheck{display:block;margin:4px 0 10px;font-size:14px}

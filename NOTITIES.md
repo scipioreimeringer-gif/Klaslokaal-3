@@ -573,3 +573,11 @@ Wens eigenaar: meldingen voor een les die eraan komt, om een les te plannen en v
 - Een naam uit huiswerk of de leerlijn krijgt het bijbehorende onderwerp van de dagelijkse oefeningen (`dailyTopic`). Heet dat anders, dan staat de naam op de knop.
 - Staan de vaste zinnen uit, dan kiest de kaart uit de leerlijn en maakt de AI de vragen, zoals daarvoor.
 - Geen SQL en geen AI-aanroep voor de aanbevelingen.
+
+## v221 — Een zin verbeteren door op de fout te tikken (wens eigenaar 29 december 2026)
+
+- De hele zin overtypen was te veel werk. Nu tik je op een woord en verbeter je alleen dat: zoveel woorden als nodig, ook een woord erbij, weg of naar een andere plek (`SpotFix` in `components/ExerciseBits.tsx`, `fixWords`/`fixSentence`/`fixEligible` in `lib/exercise.ts`). Vervangt v109, dat alleen bij precies een fout woord werkte.
+- Overal waar je een zin verbetert: de dagelijkse vragen, "Fouten verbeteren" en huiswerk. Nagekeken wordt nog steeds de hele zin. De tweede poging gaat verder waar de eerste ophield.
+- Alleen als het goede antwoord een heel andere zin is, blijft het een tekstvak.
+- `lib/guess.ts` (`needsLesson`): een lesfout waarvan je het goede antwoord alleen in de les kon weten (chamá-lo / chamá-los, hem / haar, een andere tijd zonder tijdwoord) komt niet meer als vraag terug. Voor de grammatica telt de fout nog wel mee. Regels per taal, geen AI. De nagemaakte lessen in `tests/fixtures/lesfouten` blijven allemaal over.
+- Geen SQL en geen AI.
