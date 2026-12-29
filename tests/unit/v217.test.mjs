@@ -20,7 +20,7 @@ test('verb forms: spelling, irregular verbs, reflexive, questions and negatives'
     ['envoyer', 'fut', 'ils', {}, 'enverront'], ['envoyer', 'pres', 'tu', {}, 'envoies'], ['être', 'impf', 'vous', {}, 'étiez'], ['faire', 'pres', 'vous', {}, 'faites'], ['dire', 'pres', 'vous', {}, 'dites'], ['aller', 'subj', 'nous', {}, 'allions'], ['prendre', 'subj', 'ils', {}, 'prennent'], ['venir', 'ps', 'ils', {}, 'vinrent'], ['naître', 'ps', 'il', {}, 'naquit'],
     ['se lever', 'pc', 'elle', {}, "s'est levée"], ['se lever', 'pc', 'elle', {not: true}, "ne s'est pas levée"], ["s'habiller", 'pres', 'tu', {}, "t'habilles"], ['avoir', 'pres', 'il', {ask: true}, 'a-t-il'], ['aller', 'fut', 'elle', {ask: true}, 'ira-t-elle'], ['aimer', 'pres', 'je', {not: true}, "n'aime pas"], ['sortir', 'near', 'je', {not: true}, 'ne vais pas sortir'], ['écouter', 'imp', 'tu', {}, 'écoute'], ['finir', 'imp', 'tu', {}, 'finis'], ['obtenir', 'fut', 'il', {}, 'obtiendra']])
     assert.equal(buildFr(inf, tense, who, o), right, `${inf} ${tense} ${who}`);
-  assert.deepEqual(sameFr('suis resté', 'Je '), ['suis restée']); assert.deepEqual(sameFr('est partie', 'Elle '), []);
+  assert.deepEqual(sameFr('suis resté', 'Je '), ['suis restée']); assert.deepEqual(sameFr('est partie', 'Elle '), []); assert.deepEqual(sameFr('connaît', 'il '), ['connait']);
 });
 test('twelve sentences per topic, the form of the rule, one clear answer', () => {
   assert.equal(T.length, 64); assert.deepEqual(all, Array.from({length: 768}, (_, i) => i + 11001)); assert.equal(new Set(FR.rows.map(b => b.text)).size, 768); assert.ok(FR.rows.every(b => b.nl && T.some(t => t.code === b.topic)));

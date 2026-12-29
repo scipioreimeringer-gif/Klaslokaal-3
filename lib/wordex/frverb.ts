@@ -77,6 +77,7 @@ export function sameFr(answer: string, before = ''): string[] {
     if (a) { const pp = a[2], plural = /s$/.test(pp); for (const e of ['', 'e']) for (const s of w === 'je' || w === 'tu' ? [''] : w === 'nous' ? ['s'] : ['', 's']) add(a[1] + pp + e + (s && plural && !e ? '' : s)); } }
   if (/^clés?$/.test(answer)) add(answer.replace('é', 'ef'));
   if (/œ/.test(answer)) add(answer.replace(/œ/g, 'oe'));
+  if (/aî[t]/.test(answer)) add(answer.replace(/aît/g, 'ait'));   // the spelling of 1990: connait, naitra
   return [...out];
 }
 const slim = (l: string[]) => [...new Set(l)];
