@@ -1,4 +1,5 @@
 'use client';
+import {siteOrigin} from './native';
 import type {SupabaseClient} from '@supabase/supabase-js';
 import {isMissingMigration} from './data';
 import {lessonCards} from './lessonCards';
@@ -160,7 +161,7 @@ export function createTeacherBridge(db: SupabaseClient, opts: {teacherId: string
   let snap: Record<string, string> = {};
   let allowed = new Set<string>();
   let students: StudentRow[] = [];
-  const liveUrl = (id: string) => window.location.origin + '/klaslokaal/live?student=' + encodeURIComponent(id);
+  const liveUrl = (id: string) => siteOrigin() + '/klaslokaal/live?student=' + encodeURIComponent(id);
 
   async function loadNotes(): Promise<LegacyDb> {
     const s = await db.from('students').select('id,name,level,goals,about,lesson_language').eq('teacher_id', opts.teacherId).order('name');
@@ -326,7 +327,7 @@ export function createStudentBridge(db: SupabaseClient, opts: {studentId: string
   const refuse = async () => { throw new Error(t('Alleen de docent slaat het klaslokaal op')); };
   return {
     version: 1, role: 'student', studentId: opts.studentId, studentName: opts.studentName,
-    liveUrl: window.location.origin + '/klaslokaal/live?student=' + encodeURIComponent(opts.studentId),
+    liveUrl: siteOrigin() + '/klaslokaal/live?student=' + encodeURIComponent(opts.studentId),
     get: async () => null, put: refuse,
     async token(force?: boolean) { return freshToken(db, !!force); }, // v49: renewed when (almost) expired
     iceServers: () => fetchIceServers(db, opts.studentId),

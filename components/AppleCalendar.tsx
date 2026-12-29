@@ -3,6 +3,7 @@
 // No Apple password; Lingavio never sees anything of the Apple calendar.
 import {useCallback,useEffect,useState} from 'react';
 import {CalendarCheck2,CalendarPlus,Check,Copy,Link2,Unplug} from 'lucide-react';
+import {siteOrigin} from '../lib/native';
 import {supabase} from '../lib/supabase';
 import {copySoon} from '../lib/copySoon';
 import {t,locale} from '../lib/i18n';
@@ -10,7 +11,7 @@ import {t,locale} from '../lib/i18n';
 type Feed={on:boolean;token?:string;names?:boolean;read_at?:string|null};
 const isApple=()=>typeof navigator!=='undefined'&&/iPhone|iPad|iPod|Macintosh|Mac OS X/.test(navigator.userAgent);
 // webcal: = subscribe (keeps itself up to date); with https: an iPhone would import the lessons once
-const link=(token:string)=>`webcal://${window.location.host}/api/calendar/feed/${token}.ics`;
+const link=(token:string)=>`webcal://${new URL(siteOrigin()).host}/api/calendar/feed/${token}.ics`;
 
 export function AppleCalendar(){
  const [f,setF]=useState<Feed|null>(null),[open,setOpen]=useState(false),[busy,setBusy]=useState(false),[msg,setMsg]=useState(''),[copied,setCopied]=useState(false);

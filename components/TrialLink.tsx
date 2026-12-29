@@ -6,6 +6,7 @@ import {Ticket,Video,X} from 'lucide-react';
 import {Sel} from './Dropdown';
 import {LinkRow} from './CopyLink';
 import {copySoon} from '../lib/copySoon';
+import {siteOrigin} from '../lib/native';
 import {supabase} from '../lib/supabase';
 import {LANGUAGES,languageName} from '../lib/languages';
 import {trialMail} from '../lib/invite';
@@ -25,7 +26,7 @@ export async function keyProblem():Promise<string>{
  return t('Het openen is niet gelukt. Controleer je internet en probeer het opnieuw.')}
 /** New link for this student; looking at it once is what limits it to a day (lib/invite.ts). */
 export async function trialUrl(student:string):Promise<string>{const {data,error}=await supabase()!.rpc('create_student_invitation',{target_student:student});
- return !error&&await look(data as string)==='ask'?window.location.origin+'/uitnodiging?proef=1&token='+encodeURIComponent(data as string):''}
+ return !error&&await look(data as string)==='ask'?siteOrigin()+'/uitnodiging?proef=1&token='+encodeURIComponent(data as string):''}
 
 export function TrialUrl({url,name,copied}:{url:string;name:string;copied:boolean}){
  return <><p className="muted">{t('Stuur deze link naar {0}. Eén klik en {0} zit in je klaslokaal, zonder account of e-mailadres. De link werkt 24 uur en alleen voor deze leerling.',name)}</p>

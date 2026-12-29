@@ -2860,6 +2860,8 @@ html body .dh .dh-go:hover{background:#ffd873}.dh .dh-go:active{transform:transl
 .report-list{display:grid;gap:8px;margin:12px 0 0;padding:0;list-style:none}.report-list li{display:grid;gap:6px;justify-items:start;padding:10px 12px;border:1px solid var(--line);border-radius:12px;overflow-wrap:anywhere}.report-list p{margin:0;white-space:pre-wrap}
 .auth-login .auth-apple{display:flex;align-items:center;justify-content:center;gap:12px;min-height:56px;border:0;border-radius:18px;font-size:17px;font-weight:700;color:#fff;background:#000}.auth-pass{display:grid}
 @media(max-width:640px){.auth-mail input{font-size:16px}.lvl-list li .grow{flex:1 1 calc(100% - 50px)}.studentrow-main{flex:1 1 calc(100% - 64px)}.studentrow-main strong{overflow-wrap:break-word}}
+.app-time{display:flex;align-items:center;gap:10px;margin-top:12px}.app-time input{min-height:44px;padding:0 12px;border:1px solid var(--line-2);border-radius:12px;font:inherit;font-size:16px}
+.auth-more{display:block;width:100%;min-height:44px;margin-top:4px;border:0;background:none;color:var(--muted);font:inherit;font-size:14px;text-decoration:underline;cursor:pointer}
 
 /* === v202: on a phone the calendar panels stand in the page, so the menu below never covers their last button === */
 @media(max-width:700px){.gcal-pop{position:static;width:100%}}
