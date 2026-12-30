@@ -1346,6 +1346,7 @@ function onMessage(m){
     case "slide": incomingSlide(m); break;
     case "chunk": incomingChunk(m); break;
     case "show": SL.show(m.k, true); markNew("sl"); break;
+    case "sldoc": case "slopen": case "slpos": case "slneed": if(window.__slDoc) window.__slDoc(m); break; /* v235: a document in the lesson: pages, open/closed, place, a page the student misses */
     case "wb": WB.list = m.list; WB.show(m.k, true); break;
     case "wbreset": Object.keys(objs).forEach(function(k){ if(k.indexOf("wb:") === 0) delete objs[k]; }); WB.redrawObjs(); wbInfo(); break;
     case "obj": remoteObj(m); break;
@@ -7104,6 +7105,217 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
     ".v193av button{pointer-events:auto;display:grid;place-items:center;width:48px;height:48px;border-radius:50%;border:1px solid rgba(255,255,255,.55);background:rgba(8,24,28,.66);color:#fff;cursor:pointer}",
     ".v193av button:hover{background:rgba(8,24,28,.85)}.v193av button.off,.v193av button.off:hover{background:#d64534;border-color:#d64534}.v193av button:disabled{opacity:.6;cursor:default}",
     ".v193av button:focus-visible{outline:3px solid #7fd4ca;outline-offset:2px}.v193x{display:none}.off .v193x{display:inline}"
+  ].join("\n");
+  document.head.appendChild(css);
+})();
+
+/* =================================================================== v235: A FILE IS IN THE LESSON AT ONCE, AND YOU SCROLL THROUGH IT
+   (owner, 30 Dec) Opening a pdf shows it to both: the Slides panel also opens at the student (it only got a dot before), and it
+   stays open at the teacher when opening the file ends a shared screen (that used to close the panel again).
+   All pages stand below each other in #slBody, which scrolls. The teacher's place is sent as "page + part of that page in the
+   middle of the panel", so it fits every screen size; the student follows, and may scroll alone until the teacher moves again.
+   The drawing layer (#slSurf) lies on the CURRENT page (SL.key, in the middle); other pages show their annotations in an own canvas.
+   Pages go to the student as pictures, one at a time and only when nothing else is waiting: nearest first, FAR pages around the
+   teacher; a page further away is asked for ("slneed"). The older messages (slide, chunk, show) are unchanged.
+   A shared screen uses #slSurf as before: then this block steps aside (on() is false). */
+(function(){
+  var body = $("slBody"), surf = $("slSurf"), GAP = 10, PAD = 8, BAR = 56, FAR = 12, MAXN = 1500;
+  if(!body || !surf || !window.__klasOpen || !window.__klasTab) return;
+  var doc = null;           // {id, a:[width/height], keys:[], el:[], ov:{}, y:[], w:[], h:[]}
+  var cur = 0, zoom = 1, pos = {i:0, f:0}, W = 0, H = 0, busy = {}, bad = {}, asked = {}, need = [], working = false, goal = null, lastOpen = null;
+  var stack = document.createElement("div"); stack.className = "v235p"; stack.hidden = true; body.insertBefore(stack, surf);
+  function on(){ return !!doc && !SL.screen; }
+  function clamp(v, lo, hi){ return Math.max(lo, Math.min(hi, v)); }
+
+  /* ---- 1. the pages ---- */
+  function setDoc(id, a){
+    doc = {id:id, a:a, keys:[], el:[], ov:{}, y:[], w:[], h:[]}; stack.textContent = ""; asked = {}; need = []; bad = {}; W = 0;
+    a.forEach(function(x, i){ var k = "p:" + id + ":" + (i + 1), d = document.createElement("div"); d.className = "v235pg"; d.setAttribute("role", "img"); d.setAttribute("aria-label", "Slide " + (i + 1)); d.setAttribute("data-i", i);
+      var s = document.createElement("span"); s.textContent = T("Slide laden..."); d.appendChild(s); stack.appendChild(d); doc.keys.push(k); doc.el.push(d); if(!objs[k]) objs[k] = []; });
+    slides = doc.keys.slice(); cur = 0; zoom = 1; pos = {i:0, f:0}; goal = null;
+    if(SL.screen) prevSlKey = doc.keys[0]; else { if(window.klasZoomReset) window.klasZoomReset(); SL.key = doc.keys[0]; SL.img = null; }
+  }
+  function dropDoc(){ doc = null; slides = []; stack.textContent = ""; lastOpen = null; mode(); }
+  function mode(){ var v = on(); if(body.classList.contains("v235") === v) return; body.classList.toggle("v235", v); stack.hidden = !v; W = 0; if(!v){ surf.style.left = surf.style.top = ""; body.scrollTop = body.scrollLeft = 0; } label(); }
+  function picture(i){ var k = doc.keys[i], d = doc.el[i], src = images[k]; if(!src || d.firstChild.tagName === "IMG") return; var m = new Image(); m.alt = ""; m.draggable = false; m.src = src; d.replaceChild(m, d.firstChild); }
+  /* the annotations of a page that is not the current one */
+  function overlay(i){
+    var k = doc.keys[i], list = objs[k] || [], c = doc.ov[i];
+    if(i === cur || !list.length){ if(c) c.hidden = true; return; }
+    if(!c){ c = doc.ov[i] = document.createElement("canvas"); doc.el[i].appendChild(c); }
+    var r = Math.min(2, window.devicePixelRatio || 1); c.hidden = false; c.width = Math.round(doc.w[i] * r); c.height = Math.round(doc.h[i] * r);
+    var S = {dc:c, d:c.getContext("2d")}; list.forEach(function(o){ drawObj(S, o); });
+  }
+  function place(){
+    /* a page that lies down fits as a whole; a standing page (A4) gets the width, so that it can be read */
+    var top = PAD, wide = W, n = doc.a.length;
+    doc.a.forEach(function(a, i){ var w = (a >= 1 ? Math.min(W - 2 * PAD, (H - 2 * PAD) * a) : Math.min(W - 2 * PAD, 980)) * zoom; doc.w[i] = Math.max(40, Math.round(w)); doc.h[i] = Math.round(doc.w[i] / a); wide = Math.max(wide, doc.w[i] + 2 * PAD); });
+    top = Math.max(PAD, (H - doc.h[0]) / 2);                 /* first and last page can also stand in the middle */
+    doc.a.forEach(function(a, i){ doc.y[i] = Math.round(top); top += doc.h[i] + GAP;
+      var s = doc.el[i].style; s.left = Math.round((wide - doc.w[i]) / 2) + "px"; s.top = doc.y[i] + "px"; s.width = doc.w[i] + "px"; s.height = doc.h[i] + "px"; });
+    stack.style.width = wide + "px"; stack.style.height = Math.round(top - GAP + Math.max(BAR, (H - doc.h[n - 1]) / 2)) + "px";
+  }
+  function layer(){ /* the drawing layer on the current page */
+    var s = surf.style, r = Math.min(3, window.devicePixelRatio || 1), w = doc.w[cur], h = doc.h[cur];
+    s.left = doc.el[cur].style.left; s.top = doc.y[cur] + "px"; s.width = w + "px"; s.height = h + "px";
+    var cw = Math.round(w * r), ch = Math.round(h * r); if(SL.dc.width !== cw || SL.dc.height !== ch){ SL.dc.width = cw; SL.dc.height = ch; }
+    SL.redrawObjs();
+  }
+  var fit0 = SL.fit;
+  SL.fit = function(){
+    mode(); if(!on()) return fit0();
+    if(body.offsetParent === null || !body.clientWidth || !body.clientHeight){ W = 0; return; }
+    if(W === body.clientWidth && H === body.clientHeight) return;
+    W = body.clientWidth; H = body.clientHeight; place(); jump(); layer(); Object.keys(doc.ov).forEach(function(i){ overlay(+i); }); near();
+  };
+
+  /* ---- 2. the place in the document ---- */
+  function topOf(p){ return p.i === 0 && p.f === 0 ? 0 : doc.y[p.i] + p.f * doc.h[p.i] - H / 2; }
+  function jump(){ var x = body.scrollWidth > W ? (body.scrollLeft + W / 2) / (body.__sw || body.scrollWidth) : 0; body.scrollTop = topOf(pos); body.__sw = body.scrollWidth; if(body.scrollWidth > W) body.scrollLeft = (x || 0.5) * body.scrollWidth - W / 2; }
+  function read(){
+    var m = body.scrollTop + H / 2, i = 0; while(i < doc.y.length - 1 && m >= doc.y[i + 1] - GAP / 2) i++;
+    return body.scrollTop < 2 ? {i:0, f:0} : {i:i, f:Math.round(clamp((m - doc.y[i]) / doc.h[i], 0, 1) * 1e4) / 1e4};
+  }
+  function setCur(i){
+    if(i === cur && SL.key === doc.keys[i]) return;
+    var ta = surf.querySelector(".txtin"); if(ta) ta.blur();  /* text being typed belongs to the page where it began */
+    var old = cur; cur = i; SL.key = doc.keys[i]; if(W){ layer(); overlay(old); overlay(i); } slInfo();
+  }
+  var sendT = 0, showT = 0;
+  function tell(){
+    if(!isT) return;
+    if(!sendT) sendT = setTimeout(function(){ sendT = 0; if(on()) send({t:"slpos", d:doc.id, i:pos.i, f:pos.f}); }, 80);
+    clearTimeout(showT); showT = setTimeout(function(){ if(on()) send({t:"show", k:SL.key}); }, 250);
+  }
+  body.addEventListener("scroll", function(){
+    if(!on() || !W || body.clientWidth !== W || body.clientHeight !== H) return;
+    pos = read(); if(!drawing) setCur(pos.i); near(); tell();
+  }, {passive:true});
+  function toPage(i){ goal = null; pos = {i:i, f:doc.h[i] > H ? Math.min(1, (H / 2 - PAD) / doc.h[i]) : 0.5}; if(!W) pos.f = i ? 0.5 : 0; setCur(i); if(W) jump(); near(); tell(); }
+
+  /* the student glides along; own scrolling stops that until the teacher moves again */
+  var calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+  function glide(){
+    if(!goal || !on() || !W){ goal = null; return; }
+    var t = clamp(topOf(goal), 0, body.scrollHeight - H), d = t - body.scrollTop;
+    if(calm.matches || Math.abs(d) < 3 || Math.abs(d) > 3 * H){ body.scrollTop = t; goal = null; return; }
+    body.scrollTop += d > 0 ? Math.max(2, d * 0.3) : Math.min(-2, d * 0.3); requestAnimationFrame(glide);
+  }
+  function follow(p){ if(!W){ pos = p; setCur(p.i); return; } var run = !!goal; goal = p; if(!run) requestAnimationFrame(glide); }
+  ["wheel", "touchstart", "pointerdown"].forEach(function(e){ body.addEventListener(e, function(){ goal = null; }, {passive:true, capture:true}); });
+
+  /* ---- 3. zoom: the pages become larger, you scroll in both directions (only on your own screen, as before) ---- */
+  var z0 = window.__slZoom, s0 = window.__slScale, p0 = window.__slPan;
+  function label(){ var l = $("zoomReset"); if(l) l.textContent = Math.round((on() ? zoom : s0()) * 100) + "%"; }
+  function setZoom(v){ v = clamp(Math.round(v * 100) / 100, 0.5, 4); if(v === zoom) return; zoom = v; label(); if(W){ W = 0; SL.fit(); } }
+  window.__slZoom = function(v){ if(on()) setZoom(v); else z0(v); };
+  window.__slScale = function(){ return on() ? zoom : s0(); };
+  window.__slPan = function(x, y){ if(on()){ body.scrollLeft -= x; body.scrollTop -= y; } else p0(x, y); };
+  document.addEventListener("click", function(e){ var b = on() && e.target.closest && e.target.closest("#zoomIn,#zoomOut,#zoomFit,#zoomReset"); if(!b) return; e.stopPropagation(); setZoom(b.id === "zoomIn" ? zoom + 0.25 : b.id === "zoomOut" ? zoom - 0.25 : 1); }, true);
+  body.addEventListener("wheel", function(e){ if(!on()) return; e.stopImmediatePropagation(); if(e.ctrlKey || e.metaKey){ e.preventDefault(); setZoom(zoom * (e.deltaY < 0 ? 1.12 : 1 / 1.12)); } }, {passive:false, capture:true});
+  var pinch = null;
+  function gap2(t){ return Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY); }
+  body.addEventListener("touchstart", function(e){ pinch = on() && e.touches.length === 2 ? {d:gap2(e.touches), z:zoom} : null; }, {passive:true});
+  body.addEventListener("touchmove", function(e){ if(!pinch || e.touches.length !== 2) return; if(e.cancelable) e.preventDefault(); setZoom(pinch.z * gap2(e.touches) / (pinch.d || 1)); }, {passive:false});
+
+  /* ---- 4. drawing on a page that is visible but not the current one: that page becomes the current one first ---- */
+  stack.addEventListener("pointerdown", function(e){
+    var d = e.target.closest(".v235pg"); if(!d || !on() || e.button !== 0 || !document.body.classList.contains("sl-ink") || !allowed()) return;
+    e.preventDefault(); setCur(+d.getAttribute("data-i")); if(isT) send({t:"show", k:SL.key}); SL.dc.dispatchEvent(new PointerEvent("pointerdown", e));
+  });
+  function changed(k){ if(!doc) return; var i = doc.keys.indexOf(k); if(i >= 0 && W) overlay(i); }
+  var ro = remoteObj; remoteObj = function(m){ ro(m); changed(m.k); };
+  var rm = removeObj; removeObj = function(k, id, r){ rm(k, id, r); changed(k); };
+  var ck = clearKey; clearKey = function(k, r){ ck(k, r); changed(k); };
+
+  /* ---- 5. the older functions, for a document ---- */
+  slInfo = function(){ var i = slides.indexOf(SL.key), n = SL.key ? String(SL.key).split(":")[2] : "", x = $("slInfo"); x.textContent = i >= 0 ? (i + 1) + " / " + slides.length : n || "-"; $("slPrev").disabled = i <= 0; $("slNext").disabled = i < 0 || i >= slides.length - 1; };
+  var show0 = SL.show;
+  SL.show = function(k, remote){
+    if(doc && !k && !SL.screen){ dropDoc(); show0(k, remote); layout(); return; }
+    var i = doc ? doc.keys.indexOf(k) : -1; if(i < 0) return show0(k, remote);
+    if(SL.screen){ prevSlKey = k; return; }
+    $("slMsg").hidden = true; SL.key = k; SL.fit(); slInfo();
+    if(!W) setCur(i);                                         /* panel closed: remember where the teacher is */
+    if(!remote && isT) send({t:"show", k:k});
+  };
+
+  /* ---- 6. teacher: reading, showing and sending ---- */
+  function draw(k){ /* one page → images[k] (own screen) and images["send:" + k] (student) */
+    if(images[k]) return Promise.resolve(); if(busy[k]) return busy[k];
+    var pd = pdfDoc; return busy[k] = pd.getPage(+k.split(":")[2]).then(function(page){
+      var v = page.getViewport({scale:1}), vp = page.getViewport({scale:1400 / v.width}), c = document.createElement("canvas"); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+      var x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height);
+      return page.render({canvasContext:x, viewport:vp}).promise.then(function(){
+        images[k] = c.toDataURL("image/jpeg", 0.82); var s = document.createElement("canvas"); s.width = 1100; s.height = Math.round(c.height * 1100 / c.width); s.getContext("2d").drawImage(c, 0, 0, s.width, s.height);
+        images["send:" + k] = s.toDataURL("image/jpeg", 0.7); c.width = s.width = 0; delete busy[k];
+        var i = doc ? doc.keys.indexOf(k) : -1; if(i >= 0) picture(i);
+      });
+    }).catch(function(){ delete busy[k]; bad[k] = 1; });
+  }
+  renderSlide = draw;
+  /* the pages in view, and one before and after */
+  function near(){
+    if(!on() || !W) return; var a = body.scrollTop - H, b = body.scrollTop + 2 * H;
+    doc.keys.forEach(function(k, i){ if(doc.y[i] + doc.h[i] < a || doc.y[i] > b) return; if(images[k]) picture(i); else if(isT){ if(!bad[k]) draw(k); }
+      else if(online() && Math.abs(i - cur) <= 3 && !inc[k] && Date.now() - (asked[k] || 0) > 4000){ asked[k] = Date.now(); send({t:"slneed", k:k}); } });
+  }
+  function openIt(){ if(!window.__klasOpen().scr) window.__klasTab("scr", "user"); }
+  function sendDoc(){ if(doc) send({t:"sldoc", d:doc.id, a:doc.a}); }
+  goSlide = function(k){ var i = doc ? doc.keys.indexOf(k) : -1; if(i < 0) return; if(isT && screenStream) stopShare(); openIt(); toPage(i); };
+  readPdf = function(f){
+    var rd = new FileReader();
+    rd.onload = function(){
+      pdfjsLib.getDocument({data:new Uint8Array(rd.result)}).promise.then(function(d){
+        var all = []; for(var n = 1; n <= Math.min(MAXN, d.numPages); n++) all.push(d.getPage(n).then(function(p){ var v = p.getViewport({scale:1}); return Math.round(clamp(v.width / v.height, 0.2, 5) * 1e4) / 1e4; }));
+        return Promise.all(all).then(function(a){
+          if(screenStream) stopShare();                       /* first: ending it can close the panel */
+          pdfDoc = d; var id = (d.fingerprints && d.fingerprints[0]) ? String(d.fingerprints[0]).replace(/[^a-z0-9]/gi, "").slice(0, 24) : uid(); /* same pdf = same keys: saved annotations return */
+          setDoc(id, a); sendDoc(); lastOpen = null; SL.show(doc.keys[0]); openIt(); layout(); toPage(0); toast(a.length + " slides geladen");
+        });
+      }).catch(function(){ toast("Deze pdf kan ik niet openen"); });
+    };
+    rd.readAsArrayBuffer(f);
+  };
+  function full(){ return Object.keys(conns).some(function(id){ var c = conns[id].dataChannel; return c && c.bufferedAmount > 65536; }); }
+  function next(){
+    while(need.length){ var q = need.shift(); if(!sent[q] && !bad[q]) return q; }
+    for(var d = 0; d <= FAR; d++){ var x = [cur + d, cur - d]; for(var j = 0; j < 2; j++){ var k = doc.keys[x[j]]; if(k && !sent[k] && !bad[k]) return k; } }
+    return null;
+  }
+  if(isT) setInterval(function(){
+    if(!doc || working || !online() || queue.length || sending || full()) return; var k = next(); if(!k) return; working = true;
+    draw(k).then(function(){ working = false; if(!doc || doc.keys.indexOf(k) < 0 || !images["send:" + k]) return; sendSlide(k); var l = objs[k] || []; if(l.length && k !== SL.key){ send({t:"clear", k:k}); l.forEach(function(o){ sendObjWhole(k, o); }); } });
+  }, 120);
+  /* panel open or closed: the student's panel does the same */
+  var opT = 0;
+  function sendOpen(){ clearTimeout(opT); opT = setTimeout(function(){ if(!on()) return; var o = !!window.__klasOpen().scr; if(o === lastOpen || !online()) return; lastOpen = o; send({t:"slopen", on:o}); if(o) send({t:"slpos", d:doc.id, i:pos.i, f:pos.f}); }, 60); }
+  if(isT){
+    var lay0 = layout; layout = function(){ lay0(); if(doc) sendOpen(); };
+    var st0 = sendState; sendState = function(){ sendDoc(); st0(); lastOpen = null; if(doc) sendOpen(); };
+  } else {
+    setInterval(near, 1500);
+    var ic = incomingChunk; incomingChunk = function(m){ ic(m); var i = doc ? doc.keys.indexOf(m.k) : -1; if(i >= 0 && images[m.k]) picture(i); };
+  }
+  window.__slDoc = function(m){
+    if(isT){ if(m.t === "slneed" && doc && doc.keys.indexOf(m.k) >= 0 && need.indexOf(m.k) < 0){ need.push(m.k); } return; }
+    if(m.t === "sldoc"){
+      var id = String(m.d || "").replace(/[^a-z0-9]/gi, "").slice(0, 24), a = Array.isArray(m.a) ? m.a.slice(0, MAXN).map(function(x){ return clamp(+x || 1.7778, 0.2, 5); }) : [];
+      if(!id || !a.length || (doc && doc.id === id && doc.a.length === a.length)) return; /* reconnected: keep the place */
+      setDoc(id, a); if(!SL.screen) SL.show(doc.keys[0], true);
+    }
+    if(m.t === "slopen" && doc && !SL.screen && !!window.__klasOpen().scr !== !!m.on){ if(m.on) window.__klasTab("scr", "auto"); else window.__klasToggle("scr", false); }
+    if(m.t === "slpos" && doc && m.d === doc.id){ var i = clamp(Math.floor(+m.i || 0), 0, doc.a.length - 1), p = {i:i, f:clamp(+m.f || 0, 0, 1)}; if(SL.screen) pos = p; else follow(p); }
+  };
+  var ss = showScreen; showScreen = function(s, k, w){ ss(s, k, w); SL.fit(); };
+  body.tabIndex = 0; body.setAttribute("aria-label", "Slides");
+
+  var css = document.createElement("style"); css.setAttribute("data-v235", "");
+  css.textContent = [
+    "#slBody.v235{display:block;overflow:auto;padding:0!important;touch-action:pan-x pan-y;overflow-anchor:none;scrollbar-width:thin}#slBody:focus{outline:none}#slBody:focus-visible{outline:2px solid #0d7f74;outline-offset:-2px}",
+    ".v235p{position:relative}.v235p[hidden]{display:none}.v235pg{position:absolute;background:#fff;border-radius:6px;overflow:hidden;box-shadow:0 6px 22px rgba(20,35,45,.12);display:grid;place-items:center;color:#4b6a70;font-size:14px;user-select:none}",
+    ".v235pg img,.v235pg canvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}.v235pg canvas[hidden]{display:none}",
+    "#slBody.v235 #slSurf{position:absolute;background:none;box-shadow:none;transform:none!important}#slBody.v235 #slSurf .bc,#slBody.v235 #slSurf .msg,#slBody.v235 #slSurf .loading{display:none!important}body:not(.sl-ink) #slBody.v235 #slSurf{pointer-events:none}"
   ].join("\n");
   document.head.appendChild(css);
 })();
