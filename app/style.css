@@ -3090,6 +3090,20 @@ html.oef-keys :is(.is-focus .route,.start){top:var(--oef-t,0);bottom:auto;height
 @media(max-width:900px){.in-app .page{padding-bottom:calc(96px + var(--sab))}.in-app .live-private{top:calc(56px + var(--sat));bottom:calc(10px + var(--sab))}}
 @media(max-width:600px){.in-app :is(.bell-panel,.langpick-menu){top:calc(58px + var(--sat))}}
 
+/* v228: a phone has one menu, the bar at the bottom. No menu button at the top; what is in the bar is not repeated under Meer */
+.top-logo,.navlinks .side-ai{display:none}
+@media(max-width:900px){
+ .topbar .menu-btn,.navlinks a.in-bar{display:none}.top-logo{display:inline-flex;flex:none}
+ .navlinks .side-ai{display:flex;align-items:center;gap:10px;width:100%;padding:7px 10px;border:0;border-radius:8px;background:none;color:var(--nav-ink);font:inherit;font-size:13.5px;font-weight:500;text-align:left;cursor:pointer}.navlinks .side-ai svg{flex:none;color:var(--nav-icon);stroke-width:1.75}
+ .side .navlinks :is(a,.side-ai){min-height:44px;font-size:15px}
+ .bottomnav button.active{color:#fff;background:rgba(131,217,178,.22)}
+ /* the top bar stays at the top of the page and scrolls away; in the app a strip in its colour keeps text from behind the clock */
+ .topbar{position:relative}.in-app .shell:not(.is-focus)>.main:before{content:"";position:fixed;inset:0 0 auto;z-index:19;height:var(--sat);background:#fbfdfc}
+}
+@media(max-width:360px){.top-logo{display:none}}
+/* v228: the page does not spring past its end in the app, so the bar at the bottom stays where it is */
+.in-app{overscroll-behavior:none}
+
 /* v229: messages. On a phone they fill the whole screen; on a computer they stay a panel on the right. One mint colour at the top (in the app
    also behind the clock), with the list or the conversation on a sheet below it. */
 .chat{width:min(460px,100%);background:#d9f3ee}

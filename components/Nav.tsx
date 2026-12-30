@@ -37,7 +37,7 @@ function Frame({children,focus}:{children:React.ReactNode;focus?:boolean}){
  const path=usePathname()||'/';const router=useRouter();const [open,setOpen]=useState(false);const collapsed=useSyncExternalStore(subscribeSide,readSide,()=>false);
  const isMobile=()=>typeof window!=='undefined'&&window.matchMedia('(max-width: 900px)').matches;
  function persist(v:boolean){writeSide(v)}
- /** The menu button is the only toggle: desktop collapses fully (no reserved space), mobile opens/closes the drawer (also closes on outside click / Esc). */
+ /** The menu button is the only toggle: desktop only (v228); on a phone Meer or a swipe opens the drawer (closes on outside click / Esc). */
  function toggleSide(){if(isMobile())setOpen(o=>!o);else persist(!collapsed)}
  useEffect(()=>{if(!open)return;const k=(e:KeyboardEvent)=>{if(e.key==='Escape')setOpen(false)};window.addEventListener('keydown',k);return()=>window.removeEventListener('keydown',k)},[open]);
  const side=useRef<HTMLElement>(null);useSideSwipe(side,open,setOpen);
@@ -49,7 +49,10 @@ function Frame({children,focus}:{children:React.ReactNode;focus?:boolean}){
  const studentNav=[{href:'/',icon:Home,label:tt('Overzicht')},{href:'/oefenen',icon:Gamepad2,label:tt('Oefenen')},{href:LESSONS_HREF,icon:BookOpen,label:tt('Mijn lessen')},{href:'/voortgang',icon:TrendingUp,label:tt('Voortgang')},{href:'/agenda',icon:CalendarDays,label:tt('Agenda')},{href:'/klaslokaal/live',icon:Video,label:tt('Klaslokaal')},{href:'/bibliotheek',icon:Library,label:tt('Lesmateriaal')}];
  const studentAccount=[{href:'/docenten',icon:UsersRound,label:tt('Mijn docenten')},{href:'/betalingen',icon:Wallet,label:tt('Betalingen')},{href:'/account',icon:Settings,label:tt('Instellingen')}];
  const links=mode==='teacher'?work:studentNav;
- const item=({href,icon:Icon,label}:(typeof work)[number])=><Link className={active(href)?'active':''} href={href} key={href} title={collapsed?label:undefined} aria-label={label} onClick={()=>setOpen(false)}><Icon size={18}/><span className="nl">{label}</span></Link>;
+ // v228 (owner): a phone has ONE menu, the bar at the bottom. What is in the bar is not repeated under Meer (.in-bar), and there is no menu button in the top bar.
+ const bar=mode==='teacher'?work.slice(0,3):BAR.flatMap(h=>studentNav.filter(x=>x.href===h));const inBar=(href:string)=>bar.some(x=>x.href===href);
+ const openAi=()=>window.dispatchEvent(new Event('teachy-assistant'));
+ const item=({href,icon:Icon,label}:(typeof work)[number])=><Link className={(active(href)?'active':'')+(inBar(href)?' in-bar':'')} href={href} key={href} title={collapsed?label:undefined} aria-label={label} onClick={()=>setOpen(false)}><Icon size={18}/><span className="nl">{label}</span></Link>;
  const both=canTeach&&studentLinks.length>0;
  const meta=(user?.user_metadata||{}) as {avatar_url?:string;picture?:string};const avatar=meta.avatar_url||meta.picture||'';
  const [roomHref,setRoomHref]=useState('/klaslokaal/live');useEffect(()=>{try{const id=localStorage.getItem('teachy-last-room');if(id&&/^[0-9a-f-]{36}$/i.test(id))setRoomHref('/klaslokaal/live?student='+id)}catch{/* private mode */}},[path]);
@@ -61,7 +64,7 @@ function Frame({children,focus}:{children:React.ReactNode;focus?:boolean}){
   <aside ref={side} className={'side'+(open?' open':'')}>
    <div className="side-head"><Link className="brand" href="/" onClick={()=>setOpen(false)}><Logo size={34}/><span>{tt("Lingavio")}</span></Link><button type="button" className="iconbtn side-fold" onClick={()=>persist(!collapsed)} title={collapsed?tt('Menu uitklappen'):tt('Menu inklappen tot iconen')} aria-label={collapsed?tt('Menu uitklappen'):tt('Menu inklappen tot iconen')}>{collapsed?<PanelLeftOpen size={18}/>:<PanelLeftClose size={18}/>}</button></div>
    <div className="navlabel">{mode==='teacher'?tt('Docent'):tt('Mijn leeromgeving')}</div>
-   <nav className="navlinks">{links.map(item)}</nav>
+   <nav className="navlinks">{links.map(item)}{user&&mode!=='teacher'&&<button type="button" className="side-ai" onClick={()=>{setOpen(false);openAi()}}><Sparkles size={18}/><span className="nl">{tt('AI-assistent')}</span></button>}</nav>
    {mode!=='teacher'&&<Suspense fallback={null}><TabWatch onTab={setTab}/><SideLanguages onNavigate={()=>setOpen(false)}/></Suspense>}
    {mode!=='teacher'&&<div className="side-account"><div className="navlabel">{tt('Mijn account')}</div><nav className="navlinks" aria-label={tt('Mijn account')}>{studentAccount.map(item)}</nav></div>}
    <div className="sidebottom"><Link className="sideaccount" href="/account" title={tt('Instellingen')} onClick={()=>setOpen(false)}><Avatar className="teacheravatar" userId={user?.id} name={user?.email||'?'} size={34} google={avatar}/><div className="sideuser"><strong>{mode==='teacher'?(role==='admin'?tt("Beheerder"):tt('Docent')):tt('Leerling')}</strong><small>{user?.email||''}</small></div></Link><button className="iconbtn" title={tt('Uitloggen')} aria-label={tt('Uitloggen')} onClick={()=>void supabase()?.auth.signOut()}><LogOut size={17}/></button></div>
@@ -69,9 +72,10 @@ function Frame({children,focus}:{children:React.ReactNode;focus?:boolean}){
   {open&&<div className="side-scrim" onClick={()=>setOpen(false)}/>}
   <main className="main">
    <header className="topbar">
+    <Link className="top-logo" href="/" aria-label={tt("Lingavio")}><Logo size={32}/></Link>
     <button className="iconbtn menu-btn" aria-label={tt("Menu openen of sluiten")} title={tt("Menu openen of sluiten")} aria-expanded={open||!collapsed} onClick={toggleSide}><Menu size={20}/></button>
     <span className="topbar-title">{mode==='teacher'?tt('Jouw onderwijsruimte'):tt('Jouw leeromgeving')}</span>
-    <div className="topbar-actions">{user&&<button type="button" className="iconbtn top-ai" onClick={()=>window.dispatchEvent(new Event('teachy-assistant'))} title={tt('AI-assistent')} aria-label={tt('AI-assistent openen')}><Sparkles size={19}/></button>}
+    <div className="topbar-actions">{user&&<button type="button" className="iconbtn top-ai" onClick={openAi} title={tt('AI-assistent')} aria-label={tt('AI-assistent openen')}><Sparkles size={19}/></button>}
      {mode==='student'&&<ChildSwitch/>}
      {both&&<div className="mode-switch" role="group" aria-label={tt("Profiel kiezen")}><button aria-pressed={mode==='teacher'} onClick={()=>switchTo('teacher')}><Presentation size={15}/><span>{tt('Docent')}</span></button><button aria-pressed={mode==='student'} onClick={()=>switchTo('student')}><BookOpen size={15}/><span>{tt('Mijn leeromgeving')}</span></button></div>}
      {/* v115: the classroom is a place you go to, not a page: one button top right (the last student's room; choose
@@ -87,11 +91,13 @@ function Frame({children,focus}:{children:React.ReactNode;focus?:boolean}){
    <div className="page">{choose?<ChildChooser/>:children}</div>
   </main>
   <AssistantLauncher/>
-  <nav className="bottomnav" aria-label={tt("Snelmenu")}>{links.slice(0,mode==='teacher'?3:4).map(({href,icon:Icon,label})=><Link key={href} href={href} className={active(href)?'active':''}><Icon size={20}/><span>{label}</span></Link>)}{/* v168/v170: the AI button is in this bar (phone) or in the top bar, for everybody: it never floats over a text */}{user&&<button type="button" onClick={()=>window.dispatchEvent(new Event('teachy-assistant'))} aria-label={tt('AI-assistent openen')}><Sparkles size={20}/><span>{'AI'}</span></button>}<button onClick={()=>setOpen(true)}><Menu size={20}/><span>{tt("Meer")}</span></button></nav>
+  <nav className="bottomnav" aria-label={tt("Snelmenu")}>{bar.map(({href,icon:Icon,label})=><Link key={href} href={href} className={active(href)?'active':''}><Icon size={20}/><span>{label}</span></Link>)}{/* v170/v228: the AI button never floats over a text: teacher in this bar, student under Meer, computer in the top bar */}{user&&mode==='teacher'&&<button type="button" onClick={openAi} aria-label={tt('AI-assistent openen')}><Sparkles size={20}/><span>{'AI'}</span></button>}<button type="button" aria-expanded={open} className={bar.some(x=>active(x.href))?'':'active'} onClick={()=>setOpen(true)}><Menu size={20}/><span>{tt("Meer")}</span></button></nav>
  </div>
 }
 const MATERIAL=/^\/(leerlijnen|bibliotheek)/;
 const LESSONS_HREF='/mijn-profiel?tab=lessen';
+/** v228: the student's bar on a phone; everything else is under Meer. */
+const BAR=['/','/oefenen',LESSONS_HREF,'/agenda'];
 /** The tab in the address (also when only the tab changes); in <Suspense>, because reading the address needs it. */
 function TabWatch({onTab}:{onTab:(t:string|null)=>void}){const tab=useQueryParam('tab');useEffect(()=>{onTab(tab)},[tab,onTab]);return null}
 /** v223: focus = the page has the whole screen (the daily exercises): no menu, top bar or bar at the bottom. */
