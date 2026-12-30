@@ -606,6 +606,15 @@ Wens eigenaar: meldingen voor een les die eraan komt, om een les te plannen en v
 - `lib/sideSwipe.ts`: vegen vanaf de linkerrand (36px) opent het menu, terugvegen sluit het. Alleen waar `.menu-btn` zichtbaar is, dus
   niet in de oefenmodus (v223) en niet in het klaslokaal. De pagina's zitten in de iPhone-app: na een wijziging is een nieuwe build nodig.
 
+## v225 — Kort beginscherm in de iPhone-app (wens eigenaar 29 december 2026)
+
+- Wie niet is ingelogd ziet in de app `components/AppStart.tsx`: het vult het hele scherm, scrolt niet en heeft twee knoppen: Account aanmaken en Inloggen. Hoe (Google, Apple, e-mail, wachtwoord) staat op de stap erna, met daar ook de voorwaarden.
+- Alleen in de app (`nativeApp()`). De homepage en de inlogpagina van de website zijn hetzelfde gebleven.
+- De versie staat niet meer op dit scherm, wel bij Instellingen na het inloggen.
+- De strook met tijd, wifi en batterij hoort nu bij de app: de pagina's lopen erachter door (`viewportFit:'cover'` alleen in de app, `contentInset: never`). Wat bovenaan of onderaan staat houdt afstand via `.in-app` onderaan `app/style.css`. Een nieuw vast element aan de rand heeft daar ook een regel nodig. De app staat vast op licht, zodat de tijd donker blijft op de lichte pagina.
+- `useStill` uit het oefenscherm (v223) houdt de pagina stil, ook met het toetsenbord open.
+- Geen SQL en geen AI. Pas te zien na een nieuwe build in TestFlight.
+
 ## v227 — Oefenen simpel (wens eigenaar 30 december 2026)
 - Op Oefenen staan alleen nog de dagelijkse oefeningen en de oefeningen die klaarstaan. Open huiswerk staat er alleen als het er is. "Voor jou klaar"
   (`components/ForYou.tsx`) is weg; "Zelf oefeningen laten maken" staat niet meer op de pagina.

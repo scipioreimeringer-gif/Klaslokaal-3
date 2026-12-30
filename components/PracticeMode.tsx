@@ -31,7 +31,7 @@ const TONES: Partial<Record<RoundKind, Tone>> = {flashcards: 'violet', match: 'g
 export const toneOf = (kind: RoundKind | undefined, topic: string | undefined, n: number): Tone => (topic ? (['blue', 'green', 'coral'] as const)[n % 3] : (kind && TONES[kind]) || 'teal');
 
 /** The page itself does not move: only the part under the bar scrolls. With the keyboard open the screen is as high as what is left. */
-function useStill(tone: Tone) {
+export function useStill(tone: Tone) {
   useEffect(() => { const h = document.documentElement; h.dataset.oef = tone; return () => { delete h.dataset.oef; }; }, [tone]);
   useEffect(() => {
     const h = document.documentElement, v = window.visualViewport; if (!v) return;

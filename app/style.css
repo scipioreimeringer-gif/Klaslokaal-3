@@ -2997,7 +2997,7 @@ html body .sd-daily.sd-wait small{color:#fff;font-size:14.5px;font-weight:600}
 html[data-oef]{--pc:#0f8f86;--pd:#0a625c;--pb:#ddf4ef;--pe:#bfe9e0;overflow:hidden;background:var(--pb)}html[data-oef] body{background:var(--pb)}
 html[data-oef=violet]{--pc:#6455cf;--pd:#43379c;--pb:#ebe8fd;--pe:#d3ccfa}html[data-oef=blue]{--pc:#2a6cbd;--pd:#1a4a87;--pb:#e2eefc;--pe:#c3dbf7}html[data-oef=gold]{--pc:#a8650c;--pd:#744404;--pb:#fdf0d5;--pe:#fadfa6}html[data-oef=coral]{--pc:#c24f38;--pd:#8b3220;--pb:#fee9e2;--pe:#fccfc1}html[data-oef=green]{--pc:#25824a;--pd:#175a31;--pb:#e1f5e8;--pe:#bfe8cd}
 .is-focus .route{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;gap:0;color:var(--ink);background:radial-gradient(circle at 104% 16%,var(--pe) 0 120px,transparent 121px),radial-gradient(circle at -6% 74%,var(--pe) 0 96px,transparent 97px),radial-gradient(circle at 92% 98%,var(--pe) 0 62px,transparent 63px),var(--pb);transition:background-color .3s}
-html.oef-keys .is-focus .route{top:var(--oef-t,0);bottom:auto;height:var(--oef-h,100%)}
+html.oef-keys :is(.is-focus .route,.start){top:var(--oef-t,0);bottom:auto;height:var(--oef-h,100%)}
 .is-focus .route-head{flex:none;display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:8px 12px;width:min(920px,100%);margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 20px 10px;border-radius:0;background:none}
 .is-focus .route-head .iconbtn.route-back{width:46px;height:46px;border:0;border-radius:15px;background:#fff;color:var(--pd);box-shadow:0 3px 0 var(--pe)}
 .is-focus .route-title b{font-size:17px;line-height:1.25;color:var(--pd)}.is-focus .route-title span{font-size:14px;line-height:1.35;color:var(--pd)}
@@ -3047,3 +3047,45 @@ html.oef-keys .is-focus .route{top:var(--oef-t,0);bottom:auto;height:var(--oef-h
    sideways; !important because many components set their own size. */
 @media(max-width:900px),(pointer:coarse){html body :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=button],[type=submit]),textarea,select){font-size:max(16px,1em)!important}}
 @media(max-width:900px){html{overscroll-behavior-x:none;-webkit-text-size-adjust:100%}}
+
+/* v225: the first screen of the iPhone app (components/AppStart.tsx). Fixed to the screen, so that the page cannot scroll; the picture
+   gives way on a small phone. The whole screen has one colour, also behind the clock. */
+.start{position:fixed;inset:0;z-index:20;overflow:hidden auto;overscroll-behavior:contain;color:#0b3d47;background:radial-gradient(75% 42% at 50% 38%,#fff 0,rgba(255,255,255,0) 100%),var(--pb)}
+.start-in{box-sizing:border-box;display:flex;flex-direction:column;gap:14px;width:min(460px,100%);min-height:100%;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 24px calc(20px + env(safe-area-inset-bottom));text-align:center}
+.start-top{display:flex;align-items:center;justify-content:space-between;min-height:46px}
+.start-brand{display:flex;align-items:center;gap:10px;font-family:var(--font-display),sans-serif;font-size:23px;font-weight:700;letter-spacing:-.01em}
+.start .langpick-btn{height:44px}
+.start-back{display:grid;place-items:center;width:46px;height:46px;border:0;border-radius:15px;background:#fff;color:#0b3d47;box-shadow:0 3px 0 var(--pe);cursor:pointer}
+.start-mid{flex:1 1 0;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.start-mid .auth-art{flex:0 1 230px;min-height:90px;width:auto;max-width:100%;margin:0 0 22px}
+.start h1{margin:0;font-family:var(--font-display),sans-serif;font-size:34px;font-weight:800;letter-spacing:-.025em;line-height:1.08;color:#0b3d47}
+.start-mid h1{font-size:clamp(40px,13vw,58px)}.start p{margin:0;color:var(--ink-2)}.start-mid p{margin-top:10px;font-size:19px;overflow-wrap:anywhere}
+.start-btns,.start-form{display:grid;gap:12px}
+.start .button{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:58px;border:0;border-radius:18px;font-size:18px;font-weight:700}
+.start .start-main{color:#fff;background:#0b7a72;box-shadow:0 4px 0 #075a54}.start .start-main:active{transform:translateY(3px);box-shadow:0 1px 0 #075a54}
+.start .start-second{color:#0b3d47;background:#fff;box-shadow:0 4px 0 var(--pe)}.start .start-second:active{transform:translateY(3px);box-shadow:0 1px 0 var(--pe)}
+.start .start-google{margin-top:8px;color:#0b3d47;background:#fff;box-shadow:0 4px 0 var(--pe)}.start .start-google:active{box-shadow:0 1px 0 var(--pe)}
+.start .auth-apple{color:#fff;background:#000}.start .auth-divider{font-size:14px;color:var(--ink-2)}.start .auth-divider:is(:before,:after){background:var(--pe)}
+.start .auth-mail{min-height:56px;border-color:var(--pe);border-radius:18px}.start .auth-pass{display:grid;gap:12px;margin-top:8px}
+.start :is(.start-form .button,.auth-send){color:#fff;background:#0b7a72;box-shadow:0 4px 0 #075a54}.start .auth-more{color:#0b3d47}
+.start-legal{margin-top:auto!important;padding-top:10px;font-size:13px;line-height:1.5}.start-legal a{color:inherit;font-weight:600;text-decoration:underline;text-underline-offset:2px}
+.start-sent{display:grid;place-items:center;width:92px;height:92px;margin-bottom:22px;border-radius:30px;background:#fff;color:#0b7a72;box-shadow:0 4px 0 var(--pe)}
+@media(max-height:600px){.start-in{gap:10px;padding:calc(8px + env(safe-area-inset-top)) 20px calc(12px + env(safe-area-inset-bottom))}.start h1{font-size:28px}.start-mid h1{font-size:38px}.start-mid .auth-art{flex-basis:150px;margin-bottom:10px}.start .button{min-height:50px;font-size:17px}.start .auth-mail{min-height:50px}.start .start-google{margin-top:0}.start-form{gap:10px}.start .auth-more{margin-top:0}.start-legal{padding-top:0;font-size:12px}}
+@media(max-height:480px){.start-mid{flex:none}.start-mid .auth-art{display:none}}
+
+/* v225: in the iPhone app the pages run on behind the clock and the wifi sign (viewport-fit=cover, only in the app: mobile/build-web.mjs),
+   so that strip has the colour of the page. Whatever stands at the very top or bottom keeps free of it. html.in-app: mobile/src/app.ts */
+.in-app{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px);background:var(--bg)}
+.in-app .topbar{height:calc(56px + var(--sat));padding-top:var(--sat);background:#fbfdfc}
+.in-app :is(.shell,.pub,.start,.is-focus .route){padding-left:var(--sal);padding-right:var(--sar)}
+.in-app .side{padding-top:calc(14px + var(--sat));padding-bottom:calc(12px + var(--sab))}
+.in-app .pub-head{padding-top:var(--sat);background:#fbfefd}
+.in-app :is(.auth-wrap,.lp-wait){min-height:100dvh;padding:calc(16px + var(--sat)) 20px calc(16px + var(--sab));background:radial-gradient(75% 42% at 50% 38%,#fff 0,rgba(255,255,255,0) 100%),#ddf4ef}
+.in-app .modal-scrim{padding-top:calc(16px + var(--sat));padding-bottom:calc(16px + var(--sab))}
+.in-app .chat{padding-top:var(--sat)}
+.in-app .lib-view{border-top:var(--sat) solid #fbfdfc;padding-bottom:var(--sab)}
+.in-app .live-page{padding:calc(6px + var(--sat)) calc(6px + var(--sar)) calc(6px + var(--sab)) calc(6px + var(--sal))}.in-app .live-page.bar-hidden{padding:var(--sat) var(--sar) var(--sab) var(--sal)}
+.in-app :is(.assistant,.games-panel){bottom:calc(16px + var(--sab));max-height:min(80dvh,calc(100dvh - 32px - var(--sat) - var(--sab)))}.in-app .agenda-moved{bottom:calc(24px + var(--sab))}
+.in-app .bottomnav{bottom:max(8px,calc(var(--sab) - 8px));padding-bottom:6px}
+@media(max-width:900px){.in-app .page{padding-bottom:calc(96px + var(--sab))}.in-app .live-private{top:calc(56px + var(--sat));bottom:calc(10px + var(--sab))}}
+@media(max-width:600px){.in-app :is(.bell-panel,.langpick-menu){top:calc(58px + var(--sat))}}

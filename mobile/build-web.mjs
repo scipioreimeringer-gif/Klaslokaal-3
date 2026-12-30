@@ -16,6 +16,8 @@ const edit = (f, from, to) => { const p = path.join(copy, f), s = readFileSync(p
 // no visitors' page about Lingavio in the app: signed out, it starts with signing in
 edit('components/Auth.tsx', " if(path==='/'&&!user)return <>{children}</>;\n", '');
 edit('components/Auth.tsx', '  <Link className="auth-home" href="/">{tt("← Naar de homepage")}</Link>\n', '');
+// v225: the pages fill the whole screen, also behind the clock and the home bar (style.css: .in-app)
+edit('app/layout.tsx', "width:'device-width',initialScale:1,", "width:'device-width',initialScale:1,viewportFit:'cover',");
 // these three read ?lang= on the server; in the app they follow the chosen language
 for (const k of ['contact', 'privacy', 'terms']) {
   edit('app/' + k + '/page.tsx', '{searchParams}:{searchParams:Promise<{lang?:string}>}', '');
