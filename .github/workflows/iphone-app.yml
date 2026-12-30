@@ -64,10 +64,11 @@ jobs:
         with:
           name: screenshots
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq tesseract-ocr
+      # the button with white letters on green (Create account) is not read by tesseract, the white one is
       - name: Does it show the sign-in page?
         run: |
           for p in link start; do
             tesseract $p.png $p --psm 11 >/dev/null 2>&1
             echo "::notice title=$p::$(tr -s '\n ' ' ' < $p.txt | cut -c1-600)"
           done
-          grep -qi google start.txt || { echo '::error::the sign-in page is not on the screen'; exit 1; }
+          grep -qi 'sign in' start.txt || { echo '::error::the sign-in page is not on the screen'; exit 1; }

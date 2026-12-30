@@ -16,6 +16,7 @@ import {LinkAccount} from './LinkAccount';
 import {loginReturn,nativeApp,signInWith} from '../lib/native';
 import {ChoicesGate} from './PrivacyChoices';
 import {OtherLogins} from './OtherLogins';
+import {AppStart} from './AppStart';
 
 export type Role='admin'|'teacher'|'student'|'pending_teacher'|'rejected_teacher';
 export type Mode='teacher'|'student';
@@ -98,6 +99,8 @@ export function AuthGate({children}:{children:React.ReactNode}){
  if(loading)return <div className="auth-wrap"><div className="loader" aria-label={tt("Account laden")}/></div>;
  // v135: an invitation link lets a new student in by itself; &login=1 = this address has its own account and logs in
  if(!user&&path==='/uitnodiging'&&!new URLSearchParams(window.location.search).has('login'))return <>{children}</>;
+ // v225: the iPhone app has its own first screen (never on the server: there `loading` is still true)
+ if(!user&&nativeApp())return <AppStart db={db}/>;
  if(!user)return <div className="auth-wrap"><section className="auth-card auth-login">
   <div className="auth-top"><div className="auth-logo"><Logo size={46}/> {tt("Lingavio")}</div><LanguagePicker/></div><LoginArt/><h1>{isNew?tt("Account aanmaken"):tt("Welkom")}</h1>
   <p className="auth-lead">{isNew?tt("Maak je account aan met Google of met een inloglink per e-mail. Daarna kies je je docent- of leerlingprofiel."):tt("Log in met je Google-account. Daarna kies je je docent- of leerlingprofiel. Beide werken met hetzelfde account.")}</p>
