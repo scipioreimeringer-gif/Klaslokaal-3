@@ -3235,3 +3235,9 @@ html:is(.in-app,.has-session) :is(.auth-wrap:has(>.loader),.lp-wait){background:
  .modal-scrim,.side-scrim{animation:fade .18s ease backwards}.modal{animation:pageIn .24s cubic-bezier(.2,.7,.3,1) backwards}
  .bell-panel{animation:dd-in .16s ease-out}
 }
+
+/* v239: what the teacher earned with this learner: fifth figure; on a phone a line of its own below the four */
+.compact-ws .facts-grid:has(>.fact-money){grid-template-columns:repeat(5,minmax(0,1fr))}.fact-money strong{font-variant-numeric:tabular-nums}
+.fact-show{min-width:44px;padding:0 8px;border:0;background:none;color:inherit;font:inherit;cursor:pointer}.fact-show:focus-visible{outline:2px solid var(--teal-500);outline-offset:2px;border-radius:8px}
+@media(max-width:700px){.compact-ws .facts-grid:has(>.fact-money){grid-template-columns:repeat(4,minmax(0,1fr))}
+ .compact-ws .fact-money{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:0 7px;margin-top:10px;padding-top:10px}.compact-ws .fact+.fact-money{border-left:0;border-top:1px solid var(--line)}}

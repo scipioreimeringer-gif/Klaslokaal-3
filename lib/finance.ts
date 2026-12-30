@@ -3,7 +3,7 @@
 //   given    = the value of the lessons given in the period, also out of a package
 //   prepaid  = paid, but the lesson is not given yet · open = not paid yet
 // Every figure is the sum of lines, so a list always adds up to the amount above it.
-import {given, normCur, type BillLesson, type Money} from './billing.ts';
+import {given, normCur, withTariff, type BillLesson, type Money, type Tariff} from './billing.ts';
 import {share} from './pricing.ts';
 import {preplyMoney, preplyStudent, type PreplyEvent, type PreplyPrice} from './preply.ts';
 
@@ -108,3 +108,9 @@ export const within = (lines: Line[], period: string, source?: Source | '') => l
 export const total = (lines: Line[]): Money => { const m: Money = {}; for (const l of lines) for (const [c, v] of Object.entries(l.money)) m[c] = (m[c] || 0) + v; return m; };
 export const guessed = (lines: Line[]) => lines.some(l => l.estimated);
 export const lessonsLeft = (lines: Line[]) => Math.round(lines.reduce((n, l) => n + (l.left || 0), 0) * 10) / 10;
+/** v239: what was earned with these lessons (of one learner) until now: the "given" lines, so the same rules as on Betalingen. */
+export function earnedFrom(lessons: FinLesson[], packages: FinPackage[], uses: FinUse[], tariffs: Record<string, Tariff>, now = Date.now()): {money: Money; lessons: number; unpriced: number} {
+  const l = ledger({lessons: withTariff(lessons, tariffs), packages, uses, records: [], events: [], prices: [], tariffs, names: new Map()}, now).given, money = total(l);
+  if (!Object.keys(money).length) for (const x of Object.values(tariffs)) if (x.price_cents != null) money[normCur(x.currency || 'EUR')] = 0;   // nothing yet: 0 in the currency of this learner
+  return {money, lessons: l.length, unpriced: l.filter(x => !Object.keys(x.money).length).length};
+}

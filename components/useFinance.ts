@@ -12,10 +12,10 @@ import type {PreplyPrice} from '../lib/preply';
 import {useAuth} from './Auth';
 
 type Page<T> = PromiseLike<{data: T[] | null; error: unknown}>;
-/** All rows, also when there are more than one answer of the database holds. */
-export async function every<T>(q: (from: number, to: number) => unknown): Promise<T[]> {
+/** All rows, also when there are more than one answer of the database holds. strict: an error is thrown, not an empty list. */
+export async function every<T>(q: (from: number, to: number) => unknown, strict = false): Promise<T[]> {
   const out: T[] = [];
-  for (let i = 0; i < 8; i++) { const r = await (q(i * 1000, i * 1000 + 999) as Page<T>); if (r.error || !r.data) break; out.push(...r.data); if (r.data.length < 1000) break; }
+  for (let i = 0; i < 8; i++) { const r = await (q(i * 1000, i * 1000 + 999) as Page<T>); if (r.error && strict) throw r.error; if (r.error || !r.data) break; out.push(...r.data); if (r.data.length < 1000) break; }
   return out;
 }
 /** v139: the standard price per student (own students only, RLS). */
