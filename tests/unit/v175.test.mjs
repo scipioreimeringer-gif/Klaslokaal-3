@@ -25,5 +25,5 @@ test('homework of the lesson: open wins, checked only when all is checked, nothi
 });
 test('only published homework, never a note of the teacher; the teacher keeps the old list', () => {
   const c = read('components/StudentLessons.tsx'); assert.match(c, /\.not\('published_at','is',null\)/); assert.doesNotMatch(c, /select\('[^']*\bnote\b/);
-  const w = read('components/StudentData.tsx'); assert.match(w, /<>\s*<h3>\{t\("Lessen"\)\}/); assert.match(w, /viewer==='teacher'&&\(card\?/); assert.match(w, /viewer==='student'&&<StudentLessons openKey=\{les\}/);
+  const w = read('components/StudentData.tsx'); assert.match(w, /<>\s*<h3>\{t\("Lessen"\)\}/); assert.match(w, /tab==='lessen'&&viewer==='teacher'&&<section className="card">\{card\?/);
 });

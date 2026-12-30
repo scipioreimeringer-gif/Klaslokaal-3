@@ -4,13 +4,15 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {AlertTriangle,Check,Link2,Loader2,RefreshCw,ShieldCheck,Unplug} from 'lucide-react';
 import {calendarApi} from './GoogleCalendar';
+import {useLinkState} from './AgendaFold';
+import type {LinkState} from '../lib/agendaLinks';
 import {t,locale} from '../lib/i18n';
 
 type Shield={configured:boolean;migration:boolean;connected:boolean;email?:string|null;names?:boolean;calendars?:{id:string;name:string}[];status?:'ok'|'revoked';last_error?:string|null;leak?:boolean;read_at?:string|null;pushed_at?:string|null};
 const say=(e:unknown)=>e instanceof Error?e.message:String(e);
 const when=(iso?:string|null)=>iso?new Date(iso).toLocaleString(locale(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):t('nog niet');
 
-export function PreplyShield({onSynced}:{onSynced:()=>void}){
+export function PreplyShield({onSynced,onState}:{onSynced:()=>void;onState?:(s:LinkState|null)=>void}){
  const [st,setSt]=useState<Shield|null>(null),[busy,setBusy]=useState(''),[msg,setMsg]=useState(''),[open,setOpen]=useState(false),[names,setNames]=useState(false),[cals,setCals]=useState<{id:string;name:string}[]|null>(null);
  const [left,setLeft]=useState(false);const timer=useRef<ReturnType<typeof setTimeout>|null>(null);
  const load=useCallback(async()=>{try{setSt(await calendarApi<Shield>('preply/status'))}catch(e){setMsg(say(e))}},[]);
@@ -22,6 +24,7 @@ export function PreplyShield({onSynced}:{onSynced:()=>void}){
   const h=()=>{if(timer.current)clearTimeout(timer.current);timer.current=setTimeout(run,800)};
   window.addEventListener('teachy-gcal-sync',h);return()=>{window.removeEventListener('teachy-gcal-sync',h);if(timer.current)clearTimeout(timer.current)}},[on,act]);
  useEffect(()=>{if(open&&on&&!cals)void calendarApi<{calendars:{id:string;name:string}[]}>('preply/calendars').then(r=>setCals(r.calendars),e=>setMsg(say(e)))},[open,on,cals]);
+ useLinkState(!st?.migration||(!st.configured&&!st.connected)?null:!st.connected?'off':st.status==='revoked'||st.last_error||st.leak||left||msg?'problem':'on',onState);
  if(!st?.migration||(!st.configured&&!st.connected))return null;               // database update not run: the agenda works as before
  const connect=()=>{if(!st.connected&&!confirm(t('Kies zo bij Google het account dat aan Preply gekoppeld is. Is dat nu je gewone Google-koppeling in Lingavio? Dan haalt Lingavio daar eerst de eigen afspraken met namen weg. Je lessen in Lingavio blijven staan.')))return;
   setBusy('connect');setMsg('');void calendarApi<{url:string}>('preply/connect',{names:st.connected?!!st.names:names}).then(r=>{window.location.href=r.url},e=>{setMsg(say(e));setBusy('')})};

@@ -21,7 +21,7 @@ export default function manifest(): MetadataRoute.Manifest {
     ],
     shortcuts: [
       {name: 'Oefenen', url: '/oefenen'},
-      {name: 'Mijn lessen', url: '/mijn-profiel?tab=lessen'},
+      {name: 'Agenda', url: '/agenda'},
       {name: 'Live klaslokaal', url: '/klaslokaal/live'},
     ],
   };

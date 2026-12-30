@@ -632,3 +632,12 @@ Wens eigenaar: meldingen voor een les die eraan komt, om een les te plannen en v
 - De bovenste balk blijft op een telefoon bovenaan de pagina staan en schuift weg bij het scrollen. In de app houdt een effen strook (`.main:before`) tekst weg achter de klok.
 - De balk beneden schoof aan het einde van de pagina 34pt omhoog. Dat was de ruimte van `contentInset: always` (t/m build 8); v225 zette die op `never`. `overscroll-behavior:none` op `.in-app` haalt ook het doorveren weg.
 - Op de computer is niets veranderd. Geen SQL en geen AI. In de iPhone-app pas te zien na een nieuwe build.
+
+## v231 — Lessen van de leerling in de agenda, koppelingen ingeklapt (wens eigenaar 29 december 2026)
+
+- "Mijn lessen" is weg uit het menu en als tabblad. Een les die voorbij is, opent vanuit de agenda een eigen pagina (`/agenda?student=…&verslag=…`, `components/StudentLesson.tsx`): wat er behandeld is, de woorden, huiswerk en oefenen. Terug = dezelfde dag in de agenda.
+- `pairLessons` in `lib/lessonBook.ts` koppelt lespagina's aan afspraken. Een les die nooit in de agenda stond, staat op zijn eigen dag. Een les zonder verslag heeft dezelfde pagina, zonder samenvatting. "Eerdere lessen" onder de dagen is de lijst met alles, ingeklapt.
+- Tijd en betaling van een voorbije les: "Afspraak bekijken" op de lespagina. Geplande en geannuleerde lessen openen het venster zoals voorheen.
+- Oude links (`/mijn-profiel?tab=lessen`) gaan naar de agenda. In de balk op de telefoon kwam Voortgang op die plek; Woorden, Huiswerk, Bord en Opnames staan bij de taal (onder Meer).
+- Onder de agenda is alles een ingeklapte regel (`components/AgendaFold.tsx`), voor docent en leerling. De panelen van Google, Preply en Apple blijven geladen als hij dicht is, want ze synchroniseren bij het openen van de agenda. De regel noemt eerst een koppeling die niet werkt (`lib/agendaLinks.ts`).
+- De docentkant van Lessen is niet veranderd. Geen SQL en geen AI.

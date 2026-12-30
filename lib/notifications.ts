@@ -5,7 +5,7 @@ export type NoteKind = 'lesson_planned' | 'lesson_moved' | 'lesson_cancelled' | 
 /** v175: a kind this version does not know yet is skipped, never shown as something else. */
 export const NOTE_KINDS: readonly string[] = ['lesson_planned', 'lesson_moved', 'lesson_cancelled', 'homework_new', 'homework_feedback', 'feedback_lesson', 'message_new', 'words_added', 'daily_done', 'homework_done', 'practice_done'];
 export type Notification = {id: string; student_id: string | null; kind: NoteKind; ref_id: string | null;
-  data: {starts_at?: string; from?: string; count?: number; title?: string; /* v170 */ topics?: string[] | null; score?: number; total?: number; day?: string; session?: string; game?: string | null; /* v181: the lesson in "Mijn lessen" */ key?: string; /* v175: the homework was deleted */ gone?: boolean}; created_at: string; read_at: string | null};
+  data: {starts_at?: string; from?: string; count?: number; title?: string; /* v170 */ topics?: string[] | null; score?: number; total?: number; day?: string; session?: string; game?: string | null; /* v181: the lesson page in the agenda */ key?: string; /* v175: the homework was deleted */ gone?: boolean}; created_at: string; read_at: string | null};
 
 const ONE = {lesson_planned: 'Nieuwe les gepland', lesson_moved: 'Les verplaatst', lesson_cancelled: 'Les geannuleerd'};
 const MORE = {lesson_planned: '{0} nieuwe lessen gepland', lesson_moved: '{0} lessen verplaatst', lesson_cancelled: '{0} lessen geannuleerd'};
@@ -27,10 +27,12 @@ export function noteText(n: Pick<Notification, 'kind' | 'data'>, who = '', tr: (
 }
 /** v175: one homework of the learner; the page opens it at once. */
 export const homeworkHref = (student: string, assignment: string) => `/mijn-profiel?student=${encodeURIComponent(student)}&tab=huiswerk&werk=homework%3A${encodeURIComponent(assignment)}`;
+/** v231: one lesson of the learner, opened inside the agenda. */
+export const reportHref = (student: string, key: string) => `/agenda?student=${encodeURIComponent(student)}&verslag=${encodeURIComponent(key)}`;
 export function noteHref(n: Pick<Notification, 'kind' | 'ref_id' | 'student_id' | 'data'>) {
   const enc = encodeURIComponent;
   if (n.kind === 'homework_new' || n.kind === 'homework_feedback') return homeworkHref(n.student_id || '', n.ref_id || '');
-  if (n.kind === 'feedback_lesson') return `/mijn-profiel?student=${enc(n.student_id || '')}&tab=lessen&les=${enc(n.data.key || '')}`;
+  if (n.kind === 'feedback_lesson') return reportHref(n.student_id || '', n.data.key || '');
   if (n.kind === 'words_added') return `/mijn-profiel?student=${enc(n.student_id || '')}&tab=woorden`;
   if (n.kind === 'message_new') return '/?chat=' + enc(n.student_id || '');
   if (workKindOf(n.kind)) {

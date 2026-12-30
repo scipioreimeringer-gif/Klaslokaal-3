@@ -76,7 +76,7 @@ export function studentTasks(d: StudentInput, now: number): Task[] {
       href: `/klaslokaal/live?student=${enc(l.student_id)}&lesson=${enc(l.id)}&als=leerling`, action: 'Naar het klaslokaal', done: false, studentId: l.student_id});
   }
   for (const r of d.pendingConsents) out.push({key: 'consent:' + r.id, source: 'auto', role: 'student', title: 'Toestemming voor AI-lesverslag', detail: r.lesson_date || undefined,
-    priority: 'normal', due: null, href: `/mijn-profiel?student=${enc(r.student_id)}&tab=lessen`, action: 'Bekijken', done: false, studentId: r.student_id});
+    priority: 'normal', due: null, href: `/mijn-profiel?student=${enc(r.student_id)}&tab=opnames`, action: 'Bekijken', done: false, studentId: r.student_id});
   return out;
 }
 

@@ -1,4 +1,4 @@
-// v175: "Mijn lessen" of the learner in three groups (pure, unit-tested): planned, done and cancelled. A done lesson is a
+// v175: the lessons of the learner (v231: in the agenda) in three groups (pure, unit-tested): planned, done and cancelled. A done lesson is a
 // registered lesson (card) or a past lesson of the agenda without one (withoutClass in lib/stats: the same rule as every count).
 import type {LessonCard} from './lessonCards.ts';
 import {topicsTitle} from './work.ts';
@@ -14,6 +14,20 @@ export type Book<C extends LessonCard = LessonCard> = {upcoming: (Planned & {tit
 type Doc = {version?: number; covered?: {label?: string}[]; summary?: string; report?: {summary?: string} | null};
 /** The report counts only when the learner may see it (published). */
 const docOf = (c: LessonCard | null): Doc | null => (c?.status === 'approved' && c.analysis?.final && typeof c.analysis.final === 'object' ? c.analysis.final as Doc : null);
+/** v231: which lesson page belongs to which lesson of the agenda (linked first, then one per lesson of that day, the rule of
+ *  withoutClass). `loose` = lessons that were never in the agenda: the calendar shows them on their own day. */
+export function pairLessons<C extends LessonCard>(book: Book<C>, agenda: Planned[], dayOf: (iso: string) => string): {of: Map<string, DoneLesson<C>>; loose: DoneLesson<C>[]} {
+  const of = new Map<string, DoneLesson<C>>(), free: DoneLesson<C>[] = [], ids = new Set(agenda.map(l => l.id)), off = new Set([...book.upcoming, ...book.cancelled].map(l => l.id));
+  for (const x of [...book.done].reverse()) {
+    const id = x.card ? x.card.lessonId : x.key.slice(5);
+    if (id && ids.has(id) && !of.has(id)) of.set(id, x); else free.push(x);
+  }
+  for (const l of [...agenda].sort((a, b) => a.starts_at.localeCompare(b.starts_at))) {
+    if (of.has(l.id) || off.has(l.id)) continue;
+    const i = free.findIndex(x => x.date === dayOf(l.starts_at) && !(x.card?.lessonId && ids.has(x.card.lessonId))); if (i >= 0) of.set(l.id, free.splice(i, 1)[0]);
+  }
+  return {of, loose: free};
+}
 /** At most two sentences, cut at a word. */
 export function shortText(s: string | null | undefined, max = 220): string {
   const x = String(s || '').replace(/\s+/g, ' ').trim(), m = /^(.+?[.!?])(\s+.+?[.!?])?(?=\s|$)/.exec(x), out = m ? m[0].trim() : x;

@@ -2,11 +2,10 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import {readFileSync} from 'node:fs';
 import {clearNote, goalNotes, withNote} from '../../lib/teacherNotes.ts';
 const read = f => readFileSync(f, 'utf8');
-test('menu: Mijn lessen and a language no longer open the same view; account items have their own pages', () => {
+test('menu: account items have their own pages', () => {
   const nav = read('components/Nav.tsx');
-  assert.match(nav, /const LESSONS_HREF='\/mijn-profiel\?tab=lessen'/);
   assert.match(nav, /studentAccount=\[\{href:'\/docenten'.*\{href:'\/betalingen'.*\{href:'\/account'/);
-  assert.match(nav, /<Suspense fallback=\{null\}><TabWatch/, 'reading the address stays inside Suspense');
+  assert.match(nav, /<Suspense fallback=\{null\}><SideLanguages/, 'reading the address stays inside Suspense');
   assert.match(read('app/betalingen/page.tsx'), /mode==='teacher'\?<PaymentsPage\/>/, 'the page of the teacher is unchanged');
   assert.match(read('app/docenten/page.tsx'), /<MyTeachers/, 'v198: the teachers are on their own page, not on the dashboard');
 });

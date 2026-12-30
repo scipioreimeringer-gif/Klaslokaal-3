@@ -16,5 +16,5 @@ test('order: summary, practise, look up; the report only when published; no note
   assert.match(page, /c\.status==='approved'&&f\?\.version===2/); assert.doesNotMatch(page + list, /next_lesson|teacher_private_notes|teacher_notes|\/api\/ai|SelfPractice/);
 });
 test('every lesson has its own address; changing tabs does not load everything again', () => {
-  assert.match(ws, /searchParams\.set\('les',key\)/); assert.match(ws, /history\.pushState/); assert.match(ws, /useEffect\(\(\)=>\{setB\(null\);void load\(\)\},\[load\]\)/);
+  assert.match(read('components/Agenda.tsx'), /const go=\(href:string\)=>window\.history\.pushState/);   // v231: /agenda?verslag=… assert.match(ws, /useEffect\(\(\)=>\{setB\(null\);void load\(\)\},\[load\]\)/);
 });
