@@ -27,22 +27,23 @@ type PTense = 'pres' | 'pf' | 'imp';
 const PT_TENSE: Record<PTense, string> = {pres: 'presente', pf: 'pretérito perfeito', imp: 'pretérito imperfeito'};
 const PT_P = ['eu', 'você', 'nós', 'eles'] as const;
 // [presente, perfeito, imperfeito] × [eu, você, nós, eles]
+// v234: c fits every person and tense (not "você vê meus amigos", "antigamente eu sempre dizia a verdade")
 // v102: p = the present-tense sentence ({s} subject, {g} gap) when "… todos os dias" would sound odd
 const PT_VERBS: {inf: string; f: Record<PTense, [string, string, string, string]>; c: string; m?: Partial<Record<PTense, string>>; p?: string}[] = [
   {inf: 'ir', c: 'ao supermercado', f: {pres: ['vou', 'vai', 'vamos', 'vão'], pf: ['fui', 'foi', 'fomos', 'foram'], imp: ['ia', 'ia', 'íamos', 'iam']}},
-  {inf: 'estar', c: 'em casa à noite', p: 'Normalmente, {s} {g} em casa à noite.', f: {pres: ['estou', 'está', 'estamos', 'estão'], pf: ['estive', 'esteve', 'estivemos', 'estiveram'], imp: ['estava', 'estava', 'estávamos', 'estavam']}},
+  {inf: 'estar', c: 'em casa', p: 'Normalmente, {s} {g} em casa à noite.', f: {pres: ['estou', 'está', 'estamos', 'estão'], pf: ['estive', 'esteve', 'estivemos', 'estiveram'], imp: ['estava', 'estava', 'estávamos', 'estavam']}},
   {inf: 'ter', c: 'aula às oito', f: {pres: ['tenho', 'tem', 'temos', 'têm'], pf: ['tive', 'teve', 'tivemos', 'tiveram'], imp: ['tinha', 'tinha', 'tínhamos', 'tinham']}},
   {inf: 'fazer', c: 'o jantar', f: {pres: ['faço', 'faz', 'fazemos', 'fazem'], pf: ['fiz', 'fez', 'fizemos', 'fizeram'], imp: ['fazia', 'fazia', 'fazíamos', 'faziam']}},
   {inf: 'poder', c: 'sair mais cedo', p: 'Às sextas-feiras, {s} {g} sair mais cedo.', f: {pres: ['posso', 'pode', 'podemos', 'podem'], pf: ['pude', 'pôde', 'pudemos', 'puderam'], imp: ['podia', 'podia', 'podíamos', 'podiam']}},
-  {inf: 'querer', c: 'comer pizza', p: 'Hoje {s} {g} comer pizza.', f: {pres: ['quero', 'quer', 'queremos', 'querem'], pf: ['quis', 'quis', 'quisemos', 'quiseram'], imp: ['queria', 'queria', 'queríamos', 'queriam']}},
-  {inf: 'falar', c: 'com minha mãe', f: {pres: ['falo', 'fala', 'falamos', 'falam'], pf: ['falei', 'falou', 'falamos', 'falaram'], imp: ['falava', 'falava', 'falávamos', 'falavam']}},
+  {inf: 'querer', c: 'ficar em casa', p: 'Hoje {s} {g} ficar em casa.', f: {pres: ['quero', 'quer', 'queremos', 'querem'], pf: ['quis', 'quis', 'quisemos', 'quiseram'], imp: ['queria', 'queria', 'queríamos', 'queriam']}},
+  {inf: 'falar', c: 'com os vizinhos', f: {pres: ['falo', 'fala', 'falamos', 'falam'], pf: ['falei', 'falou', 'falamos', 'falaram'], imp: ['falava', 'falava', 'falávamos', 'falavam']}},
   {inf: 'comer', c: 'arroz e feijão', f: {pres: ['como', 'come', 'comemos', 'comem'], pf: ['comi', 'comeu', 'comemos', 'comeram'], imp: ['comia', 'comia', 'comíamos', 'comiam']}},
   {inf: 'trabalhar', c: 'até tarde', f: {pres: ['trabalho', 'trabalha', 'trabalhamos', 'trabalham'], pf: ['trabalhei', 'trabalhou', 'trabalhamos', 'trabalharam'], imp: ['trabalhava', 'trabalhava', 'trabalhávamos', 'trabalhavam']}},
-  {inf: 'ver', c: 'meus amigos', f: {pres: ['vejo', 'vê', 'vemos', 'veem'], pf: ['vi', 'viu', 'vimos', 'viram'], imp: ['via', 'via', 'víamos', 'viam']}},
+  {inf: 'ver', c: 'televisão', f: {pres: ['vejo', 'vê', 'vemos', 'veem'], pf: ['vi', 'viu', 'vimos', 'viram'], imp: ['via', 'via', 'víamos', 'viam']}},
   {inf: 'vir', c: 'de bicicleta para a aula', f: {pres: ['venho', 'vem', 'vimos', 'vêm'], pf: ['vim', 'veio', 'viemos', 'vieram'], imp: ['vinha', 'vinha', 'vínhamos', 'vinham']}},
   {inf: 'dormir', c: 'cedo', f: {pres: ['durmo', 'dorme', 'dormimos', 'dormem'], pf: ['dormi', 'dormiu', 'dormimos', 'dormiram'], imp: ['dormia', 'dormia', 'dormíamos', 'dormiam']}},
   {inf: 'morar', c: 'em Lisboa', p: 'Agora {s} {g} em Lisboa.', m: {pf: 'Em 2019,', imp: 'Antigamente,'}, f: {pres: ['moro', 'mora', 'moramos', 'moram'], pf: ['morei', 'morou', 'moramos', 'moraram'], imp: ['morava', 'morava', 'morávamos', 'moravam']}},
-  {inf: 'dizer', c: 'a verdade', p: '{S} sempre {g} a verdade.', f: {pres: ['digo', 'diz', 'dizemos', 'dizem'], pf: ['disse', 'disse', 'dissemos', 'disseram'], imp: ['dizia', 'dizia', 'dizíamos', 'diziam']}},
+  {inf: 'dizer', c: 'a mesma coisa', p: '{S} sempre {g} a mesma coisa.', f: {pres: ['digo', 'diz', 'dizemos', 'dizem'], pf: ['disse', 'disse', 'dissemos', 'disseram'], imp: ['dizia', 'dizia', 'dizíamos', 'diziam']}},
 ];
 // v102: the present tense in a natural sentence ("Nós fazemos o jantar todos os dias", not "Hoje em dia, nós fazemos …")
 const PT_MARK: Record<PTense, string> = {pres: 'todos os dias', pf: 'Ontem', imp: 'Antigamente,'};
@@ -111,7 +112,7 @@ const PT_PREP: [string, string, string[], string, string[]?][] = [
   ['Eles são ___ Brasil.', 'do', ['de', 'da', 'no'], 'de + o = do'],
   ['Amanhã nós vamos ___ praia.', 'à', ['a', 'na', 'da'], 'a + a = à', ['para a', 'pra']],
   ['O avião chegou ___ aeroporto.', 'ao', ['o', 'do', 'à'], 'a + o = ao'],
-  ['Eu venho ___ escola agora.', 'da', ['de', 'na', 'do'], 'de + a = da'],
+  ['Eu saio ___ escola às cinco.', 'da', ['de', 'na', 'do'], 'de + a = da'],
   ['Eu moro ___ Holanda.', 'na', ['no', 'em', 'da'], 'em + a = na'],
   ['Ele trabalha ___ São Paulo.', 'em', ['no', 'na', 'de'], 'em + São Paulo = em São Paulo'],
   ['Eu gosto muito ___ você.', 'de', ['do', 'da', 'em'], 'gostar de + você = de você'],
@@ -167,6 +168,7 @@ const orderItems = (lang: 'pt' | 'nl', code: string, level: number, topic: strin
     ...(hint ? {hint} : {}), answers, ...(other.length ? {other} : {}), notes: [note]}));
 
 /* ------------------------------------------------------------------ Dutch */
+// v234: c fits every person and tense ("mijn ouders maken elke dag huiswerk" and "jij ziet elke dag mijn vrienden" do not)
 const NL_P = ['ik', 'jij', 'hij', 'wij', 'mijn ouders'] as const;
 type NTense = 'pres' | 'imp' | 'perf';
 const NL_TENSE: Record<NTense, string> = {pres: 'tegenwoordige tijd', imp: 'verleden tijd', perf: 'voltooide tijd'};
@@ -174,17 +176,17 @@ const AUX: Record<'hebben' | 'zijn', string[]> = {hebben: ['heb', 'hebt', 'heeft
 // present [ik, jij, hij, wij, ouders], past [sg, pl], participle, auxiliary, complement, marker overrides
 const NL_VERBS: {inf: string; pres: string[]; imp: [string, string]; part: string; aux: 'hebben' | 'zijn'; c: string; m?: Partial<Record<NTense, string>>}[] = [
   {inf: 'werken', pres: ['werk', 'werkt', 'werkt', 'werken', 'werken'], imp: ['werkte', 'werkten'], part: 'gewerkt', aux: 'hebben', c: 'thuis'},
-  {inf: 'maken', pres: ['maak', 'maakt', 'maakt', 'maken', 'maken'], imp: ['maakte', 'maakten'], part: 'gemaakt', aux: 'hebben', c: 'huiswerk'},
+  {inf: 'maken', pres: ['maak', 'maakt', 'maakt', 'maken', 'maken'], imp: ['maakte', 'maakten'], part: 'gemaakt', aux: 'hebben', c: 'het ontbijt'},
   {inf: 'eten', pres: ['eet', 'eet', 'eet', 'eten', 'eten'], imp: ['at', 'aten'], part: 'gegeten', aux: 'hebben', c: 'een broodje'},
   {inf: 'kopen', pres: ['koop', 'koopt', 'koopt', 'kopen', 'kopen'], imp: ['kocht', 'kochten'], part: 'gekocht', aux: 'hebben', c: 'brood'},
-  {inf: 'zien', pres: ['zie', 'ziet', 'ziet', 'zien', 'zien'], imp: ['zag', 'zagen'], part: 'gezien', aux: 'hebben', c: 'mijn vrienden'},
+  {inf: 'zien', pres: ['zie', 'ziet', 'ziet', 'zien', 'zien'], imp: ['zag', 'zagen'], part: 'gezien', aux: 'hebben', c: 'veel mensen'},
   {inf: 'doen', pres: ['doe', 'doet', 'doet', 'doen', 'doen'], imp: ['deed', 'deden'], part: 'gedaan', aux: 'hebben', c: 'boodschappen'},
   {inf: 'drinken', pres: ['drink', 'drinkt', 'drinkt', 'drinken', 'drinken'], imp: ['dronk', 'dronken'], part: 'gedronken', aux: 'hebben', c: 'koffie'},
   {inf: 'slapen', pres: ['slaap', 'slaapt', 'slaapt', 'slapen', 'slapen'], imp: ['sliep', 'sliepen'], part: 'geslapen', aux: 'hebben', c: 'acht uur'},
   {inf: 'lezen', pres: ['lees', 'leest', 'leest', 'lezen', 'lezen'], imp: ['las', 'lazen'], part: 'gelezen', aux: 'hebben', c: 'de krant'},
   {inf: 'wonen', pres: ['woon', 'woont', 'woont', 'wonen', 'wonen'], imp: ['woonde', 'woonden'], part: 'gewoond', aux: 'hebben', c: 'in Utrecht', m: {pres: 'nu', imp: 'vroeger', perf: 'vroeger'}},
   {inf: 'gaan', pres: ['ga', 'gaat', 'gaat', 'gaan', 'gaan'], imp: ['ging', 'gingen'], part: 'gegaan', aux: 'zijn', c: 'naar de markt'},
-  {inf: 'komen', pres: ['kom', 'komt', 'komt', 'komen', 'komen'], imp: ['kwam', 'kwamen'], part: 'gekomen', aux: 'zijn', c: 'te laat'},
+  {inf: 'komen', pres: ['kom', 'komt', 'komt', 'komen', 'komen'], imp: ['kwam', 'kwamen'], part: 'gekomen', aux: 'zijn', c: 'met de fiets'},
   {inf: 'blijven', pres: ['blijf', 'blijft', 'blijft', 'blijven', 'blijven'], imp: ['bleef', 'bleven'], part: 'gebleven', aux: 'zijn', c: 'thuis', m: {pres: 'vandaag'}},
   {inf: 'beginnen', pres: ['begin', 'begint', 'begint', 'beginnen', 'beginnen'], imp: ['begon', 'begonnen'], part: 'begonnen', aux: 'zijn', c: 'om negen uur'},
 ];

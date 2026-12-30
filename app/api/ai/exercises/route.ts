@@ -93,7 +93,7 @@ export async function POST(req: Request) {
     const lessonTopics = lgoals.filter(g => g.lesson_date === lastDay && g.outcome !== 'not_covered')
       .map(g => { const t = g.custom_title || g.curriculum_goals?.title || ''; return t && g.sub?.length ? `${t} (${g.sub.slice(0, 3).join(', ')})` : t; }).filter(Boolean);
     const picked = focus === 'last_lesson' ? (lessonDate ? summaries.filter(s => s.lesson_date === lessonDate) : summaries.slice(0, 1)) : summaries.slice(0, 3);
-    const mat = lessonMaterial(picked.map(s => s.final));
+    const mat = lessonMaterial(picked.map(s => s.final), subject);
     const goals = prog.filter(p => p.curriculum_goals && (p.curriculum_goals.subject === subject) && p.status !== 'not_started');
     /* v107: lesson mistakes and memory points are linked to ONE topic of the learning line the student has been taught
        (lib/curriculum/link.ts) — e.g. "Nós faz o jantar" (Werkwoordsvervoeging) → "Presente: verbos regulares". The block

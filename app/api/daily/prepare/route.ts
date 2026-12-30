@@ -21,6 +21,7 @@ import {mistakeRests} from '../../../../lib/daily';
 import {grammarPlan, missingOwn, pickOwn, type GrammarRow} from '../../../../lib/dailyGrammar';
 import {canvasTopics, exampleOf, howTo, mistakeFocus, NOT_GRAMMAR, placesFor, topicOfMistake, type CanvasPage} from '../../../../lib/grammarFocus';
 import {notAnError} from '../../../../lib/exercise';
+import {oddSentence} from '../../../../lib/oddSentence';
 import {isForeign, markForeign} from '../../../../lib/vocab/language';
 import {practisable, vocabUnit} from '../../../../lib/vocab/unit';
 import {trLang} from '../../../../lib/gloss';
@@ -134,7 +135,7 @@ export async function POST(req: Request) {
     // v147: one or two questions per rule; a rule without enough usable questions gets new ones (same single batch)
     const errRows = () => rows.filter(r => r.source === 'error'), errWant = {topic: 0, error: want.error, review: 0}, errPer = Math.max(1, Math.ceil(want.error / Math.max(1, rules.length)));
     const topRules = rules.slice(0, Math.max(1, want.error)), preferErr = new Set(topRules.map(x => x.key));
-    const eTargets = topRules.filter(x => pickBank(errRows().filter(r => r.topic_key === x.key), {...errWant, error: errPer}, day, new Set(), right, errPer).length < errPer).map(x => exampleOf(x, day));
+    const eTargets = topRules.filter(x => pickBank(errRows().filter(r => r.topic_key === x.key), {...errWant, error: errPer}, day, new Set(), right, errPer).length < errPer).map(x => { const good = x.items.filter(e => !oddSentence(e, subject)); return exampleOf(good.length ? {...x, items: good} : x, day); }); // v234: never a sentence that makes no sense, when there is a better one
     const rTarget = want.review && review && !fresh('review', review.code || review.id) ? review : null;
     const prefer = new Set([...canvasT, ...lessonT].map(x => (x.code || x.id)!));
     const aiRows = () => rows.filter(r => r.source !== 'topic' || !plan.keys.has(r.topic_key || r.topic)); // the places the app fills
@@ -149,7 +150,7 @@ export async function POST(req: Request) {
       const words = [...new Set([...mat.vocab.filter(t => vocabUnit(t, {lang: subject}) !== 'phrase' && !isForeign(t, subject)).slice(0, 12), ...practisable(markForeign(bank, subject), subject).map(w => w.term)])].filter(Boolean).slice(0, 18); // lesson words first
       const T = tTargets.map((x, i) => ({id: 'T' + (i + 1), level: x.level, topic: x.title, from_lesson: !!x.lesson, ...(x.id && canvasOf.has(x.id) ? {canvas: canvasOf.get(x.id)} : {}), ...(ownNeed.includes(x) ? {chosen: true, n: Math.max(2, plan.per + 1)} : {}), focus: (topicInfo(x.code)?.sub.length ? topicInfo(x.code)!.sub : topicInfo(x.code)?.ex || []).slice(0, 4)}));
       const E = eTargets.map((e, i) => { const lk = linkOf(e), how = howTo(e.category_key, subject), points = lk ? (topicInfo(lk.code)?.sub.length ? topicInfo(lk.code)!.sub : topicInfo(lk.code)?.ex || []).slice(0, 4) : [];
-        return {id: 'E' + (i + 1), rule: e.category, student_said: e.original, correct: e.corrected, why: e.why || '', ...(errPer > 1 ? {n: errPer + 1} : {}), ...(how ? {how} : {}), ...(lk ? {learning_line_topic: `${lk.title} (${lk.level})`, ...(points.length ? {points} : {})} : {})}; });
+        return {id: 'E' + (i + 1), rule: e.category, student_said: e.original, correct: e.corrected, why: e.why || '', ...(oddSentence(e, subject) ? {odd: true} : {}), ...(errPer > 1 ? {n: errPer + 1} : {}), ...(how ? {how} : {}), ...(lk ? {learning_line_topic: `${lk.title} (${lk.level})`, ...(points.length ? {points} : {})} : {})}; });
       const R = rTarget ? [{id: 'R1', level: rTarget.level, topic: rTarget.title, ...(rn.isNew ? {new: true} : {})}] : [];
       const target = langName(subject), ex = explain === 'pt' ? 'Brazilian Portuguese' : langName(explain);
       const system = genSystem({target, level, guide: LANG_GUIDE[subject] || '', words, ex, tl: langName(trLang(explain, subject)) || 'English'});

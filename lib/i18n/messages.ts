@@ -4160,4 +4160,7 @@ export const M: Record<string, [string, string, string, string, string]> = {
  // v233
  "bepaald lidwoord": ["definite article", "artigo definido", "artículo determinado", "article défini", "bestimmter Artikel"],
  "onbepaald lidwoord": ["indefinite article", "artigo indefinido", "artículo indeterminado", "article indéfini", "unbestimmter Artikel"],
+ // v234
+ "rare zin, wordt niet geoefend": ["odd sentence, not practised", "frase estranha, não será praticada", "frase rara, no se practica", "phrase bizarre, pas utilisée", "seltsamer Satz, wird nicht geübt"],
+ "Deze zin klinkt niet natuurlijk. Hij komt niet terug in de oefeningen, tenzij je hem verbetert.": ["This sentence does not sound natural. It will not come back in the exercises unless you correct it.", "Esta frase não soa natural. Ela não volta nos exercícios, a menos que você a corrija.", "Esta frase no suena natural. No volverá en los ejercicios, a menos que la corrijas.", "Cette phrase ne sonne pas naturelle. Elle ne reviendra pas dans les exercices, sauf si vous la corrigez.", "Dieser Satz klingt nicht natürlich. Er kommt nicht in den Übungen vor, es sei denn, Sie verbessern ihn."],
 };

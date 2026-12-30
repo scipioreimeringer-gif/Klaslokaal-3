@@ -681,3 +681,13 @@ Wens eigenaar: meldingen voor een les die eraan komt, om een les te plannen en v
 - Vragen waarin de spreker zichzelf ziet, helpt of belt ("Quero me ver hoje"), en vragen met uitleg in een andere taal dan gekozen, worden geweigerd: nieuwe worden niet bewaard, opgeslagen vragen niet meer gekozen. De AI krijgt dezelfde regels mee.
 - Alleen duidelijke gevallen worden herkend; een vreemde zin van een andere soort kan nog voorkomen. De eigen vaste zinnen zijn allemaal nagelopen (test).
 - Geen SQL en geen extra AI-aanroepen per dag. De iPhone-app heeft een nieuwe build nodig.
+
+## v234 — Rare zinnen eruit, ook die uit een lesopname (wens eigenaar 30 december 2026)
+
+- "Quero me ver": zo'n zin wordt wel eens gezegd in een les, maar moet niet zo terugkomen. De lesanalyse geeft bij elke fout nu ook aan of de zin, met de verbetering erin, een goede oefenzin is (`odd` in `ChunkSchema`). Geen extra aanroep, wel een extra veld in dezelfde.
+- `lib/oddSentence.ts` beslist. Verslagen van vóór v234 hebben het veld niet; daar herkent de code alleen duidelijke gevallen: jezelf zien, helpen of bellen (zes talen), gestotter ("eu eu") en een zin die halverwege stopt.
+- Zo'n zin komt niet in "Fouten verbeteren", niet in de dagelijkse vragen en is geen voorbeeld voor huiswerk. De fout blijft in het verslag staan en telt mee voor het onderwerp, dat met andere zinnen wordt geoefend.
+- De docent ziet erbij "rare zin, wordt niet geoefend". Wie de zin verbetert, laat hem weer meedoen.
+- Alle vaste Nederlandse en Portugese zinnen zijn nagelezen. Raar waren alleen de ingebouwde werkwoordzinnen in `lib/grammar.ts`, waar één zin bij elke persoon en tijd moest passen ("Jij ziet elke dag mijn vrienden", "Você vê meus amigos", "Mijn ouders maken elke dag huiswerk"). Die hebben een ander vervolg gekregen; de sleutels zijn gelijk gebleven.
+- Test: `tests/unit/v234.test.mjs` met nagemaakte lessen in `tests/fixtures/rarezinnen/`. Of de AI het veld goed invult, is niet met een echte opname getest.
+- Geen SQL. De iPhone-app heeft een nieuwe build nodig.
