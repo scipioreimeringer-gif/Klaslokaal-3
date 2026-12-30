@@ -6,6 +6,8 @@ import {CalendarCheck2,CalendarPlus,Check,Copy,Link2,Unplug} from 'lucide-react'
 import {siteOrigin} from '../lib/native';
 import {supabase} from '../lib/supabase';
 import {copySoon} from '../lib/copySoon';
+import {useLinkState} from './AgendaFold';
+import type {LinkState} from '../lib/agendaLinks';
 import {t,locale} from '../lib/i18n';
 
 type Feed={on:boolean;token?:string;names?:boolean;read_at?:string|null};
@@ -13,11 +15,12 @@ const isApple=()=>typeof navigator!=='undefined'&&/iPhone|iPad|iPod|Macintosh|Ma
 // webcal: = subscribe (keeps itself up to date); with https: an iPhone would import the lessons once
 const link=(token:string)=>`webcal://${new URL(siteOrigin()).host}/api/calendar/feed/${token}.ics`;
 
-export function AppleCalendar(){
+export function AppleCalendar({onState}:{onState?:(s:LinkState|null)=>void}){
  const [f,setF]=useState<Feed|null>(null),[open,setOpen]=useState(false),[busy,setBusy]=useState(false),[msg,setMsg]=useState(''),[copied,setCopied]=useState(false);
  const load=useCallback(async()=>{const r=await supabase()?.rpc('my_calendar_feed');if(r&&!r.error)setF(r.data as Feed)},[]);
  // back from the calendar app: show whether it fetched the lessons
  useEffect(()=>{void load();const h=()=>{if(document.visibilityState==='visible')void load()};document.addEventListener('visibilitychange',h);return()=>document.removeEventListener('visibilitychange',h)},[load]);
+ useLinkState(!f?null:!f.on||!f.token?'off':f.read_at?'on':'todo',onState);
  if(!f)return null;                                                         // database update not run: the agenda works as before
  async function set(on:boolean,names:boolean):Promise<Feed|null>{setBusy(true);setMsg('');const r=await supabase()!.rpc('set_calendar_feed',{p_on:on,p_names:names});setBusy(false);
   if(r.error){setMsg(t('Dat lukte niet. Probeer het opnieuw.'));return null}setF(r.data as Feed);return r.data as Feed}

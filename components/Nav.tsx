@@ -15,7 +15,6 @@ import {AssistantLauncher} from './Assistant';
 import {Avatar} from './Avatar';
 import {SideLanguages} from './Languages';
 import {Suspense} from 'react';
-import {useQueryParam} from '../lib/useQuery';
 import {t as tt} from '../lib/i18n';
 import {useSideSwipe} from '../lib/sideSwipe';
 
@@ -45,8 +44,8 @@ function Frame({children,focus}:{children:React.ReactNode;focus?:boolean}){
  // one page; connections and the account are under Instellingen. v176: the admin has Accounts beheren here too.
  const work=[{href:'/',icon:LayoutDashboard,label:tt('Dashboard')},{href:'/agenda',icon:CalendarDays,label:tt('Agenda')},{href:'/leerlingen',icon:UsersRound,label:tt('Leerlingen')},{href:'/leerlijnen',icon:Library,label:tt('Lesmateriaal')},{href:'/agenda/proeflessen',icon:Globe,label:tt('Proeflessen')},{href:'/betalingen',icon:Wallet,label:tt('Betalingen')},...(role==='admin'?[{href:'/beheer',icon:ShieldCheck,label:tt('Accounts beheren')}]:[]),{href:'/account',icon:Settings,label:tt('Instellingen')}];
  // v173 (owner): one place per question. Homework is not a separate item any more: it is in the language (number of open
- // assignments behind the language), on Overzicht and under the bell. Mijn lessen opens the lessons, not the same page as a language.
- const studentNav=[{href:'/',icon:Home,label:tt('Overzicht')},{href:'/oefenen',icon:Gamepad2,label:tt('Oefenen')},{href:LESSONS_HREF,icon:BookOpen,label:tt('Mijn lessen')},{href:'/voortgang',icon:TrendingUp,label:tt('Voortgang')},{href:'/agenda',icon:CalendarDays,label:tt('Agenda')},{href:'/klaslokaal/live',icon:Video,label:tt('Klaslokaal')},{href:'/bibliotheek',icon:Library,label:tt('Lesmateriaal')}];
+ // assignments behind the language), on Overzicht and under the bell. v231 (owner): no Mijn lessen: a lesson that is over opens from the agenda.
+ const studentNav=[{href:'/',icon:Home,label:tt('Overzicht')},{href:'/oefenen',icon:Gamepad2,label:tt('Oefenen')},{href:'/agenda',icon:CalendarDays,label:tt('Agenda')},{href:'/voortgang',icon:TrendingUp,label:tt('Voortgang')},{href:'/klaslokaal/live',icon:Video,label:tt('Klaslokaal')},{href:'/bibliotheek',icon:Library,label:tt('Lesmateriaal')}];
  const studentAccount=[{href:'/docenten',icon:UsersRound,label:tt('Mijn docenten')},{href:'/betalingen',icon:Wallet,label:tt('Betalingen')},{href:'/account',icon:Settings,label:tt('Instellingen')}];
  const links=mode==='teacher'?work:studentNav;
  // v228 (owner): a phone has ONE menu, the bar at the bottom. What is in the bar is not repeated under Meer (.in-bar), and there is no menu button in the top bar.
@@ -56,8 +55,7 @@ function Frame({children,focus}:{children:React.ReactNode;focus?:boolean}){
  const both=canTeach&&studentLinks.length>0;
  const meta=(user?.user_metadata||{}) as {avatar_url?:string;picture?:string};const avatar=meta.avatar_url||meta.picture||'';
  const [roomHref,setRoomHref]=useState('/klaslokaal/live');useEffect(()=>{try{const id=localStorage.getItem('teachy-last-room');if(id&&/^[0-9a-f-]{36}$/i.test(id))setRoomHref('/klaslokaal/live?student='+id)}catch{/* private mode */}},[path]);
- const [tab,setTab]=useState<string|null>(null);
- const active=(href:string)=>href==='/'?path==='/':href===LESSONS_HREF?path==='/mijn-profiel'&&(tab==='lessen'||tab==='analyses'):href==='/agenda'?path==='/agenda'||path.startsWith('/agenda/google'):href==='/leerlijnen'?MATERIAL.test(path):path.startsWith(href);
+ const active=(href:string)=>href==='/'?path==='/':href==='/agenda'?path==='/agenda'||path.startsWith('/agenda/google'):href==='/leerlijnen'?MATERIAL.test(path):path.startsWith(href);
  function switchTo(m:'teacher'|'student'){setMode(m);setOpen(false);router.push('/')}
  const choose=mode==='student'&&family.length>1&&!child&&!/^\/(agenda|account|klaslokaal|betalingen|meldingen)/.test(path);
  return <div className={'shell'+(collapsed?' side-collapsed':'')+(mode==='teacher'?' is-teacher':'')+(focus&&!choose?' is-focus':'')}>
@@ -65,7 +63,7 @@ function Frame({children,focus}:{children:React.ReactNode;focus?:boolean}){
    <div className="side-head"><Link className="brand" href="/" onClick={()=>setOpen(false)}><Logo size={34}/><span>{tt("Lingavio")}</span></Link><button type="button" className="iconbtn side-fold" onClick={()=>persist(!collapsed)} title={collapsed?tt('Menu uitklappen'):tt('Menu inklappen tot iconen')} aria-label={collapsed?tt('Menu uitklappen'):tt('Menu inklappen tot iconen')}>{collapsed?<PanelLeftOpen size={18}/>:<PanelLeftClose size={18}/>}</button></div>
    <div className="navlabel">{mode==='teacher'?tt('Docent'):tt('Mijn leeromgeving')}</div>
    <nav className="navlinks">{links.map(item)}{user&&mode!=='teacher'&&<button type="button" className="side-ai" onClick={()=>{setOpen(false);openAi()}}><Sparkles size={18}/><span className="nl">{tt('AI-assistent')}</span></button>}</nav>
-   {mode!=='teacher'&&<Suspense fallback={null}><TabWatch onTab={setTab}/><SideLanguages onNavigate={()=>setOpen(false)}/></Suspense>}
+   {mode!=='teacher'&&<Suspense fallback={null}><SideLanguages onNavigate={()=>setOpen(false)}/></Suspense>}
    {mode!=='teacher'&&<div className="side-account"><div className="navlabel">{tt('Mijn account')}</div><nav className="navlinks" aria-label={tt('Mijn account')}>{studentAccount.map(item)}</nav></div>}
    <div className="sidebottom"><Link className="sideaccount" href="/account" title={tt('Instellingen')} onClick={()=>setOpen(false)}><Avatar className="teacheravatar" userId={user?.id} name={user?.email||'?'} size={34} google={avatar}/><div className="sideuser"><strong>{mode==='teacher'?(role==='admin'?tt("Beheerder"):tt('Docent')):tt('Leerling')}</strong><small>{user?.email||''}</small></div></Link><button className="iconbtn" title={tt('Uitloggen')} aria-label={tt('Uitloggen')} onClick={()=>void supabase()?.auth.signOut()}><LogOut size={17}/></button></div>
   </aside>
@@ -95,10 +93,7 @@ function Frame({children,focus}:{children:React.ReactNode;focus?:boolean}){
  </div>
 }
 const MATERIAL=/^\/(leerlijnen|bibliotheek)/;
-const LESSONS_HREF='/mijn-profiel?tab=lessen';
 /** v228: the student's bar on a phone; everything else is under Meer. */
-const BAR=['/','/oefenen',LESSONS_HREF,'/agenda'];
-/** The tab in the address (also when only the tab changes); in <Suspense>, because reading the address needs it. */
-function TabWatch({onTab}:{onTab:(t:string|null)=>void}){const tab=useQueryParam('tab');useEffect(()=>{onTab(tab)},[tab,onTab]);return null}
+const BAR=['/','/oefenen','/agenda','/voortgang'];
 /** v223: focus = the page has the whole screen (the daily exercises): no menu, top bar or bar at the bottom. */
 export default function Nav({children,focus}:{children:React.ReactNode;focus?:boolean}){return <Frame focus={focus}>{children}</Frame>}

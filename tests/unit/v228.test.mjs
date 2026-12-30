@@ -7,7 +7,7 @@ const nav = read('components/Nav.tsx'), css = read('app/style.css');
 test('v228: a phone has one menu, the bar at the bottom', () => {
   const phone = css.slice(css.indexOf('/* v228'));
   assert.match(phone, /@media\(max-width:900px\)\{\s*\.topbar \.menu-btn,\.navlinks a\.in-bar\{display:none\}/);
-  assert.match(nav, /const BAR=\['\/','\/oefenen',LESSONS_HREF,'\/agenda'\]/);
+  assert.match(nav, /const BAR=\['\/','\/oefenen','\/agenda','\/voortgang'\]/);
   assert.match(nav, /inBar\(href\)\?' in-bar':''/, 'what is in the bar is not repeated under Meer');
   assert.match(read('lib/sideSwipe.ts'), /querySelector\('\.bottomnav'\)/, 'the swipe works without the menu button');
 });

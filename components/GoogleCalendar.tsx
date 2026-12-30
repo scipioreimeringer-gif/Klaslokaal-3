@@ -8,6 +8,8 @@ import {supabase} from '../lib/supabase';
 import {authFetch} from '../lib/authFetch';
 import {t,locale} from '../lib/i18n';
 import {Select} from './Select';
+import {useLinkState} from './AgendaFold';
+import type {LinkState} from '../lib/agendaLinks';
 
 type Status={configured:boolean;migration?:boolean;connected:boolean;email?:string|null;calendar_id?:string|null;calendar_name?:string|null;invite_students?:boolean;status?:'ok'|'error'|'revoked';last_error?:string|null;last_synced_at?:string|null;push?:boolean;pending?:number;failed?:number;
  // v57 (absent before v57.sql: then the old behaviour — lessons I give, no extra consent step)
@@ -50,7 +52,7 @@ export async function calendarApi<T>(action:string,body?:unknown):Promise<T>{
 /** Ask the panel to send local changes now (after planning, moving or cancelling a lesson). */
 export function requestCalendarSync(){if(typeof window!=='undefined')window.dispatchEvent(new Event('teachy-gcal-sync'))}
 
-export function GoogleCalendarPanel({onSynced}:{onSynced:()=>void}){
+export function GoogleCalendarPanel({onSynced,onState}:{onSynced:()=>void;onState?:(s:LinkState|null)=>void}){
  const [st,setSt]=useState<Status|null>(null);const [done,setDone]=useState(false);const [busy,setBusy]=useState<''|'sync'|'connect'|'cal'|'off'|'clean'>('');const [cleanMsg,setCleanMsg]=useState('');const [msg,setMsg]=useState('');const [cals,setCals]=useState<Cal[]|null>(null);const [readable,setReadable]=useState<{id:string;name:string}[]>([]);const [open,setOpen]=useState(false);
  const timer=useRef<ReturnType<typeof setTimeout>|null>(null);
  // v123: a failed check is NOT "not connected": the last known status stays and the panel says so
@@ -67,6 +69,7 @@ export function GoogleCalendarPanel({onSynced}:{onSynced:()=>void}){
  useEffect(()=>{const h=()=>{const s=stRef.current;if(!s?.connected||!s.calendar_id||s.confirmed===false||s.status==='revoked')return;if(timer.current)clearTimeout(timer.current);timer.current=setTimeout(()=>void sync(),800)};window.addEventListener('teachy-gcal-sync',h);return()=>window.removeEventListener('teachy-gcal-sync',h)},[sync]);
  useEffect(()=>{if(typeof window!=='undefined'&&new URLSearchParams(window.location.search).get('google')==='kies')setOpen(true)},[]);
  useEffect(()=>{if(open&&st?.connected&&!cals)void calendarApi<{calendars:Cal[];readable?:{id:string;name:string}[]}>('calendars').then(r=>{setCals(r.calendars);setReadable(r.readable||[])},e=>setMsg(e instanceof Error?e.message:String(e)))},[open,st?.connected,cals]);
+ useLinkState(!st?unknown?'problem':null:st.migration===false?null:!st.connected?'off':st.status==='revoked'||st.last_error||(st.failed||0)>0||st.import?.error||st.busy?.error||unknown||msg?'problem':!st.calendar_id||st.confirmed===false?'todo':'on',onState);
  if(!st)return unknown?<div className="gcal-bar"><span className="gcal-chip err"><AlertTriangle size={14} aria-hidden/> {t('De status van Google Calendar kon niet worden opgehaald.')}</span><button type="button" className="button small secondary" onClick={()=>void load()}><RefreshCw size={14}/> {t('Opnieuw proberen')}</button></div>:null;
  if(st.migration===false)return null;                                    // database update not run: the agenda works as before
  async function connect(){setBusy('connect');setMsg('');try{const r=await calendarApi<{url:string}>('connect',{});window.location.href=r.url}catch(e){setMsg(e instanceof Error?e.message:String(e));setBusy('')}}

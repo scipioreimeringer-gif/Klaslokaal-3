@@ -656,3 +656,12 @@ Wens eigenaar: meldingen voor een les die eraan komt, om een les te plannen en v
 - Leerlijn: niveau, filters en meerdere tegelijk aanpassen achter één knop.
 - Er is geen functie weg en geen instelling veranderd. Een nieuwe instelling op deze pagina hoort achter een van deze knoppen.
 - Geen SQL en geen AI. De iPhone-app heeft een nieuwe build nodig.
+
+## v231 — Lessen van de leerling in de agenda, koppelingen ingeklapt (wens eigenaar 29 december 2026)
+
+- "Mijn lessen" is weg uit het menu en als tabblad. Een les die voorbij is, opent vanuit de agenda een eigen pagina (`/agenda?student=…&verslag=…`, `components/StudentLesson.tsx`): wat er behandeld is, de woorden, huiswerk en oefenen. Terug = dezelfde dag in de agenda.
+- `pairLessons` in `lib/lessonBook.ts` koppelt lespagina's aan afspraken. Een les die nooit in de agenda stond, staat op zijn eigen dag. Een les zonder verslag heeft dezelfde pagina, zonder samenvatting. "Eerdere lessen" onder de dagen is de lijst met alles, ingeklapt.
+- Tijd en betaling van een voorbije les: "Afspraak bekijken" op de lespagina. Geplande en geannuleerde lessen openen het venster zoals voorheen.
+- Oude links (`/mijn-profiel?tab=lessen`) gaan naar de agenda. In de balk op de telefoon kwam Voortgang op die plek; Woorden, Huiswerk, Bord en Opnames staan bij de taal (onder Meer).
+- Onder de agenda is alles een ingeklapte regel (`components/AgendaFold.tsx`), voor docent en leerling. De panelen van Google, Preply en Apple blijven geladen als hij dicht is, want ze synchroniseren bij het openen van de agenda. De regel noemt eerst een koppeling die niet werkt (`lib/agendaLinks.ts`).
+- De docentkant van Lessen is niet veranderd. Geen SQL en geen AI.

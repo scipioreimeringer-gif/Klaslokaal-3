@@ -9,13 +9,13 @@ const n = {id: 'n1', kind: 'feedback_lesson', student_id: 's', ref_id: 'r', data
 
 test('the notification opens exactly that lesson', () => {
   assert.ok(NOTE_KINDS.includes('feedback_lesson')); assert.deepEqual(noteText(n), ['Feedback op je les']);
-  assert.equal(noteHref(n), '/mijn-profiel?student=s&tab=lessen&les=day-s-2026-12-20'); assert.match(noteLink(n), /&melding=n1$/);
+  assert.equal(noteHref(n), '/agenda?student=s&verslag=day-s-2026-12-20'); assert.match(noteLink(n), /&melding=n1$/);
   assert.equal(notesFor([n], 'student', new Set(['s'])).length, 1); assert.equal(notesFor([n], 'teacher', new Set(['s'])).length, 0);
 });
 test('read only when the feedback is on the screen, up to that version', () => {
   assert.equal(toShare({data: {feedback: 'a', updated_at: 'v'}, error: null}, {data: [], error: null}, []).updatedAt, 'v');
   assert.match(read('components/StudentLesson.tsx'), /kinds:\['feedback_lesson'\],match:\{key:c\.key\},until:share\.updatedAt/);
-  assert.match(read('components/StudentLessons.tsx'), /useArrived\(!!book&&!!openKey/);
+  assert.match(read('components/Agenda.tsx'), /useArrived\(noReport\)/);
   assert.doesNotMatch(read('lib/lessonShare.ts'), /updated_at: new Date/);
 });
 test('the SQL only adds, and never puts the text in a notification', () => {

@@ -5,12 +5,11 @@ import {BookOpenCheck,Clock3,ClipboardList,Languages,Lock,Mic,Trash2,Play,Histor
 import {MemoryPanel} from './Memory';
 import {useAuth} from './Auth';
 import {StudentDash} from './StudentDash';
-import {StudentLessons} from './StudentLessons';
 import {supabase} from '../lib/supabase';
 import {allWords,deleteRecording,duration,loadStudentBundle,niceDate,recordingUrl,type BoardData,type ClassroomState,type LessonEntry,type Recording} from '../lib/data';
 import Homework from '../app/huiswerk-client';
 import {BarChart,CHART,ChartCard,LineChart} from './Charts';
-import {TeacherAnalyses,StudentSummaries} from './Analysis';
+import {TeacherAnalyses} from './Analysis';
 import {LessonCards,LessonDetail,useLessonCards} from './LessonCards';
 import {StatsView,Werkpunten} from './Progress';
 import {TeacherDailyOverview} from './DailyPractice';
@@ -19,7 +18,8 @@ import {PracticeReview} from './PracticeReview';
 import {GrammarChoice} from './GrammarChoice';
 import {WordExercises} from './WordExercises';
 import {VocabManager} from './Learning';
-import {useQueryParam} from '../lib/useQuery';
+import {useRouter} from 'next/navigation';
+import {reportHref} from '../lib/notifications';
 import {LearningPath} from './LearningPath';
 import {subjectOf,authedPost} from '../lib/learning';
 import {Sparkles,Target,TrendingUp,Video,Dumbbell} from 'lucide-react';
@@ -144,7 +144,7 @@ export function workspaceTabs(viewer:'teacher'|'student'):{main:TabDef[];more:Ta
  return viewer==='teacher'
   ?{main:[['overzicht','Home',House],['lessen','Lessen',History],['woorden','Woorden',Languages],['huiswerk','Huiswerk',ClipboardList],['doelen','Leerlijn',Route]],
     more:[['resultaten','Oefenresultaten',Dumbbell],['stats','Statistieken',TrendingUp],['geheugen','AI-geheugen',Brain],['bord','Bord',PenLine],['opnames','Opnames',Mic],['prive','Privé',Lock]]}
-  :{main:[['overzicht','Home',House],['lessen','Mijn lessen',History],['woorden','Woorden',Languages],['huiswerk','Huiswerk',ClipboardList]],
+  :{main:[['overzicht','Home',House],['woorden','Woorden',Languages],['huiswerk','Huiswerk',ClipboardList]],
     more:[['bord','Bord',PenLine],['opnames','Opnames',Mic]]};
 }
 /** Old deep links keep working: tab=analyses → Lessen (reports live in their lesson), v180: Voortgang and Oefenen of a
@@ -156,21 +156,19 @@ export function normalizeTab(t:string|null|undefined,viewer:'teacher'|'student')
  const {main,more}=workspaceTabs(viewer);return [...main,...more].some(d=>d[0]===x)?x as Tab:'overzicht';
 }
 export function StudentWorkspace({studentId,viewer,intro,planned,student,initialTab,teacherName=''}:{teacherName?:string;studentId:string;viewer:'teacher'|'student';intro?:React.ReactNode;/** v230: the planned lessons (teacher); true = all of them */planned?:(all:boolean)=>React.ReactNode;student?:WsStudent;initialTab?:string|null}){
- const [b,setB]=useState<Bundle|null>(null);const [tab,setTabState]=useState<Tab>('overzicht');const [picked,setLesson]=useState<string|null>(null);
- // v177: a lesson of the learner is in the address (?les=…), so the back button, a bookmark and a message work per lesson
- const les=useQueryParam('les'),lesson=viewer==='student'?les:picked;
- const address=(tab:Tab,key?:string)=>{const u=new URL(location.href);for(const k of ['werk','melding','les'])u.searchParams.delete(k);u.searchParams.set('student',studentId);u.searchParams.set('tab',tab);if(key)u.searchParams.set('les',key);window.history.pushState(null,'',u.pathname+u.search)};
+ const router=useRouter();const [b,setB]=useState<Bundle|null>(null);const [tab,setTabState]=useState<Tab>('overzicht');const [lesson,setLesson]=useState<string|null>(null);
  const [manage,setManage]=useState(false);
- const setTab=(k:Tab)=>{setTabState(k);setLesson(null);if(viewer==='student'&&les)address(k)};
+ const setTab=(k:Tab)=>{setTabState(k);setLesson(null)};
  const load=useCallback(async()=>{setB(await loadStudentBundle(supabase()!,studentId))},[studentId]);
  useEffect(()=>{setB(null);void load()},[load]);
- useEffect(()=>{setTabState(normalizeTab(les&&viewer==='student'?'lessen':initialTab,viewer));setLesson(null);setManage(initialTab==='analyses')},[studentId,initialTab,viewer,les]);
+ useEffect(()=>{setTabState(normalizeTab(initialTab,viewer));setLesson(null);setManage(initialTab==='analyses')},[studentId,initialTab,viewer]);
  const {main,more:moreTabs}=workspaceTabs(viewer);
  const ws:WsStudent=student||{id:studentId,subject:'',level:null,lesson_language:null};
  const focus=useMemo(()=>b?.latestAnalysis?.final?compactAnalysis(b.latestAnalysis.final as AnalysisV2,{max:3,label:k=>CATEGORY_LABEL[k as CorrectionCategory]||k}).points.map(x=>x.label):[],[b]);
  const cards=useLessonCards({studentId,viewer,entries:b?.lessons||EMPTY_LESSONS,sessions:b?b.sessions:null,recordings:b?.recordings||EMPTY_RECS});
  const card=lesson&&cards?cards.find(c=>c.key===lesson)||null:null;
- const openLesson=(k:string)=>{setTabState('lessen');setLesson(k);if(viewer==='student')address('lessen',k);window.scrollTo?.({top:0,behavior:'smooth'})};
+ /** v231: the learner's lesson page is in the agenda. */
+ const openLesson=(k:string)=>{if(viewer==='student'){router.push(reportHref(studentId,k));return}setTabState('lessen');setLesson(k);window.scrollTo?.({top:0,behavior:'smooth'})};
  const [more,setMore]=useState(false);const activeMore=moreTabs.find(x=>x[0]===tab);
  useEffect(()=>{if(!more)return;const off=(e:MouseEvent)=>{if(!(e.target as Element).closest?.('.tabs-more'))setMore(false)};const esc=(e:KeyboardEvent)=>{if(e.key==='Escape')setMore(false)};document.addEventListener('mousedown',off);document.addEventListener('keydown',esc);return()=>{document.removeEventListener('mousedown',off);document.removeEventListener('keydown',esc)}},[more]);
  const lang=subjectOf(ws);const {user,child}=useAuth();const first=child||String(user?.user_metadata?.full_name||user?.user_metadata?.name||'').split(' ')[0];
@@ -186,10 +184,9 @@ export function StudentWorkspace({studentId,viewer,intro,planned,student,initial
   {tab==='overzicht'&&viewer==='student'&&<StudentDash studentId={studentId} lang={lang} level={ws.level} first={first} from={teacherName} last={cards?.[0]||null} onLesson={openLesson} onTab={setTab}>{intro}</StudentDash>}
   {tab==='overzicht'&&viewer==='teacher'&&<>{planned?.(false)}<FactsBar p={b.progress} focus={[]}/><div className="grid2"><section className="card"><h3><History size={16}/> {t("Laatste les")}</h3>{cards&&!cards.length&&b.progress.lastLesson?<p className="muted">{t('Laatste les in de agenda: {0}. Van deze les is geen verslag.',niceDate(b.progress.lastLesson))}</p>:<LessonCards cards={cards} viewer={viewer} lang={lang} level={ws.level} onOpen={c=>openLesson(c.key)} limit={1}/>}</section><section className="card"><h3><NotebookPen size={16}/> {t("Recente woorden")}</h3><ul className="chips">{recentWords(b).slice(0,8).map(w=><li key={w.nl}><b>{w.nl}</b>{w.uit?<span> · {w.uit}</span>:null}</li>)}</ul>{recentWords(b).length?<button type="button" className="linklike" onClick={()=>setTab('woorden')}>{t('Alle woorden')}</button>:<p className="muted">{t("Nog geen woorden.")}</p>}</section></div><section className="card"><h3><Sparkles size={16}/> {t("Dagelijkse oefeningen")}</h3><DailyDone studentId={studentId} teacher/><PracticeReview studentId={studentId} onAll={()=>setTab('huiswerk')}/><details className="fold in"><summary><h4>{t('Grammatica en instellingen')}</h4></summary><WordExercises studentId={studentId} lang={lang} earlier={<GrammarChoice studentId={studentId} subject={lang} level={ws.level}/>}/></details></section>{intro}<details className="card fold"><summary><h3><TrendingUp size={16} aria-hidden/> {t('Grafieken')}</h3></summary><TeacherDailyOverview studentId={studentId}/><StudentCharts lessons={b.lessons} given={b.given} vocab={b.vocab}/></details></>}
   {tab==='lessen'&&viewer==='teacher'&&!card&&planned?.(true)}
-  {tab==='lessen'&&<section className="card">{viewer==='teacher'&&(card?<LessonDetail card={card} studentId={studentId} viewer={viewer} entries={b.lessons} lang={lang} level={ws.level} onBack={()=>setLesson(null)} onHomework={()=>setTab('huiswerk')}/>:<>
+  {tab==='lessen'&&viewer==='teacher'&&<section className="card">{card?<LessonDetail card={card} studentId={studentId} viewer={viewer} entries={b.lessons} lang={lang} level={ws.level} onBack={()=>setLesson(null)} onHomework={()=>setTab('huiswerk')}/>:<>
    <h3><History size={16} aria-hidden/> {t("Gegeven lessen")}</h3><LessonCards cards={cards} viewer={viewer} lang={lang} level={ws.level} onOpen={c=>openLesson(c.key)}/>
-   <details className="manage-reports" open={manage} onToggle={e=>setManage((e.currentTarget as HTMLDetailsElement).open)}><summary><Sparkles size={15}/> {t("Alle AI-verslagen en opnames beheren")}</summary><TeacherAnalyses studentId={studentId} lessonLang={lang}/></details></>)}
-   {viewer==='student'&&<StudentLessons openKey={les} entries={b.lessons} studentId={studentId} cards={cards} lang={lang} level={ws.level} teacherName={teacherName} onOpen={openLesson} onBack={()=>address('lessen')} onRecordings={()=>setTab('opnames')} onHomework={()=>setTab('huiswerk')} empty={<StudentSummaries studentId={studentId} lessonLang={lang}/>}/>}</section>}
+   <details className="manage-reports" open={manage} onToggle={e=>setManage((e.currentTarget as HTMLDetailsElement).open)}><summary><Sparkles size={15}/> {t("Alle AI-verslagen en opnames beheren")}</summary><TeacherAnalyses studentId={studentId} lessonLang={lang}/></details></>}</section>}
   {tab==='woorden'&&<section className="card">{viewer==='student'&&<h3>{t("Woorden")}</h3>}<VocabManager studentId={studentId} viewer={viewer} lang={lang}/></section>}
   {tab==='doelen'&&viewer==='teacher'&&<section className="card"><h3><Target size={17}/> {t("Leertraject")}</h3><LearningPath student={ws} viewer={viewer}/></section>}
    {/* v73: the teacher sees the SAME statistics (one calculation) plus the recurring points */}

@@ -3187,3 +3187,13 @@ html.oef-keys :is(.is-focus .route,.start){top:var(--oef-t,0);bottom:auto;height
  .vt-table tr{grid-template-columns:minmax(0,1fr) auto;gap:0 8px;padding:9px 0}.vt-table tr td:is(:nth-child(1),:nth-child(2)){grid-column:1}.vt-table td:nth-child(4){display:none}.vt-table td:last-child{grid-column:2;grid-row:1/3}.vt-table tr.open td:is(:nth-child(3),:nth-child(4),:nth-child(5),:nth-child(6)){grid-column:1/-1;grid-row:auto;padding:3px 0}
  .lp-teacher .lp-filters .searchbox{flex:1 1 100%}.lp-teacher .lp-filters>.button{flex:1}.lp-today form>*{flex:1 1 100%}.lp-today form .button{min-height:42px}
 }
+
+/* v231: the learner's lessons in the agenda: earlier lessons folded under the calendar, and the day you came back to */
+.ag-earlier,.ag-fold{padding:0;margin-top:14px}.ag-earlier>summary,.ag-fold>summary{display:flex;align-items:center;gap:10px;min-height:52px;padding:10px 16px;cursor:pointer;list-style:none;border-radius:inherit}.ag-earlier>summary::-webkit-details-marker,.ag-fold>summary::-webkit-details-marker{display:none}
+.ag-earlier>summary:focus-visible,.ag-fold>summary:focus-visible{outline:2px solid var(--teal-500);outline-offset:2px}.ag-earlier>summary>svg:first-child,.ag-fold>summary>svg:first-child{flex:none;color:var(--teal-600)}.ag-earlier>summary .lb-chev{margin-left:auto}.ag-earlier[open]>summary .lb-chev,.ag-fold[open]>summary .lb-chev{transform:rotate(90deg)}
+.ag-earlier>.lb-list{padding:0 14px 14px}.ag-earlier>.button{margin:0 14px 14px}.ag-earlier .lb-row>.lb-head{width:100%;border:0;background:none;font:inherit;text-align:left}
+.sl-appt{color:inherit;text-decoration:none;min-height:32px}.agenda-day.came-back{animation:ag-back 2.4s ease-out}
+@keyframes ag-back{0%,55%{box-shadow:0 0 0 3px var(--teal-500)}100%{box-shadow:0 0 0 3px transparent}}
+@media(prefers-reduced-motion:reduce){.agenda-day.came-back{animation:none;outline:2px solid var(--teal-500)}}
+.ag-fold>summary .grow{display:grid;gap:1px;min-width:0}.ag-fold>summary small{display:flex;align-items:center;gap:5px;overflow-wrap:anywhere}.ag-fold-body{display:grid;gap:14px;padding:0 16px 16px}.ag-fold .agenda-gcal,.ag-fold .agenda-more{margin:0}.ag-fold .agenda-more{display:grid;gap:8px;border-top:1px solid var(--line);padding-top:12px}.ag-fold .agenda-more h4{margin:0}
+.ag-fold>summary small.danger-text{color:#b3412c;font-weight:650}
