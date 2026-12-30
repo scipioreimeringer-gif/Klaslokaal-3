@@ -217,7 +217,7 @@ const ROWS = `# be
 10131|A2|Hier {darf man nicht parken}.|o:darf/man/nicht/parken|Hier mag je niet parkeren.
 10132|A2|Manchmal {muss meine Frau am Samstag arbeiten}.|o:muss/meine Frau/am Samstag/arbeiten|Soms moet mijn vrouw op zaterdag werken.|muss am Samstag meine Frau arbeiten
 # separable
-10133|A1|Ich stehe um sieben Uhr {auf}.|auf;an;aus|Ik sta om zeven uur op.
+10133|A1|Ich stehe um sieben Uhr {auf}.|auf;ein;aus|Ik sta om zeven uur op.
 10134|A1|Der Zug {fährt} um acht Uhr ab.|v:abfahren;er|De trein vertrekt om acht uur.
 10135|A1|Ich {rufe} dich morgen an.|v:anrufen;ich|Ik bel je morgen.
 10136|A1|Wir {kaufen} am Samstag ein.|v:einkaufen;wir|We doen zaterdag boodschappen.
@@ -404,7 +404,7 @@ const ROWS = `# be
 10303|A2|Wir treffen {uns} um acht Uhr vor dem Kino.|uns;sich;wir|We zien elkaar om acht uur voor de bioscoop.
 10304|A2|{interessierst du} dich für Musik?|v:sich interessieren;du;?|Heb je belangstelling voor muziek?
 10305|A2|Beeil {dich}, der Bus kommt!|dich;dir;sich|Schiet op, de bus komt eraan!
-10306|A2|Meine Tochter zieht {sich} schon allein an.|sich;mich;ihr|Mijn dochter kleedt zich al zelf aan.
+10306|A2|Meine Tochter zieht {sich} schon allein an.|sich;er;ihr|Mijn dochter kleedt zich al zelf aan.
 10307|A2|Fühlst du {dich} heute besser?|dich;dir;sich|Voel je je vandaag beter?
 10308|A2|Setzt {euch} bitte, Kinder!|euch;ihr;sich|Ga zitten, kinderen!
 10309|B1|Ich habe {mir} den Arm gebrochen.|mir;mich;sich|Ik heb mijn arm gebroken.
@@ -452,10 +452,10 @@ const ROWS = `# be
 10348|B1|Sie hat mir versprochen, pünktlich {zu sein}.|zu sein;sein;ist|Ze heeft me beloofd op tijd te zijn.
 # polite
 10349|A2|{könnten Sie} mir bitte helfen?|v:können;Sie;?|Zou u me kunnen helpen?
-10350|A2|Ich {hätte} gern einen Kaffee.|hätte;habe;hatte|Ik wil graag een koffie.
+10350|A2|Ich {hätte} gern einen Kaffee.|hätte;würde;wäre|Ik wil graag een koffie.
 10351|A2|{würden} Sie bitte das Fenster schließen?|würden;wurden;hätten|Zou u het raam willen sluiten?
 10352|A2|{könntest du} mir das Salz geben?|v:können;du;?|Zou je me het zout kunnen geven?
-10353|A2|Wir {hätten} gern einen Tisch am Fenster.|hätten;haben;wären|We willen graag een tafel bij het raam.
+10353|A2|Wir {hätten} gern einen Tisch am Fenster.|hätten;würden;wären|We willen graag een tafel bij het raam.
 10354|A2|Ich {würde} gern mehr reisen.|würde;wurde;hätte|Ik zou graag meer reizen.
 10355|A2|{dürfte ich} Sie etwas fragen?|v:dürfen;ich;?|Zou ik u iets mogen vragen?
 10356|A2|{wäre es} möglich, später zu kommen?|v:sein;es;?|Zou het mogelijk zijn om later te komen?
@@ -633,7 +633,7 @@ const ROWS = `# be
 10515|B2|Wenn ich fliegen {könnte}, würde ich dich jeden Tag besuchen.|könnte;konnte;kann|Als ik kon vliegen, zou ik je elke dag bezoeken.
 10516|B2|An seiner Stelle {hätte} ich mehr Geduld.|hätte;habe;hatte|Als ik hem was, zou ik meer geduld hebben.
 # passive
-10517|B1|Das Haus {wird} gerade renoviert.|wird;ist;hat|Het huis wordt net verbouwd.
+10517|B1|Das Haus {wird} gerade renoviert.|wird;hatte;hat|Het huis wordt net verbouwd.
 10518|B1|Das Auto {wurde} gestern repariert.|wurde;wird;hat|De auto is gisteren gerepareerd.
 10519|B1|Hier {wird} Deutsch gesprochen.|wird;ist;hat|Hier wordt Duits gesproken.
 10520|B1|Der Brief muss heute noch {geschrieben werden}.|geschrieben werden;schreiben werden;geschrieben worden|De brief moet vandaag nog worden geschreven.
@@ -753,7 +753,7 @@ const ROWS = `# be
 10625|B2|Das Geschäft {ist} seit acht Uhr geöffnet.|ist;wird;wurde|De winkel is sinds acht uur open.
 10626|B2|Die Tür {wird} jeden Abend vom Hausmeister abgeschlossen.|wird;ist;hat|De deur wordt elke avond door de conciërge op slot gedaan.
 10627|B2|Keine Sorge, die Rechnung {ist} seit gestern bezahlt.|ist;wird;hat|Geen zorgen, de rekening is sinds gisteren betaald.
-10628|B2|Der Tisch {ist} schon gedeckt, wir können essen.|ist;wird;hat|De tafel is al gedekt, we kunnen eten.
+10628|B2|Der Tisch {ist} seit einer Stunde gedeckt, wir können jederzeit essen.|ist;wird;hat|De tafel is al een uur gedekt, we kunnen op elk moment eten.
 10629|B2|Der Verletzte {wurde} sofort ins Krankenhaus gebracht.|wurde;war;hat|De gewonde werd meteen naar het ziekenhuis gebracht.
 10630|B2|Als ich kam, {war} das Geschäft leider schon seit einer Stunde geschlossen.|war;wurde;wird|Toen ik kwam, was de winkel helaas al een uur dicht.
 10631|B2|Hier {wird} das Brot jeden Morgen frisch gebacken.|wird;ist;hat|Hier wordt het brood elke ochtend vers gebakken.
@@ -824,7 +824,7 @@ const ROWS = `# be
 10691|B2|Wir können erst anfangen, {wenn} alle da sind.|wenn;als;bis|We kunnen pas beginnen als iedereen er is.
 10692|B2|{dadurch, dass} sie viel las, lernte sie schnell.|dadurch, dass;damit, dass;um|Doordat ze veel las, leerde ze snel.
 10693|C1|Das Projekt wird fortgesetzt, {es sei denn}, das Geld fehlt.|es sei denn;vorausgesetzt;sofern|Het project gaat door, tenzij het geld ontbreekt.
-10694|C1|Ich bleibe lieber hier, {zumal} ich morgen früh aufstehen muss.|zumal;obwohl;damit|Ik blijf liever hier, vooral omdat ik morgen vroeg op moet.
+10694|C1|Ich bleibe lieber hier, {zumal} ich morgen früh aufstehen muss.|zumal;ob;damit|Ik blijf liever hier, vooral omdat ik morgen vroeg op moet.
 10695|C1|Der Bericht ist {insofern} wichtig, als er neue Daten enthält.|insofern;sofern;soweit|Het rapport is in zoverre belangrijk dat het nieuwe gegevens bevat.
 10696|C1|{selbst wenn} er sich entschuldigt, verzeihe ich ihm nicht.|selbst wenn;als ob;damit|Zelfs als hij zijn excuses aanbiedt, vergeef ik het hem niet.
 # midfield

@@ -713,7 +713,16 @@ Wens eigenaar: meldingen voor een les die eraan komt, om een les te plannen en v
 - Test: `tests/unit/v236.test.mjs`. De zes vaste zinnenbanken (4756 zinnen) zijn door dezelfde controle gehaald om vals alarm te vinden. Niet met echte AI getest.
 - Geen SQL. De iPhone-app heeft een nieuwe build nodig.
 
-## v237 — Openingsscherm en soepel van pagina naar pagina (wens eigenaar 30 december 2026)
+## v237 — Eén goed antwoord en oefenen met de echte grammaticafouten (wens eigenaar 30 december 2026)
+
+- Alle vaste vragen in zes talen zijn door Claude nagelezen (3265 keuzevragen, ongeveer 1600 invul- en volgordevragen en de ingebouwde Nederlandse en Portugese grammaticavragen in `lib/grammar.ts`). Ruim 50 keuzevragen hadden een tweede goed antwoord ("Mijn zoon verveelt ___": zich, maar ook me); die kregen een andere afleider of zin. Bij 15 volgordevragen ontbraken goede volgordes. De nummers zijn gelijk gebleven; vragen die al klaarstaan volgen de nieuwe tekst.
+- Vragen van de AI: `moreRight` (`lib/dailyAi.ts`, met `articleOpen` en `tenseOpen` uit `lib/guess.ts` en de controles van `lib/homework/fair.ts`) weigert een vraag met twee goede antwoorden, ook als hij al bewaard is. Hij wordt dan niet getoond en niet verwijderd. Op de 3265 nagelezen vragen slaat de controle 17 keer onterecht alarm. De opdracht aan de AI en aan de nakijker noemt de gevallen; geen extra aanroep, wel kan een leerling vaker nieuwe vragen nodig hebben.
+- Fouten uit de les: `heardWrong` houdt verkeerd verstane woorden eruit (ook bij de aanbevolen grammatica en de dagvragen), `ownMistakes` geeft de regel mee en laat woordkeuze weg, `withRule` zet na elke fout een vaste zin over dezelfde regel. In de dagelijkse ronde hoogstens drie fouten met hun zin.
+- Beperkt: scheidbare werkwoorden krijgen geen zin na de fout (die zinnen hebben twee plekken). Een verschil dat je niet hoort maar dat de leerling wel fout doet, valt ook weg.
+- Test: `tests/unit/v237.test.mjs` en de nagemaakte lessen in `tests/fixtures/lesfouten/`; de laatste ronde is in zes talen nagespeeld in de browser met nagemaakte gegevens. Niet met echte AI of een echte opname getest.
+- Geen SQL. De iPhone-app heeft een nieuwe build nodig.
+
+## v238 — Openingsscherm en soepel van pagina naar pagina (wens eigenaar 30 december 2026)
 
 - Bij het openen kwamen er vier verschillende beelden na elkaar (wit, donkergroen met een draaicirkel, licht, een pagina vol draaicirkels). Nu is er één openingsscherm (`components/Splash.tsx`): het logo, de naam eronder, en daarna meteen een gevulde pagina. In de app minstens 1,3 seconde; na het inloggen wacht het hooguit 1,5 seconde extra op de cijfers van de eerste pagina.
 - De iPhone tekent zelf hetzelfde logo op dezelfde plek (`LaunchScreen.storyboard`, `LaunchLogo`). Dat beeld blijft staan tot de pagina het logo heeft overgenomen (`@capacitor/splash-screen`, nieuw pakket van Capacitor zelf). Lukt dat niet, dan verdwijnt het na 4 seconden vanzelf.

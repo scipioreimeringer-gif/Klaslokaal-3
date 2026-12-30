@@ -1,4 +1,4 @@
-// v237: what a page showed last time, kept in memory while Lingavio is open. Going back to a page shows that at once and refreshes it
+// v238: what a page showed last time, kept in memory while Lingavio is open. Going back to a page shows that at once and refreshes it
 // quietly, instead of an empty page with a spinner on every visit. Never on disk; forgotten when somebody else signs in.
 const kept = new Map<string, unknown>();
 export const keptOf = <T>(key: string): T | undefined => kept.get(key) as T | undefined;

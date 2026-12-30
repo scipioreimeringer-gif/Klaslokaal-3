@@ -122,7 +122,7 @@ const ROWS = `# be
 # article
 7049|A1|I have {an} apple in my bag.|an;a;–|Ik heb een appel in mijn tas.
 7050|A1|My father is {a} teacher.|a;an;–|Mijn vader is leraar.
-7051|A1|Can you close {the} door, please?|the;a;–|Kun je de deur dichtdoen, alsjeblieft?
+7051|A1|Can you close {the} door, please?|the;an;–|Kun je de deur dichtdoen, alsjeblieft?
 7052|A1|I go to work by {–} bus.|–;the;a|Ik ga met de bus naar mijn werk.
 7053|A1|We have a dog and a cat. {the} dog is very old.|the;a;an|We hebben een hond en een kat. De hond is heel oud.
 7054|A1|She works in {an} office.|an;a;–|Ze werkt op een kantoor.
@@ -147,7 +147,7 @@ const ROWS = `# be
 7072|A2|The {keys} are on the table.|w:key|De sleutels liggen op tafel.
 # possessive
 7073|A1|This is my husband. {his} name is Paulo.|his;her;he|Dit is mijn man. Hij heet Paulo.
-7074|A1|My sister is here with {her} children.|her;his;she|Mijn zus is hier met haar kinderen.
+7074|A1|My sister is here with {her} children.|her;hers;she|Mijn zus is hier met haar kinderen.
 7075|A1|We love {our} new house.|our;us;we|We zijn dol op ons nieuwe huis.
 7076|A1|What is {your} phone number?|your;you;yours|Wat is je telefoonnummer?
 7077|A1|My neighbours are selling {their} car.|their;them;they|Mijn buren verkopen hun auto.
@@ -172,7 +172,7 @@ const ROWS = `# be
 7095|A2|Can you bring me {those} glasses from the other table?|those;that;this|Kun je me die glazen van de andere tafel brengen?
 7096|A2|Hello, {this} is Maria speaking. Is Tom there?|this;these;those|Hallo, met Maria. Is Tom er?
 # thereis
-7097|A1|{there is} a supermarket near my house.|there is;there are;it is|Er is een supermarkt bij mij in de buurt.
+7097|A1|{there is} a supermarket near my house.|there is;there are;they are|Er is een supermarkt bij mij in de buurt.
 7098|A1|{there are} three bedrooms in our house.|there are;there is;they are|Er zijn drie slaapkamers in ons huis.
 7099|A1|{is there} a toilet here?|is there;are there;is it|Is er hier een toilet?
 7100|A1|{are there} any shops in your street?|are there;is there;are they|Zijn er winkels in jouw straat?
@@ -195,7 +195,7 @@ const ROWS = `# be
 7116|A1|{can your parents hear} us?|o:can/your parents/hear|Kunnen je ouders ons horen?
 7117|A2|I {couldn't} sleep last night, so I'm very tired now.|couldn't;can't;didn't can|Ik kon vannacht niet slapen, dus nu ben ik erg moe.
 7118|A2|When I was five, I {could} already read.|could;can;can to|Toen ik vijf was, kon ik al lezen.
-7119|A2|You {can't} park here. Look at the sign.|can't;don't can;can|Je mag hier niet parkeren. Kijk maar naar het bord.
+7119|A2|You {can't} park here. It isn't allowed.|can't;don't can;can|Je mag hier niet parkeren. Het is niet toegestaan.
 7120|A2|{could} you say that again, please?|could;are;do|Zou je dat nog eens kunnen zeggen, alsjeblieft?
 # continuous
 7121|A1|I can't talk now. I {am driving}.|v:drive;I|Ik kan nu niet praten. Ik zit achter het stuur.
@@ -310,7 +310,7 @@ const ROWS = `# be
 7222|A2|I {know} the answer!|know;am knowing;knowing|Ik weet het antwoord!
 7223|A2|Can you call back later? We {are having} dinner.|are having;have;having|Kun je later terugbellen? We zitten te eten.
 7224|A2|My father {goes} for a walk every morning.|goes;is going;go|Mijn vader maakt elke ochtend een wandeling.
-7225|B1|Do you see that man? Why {is he staring} at us?|is he staring;does he stare;he is staring|Zie je die man? Waarom staart hij naar ons?
+7225|B1|Do you see that man? Why {is he staring} at us?|is he staring;does he staring;he is staring|Zie je die man? Waarom staart hij naar ons?
 7226|B1|I {don't understand} what this letter means. Can you help me?|don't understand;am not understanding;not understand|Ik begrijp niet wat deze brief betekent. Kun je me helpen?
 7227|B1|This cake {tastes} strange. Did you use salt instead of sugar?|tastes;is tasting;taste|Deze taart smaakt vreemd. Heb je zout gebruikt in plaats van suiker?
 7228|B1|I normally drive to work, but my car is at the garage, so I {'m taking} the bus at the moment.|'m taking;take;takes|Normaal ga ik met de auto naar mijn werk, maar mijn auto staat bij de garage, dus nu neem ik de bus.
@@ -445,7 +445,7 @@ const ROWS = `# be
 7347|B1|I don't know this word. I'll {look it up}.|look it up;look up it;look it after|Ik ken dit woord niet. Ik zoek het op.
 7348|B1|She gets {on} very well with her colleagues.|on;up;over|Ze kan heel goed met haar collega's opschieten.
 # connector
-7349|A2|I'm staying at home {because} I feel ill.|because;so;but|Ik blijf thuis omdat ik me niet lekker voel.
+7349|A2|I'm staying at home {because} I feel ill.|because;so;or|Ik blijf thuis omdat ik me niet lekker voel.
 7350|A2|It was raining, {so} we took a taxi.|so;because;although|Het regende, dus namen we een taxi.
 7351|A2|I like the house, {but} it's too expensive.|but;so;because|Ik vind het huis mooi, maar het is te duur.
 7352|A2|Do you want to eat now {or} later?|or;so;but|Wil je nu eten of later?
@@ -530,7 +530,7 @@ const ROWS = `# be
 7425|B1|The letters {were sent} yesterday.|v:send;they;=pastpass|De brieven zijn gisteren verstuurd.
 7426|B1|When {was the telephone invented}?|v:invent;the telephone;?=pastpass|Wanneer is de telefoon uitgevonden?
 7427|B1|The winners {will be announced} tomorrow.|v:announce;they;=willpass|De winnaars worden morgen bekendgemaakt.
-7428|B1|This picture was painted {by} my grandfather.|by;from;of|Dit schilderij is door mijn opa gemaakt.
+7428|B1|This picture was painted {by} my grandfather.|by;from;to|Dit schilderij is door mijn opa gemaakt.
 7429|B2|The road {has been closed} since Monday because of flooding.|v:close;it;=perfpass|De weg is sinds maandag afgesloten vanwege een overstroming.
 7430|B2|We can't use the meeting room because it {is being cleaned} at the moment.|v:clean;it;=contpass|We kunnen de vergaderzaal niet gebruiken omdat die nu wordt schoongemaakt.
 7431|B2|All applications {must be received} before 1 March.|must be received;must received;must be receiving|Alle aanvragen moeten vóór 1 maart binnen zijn.
@@ -603,7 +603,7 @@ const ROWS = `# be
 # verbprep
 7493|B1|I'm listening {to} the radio.|to;at;for|Ik luister naar de radio.
 7494|B1|It depends {on} the weather.|on;of;from|Het hangt van het weer af.
-7495|B1|She is afraid {of} spiders.|of;for;from|Ze is bang voor spinnen.
+7495|B1|She is afraid {of} spiders.|of;with;from|Ze is bang voor spinnen.
 7496|B1|Are you interested {in} history?|in;for;on|Ben je geïnteresseerd in geschiedenis?
 7497|B1|We're waiting {for} the doctor.|for;after;to|We wachten op de dokter.
 7498|B1|He is married {to} a Brazilian woman.|to;with;at|Hij is getrouwd met een Braziliaanse vrouw.
@@ -619,7 +619,7 @@ const ROWS = `# be
 7507|B1|I'm bored. There's {nothing} to do here.|nothing;anything;nobody|Ik verveel me. Er is hier niets te doen.
 7508|B1|I've looked {everywhere}, but I can't find my phone.|everywhere;nowhere;everything|Ik heb overal gezocht, maar ik kan mijn telefoon niet vinden.
 7509|B1|Everybody {likes} my grandmother's soup.|likes;like;are liking|Iedereen vindt de soep van mijn oma lekker.
-7510|B1|It's very quiet. {nobody} lives here in winter.|nobody;anybody;nothing|Het is erg stil. In de winter woont hier niemand.
+7510|B1|It's very quiet. {nobody} lives here in winter.|nobody;anybody;none|Het is erg stil. In de winter woont hier niemand.
 7511|B1|We didn't go {anywhere} last weekend. We stayed at home.|anywhere;nowhere;everywhere|We zijn afgelopen weekend nergens naartoe gegaan. We zijn thuisgebleven.
 7512|B1|You can ask me {anything}. I'll answer every question.|anything;nothing;anywhere|Je kunt me alles vragen. Ik beantwoord elke vraag.
 7513|B2|{none} of the answers is completely correct.|none;no one;no|Geen van de antwoorden is helemaal goed.
@@ -801,7 +801,7 @@ const ROWS = `# be
 7675|C1|You may use the hall {provided that} you leave it clean.|provided that;unless;in case|U mag de zaal gebruiken, op voorwaarde dat u hem schoon achterlaat.
 7676|C1|{if it weren't for} my parents, I couldn't afford to study.|if it weren't for;if it wasn't;unless it were|Zonder mijn ouders zou ik mijn studie niet kunnen betalen.
 7677|C1|Take your passport with you {in case} they ask for identification.|in case;provided that;unless|Neem je paspoort mee, voor het geval ze om een legitimatie vragen.
-7678|C1|{even if} they offered me twice the salary, I wouldn't go back.|even if;unless;as if|Zelfs als ze me twee keer zoveel salaris boden, zou ik niet teruggaan.
+7678|C1|{even if} they offered me twice the salary, I wouldn't go back.|even if;in case;as if|Zelfs als ze me twee keer zoveel salaris boden, zou ik niet teruggaan.
 7679|C1|{whether} you like it or not, the rules apply to everyone.|whether;if;unless|Of je het nu leuk vindt of niet, de regels gelden voor iedereen.
 7680|C1|The theatre will have to close {unless} new funding is found soon.|unless;provided;in case|Het theater moet sluiten, tenzij er snel nieuwe financiering wordt gevonden.
 7681|C1|{no matter how} hard I try, I can't remember his name.|no matter how;no matter what;how much|Hoe hard ik ook mijn best doe, ik kan me zijn naam niet herinneren.

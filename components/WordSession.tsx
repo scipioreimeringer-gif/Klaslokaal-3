@@ -13,7 +13,8 @@ import {rightOf} from '../lib/wordex/daily';
 import {filled, type Mark} from '../lib/wordex/check';
 import {loadFocus} from '../lib/wordex/mistakes';
 import type {Combo, Word} from '../lib/wordex/plan';
-import {planSession, sessionItems, type OwnWord} from '../lib/wordex/session';
+import {mistakeRound} from '../lib/wordex/sameRule';
+import {ERRORS, planSession, sessionItems, type OwnWord} from '../lib/wordex/session';
 import {readyTopics, topicTitle} from '../lib/wordex/topics';
 import {meaningIn} from '../lib/wordex/meanings';
 import type {GameSets} from './Learning';
@@ -38,7 +39,7 @@ export async function startSession(o: {studentId: string; lang: string; perDay: 
   const fresh: Card[] = x.fresh.filter(w => w.translation).map(w => ({key: 'v:' + w.id, vocabId: w.id, term: w.term, meaning: meaning.get(w.id) || w.source === 'level' && meaningIn(o.lang, w.term, o.ex) || w.translation, example: w.example || undefined, pos: w.pos || undefined, source: 'own', state: 'new'}));
   const flash = [...fresh, ...o.sets.words.cards.filter(c => c.source === 'own' && !today.has(c.vocabId || ''))];
   if (!x.words.length && !x.grammar.length) return null;
-  const route = planSession(o.day, {flash, words: x.words, grammar: x.grammar, match: o.sets.pairs.cards, errors: o.sets.errors.filter(e => e.source === 'own')});
+  const route = planSession(o.day, {flash, words: x.words, grammar: x.grammar, match: o.sets.pairs.cards, errors: mistakeRound(o.sets.errors, ERRORS, x.grammar.flatMap(g => g.items.map(e => e.variant)))});
   const questions = [...x.words, ...x.grammar.flatMap(g => g.items)].map(e => ({...e, kind: 'wx', ref: 'wx:' + e.id})), w = await db.from('daily_runs').insert({student_id: o.studentId, day: o.day, questions, answers: [], route});
   return w.error?.code === '23505' ? null : route;
 }

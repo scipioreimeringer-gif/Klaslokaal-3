@@ -1,5 +1,5 @@
 'use client';
-// v237: the opening screen (wens eigenaar). The iPhone shows the same logo in the same place while the app starts (LaunchScreen.storyboard),
+// v238: the opening screen (wens eigenaar). The iPhone shows the same logo in the same place while the app starts (LaunchScreen.storyboard),
 // so it is one picture: the logo stands there, the name comes up below it, and the first page appears when it is filled. Without it
 // opening went through four different screens. On the website only for somebody with a saved session, and no longer than loading takes.
 import {useEffect,useState} from 'react';

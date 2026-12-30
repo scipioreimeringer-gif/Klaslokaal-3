@@ -156,7 +156,7 @@ export function useDayRoute(studentId:string,lang:string,level?:string|null,prep
  const state:'wait'|'none'|'open'|'busy'|'done'=route===undefined||!d?'wait':!d.hasMaterial&&!wp?.enabled?'none':route?.done?'done':started?'busy':'open';
  const base='/oefenen/dagelijks?student='+encodeURIComponent(studentId);const rounds=route?route.rounds.length:6;
  const kk=`day:${studentId}:${lang}:${today()}`,now={state,p,streak:d?.streak||0,rounds,round:Math.min(p.roundsDone+1,rounds),minutes:route?routeMinutes(route):wp?.enabled?12:16,xpMax:route?routeXpMax(route):wp?.enabled?40:70,href:state==='done'?base+'&mix=1':state==='busy'?base:base+'&start=1'};
- return state==='wait'?keptOf<typeof now>(kk)||now:keep(kk,now); // v237: the last known state until the new one is there; a finished round forgets it (useRoute.save)
+ return state==='wait'?keptOf<typeof now>(kk)||now:keep(kk,now); // v238: the last known state until the new one is there; a finished round forgets it (useRoute.save)
 }
 /** The same route card on Oefenen and the language page: not started · in progress · done (green, compact). */
 export function RouteCard({studentId,lang,level}:{studentId:string;lang:string;level?:string|null}){

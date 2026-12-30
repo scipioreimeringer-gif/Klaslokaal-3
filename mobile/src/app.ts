@@ -7,7 +7,7 @@ import {SplashScreen} from '@capacitor/splash-screen';
 // v225: the pages run on behind the clock; app/style.css keeps the content free of it (.in-app).
 document.documentElement.classList.add('in-app');
 
-// v237: the iPhone's own opening picture stays until the page has drawn the same logo in the same place (components/Splash.tsx), so there is
+// v238: the iPhone's own opening picture stays until the page has drawn the same logo in the same place (components/Splash.tsx), so there is
 // no empty moment in between. If that never happens, it leaves by itself after 4 seconds (capacitor.config.json).
 document.addEventListener('DOMContentLoaded', () => requestAnimationFrame(() => requestAnimationFrame(() => void SplashScreen.hide().catch(() => {}))));
 

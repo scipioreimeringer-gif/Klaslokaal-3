@@ -82,7 +82,7 @@ const router=useRouter();const [open,setOpen]=useState(false);const collapsed=us
          another student in the classroom before joining). Not connected until you press Deelnemen. */}
      {mode==='teacher'&&canTeach&&<Link className="top-room" href={roomHref} onClick={()=>setOpen(false)}><Video size={16}/><span>{tt('Klaslokaal')}</span></Link>}
      {/* v149: tasks and notifications together under the bell; chat per student next to it */}
-     {/* v237: the key closes an open panel when you go to another page */}<Fragment key={path}>{user&&<ChatButton/>}{user&&<Bell/>}</Fragment>
+     {/* v238: the key closes an open panel when you go to another page */}<Fragment key={path}>{user&&<ChatButton/>}{user&&<Bell/>}</Fragment>
      <LanguagePicker/>
     </div>
    </header>
@@ -101,7 +101,7 @@ const BAR=['/','/oefenen','/agenda','/voortgang'];
 export default function Nav({children,focus}:{children:React.ReactNode;focus?:boolean}){
  const host=useContext(Host);useLayoutEffect(()=>{host?.(!!focus)},[host,focus]);
  return host?<>{children}</>:<Frame focus={focus}>{children}</Frame>}
-/** v237: the menu and the bars stay where they are while you go from page to page; only the page itself changes. Before, every page brought
+/** v238: the menu and the bars stay where they are while you go from page to page; only the page itself changes. Before, every page brought
  *  its own copy, so everything was built again on each tap. In app/layout.tsx. Not for the classroom, the public pages and signing in:
  *  a page that is not named here still shows its own menu. */
 const Host=createContext<((focus:boolean)=>void)|null>(null);

@@ -37,7 +37,7 @@ const ROWS = `1|inv|A1|Morgen|ik|een nieuwe jas|kopen|koop ik een nieuwe jas|
 18|inv|A2|Voor het slapen|ik|altijd;een paar bladzijden|lezen|lees ik altijd een paar bladzijden|
 19|inv|A2|Vandaag|ik|de koffie|betalen|betaal ik de koffie|
 20|inv|A2|Morgen|we|de sleutel;van ons nieuwe huis|krijgen|krijgen we de sleutel van ons nieuwe huis|
-21|sub|A2|Ik blijf thuis, omdat|ik|op een pakketje|wachten|ik op een pakketje wacht|
+21|sub|A2|Ik blijf thuis, omdat|ik|op een pakketje|wachten|ik op een pakketje wacht|~ik wacht op een pakketje
 22|sub|A2|Ik bel je, als|ik|op het station|zijn|ik op het station ben|
 23|sub|A2|We gaan met de trein, omdat|mijn man|vandaag;de auto|hebben|mijn man vandaag de auto heeft|mijn man de auto vandaag heeft
 24|sub|A2|Mijn zus zegt dat|ze|een nieuwe baan|hebben|ze een nieuwe baan heeft|
@@ -49,17 +49,17 @@ const ROWS = `1|inv|A1|Morgen|ik|een nieuwe jas|kopen|koop ik een nieuwe jas|
 30|sub|A2|Ik hoor dat|je|een andere baan|zoeken|je een andere baan zoekt|
 31|sub|B1|Ik ga met de fiets naar de stad, omdat|ik|daar;nooit;een parkeerplaats|vinden|ik daar nooit een parkeerplaats vind|
 32|sub|B1|Mijn man kookt vaak, omdat|hij|eerder;thuis|zijn|hij eerder thuis is|
-33|sub|B1|We zoeken een groter huis, omdat|de kinderen|nu;samen;op één kamer|slapen|de kinderen nu samen op één kamer slapen|
+33|sub|B1|We zoeken een groter huis, omdat|de kinderen|nu;samen;op één kamer|slapen|de kinderen nu samen op één kamer slapen|~de kinderen nu samen slapen op één kamer;de kinderen nu op één kamer samen slapen
 34|sub|B1|Ik lees de krant, terwijl|mijn dochter|haar huiswerk|maken|mijn dochter haar huiswerk maakt|
 35|sub|B1|Ik ga naar mijn werk, hoewel|ik|een beetje;hoofdpijn|hebben|ik een beetje hoofdpijn heb|
 36|sub|B1|Ik schrijf het op, zodat|ik|het;niet|vergeten|ik het niet vergeet|
-37|sub|B1|Ik ruim de keuken op, voordat|mijn schoonouders|vanavond;op bezoek|komen|mijn schoonouders vanavond op bezoek komen|
-38|sub|B1|Mijn collega vertelt dat|ze|in september;een baby|krijgen|ze in september een baby krijgt|
+37|sub|B1|Ik ruim de keuken op, voordat|mijn schoonouders|vanavond;op bezoek|komen|mijn schoonouders vanavond op bezoek komen|~vanavond mijn schoonouders op bezoek komen
+38|sub|B1|Mijn collega vertelt dat|ze|in september;een baby|krijgen|ze in september een baby krijgt|~ze een baby krijgt in september
 39|sub|B1|Ik wacht hier, totdat|mijn vriendin|klaar|zijn|mijn vriendin klaar is|
 40|sub|B1|We nemen een taxi, als|de laatste trein|al;weg|zijn|de laatste trein al weg is|`;
-export type Fixed = {nr: number; topic: 'nl-inversion' | 'nl-subclause'; level: string; start: string; subject: string; parts: string[]; inf: string; answers: string[]};
+export type Fixed = {nr: number; topic: 'nl-inversion' | 'nl-subclause'; level: string; start: string; subject: string; parts: string[]; inf: string; answers: string[]; /** v237: ~ good Dutch, but the verb is not at the end or the person not in front */ near: string[]};
 export const BANK: Fixed[] = ROWS.split('\n').map(r => { const [nr, kind, level, start, subject, parts, inf, right, also] = r.split('|');
-  return {nr: Number(nr), topic: kind === 'inv' ? 'nl-inversion' : 'nl-subclause', level, start, subject, parts: parts.split(';'), inf, answers: [right, ...(also ? also.split(';') : [])]}; });
+  return {nr: Number(nr), topic: kind === 'inv' ? 'nl-inversion' : 'nl-subclause', level, start, subject, parts: parts.split(';'), inf, answers: [right, ...(also ? also.split(';').filter(x => !x.startsWith('~')) : [])], near: also ? also.split(';').filter(x => x.startsWith('~')).map(x => x.slice(1)) : []}; });
 type Any = Fixed | Gap | More | Rest | Pt | FixedRow;
 const ALL: Any[] = [...BANK, ...GAPS, ...MORE, ...REST, ...PT_BANK, ...Object.values(FIXED_LANGS).flatMap(l => l.rows)];
 /** These topics only use approved sentences, never sentences of the AI. */
@@ -78,7 +78,7 @@ export function toExercise(b: Any): Exercise {
   if ('fx' in b) return fixedExercise(b, FIXED_LANGS[b.fx]); if ('pt' in b) return ptExercise(b); if ('mode' in b) return restExercise(b); if ('help' in b) return moreExercise(b); if ('text' in b) return gapExercise(b);
   const verb = verbIn(b), inv = b.topic === 'nl-inversion';
   return {vocab_id: null, term: b.inf, topic: b.topic, form: 'order', variant: 'vast-' + b.nr, sentence: b.start + ' ___.', instruction: 'Maak de zin af. Gebruik alleen deze woorden.', cue: mixed(b.subject, b.parts, b.inf).join(' / '), hints: ['tegenwoordige tijd'], options: [], answers: b.answers.map(a => [a]), forms: [verb],
-    notes: [inv ? {k: 'Na “{0}” komt eerst het werkwoord en dan pas “{1}”: {2}.', a: [b.start, b.subject, `${b.start} ${verb} ${b.subject}`]} : {k: 'Na “{0}” staat het werkwoord achteraan: {1}.', a: [b.start.split(' ').pop()!, verb]}], extra: {inf: b.inf}};
+    notes: [inv ? {k: 'Na “{0}” komt eerst het werkwoord en dan pas “{1}”: {2}.', a: [b.start, b.subject, `${b.start} ${verb} ${b.subject}`]} : {k: 'Na “{0}” staat het werkwoord achteraan: {1}.', a: [b.start.split(' ').pop()!, verb]}], extra: {inf: b.inf, ...(b.near.length ? {near: b.near.map(a => ({k: 'end' as const, a: [a]}))} : {})}};
 }
 /** v208: a sentence in stock follows the bank. Was it rewritten, then the learner gets the new text, and not the old one from the stock. */
 const NOW = new Map<string, Exercise>();

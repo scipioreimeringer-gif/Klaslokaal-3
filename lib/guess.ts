@@ -95,3 +95,23 @@ export function needsLesson(m: {original: string; corrected: string; why?: strin
   }
   return false;
 }
+/** v237: a question where another tense is just as good: "Ik ___ in Utrecht." woon or woonde? No word in the sentence tells when. */
+export function tenseOpen(prompt: string, answer: string, other: string, language: string): boolean {
+  const lang = String(language || '').slice(0, 2); if (!THE[lang]) return false;
+  const w = (s: string) => normAnswer(s.replace(/\([^)]*\)/g, ' ').replace(/_{2,}|…/g, ' ')).split(' ').filter(Boolean), rest = w(prompt), x = w(answer), y = w(other);
+  const loose = (v: string[]) => !v.some(z => AUX[lang].test(z)) && v.some(z => PP[lang].test(z) && !PAST[lang].test(z) && !IMPF[lang]?.test(z)) || v.length === 1 && /^(pt|es|fr)$/.test(lang) && /[aeiíoô]r$|re$/.test(v[0]);   // gegeten, comer: no finite form
+  if (!x.length || !y.length || x.length > 2 || y.length > 2 || loose(x) || loose(y) || rest.some(z => AUX[lang].test(z) || PAST[lang].test(z) || IMPF[lang]?.test(z)) || /[,;:?]/.test(prompt) || WHEN.test(rest.join(' '))) return false;
+  // two forms of the same verb (woon, woonde), in the place of a verb: not "Die ___ Frau", "Dudo que ___"
+  const [before, after] = prompt.split(/_{2,}|…/), last = w(before || '').pop() || '', p = x[x.length - 1], r = y[y.length - 1]; let k = 0; while (k < p.length && p[k] === r[k]) k++;
+  if (k < 3 || DET[lang].test(last) || lang === 'en' && [p, r].some(z => /ing$/.test(z)) || lang === 'de' && /^\s*\p{Lu}/u.test(after || '') || /(^| )(que|qu|qu'il|qu'elle|dass|wou|laat|laten)( |$)/.test(' ' + [...rest, ...x].join(' '))) return false;
+  return tenseOf(x, lang, [...rest, ...x]) !== tenseOf(y, lang, [...rest, ...y]);
+}
+/** v237: a sentence where "a" and "the" are both good: "Ik zie ___ hond." One sentence, nothing that decides. */
+export function articleOpen(prompt: string, answer: string, options: string[], language: string): boolean {
+  const lang = String(language || '').slice(0, 2), a = normAnswer(answer); if (!THE[lang] || !THE[lang].test(a) && !A[lang].test(a)) return false;
+  const words = normAnswer(prompt.replace(/\([^)]*\)/g, ' ').replace(/_{2,}|…/g, ' ')).split(' ').filter(Boolean);
+  if (/[.!?:;,]\s*\S/.test(prompt.replace(/["”'’)\s]+$/, '')) || words.some(w => ONE.test(w))) return false;
+  const fits = (PAIR[lang] || []).filter(p => p.includes(a)).flat().filter(w => w !== a);
+  return options.length ? options.some(o => fits.includes(normAnswer(o))) : fits.length > 0;
+}
+const PAIR: Record<string, string[][]> = Object.fromEntries(Object.entries({nl: 'de een|het een', en: 'the a|the an', pt: 'o um|a uma|os uns|as umas', es: 'el un|la una|los unos|las unas', fr: 'le un|la une|l un|l une|les des', de: 'der ein|die eine|das ein|den einen|dem einem|des eines|der einer'}).map(([l, s]) => [l, s.split('|').map(g => g.split(' '))]));
