@@ -9,7 +9,7 @@ permissions:
 jobs:
   build:
     runs-on: macos-26-intel   # Xcode 26: fine for the App Store until April 2027; the Macs with Apple chips at GitHub are often all taken
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -36,23 +36,25 @@ jobs:
           echo "::notice title=iphone::$(plutil -extract CFBundleIdentifier raw $p/Info.plist) $(plutil -extract CFBundleShortVersionString raw $p/Info.plist) build $(plutil -extract CFBundleVersion raw $p/Info.plist) $(du -sh $p | cut -f1)"
           test -f $p/public/index.html && test -f $p/PrivacyInfo.xcprivacy
         working-directory: mobile
-      # starting a simulator hangs now and then on these runners: stop after a quarter of an hour and try another iPhone once
+      # starting a simulator hangs now and then on these runners: stop after 25 minutes and try another iPhone once
       - name: Open it and take a picture
         id: picture
         continue-on-error: true
-        timeout-minutes: 15
+        timeout-minutes: 25
         run: bash screens.sh 0
         working-directory: mobile
       - name: Try the picture again
         if: steps.picture.outcome == 'failure'
-        timeout-minutes: 15
+        timeout-minutes: 25
         run: bash screens.sh 1
         working-directory: mobile
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: screenshots
-          path: mobile/*.png
+          path: |
+            mobile/*.png
+            mobile/opening.mov
           if-no-files-found: ignore
   # reading the pictures happens on Linux: installing tesseract on the Mac runners is slow and sometimes fails
   screen:
@@ -60,10 +62,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      - uses: actions/checkout@v4
+        with:
+          path: code
       - uses: actions/download-artifact@v4
         with:
           name: screenshots
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq tesseract-ocr
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq tesseract-ocr ffmpeg
       # the button with white letters on green (Create account) is not read by tesseract, the white one is
       - name: Does it show the sign-in page?
         run: |
@@ -72,3 +77,6 @@ jobs:
             echo "::notice title=$p::$(tr -s '\n ' ' ' < $p.txt | cut -c1-600)"
           done
           grep -qi 'sign in' start.txt || { echo '::error::the sign-in page is not on the screen'; exit 1; }
+      - name: Does the opening screen go over into the page without an empty moment?
+        if: always()
+        run: python3 code/mobile/film.py opening.mov

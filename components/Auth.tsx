@@ -1,5 +1,5 @@
 'use client';
-import {createContext,useCallback,useContext,useEffect,useMemo,useState} from 'react';
+import {createContext,useCallback,useContext,useEffect,useMemo,useRef,useState} from 'react';
 import type {User} from '@supabase/supabase-js';
 import {Presentation,BookOpen,Mail,Check,Info,ShieldCheck} from 'lucide-react';
 import {LoginArt,GoogleG} from './LoginArt';
@@ -17,6 +17,7 @@ import {loginReturn,nativeApp,signInWith} from '../lib/native';
 import {ChoicesGate} from './PrivacyChoices';
 import {OtherLogins} from './OtherLogins';
 import {AppStart} from './AppStart';
+import {forget} from '../lib/keep';
 
 export type Role='admin'|'teacher'|'student'|'pending_teacher'|'rejected_teacher';
 export type Mode='teacher'|'student';
@@ -42,9 +43,9 @@ const MODE_KEY='teachyrooms-mode';const CHILD_KEY='teachy-child';
 export function AuthProvider({children}:{children:React.ReactNode}){
  const [user,setUser]=useState<User|null>(null);const [role,setRole]=useState<Role|null>(null);const [loading,setLoading]=useState(true);
  const [studentLinks,setLinks]=useState<StudentLink[]>([]);const [pendingLinks,setPending]=useState<PendingLink[]>([]);const [mode,setModeState]=useState<Mode|null>(null);
- const [picked,setPicked]=useState('');
+ const [picked,setPicked]=useState('');const last=useRef('');
  const load=useCallback(async()=>{const db=supabase();if(!db){setLoading(false);return}
-  try{const {data:{user:u}}=await db.auth.getUser();setUser(u);
+  try{const {data:{user:u}}=await db.auth.getUser();if(last.current!==(u?.id||'')){last.current=u?.id||'';forget()}setUser(u);
    if(!u){setRole(null);setLinks([]);setPending([]);return}
    const [{data:p},{data:links},teachers,pending]=await Promise.all([
     db.from('profiles').select('role').eq('id',u.id).maybeSingle(),

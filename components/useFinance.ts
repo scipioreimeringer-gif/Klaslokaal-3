@@ -2,6 +2,7 @@
 // v168: loads everything the money figures and the counts are made of, once, for the dashboard, Betalingen and the filtered lists
 // (lib/finance.ts and lib/activity.ts do the counting). RLS limits every query to the teacher's own data. Database only, no AI.
 import {useCallback, useEffect, useState} from 'react';
+import {keep,keptOf} from '../lib/keep';
 import {supabase} from '../lib/supabase';
 import {loadStudents, type StudentRecord} from '../lib/data';
 import {withTariff, type Tariff} from '../lib/billing';
@@ -51,8 +52,8 @@ async function load(uid: string): Promise<Finance> {
 }
 /** null = still loading. */
 export function useFinance(): {fin: Finance | null; reload: () => Promise<void>} {
-  const {user, canTeach} = useAuth(), uid = canTeach ? user?.id : undefined, [fin, setFin] = useState<Finance | null>(null);
-  const reload = useCallback(async () => { if (uid) setFin(await load(uid)); }, [uid]);
-  useEffect(() => { if (!uid) return; let off = false; void load(uid).then(x => { if (!off) setFin(x); }); return () => { off = true; }; }, [uid]);
+  const {user, canTeach} = useAuth(), uid = canTeach ? user?.id : undefined, kk = 'fin:' + uid, [fin, setFin] = useState<Finance | null>(() => keptOf<Finance>(kk) ?? null);
+  const reload = useCallback(async () => { if (uid) setFin(keep(kk, await load(uid))); }, [uid, kk]);
+  useEffect(() => { if (!uid) return; let off = false; void load(uid).then(x => { if (!off) setFin(keep(kk, x)); }); return () => { off = true; }; }, [uid, kk]);
   return {fin, reload};
 }

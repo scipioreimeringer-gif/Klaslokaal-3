@@ -6,6 +6,7 @@ import Link from 'next/link';
 import Nav from '../components/Nav';
 import {useAuth,PendingLinks} from '../components/Auth';
 import {BarChart,CHART,ChartCard,HBars,LineChart,ProgressRing,StatTile} from '../components/Charts';
+import {keep,keptOf} from '../lib/keep';
 import {supabase} from '../lib/supabase';
 import {loadStudents,type StudentRecord} from '../lib/data';
 import {activeStudents,groupCount,homeworkProgress,isEmptySeries,lessonsPerMonth,wordsPerMonth} from '../lib/stats';
@@ -58,8 +59,8 @@ function TeacherStats(){
 }
 
 function TeacherHome(){
- const {user}=useAuth();const [students,setStudents]=useState<StudentRecord[]|null>(null);const [review,setReview]=useState<{id:string;student_id:string;lesson_date:string;status:string;is_test?:boolean}[]>([]);const [stats,setStats]=useState(false);const {fin}=useFinance(),hide=useHideMoney();
- useEffect(()=>{if(!user)return;let off=false;const db=supabase()!;void loadStudents(db,{teacherId:user.id}).then(async r=>{if(off)return;setStudents(r.data);const ids=r.data.map(s=>s.id);
+ const {user}=useAuth();const kk='home:'+user?.id;const [students,setStudents]=useState<StudentRecord[]|null>(()=>keptOf<StudentRecord[]>(kk)??null);const [review,setReview]=useState<{id:string;student_id:string;lesson_date:string;status:string;is_test?:boolean}[]>([]);const [stats,setStats]=useState(false);const {fin}=useFinance(),hide=useHideMoney();
+ useEffect(()=>{if(!user)return;let off=false;const db=supabase()!;void loadStudents(db,{teacherId:user.id}).then(async r=>{if(off)return;setStudents(r.error?r.data:keep(kk,r.data));const ids=r.data.map(s=>s.id);
   if(ids.length){const a=await db.from('lesson_analyses').select('id,student_id,lesson_date,status,is_test').in('student_id',ids).in('status',['ready','processing']).order('created_at',{ascending:false}).limit(10);if(!off)setReview((a.data||[]) as typeof review)}})
   return()=>{off=true}},[user?.id]);// eslint-disable-line react-hooks/exhaustive-deps
  useEffect(()=>{try{if(sessionStorage.getItem('teachy-purged'))return;sessionStorage.setItem('teachy-purged','1')}catch{}void purgeExpired(supabase()!).catch(()=>{})},[]);

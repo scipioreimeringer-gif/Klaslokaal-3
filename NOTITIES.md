@@ -721,3 +721,12 @@ Wens eigenaar: meldingen voor een les die eraan komt, om een les te plannen en v
 - Beperkt: scheidbare werkwoorden krijgen geen zin na de fout (die zinnen hebben twee plekken). Een verschil dat je niet hoort maar dat de leerling wel fout doet, valt ook weg.
 - Test: `tests/unit/v237.test.mjs` en de nagemaakte lessen in `tests/fixtures/lesfouten/`; de laatste ronde is in zes talen nagespeeld in de browser met nagemaakte gegevens. Niet met echte AI of een echte opname getest.
 - Geen SQL. De iPhone-app heeft een nieuwe build nodig.
+
+## v238 — Openingsscherm en soepel van pagina naar pagina (wens eigenaar 30 december 2026)
+
+- Bij het openen kwamen er vier verschillende beelden na elkaar (wit, donkergroen met een draaicirkel, licht, een pagina vol draaicirkels). Nu is er één openingsscherm (`components/Splash.tsx`): het logo, de naam eronder, en daarna meteen een gevulde pagina. In de app minstens 1,3 seconde; na het inloggen wacht het hooguit 1,5 seconde extra op de cijfers van de eerste pagina.
+- De iPhone tekent zelf hetzelfde logo op dezelfde plek (`LaunchScreen.storyboard`, `LaunchLogo`). Dat beeld blijft staan tot de pagina het logo heeft overgenomen (`@capacitor/splash-screen`, nieuw pakket van Capacitor zelf). Eerst verdween het na 4 seconden vanzelf; op een heel trage nagebootste iPhone gaf dat een leeg scherm, dus nu wacht het op de pagina.
+- Elke pagina bouwde zijn eigen menu, bovenbalk en onderbalk opnieuw op. Die blijven nu staan (`NavHost` in `components/Nav.tsx`, in `app/layout.tsx`); alleen de pagina wisselt. Het klaslokaal, de openbare pagina's en het inloggen doen hier niet aan mee. Een nieuwe pagina met menu: zet het adres in `HOSTED`.
+- Terug naar een pagina die al eens open was: die staat er meteen, met wat er de vorige keer stond, en wordt stil ververst (`lib/keep.ts`). Alleen in het geheugen, per account, en leeg zodra iemand anders inlogt. De eerste keer dat een pagina opent, moet hij nog laden.
+- Een nieuwe pagina komt zacht op, het vakje in de onderbalk schuift mee, en een draaicirkel verschijnt pas na 0,3 seconde. Wie op de telefoon "Verminder beweging" aan heeft, krijgt geen beweging.
+- Geen SQL en geen AI. De iPhone-app heeft een nieuwe build nodig.

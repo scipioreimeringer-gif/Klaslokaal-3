@@ -57,7 +57,7 @@ async function loadTasks(uid:string,canTeach:boolean,teacherName:(sid:string)=>s
 }
 
 export function useTasks(){
- const {user,canTeach,studentLinks,child}=useAuth();const [st,setSt]=useState<Loaded|null>(null);const [tick,setTick]=useState(0);
+ const {user,canTeach,studentLinks,child}=useAuth();const [st,setSt]=useState<Loaded|null>(()=>cache&&cache.uid===user?.id&&cache.child===child?cache.data:null);const [tick,setTick]=useState(0);
  const tn=useCallback((sid:string)=>studentLinks.find(x=>x.id===sid)?.teacher_name||'',[studentLinks]);
  useEffect(()=>{const h=()=>setTick(x=>x+1);window.addEventListener('teachy-tasks-changed',h);return()=>window.removeEventListener('teachy-tasks-changed',h)},[]);
  useEffect(()=>{if(!user)return;let off=false;

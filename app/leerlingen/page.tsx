@@ -13,6 +13,7 @@ import {supabase} from '../../lib/supabase';
 import {clearNote,histories} from '../../lib/teacherNotes';
 import {ActiveStudents} from '../../components/FilterList';
 import {useQueryParam} from '../../lib/useQuery';
+import {keep,keptOf} from '../../lib/keep';
 import {loadStudents,MIGRATION_HINT,type StudentRecord} from '../../lib/data';
 import {Avatar} from '../../components/Avatar';
 import {Flag} from '../../components/Flag';
@@ -69,7 +70,7 @@ function Page(){
 }
 function StudentsPage(){
  const {user,mode,canTeach}=useAuth();const router=useRouter();const selected=useQueryParam('student')||'';const wantNew=useQueryParam('nieuw')==='1';const tab=useQueryParam('tab');
- const [items,setItems]=useState<StudentRecord[]>([]);const [name,setName]=useState('');const [email,setEmail]=useState('');const [subject,setSubject]=useState('');const [lang,setLangRaw]=useState('nl');const setLang=(v:string)=>setLangRaw(v);const [message,setMessage]=useState('');const [busy,setBusy]=useState(false);const [inviteLink,setInviteLink]=useState('');const [copied,setCopied]=useState(false);const [direct,setDirect]=useState(true);const [saveState,setSaveState]=useState('');
+ const kk='students:'+user?.id;const [items,setItems]=useState<StudentRecord[]>(()=>selected?[]:keptOf<StudentRecord[]>(kk)||[]);const [loaded,setLoaded]=useState(()=>!selected&&!!keptOf(kk));const [name,setName]=useState('');const [email,setEmail]=useState('');const [subject,setSubject]=useState('');const [lang,setLangRaw]=useState('nl');const setLang=(v:string)=>setLangRaw(v);const [message,setMessage]=useState('');const [busy,setBusy]=useState(false);const [inviteLink,setInviteLink]=useState('');const [copied,setCopied]=useState(false);const [direct,setDirect]=useState(true);const [saveState,setSaveState]=useState('');
  const timers=useRef<Record<string,ReturnType<typeof setTimeout>>>({});const nameRef=useRef<HTMLInputElement>(null);const [setup,setSetup]=useState(false);const [showArchived,setShowArchived]=useState(false);const [levelFilter,setLevelFilter]=useState('all');const [find,setFind]=useState('');
  // v89: next planned lesson per student (one query); add form folded away until needed
  const doneToday=useDoneToday(items.filter(s=>!s.archived_at&&!!s.user_id&&!isTrial(s.email)).map(s=>s.id));const [soon,setSoon]=useState<Lesson[]>([]);const nextLessons=useMemo(()=>firstStart(perKid(soon,items)),[soon,items]);const [adding,setAdding]=useState(false);const [trialForm,setTrialForm]=useState(false);const trial=(s?:StudentRecord)=>isTrial(s?.email);
@@ -80,7 +81,7 @@ function StudentsPage(){
  async function hardDelete(s:StudentRecord){const typed=prompt(t("DEFINITIEF VERWIJDEREN\n\nDit verwijdert bij jou: lesnotities, bord en canvas, woordenlijst, leerdoelen, huiswerk, oefenresultaten, analyses en opnames van {0}. Dit kan niet ongedaan worden gemaakt.\nHet Google-account van de leerling en gegevens bij andere docenten blijven bestaan.\n\nTyp de naam \"{1}\" om te bevestigen:", s.name, s.name));if(typed===null)return;if(typed.trim()!==s.name.trim()){setMessage(t("Naam kwam niet overeen; niets verwijderd."));return}
   const db=supabase()!;let recs=await db.from('lesson_recordings').select('storage_path,teacher_track_path,student_track_path').eq('student_id',s.id);if(recs.error)recs=await db.from('lesson_recordings').select('storage_path').eq('student_id',s.id) as typeof recs;const files=(recs.data||[]).flatMap(r=>[r.storage_path,r.teacher_track_path,r.student_track_path]).filter(Boolean) as string[];if(files.length)await db.storage.from('recordings').remove(files);
   const {error}=await db.from('students').delete().eq('id',s.id);setMessage(error?t("Verwijderen mislukt: ")+error.message:t("{0} en alle bijbehorende lesgegevens zijn verwijderd.", s.name));if(!error){select('');await load()}}
- const load=useCallback(async()=>{const db=supabase();if(!db||!user)return;const [r,hist]=await Promise.all([loadStudents(db,{teacherId:user.id}),histories(db)]);if(r.error)setMessage(r.error);else if(!r.v27)setMessage(t(MIGRATION_HINT));setItems(r.data.map(s=>s.history||!hist.get(s.id)?s:{...s,history:hist.get(s.id)!}))},[user]);
+ const load=useCallback(async()=>{const db=supabase();if(!db||!user)return;const [r,hist]=await Promise.all([loadStudents(db,{teacherId:user.id}),histories(db)]);if(r.error)setMessage(r.error);else if(!r.v27)setMessage(t(MIGRATION_HINT));const rows=r.data.map(s=>s.history||!hist.get(s.id)?s:{...s,history:hist.get(s.id)!});setItems(r.error?rows:keep(kk,rows));setLoaded(true)},[user,kk]);
  useEffect(()=>{void load()},[load]);useEffect(()=>{setInviteLink('');setSaveState('');setSetup(false)},[selected]);useEffect(()=>{if(wantNew)nameRef.current?.focus()},[wantNew]);
  const current=items.find(x=>x.id===selected);const kin=current?relatives(current,items):{languages:[],siblings:[]};const [sibFor,setSibFor]=useState('');
  // v101: the separate Tekstbord is replaced by the Canvas; a link to the old text stays only where there is text in it
@@ -148,7 +149,8 @@ function StudentsPage(){
   <div className="list-tools"><LevelBar levels={levels} value={lvl} onChange={setLevelFilter}/>{listed.length>8&&<input className="field" type="search" placeholder={t('Zoek een leerling')} aria-label={t('Zoek een leerling')} value={find} onChange={e=>setFind(e.target.value)}/>}</div>
   <div className="profile-grid">{found.map(s=><StudentCard key={s.id} s={s} next={nextLessons.get(s.id)} done={doneToday?.has(s.id)} onLevel={v=>void saveLevel(s.id,v)}/>)}</div>
   {!!listed.length&&!found.length&&<p className="muted">{t('Geen leerling gevonden.')}</p>}
-  {!listed.length&&<p className="muted">{showArchived?t("Geen gearchiveerde leerlingen."):t("Nog geen actieve leerlingen.")}</p>}
+  {!loaded&&!listed.length&&<div className="loader small"/>}
+  {loaded&&!listed.length&&<p className="muted">{showArchived?t("Geen gearchiveerde leerlingen."):t("Nog geen actieve leerlingen.")}</p>}
  </>
 }
 export default function Students(){return <Nav><Suspense fallback={<div className="loader small"/>}><Page/></Suspense></Nav>}

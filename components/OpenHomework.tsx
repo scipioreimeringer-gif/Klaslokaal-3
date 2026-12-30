@@ -28,7 +28,7 @@ async function load(uid:string,ids:string[]):Promise<OpenHw[]>{
 /** Forget the cached list (after handing in) so the badge updates at once. */
 export function refreshOpenHomework(){cache=null}
 export function useOpenHomework(){
- const {user,studentLinks,child}=useAuth();const ids=forChild(studentLinks,child).map(l=>l.id).sort();const [rows,setRows]=useState<OpenHw[]|null>(null);
+ const {user,studentLinks,child}=useAuth();const ids=forChild(studentLinks,child).map(l=>l.id).sort();const [rows,setRows]=useState<OpenHw[]|null>(()=>user&&cache?.key===user.id+'|'+ids.join(',')?cache.rows:null);
  useEffect(()=>{if(!user||!ids.length){setRows([]);return}let live=true;const f=(r:OpenHw[])=>{if(live)setRows(r)};subs.add(f);void load(user.id,ids).then(f);return()=>{live=false;subs.delete(f)}},[user?.id,ids.join(',')]);// eslint-disable-line react-hooks/exhaustive-deps
  return rows;
 }

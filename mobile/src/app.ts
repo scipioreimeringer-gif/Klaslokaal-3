@@ -2,9 +2,17 @@
 import {App} from '@capacitor/app';
 import {Browser} from '@capacitor/browser';
 import {LocalNotifications} from '@capacitor/local-notifications';
+import {SplashScreen} from '@capacitor/splash-screen';
 
 // v225: the pages run on behind the clock; app/style.css keeps the content free of it (.in-app).
 document.documentElement.classList.add('in-app');
+
+// v238: the iPhone's own opening picture stays until the page has drawn the same logo in the same place (components/Splash.tsx), so there is
+// no empty moment in between. On a slow phone that can take a while: an earlier end
+// gave an empty screen. Asked more than once, because the plugin ignores a call that comes before its picture is up.
+document.addEventListener('DOMContentLoaded', () => requestAnimationFrame(() => requestAnimationFrame(() => {
+  for (const ms of [0, 400, 1500, 4000]) setTimeout(() => void SplashScreen.hide().catch(() => {}), ms);
+})));
 
 const SITE = 'https://www.lingavio.com', LOGIN = 'lingavio://login';
 

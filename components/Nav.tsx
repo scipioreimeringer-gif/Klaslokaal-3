@@ -2,7 +2,7 @@
 import {Logo} from './Logo';
 import Link from 'next/link';
 import {usePathname,useRouter} from 'next/navigation';
-import {useEffect,useRef,useState,useSyncExternalStore} from 'react';
+import {Fragment,createContext,useContext,useEffect,useLayoutEffect,useRef,useState,useSyncExternalStore} from 'react';
 import {LayoutDashboard,UsersRound,Video,CalendarDays,Sparkles,Library,Settings,BookOpen,Menu,LogOut,Presentation,Home,Gamepad2,Wallet,TrendingUp,PanelLeftClose,PanelLeftOpen,Globe,ShieldCheck} from 'lucide-react';
 import {Bell} from './Bell';
 import {ChatButton} from './Chat';
@@ -28,12 +28,13 @@ let animTimer:ReturnType<typeof setTimeout>|undefined;
 function writeSide(v:boolean){try{localStorage.setItem(SIDE_KEY,v?'collapsed':'open')}catch{/* private mode */}const h=document.documentElement;h.classList.add('side-anim');clearTimeout(animTimer);animTimer=setTimeout(()=>h.classList.remove('side-anim'),260);h.classList.toggle('side-min',v);sideSubs.forEach(f=>f())}
 
 function Frame({children,focus}:{children:React.ReactNode;focus?:boolean}){
+ const path=usePathname()||'/';
  const {user,role,mode,setMode,canTeach,studentLinks,family,child}=useAuth();
  // v56: AI lesson reports catch up by themselves — whenever a teacher opens Lingavio (at most every 10 minutes per
  // device) recordings with consent but without a report are processed, failed ones retried, waiting drafts published
  useEffect(()=>{if(!user||!canTeach||mode!=='teacher')return;const k='teachy-report-catchup-'+user.id;try{const last=+(localStorage.getItem(k)||0);if(Date.now()-last<10*60e3)return;localStorage.setItem(k,String(Date.now()))}catch{/* private mode */}
-  const db=supabase();if(db)void authFetch(db,'/api/ai/backfill',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}).catch(()=>{/* next visit */})},[user?.id,canTeach,mode]);
- const path=usePathname()||'/';const router=useRouter();const [open,setOpen]=useState(false);const collapsed=useSyncExternalStore(subscribeSide,readSide,()=>false);
+  const db=supabase();if(db)void authFetch(db,'/api/ai/backfill',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}).catch(()=>{/* next visit */})},[user?.id,canTeach,mode,path]);
+const router=useRouter();const [open,setOpen]=useState(false);const collapsed=useSyncExternalStore(subscribeSide,readSide,()=>false);
  const isMobile=()=>typeof window!=='undefined'&&window.matchMedia('(max-width: 900px)').matches;
  function persist(v:boolean){writeSide(v)}
  /** The menu button is the only toggle: desktop only (v228); on a phone Meer or a swipe opens the drawer (closes on outside click / Esc). */
@@ -58,6 +59,7 @@ function Frame({children,focus}:{children:React.ReactNode;focus?:boolean}){
  const active=(href:string)=>href==='/'?path==='/':href==='/agenda'?path==='/agenda'||path.startsWith('/agenda/google'):href==='/leerlijnen'?MATERIAL.test(path):path.startsWith(href);
  function switchTo(m:'teacher'|'student'){setMode(m);setOpen(false);router.push('/')}
  const choose=mode==='student'&&family.length>1&&!child&&!/^\/(agenda|account|klaslokaal|betalingen|meldingen)/.test(path);
+ const at=bar.findIndex(x=>active(x.href)),spots=bar.length+(user&&mode==='teacher'?2:1);
  return <div className={'shell'+(collapsed?' side-collapsed':'')+(mode==='teacher'?' is-teacher':'')+(focus&&!choose?' is-focus':'')}>
   <aside ref={side} className={'side'+(open?' open':'')}>
    <div className="side-head"><Link className="brand" href="/" onClick={()=>setOpen(false)}><Logo size={34}/><span>{tt("Lingavio")}</span></Link><button type="button" className="iconbtn side-fold" onClick={()=>persist(!collapsed)} title={collapsed?tt('Menu uitklappen'):tt('Menu inklappen tot iconen')} aria-label={collapsed?tt('Menu uitklappen'):tt('Menu inklappen tot iconen')}>{collapsed?<PanelLeftOpen size={18}/>:<PanelLeftClose size={18}/>}</button></div>
@@ -80,7 +82,7 @@ function Frame({children,focus}:{children:React.ReactNode;focus?:boolean}){
          another student in the classroom before joining). Not connected until you press Deelnemen. */}
      {mode==='teacher'&&canTeach&&<Link className="top-room" href={roomHref} onClick={()=>setOpen(false)}><Video size={16}/><span>{tt('Klaslokaal')}</span></Link>}
      {/* v149: tasks and notifications together under the bell; chat per student next to it */}
-     {user&&<ChatButton/>}{user&&<Bell/>}
+     {/* v238: the key closes an open panel when you go to another page */}<Fragment key={path}>{user&&<ChatButton/>}{user&&<Bell/>}</Fragment>
      <LanguagePicker/>
     </div>
    </header>
@@ -88,12 +90,23 @@ function Frame({children,focus}:{children:React.ReactNode;focus?:boolean}){
    {/* v131: brothers/sisters on one account: first who is learning; agenda, account and classroom are for the whole family */}
    <div className="page">{choose?<ChildChooser/>:children}</div>
   </main>
-  <AssistantLauncher/>
-  <nav className="bottomnav" aria-label={tt("Snelmenu")}>{bar.map(({href,icon:Icon,label})=><Link key={href} href={href} className={active(href)?'active':''}><Icon size={20}/><span>{label}</span></Link>)}{/* v170/v228: the AI button never floats over a text: teacher in this bar, student under Meer, computer in the top bar */}{user&&mode==='teacher'&&<button type="button" onClick={openAi} aria-label={tt('AI-assistent openen')}><Sparkles size={20}/><span>{'AI'}</span></button>}<button type="button" aria-expanded={open} className={bar.some(x=>active(x.href))?'':'active'} onClick={()=>setOpen(true)}><Menu size={20}/><span>{tt("Meer")}</span></button></nav>
+  <AssistantLauncher key={'a'+path}/>
+  <nav className="bottomnav" aria-label={tt("Snelmenu")} style={{'--at':at<0?spots-1:at,'--spots':spots} as React.CSSProperties}><span className="bn-pill" aria-hidden/>{bar.map(({href,icon:Icon,label})=><Link key={href} href={href} className={active(href)?'active':''}><Icon size={20}/><span>{label}</span></Link>)}{/* v170/v228: the AI button never floats over a text: teacher in this bar, student under Meer, computer in the top bar */}{user&&mode==='teacher'&&<button type="button" onClick={openAi} aria-label={tt('AI-assistent openen')}><Sparkles size={20}/><span>{'AI'}</span></button>}<button type="button" aria-expanded={open} className={bar.some(x=>active(x.href))?'':'active'} onClick={()=>setOpen(true)}><Menu size={20}/><span>{tt("Meer")}</span></button></nav>
  </div>
 }
 const MATERIAL=/^\/(leerlijnen|bibliotheek)/;
 /** v228: the student's bar on a phone; everything else is under Meer. */
 const BAR=['/','/oefenen','/agenda','/voortgang'];
 /** v223: focus = the page has the whole screen (the daily exercises): no menu, top bar or bar at the bottom. */
-export default function Nav({children,focus}:{children:React.ReactNode;focus?:boolean}){return <Frame focus={focus}>{children}</Frame>}
+export default function Nav({children,focus}:{children:React.ReactNode;focus?:boolean}){
+ const host=useContext(Host);useLayoutEffect(()=>{host?.(!!focus)},[host,focus]);
+ return host?<>{children}</>:<Frame focus={focus}>{children}</Frame>}
+/** v238: the menu and the bars stay where they are while you go from page to page; only the page itself changes. Before, every page brought
+ *  its own copy, so everything was built again on each tap. In app/layout.tsx. Not for the classroom, the public pages and signing in:
+ *  a page that is not named here still shows its own menu. */
+const Host=createContext<((focus:boolean)=>void)|null>(null);
+export const HOSTED=/^\/($|(agenda|oefenen|voortgang|leerlingen|leerlijnen|bibliotheek|betalingen|account|docenten|mijn-profiel|meldingen|taken|beheer|portugees)(\/|$))/;
+export function NavHost({children}:{children:React.ReactNode}){
+ const {user}=useAuth();const path=usePathname()||'/';const [focus,setFocus]=useState(false);
+ if(!user||!HOSTED.test(path))return <>{children}</>;
+ return <Host.Provider value={setFocus}><Frame focus={focus}>{children}</Frame></Host.Provider>}

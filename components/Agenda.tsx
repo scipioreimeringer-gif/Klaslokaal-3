@@ -11,6 +11,7 @@ import {mergeAgenda,applyFilter,readFilter,overlaps,spreadByDay,dragInfo,movedSt
 import {preplyClashes} from '../lib/gcal/import';
 import {googleTemplateUrl,outlookUrl,icsFile,type ExtraItem} from '../lib/gcal/items';
 import {siteOrigin} from '../lib/native';
+import {keep,keptOf} from '../lib/keep';
 import {supabase} from '../lib/supabase';
 import {t,locale} from '../lib/i18n';
 import {dayValue,fmtMoney,withTariff,type BillLesson,type Tariff} from '../lib/billing';
@@ -44,7 +45,7 @@ import {LESSON_COLUMNS,type Lesson,type LessonState,type View,lessonState,stateL
 type Ctx={lessons:Lesson[];relations:Map<string,StudentRecord>;ready:boolean;error:string;loaded:boolean;reload:()=>void};
 /** Lessons in [from,to) for the logged-in user in the current profile (teacher: own lessons; student: lessons of own relations). */
 export function useLessons(range:{from:string;to:string}|null,mode:'teacher'|'student'):Ctx{
- const {user}=useAuth();const [st,setSt]=useState<Omit<Ctx,'reload'>>({lessons:[],relations:new Map(),ready:true,error:'',loaded:false});const [tick,setTick]=useState(0);
+ const {user}=useAuth();const kk=`lessons:${user?.id}:${mode}`;const [st,setSt]=useState<Omit<Ctx,'reload'>>(()=>keptOf<Omit<Ctx,'reload'>>(kk)||{lessons:[],relations:new Map(),ready:true,error:'',loaded:false});const [tick,setTick]=useState(0);
  const key=range?range.from+range.to:'';
  useEffect(()=>{if(!user||!range)return;let off=false;void(async()=>{const db=supabase()!;
   const r=await loadStudents(db,mode==='teacher'?{teacherId:user.id}:{userId:user.id});const rel=new Map(r.data.map(s=>[s.id,s]));
@@ -52,7 +53,7 @@ export function useLessons(range:{from:string;to:string}|null,mode:'teacher'|'st
   q=mode==='teacher'?q.eq('teacher_id',user.id):q.in('student_id',r.data.length?r.data.map(s=>s.id):['00000000-0000-0000-0000-000000000000']);
   const {data,error}=await q;if(off)return;
   if(error){const missing=/lessons|schema cache|does not exist/i.test(error.message);setSt({lessons:[],relations:rel,ready:!missing,error:missing?'':error.message,loaded:true});return}
-  setSt({lessons:(data||[]) as Lesson[],relations:rel,ready:true,error:'',loaded:true})})();return()=>{off=true}},[user?.id,key,mode,tick]);// eslint-disable-line react-hooks/exhaustive-deps
+  setSt(keep(kk,{lessons:(data||[]) as Lesson[],relations:rel,ready:true,error:'',loaded:true}))})();return()=>{off=true}},[user?.id,key,mode,tick]);// eslint-disable-line react-hooks/exhaustive-deps
  return {...st,reload:useCallback(()=>setTick(x=>x+1),[])};
 }
 /** Saves the browser time zone in the profile once per session (so the other side can see your local time). */
@@ -81,8 +82,8 @@ export const lessonHref=(l:Pick<Lesson,'id'>)=>'/agenda?les='+encodeURIComponent
 
 /* ---------------- dashboard: next lesson + today + this week ---------------- */
 /** v161: my imported Preply lessons in this range; null = still loading. */
-function useNextPreply(on:boolean,range:{from:string;to:string}):PreplyLesson[]|null{const {user}=useAuth();const [p,setP]=useState<PreplyLesson[]|null>(on?null:[]);
- useEffect(()=>{if(!on||!user)return;let off=false;void supabase()!.from('personal_events').select('id,title,starts_at,ends_at').eq('owner_id',user.id).eq('kind','preply').gte('ends_at',new Date().toISOString()).lt('starts_at',range.to).order('starts_at').limit(300).then(r=>{if(!off)setP(r.error?[]:(r.data||[]) as PreplyLesson[])},()=>{if(!off)setP([])});return()=>{off=true}},[on,user?.id,range.to]);// eslint-disable-line react-hooks/exhaustive-deps
+function useNextPreply(on:boolean,range:{from:string;to:string}):PreplyLesson[]|null{const {user}=useAuth();const kk='preply:'+user?.id;const [p,setP]=useState<PreplyLesson[]|null>(()=>on?keptOf<PreplyLesson[]>(kk)??null:[]);
+ useEffect(()=>{if(!on||!user)return;let off=false;void supabase()!.from('personal_events').select('id,title,starts_at,ends_at').eq('owner_id',user.id).eq('kind','preply').gte('ends_at',new Date().toISOString()).lt('starts_at',range.to).order('starts_at').limit(300).then(r=>{if(!off)setP(r.error?[]:keep(kk,(r.data||[]) as PreplyLesson[]))},()=>{if(!off)setP([])});return()=>{off=true}},[on,user?.id,range.to]);// eslint-disable-line react-hooks/exhaustive-deps
  return p}
 /** How far the start page looks ahead (one request for the next lesson and the whole list). */
 const AHEAD=60;
@@ -151,9 +152,8 @@ type AgendaCtx={items:AgendaItem[];preply:PreplyPrice[]|null;relations:Map<strin
 /** One query per role, always restricted to MY involvement (teacher_id = me / my learner profiles / my appointments):
  *  an admin's wider read rights never put other people's lessons in this agenda. */
 export function useAgenda(range:{from:string;to:string}|null):AgendaCtx{
- const {user,canTeach}=useAuth();const [st,setSt]=useState<Omit<AgendaCtx,'reload'>>({items:[],preply:null,relations:new Map(),learnerIds:new Set(),ready:true,personalReady:true,error:'',loaded:false});const [tick,setTick]=useState(0);
- const key=range?range.from+range.to:'';
- useEffect(()=>{if(!user||!range)return;let off=false;void(async()=>{const db=supabase()!;
+ const {user,canTeach}=useAuth();const key=range?range.from+range.to:'';const kk=`agenda:${user?.id}:${canTeach}:${key}`;const [st,setSt]=useState<Omit<AgendaCtx,'reload'>>(()=>keptOf<Omit<AgendaCtx,'reload'>>(kk)||{items:[],preply:null,relations:new Map(),learnerIds:new Set(),ready:true,personalReady:true,error:'',loaded:false});const [tick,setTick]=useState(0);
+ useEffect(()=>{if(!user||!range)return;let off=false;const was=keptOf<Omit<AgendaCtx,'reload'>>(kk);if(was)setSt(was);void(async()=>{const db=supabase()!;
   const [teachRel,learnRel]=await Promise.all([canTeach?loadStudents(db,{teacherId:user.id}):Promise.resolve({data:[] as StudentRecord[]}),loadStudents(db,{userId:user.id})]);
   const mine=learnRel.data.filter(s=>s.user_id===user.id);const learnerIds=new Set(mine.map(s=>s.id));
   const rel=new Map<string,StudentRecord>([...teachRel.data,...mine].map(s=>[s.id,s]));
@@ -165,7 +165,7 @@ export function useAgenda(range:{from:string;to:string}|null):AgendaCtx{
    canTeach?db.from('preply_prices').select('*').eq('owner_id',user.id).order('updated_at',{ascending:false}).then(r=>r.error?null:(r.data||[]) as PreplyPrice[],()=>null):Promise.resolve(null)]);
   if(off)return;const tariffs:Record<string,Tariff>={};for(const x of ((bill as {data:unknown}).data||[]) as {student_id:string;price_cents:number|null;currency:string|null}[])tariffs[x.student_id]=x;const err=a.error||b.error;
   if(err){const missing=/lessons|schema cache|does not exist/i.test(err.message);setSt({items:[],preply:null,relations:rel,learnerIds,ready:!missing,personalReady:!p.error,error:missing?'':err.message,loaded:true});return}
-  setSt({items:mergeAgenda(user.id,[withTariff((a.data||[]) as Lesson[],tariffs) as Lesson[],(b.data||[]) as Lesson[]],learnerIds,p.error?[]:(p.data||[]) as PersonalEvent[]),preply:pp,relations:rel,learnerIds,ready:true,personalReady:!p.error,error:'',loaded:true})})();return()=>{off=true}},[user?.id,canTeach,key,tick]);// eslint-disable-line react-hooks/exhaustive-deps
+  setSt(keep(kk,{items:mergeAgenda(user.id,[withTariff((a.data||[]) as Lesson[],tariffs) as Lesson[],(b.data||[]) as Lesson[]],learnerIds,p.error?[]:(p.data||[]) as PersonalEvent[]),preply:pp,relations:rel,learnerIds,ready:true,personalReady:!p.error,error:'',loaded:true}))})();return()=>{off=true}},[user?.id,canTeach,key,tick]);// eslint-disable-line react-hooks/exhaustive-deps
  return {...st,reload:useCallback(()=>setTick(x=>x+1),[])};
 }
 const KIND_ICON={teach:Presentation,learn:GraduationCap,personal:UserRound};
@@ -206,7 +206,7 @@ export function AgendaView({openNew,newFor,openId,note,openBooking,report,report
   let off=false;void supabase()?.from('lessons').select(LESSON_COLUMNS).eq('id',openId).maybeSingle().then(({data,error:e})=>{if(off||e)return;const it=data?mergeAgenda(user.id,[[data as Lesson]],learnerIds)[0]:null;if(!it){miss();return}setOpen(it);setAnchor(dayKey(it.starts_at,tz));setArrived(note||'')});return()=>{off=true}},[openId,note,user?.id,loaded]);// eslint-disable-line react-hooks/exhaustive-deps
  const teacherName:TeacherOf=(sid,l)=>{const n=linkName(studentLinks.find(x=>x.id===sid));return l?lessonTeacher(l,relations.values(),n):n};
  // v231 (owner): a lesson I followed opens its own page from here: what was treated and which words. Back = the same day in the agenda.
- const [books,setBooks]=useState<Record<string,Learned|null>>({});const onBook=useCallback((id:string,x:Learned|null)=>setBooks(b=>({...b,[id]:x})),[]);const [again,setAgain]=useState(0);
+ const bk='books:'+user?.id;const [books,setBooks]=useState<Record<string,Learned|null>>(()=>keptOf(bk)||{});const onBook=useCallback((id:string,x:Learned|null)=>setBooks(b=>keep(bk,{...b,[id]:x})),[bk]);const [again,setAgain]=useState(0);
  const bookOf=reportOf?books[reportOf]:undefined,done=report&&bookOf?bookOf.book.done.find(x=>x.key===report):undefined;
  const noReport=!!report&&loaded&&(!learnerIds.has(reportOf||'')||!!bookOf&&!done);useArrived(noReport);
  const backTo=useRef('');const doneDay=done?.date||'';const [came,setCame]=useState('');

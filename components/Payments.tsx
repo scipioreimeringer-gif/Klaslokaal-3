@@ -6,6 +6,7 @@ import {Sel} from './Dropdown';
 import Link from 'next/link';
 import {Euro,Check,RotateCcw,Package,Wallet} from 'lucide-react';
 import {PageIcon} from './PageIcon';
+import {keep,keptOf} from '../lib/keep';
 import {supabase} from '../lib/supabase';
 import {t,locale} from '../lib/i18n';
 import {useAuth} from './Auth';
@@ -181,12 +182,12 @@ function RegisterRefund({data,initial,onClose,onSaved}:{data:Finance;initial:str
 
 /** v63: the learner's own payments (only own data): open / waiting for confirmation / paid, credit, history. */
 /** page = everything · mini (v174, Overzicht) = the last two with their status and a link to the page. */
-export function StudentPayments({page,dueOnly}:{page?:boolean;/** v198: the dashboard only names lessons that still have to be paid */dueOnly?:boolean}){const {user,studentLinks}=useAuth();const [d,setD]=useState<{lessons:BillLesson[];credit:number;hist:{id:string;paid_on:string;amount_cents:number|null;currency:string|null;lessons:number;credit_lessons:number;voided:boolean}[]}|null>(null);const [msg,setMsg]=useState('');const [state,setState]=useState<'load'|'ok'|'error'>('load');
+export function StudentPayments({page,dueOnly}:{page?:boolean;/** v198: the dashboard only names lessons that still have to be paid */dueOnly?:boolean}){const {user,studentLinks}=useAuth();const kk='mypay:'+user?.id;const [d,setD]=useState<{lessons:BillLesson[];credit:number;hist:{id:string;paid_on:string;amount_cents:number|null;currency:string|null;lessons:number;credit_lessons:number;voided:boolean}[]}|null>(()=>keptOf(kk)??null);const [msg,setMsg]=useState('');const [state,setState]=useState<'load'|'ok'|'error'>('load');
  const load=useCallback(async()=>{if(!user)return;if(!studentLinks.length){setState('ok');return}const db=supabase()!;const ids=studentLinks.map(s=>s.id);
   const l=await db.from('lessons').select('*').in('student_id',ids).not('payment_status','is',null).order('starts_at',{ascending:false}).limit(60);if(l.error){setD(null);setState('error');return}
   const credit=(await Promise.all(ids.map(id=>db.rpc('package_balance',{sid:id}).then(r=>((r.data||[]) as {remaining:number}[]).reduce((n,p)=>n+Math.max(0,p.remaining),0))))).reduce((a,b)=>a+b,0);
   const hist=(await Promise.all(ids.map(id=>db.rpc('my_payment_history',{sid:id}).then(r=>(r.error?[]:r.data||[]) as NonNullable<typeof d>['hist'])))).flat();
-  setD({lessons:(l.data||[]) as BillLesson[],credit,hist});setState('ok')},[user?.id,studentLinks.length]);// eslint-disable-line react-hooks/exhaustive-deps
+  setD(keep(kk,{lessons:(l.data||[]) as BillLesson[],credit,hist}));setState('ok')},[user?.id,studentLinks.length]);// eslint-disable-line react-hooks/exhaustive-deps
  useEffect(()=>{void load()},[load]);
  if(!d||(!d.lessons.length&&!d.credit&&!d.hist.length))return !page?null:state==='load'?<div className="loader small"/>:<div className="emptystate"><Wallet size={30}/><strong>{state==='error'?t('Betalingen laden is niet gelukt. Vernieuw de pagina.'):t('Nog geen betalingen')}</strong></div>;const loc=locale();const now=Date.now();
  const m=myPayments(d.lessons,now),due=m.due;
