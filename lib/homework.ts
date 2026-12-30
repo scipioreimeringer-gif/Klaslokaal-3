@@ -11,11 +11,11 @@ export function dueIn(due: string | null | undefined, now = Date.now()): {days: 
  * Source 1: the practice session saved with the homework (details.items[].given/result, incl. the AI check of open
  * answers). Source 2 (older or missing session): the submission text "N. <prompt>\n   Antwoord: <given>". */
 export type HwResult = 'correct' | 'accent' | 'near' | 'wrong' | null;
-export type HwAnswer = {given: string; result: HwResult};
-type DItem = {prompt?: string; given?: string; result?: string | null};
+export type HwAnswer = {given: string; result: HwResult; /** v236: the question was no good and was not asked */ skipped?: boolean};
+type DItem = {prompt?: string; given?: string; result?: string | null; skipped?: boolean};
 export function hwAnswers(items: {prompt: string}[], details: {items?: DItem[]} | null | undefined, text: string): HwAnswer[] {
   const d = details?.items;
-  if (Array.isArray(d) && d.length === items.length) return d.map(x => ({given: String(x.given ?? ''), result: x.result === 'correct' || x.result === 'accent' || x.result === 'near' || x.result === 'wrong' ? x.result : null}));
+  if (Array.isArray(d) && d.length === items.length) return d.map(x => ({given: String(x.given ?? ''), result: x.result === 'correct' || x.result === 'accent' || x.result === 'near' || x.result === 'wrong' ? x.result : null, ...(x.skipped ? {skipped: true} : {})}));
   const out: HwAnswer[] = items.map(() => ({given: '', result: null})); const src = String(text || ''); let at = 0;
   const heads = items.map((it, i) => `${i + 1}. ${it.prompt}\n   Antwoord: `);
   const pos = heads.map(h => { const k = src.indexOf(h, at); if (k >= 0) at = k + h.length; return k; });

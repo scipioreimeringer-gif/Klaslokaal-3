@@ -14,6 +14,7 @@ import {answerVariants,SMALL_WORD} from '../lib/quiz';
 import {focusKeysOf} from '../lib/curriculum/focus';
 import {useExplainLang,ExplainLangSelect,NoteList} from './ExplainLang';
 import {Gapped,WordTiles,ConjInfo,SpotFix} from './ExerciseBits';
+import {fairItem,skipOld} from '../lib/homework/fair';
 import {orderTiles,sameAnswer,fixEligible} from '../lib/exercise';
 import {grammarBank,type GItem,type Note} from '../lib/grammar';
 import {hasBank,loadBank,type BankItem} from '../lib/wordbank';
@@ -420,7 +421,7 @@ export type ExerciseItem={type:'multiple_choice'|'fill_in'|'translate'|'conjugat
  /* v64 */ block?:number;topic?:string|null;open?:boolean};
 export type ExerciseSection={title:string;instruction:string;example:string;passage:string;topic:string|null;start:number;/* v110 */why?:Why[]};
 export type PlanEntry={i:number;role:string;type:string;count:number;topic:string|null};
-export type ExerciseSet={title:string;items:ExerciseItem[];sections?:ExerciseSection[];/* v66 */plan?:PlanEntry[];level?:string;minutes?:number;focus?:string};
+export type ExerciseSet={title:string;items:ExerciseItem[];sections?:ExerciseSection[];/* v66 */plan?:PlanEntry[];level?:string;minutes?:number;focus?:string;/* v236: the language of the exercises */lang?:string};
 const KIND_LABELS:Record<string,string>=translated({woordenschat:'Woordenschat',grammatica:'Grammatica',vertalen:'Vertalen',invullen:'Invulzinnen',meerkeuze:'Meerkeuze',werkwoorden:'Werkwoorden vervoegen',fouten:'Fouten verbeteren',zinnen:'Zinnen maken',schrijven:'Schrijven',lezen:'Begrijpend lezen',gemengd:'Gemengde herhaling'});void KIND_LABELS;
 /* v64: the teacher chooses only level, duration and (optionally) a focus; the rest comes from the student's own data */
 /* v66: five focus options; "Zelf onderwerpen kiezen" picks topics from the learner's own learning line */
@@ -481,7 +482,10 @@ export function ExerciseForm({studentId,defaultLevel,onReady,teacher,initialTopi
  *  correct example / the rule. */
 type Fb={index:number;ok:boolean;/* v170 */near?:boolean;spelling?:string;good:string;improve:string;example:string;rule:string};
 const RECHECK=new Set(['correct_error','translate']);
-export function ExercisePlayer({set,studentId,kind='exercise',assignmentId,initial,onProgress,onFinish}:{set:ExerciseSet;studentId:string;kind?:'exercise'|'homework';assignmentId?:string|null;/** v170: saved answers of unfinished homework */initial?:string[];onProgress?:(answers:string[])=>void;onFinish:(score:number,total:number,answers:string[])=>void}){
+export function ExercisePlayer({set:given,lang,origin,studentId,kind='exercise',assignmentId,initial,onProgress,onFinish}:{set:ExerciseSet;/** v236 */lang?:string;origin?:string|null;studentId:string;kind?:'exercise'|'homework';assignmentId?:string|null;/** v170: saved answers of unfinished homework */initial?:string[];onProgress?:(answers:string[])=>void;onFinish:(score:number,total:number,answers:string[])=>void}){
+ // v236: what else is right counts as right; an old question that nobody can answer fairly is not asked (the stored homework stays as it is)
+ const l=lang||given.lang||'',[set]=useState<ExerciseSet>(()=>({...given,items:given.items.map(it=>fairItem(it,l,given.sections?.[it.block??-1]?.instruction))}));
+ const [skip]=useState(()=>{const s=given.items.map(it=>skipOld(it,l,origin));return s.every(Boolean)?s.map(()=>false):s});
  const [init]=useState(()=>set.items.map((_,i)=>String(initial?.[i]??'')));const [answers,setAnswers]=useState<string[]>(init);const [checked,setChecked]=useState(false);
  // v170: unfinished answers are saved while typing (at most once per second) and when the page is left
  const progress=useRef({answers,saved:init.join('\u0000'),checked,onProgress});progress.current={...progress.current,answers,checked,onProgress};
@@ -496,8 +500,8 @@ const started=useRef(Date.now());
  const tiles=useMemo(()=>set.items.map(it=>it.type==='order'?orderTiles(it.prompt,it.answer,it.accept||[],'',it.prompt+'|'+set.title):null),[set]);
  // v108: a closed SENTENCE answer (correction, translation) that matches none of the stored answers is not marked wrong
  // right away: it goes to the same batched feedback check as the open answers (other correct formulations count)
- const recheck=(it:ExerciseItem,i:number,r=results)=>!isOpen(it)&&RECHECK.has(it.type)&&r[i]==='wrong'&&!!answers[i].trim();
- const verdict=(i:number,f:Record<number,Fb>)=>{const it=set.items[i];if(isOpen(it))return f[i]?f[i].ok:null;if(results[i]!=='wrong')return true;return f[i]?f[i].ok:false};
+ const recheck=(it:ExerciseItem,i:number,r=results)=>!skip[i]&&!isOpen(it)&&RECHECK.has(it.type)&&r[i]==='wrong'&&!!answers[i].trim();
+ const verdict=(i:number,f:Record<number,Fb>)=>{const it=set.items[i];if(skip[i])return null;if(isOpen(it))return f[i]?f[i].ok:null;if(results[i]!=='wrong')return true;return f[i]?f[i].ok:false};
  const count=(f:Record<number,Fb>)=>{let sc=0,tot=0;set.items.forEach((it,i)=>{const v=verdict(i,f);if(v===null)return;tot++;if(v)sc++});return{sc,tot}};
  const {sc:score,tot:total}=count(fb);
  async function check(){setChecked(true);
@@ -505,11 +509,11 @@ const started=useRef(Date.now());
   if(open.length){setFbBusy(true);try{const r=await authedPost<{feedback:Fb[]}>(supabase()!,'/api/ai/exercises',{studentId,action:'feedback',items:open.map(({it,i})=>({type:it.type,topic:it.topic||'',accept:it.accept||[],prompt:(set.sections?.[it.block??-1]?.passage?'['+tt('leestekst')+'] ':'')+it.prompt,answer:it.answer,given:answers[i]}))});
    for(const x of r.feedback||[]){const o=open[x.index];if(o)fbs[o.i]=x.near&&isFormTopic(o.it.topic)?{...x,ok:false,near:false}:x.near?{...x,ok:true}:x}setFb(fbs)}catch{/* model answers are still shown */}setFbBusy(false)}
   const {sc,tot}=count(fbs);
-  await saveSession(studentId,kind,sc,tot,started.current,{title:set.title,items:set.items.map((it,i)=>({prompt:it.prompt,given:answers[i],answer:it.answer,topic:it.topic||null,...(nears[i]||fbs[i]?.near?{spelling:nears[i]||fbs[i].spelling}:{}),result:results[i]&&results[i]!=='wrong'?results[i]:fbs[i]?(fbs[i].near?'near':fbs[i].ok?'correct':'wrong'):results[i]}))},assignmentId);onFinish(sc,tot,answers)}
+  await saveSession(studentId,kind,sc,tot,started.current,{title:set.title,items:set.items.map((it,i)=>({prompt:it.prompt,given:answers[i],answer:it.answer,topic:it.topic||null,...(skip[i]?{skipped:true}:{}),...(nears[i]||fbs[i]?.near?{spelling:nears[i]||fbs[i].spelling}:{}),result:skip[i]?null:results[i]&&results[i]!=='wrong'?results[i]:fbs[i]?(fbs[i].near?'near':fbs[i].ok?'correct':'wrong'):results[i]}))},assignmentId);onFinish(sc,tot,answers)}
  return <div className="exercise-player"><h3>{set.title}</h3>
   {set.items.map((it,i)=>{const sec=it.block!=null&&set.sections?set.sections[it.block]:null;const first=sec&&set.sections!.findIndex(x=>x===sec)===it.block&&(i===0||set.items[i-1].block!==it.block);const f=fb[i];
    return <div key={i}>{first&&<div className="ex-section"><h4>{sec!.title}</h4><p>{sec!.instruction}</p>{sec!.example&&<p className="ex-example"><b>{tt("Voorbeeld:")}</b> {sec!.example}</p>}{sec!.passage&&<blockquote className="passage">{sec!.passage}</blockquote>}</div>}
-   <div className={'ex-item'+(checked&&results[i]&&!f?' r-'+results[i]:'')+(f?' r-'+(f.near?'near':f.ok?'correct':'wrong'):'')}>
+   {skip[i]?<div className="ex-item"><div className="ex-num">{i+1}</div><p className="muted small">{tt('Deze vraag klopte niet. Je hoeft hem niet te maken.')}</p></div>:<div className={'ex-item'+(checked&&results[i]&&!f?' r-'+results[i]:'')+(f?' r-'+(f.near?'near':f.ok?'correct':'wrong'):'')}>
    <div className="ex-num">{i+1}</div><div className="grow">
     {it.passage&&<blockquote className="passage">{it.passage}</blockquote>}
     {it.type!=='order'&&!(it.type==='correct_error'&&!checked&&fixEligible(it.prompt,it.answer))&&<p className="ex-prompt"><Gapped text={it.prompt}/></p>}
@@ -521,7 +525,7 @@ const started=useRef(Date.now());
     {checked&&!isOpen(it)&&!(results[i]==='wrong'&&(f||fbBusy)&&RECHECK.has(it.type))&&<p className="ex-feedback">{results[i]==='correct'?tt("✓ Goed"):results[i]==='accent'?tt("≈ Bijna (accenten)"):results[i]==='near'?<>{tt('≈ Bijna goed. De juiste spelling is:')} <b>{nears[i]}</b></>:<>{tt("✗ Juist:")} <b>{it.answer}</b></>}{it.explanation&&<small className="block">{it.explanation}</small>}</p>}
     {checked&&(isOpen(it)||(results[i]==='wrong'&&RECHECK.has(it.type)&&(f||fbBusy)))&&(f?<div className="ex-fb">{f.near?<b className="near">{tt('≈ Bijna goed. De juiste spelling is:')} {f.spelling}</b>:f.ok?<b className="ok">{tt("✓ Goed")}</b>:<b className="bad">{tt("Nog niet helemaal")}</b>}{f.good&&<p><b>{tt("Wat goed ging:")}</b> {f.good}</p>}{f.improve&&<p><b>{tt("Wat beter kan:")}</b> {f.improve}</p>}{f.example&&<p><b>{tt("Voorbeeld:")}</b> <i>{f.example}</i></p>}{f.rule&&<p className="muted small">{f.rule}</p>}</div>
      :<p className="ex-feedback">{fbBusy?tt("Feedback wordt gemaakt…"):<>{tt("Voorbeeldantwoord:")} <i>{it.answer}</i></>}{it.explanation&&<small className="block">{it.explanation}</small>}</p>)}
-   </div></div></div>})}
+   </div></div>}</div>})}
   {!checked?<button className="button" onClick={()=>void check()}><Check size={16}/> {tt("Nakijken")}</button>:<div className="game-result"><Trophy size={18}/> {tt("{0} van {1} goed",score,total)}</div>}
  </div>
 }

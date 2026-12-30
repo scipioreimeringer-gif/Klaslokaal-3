@@ -190,7 +190,7 @@ export async function POST(req: Request) {
         try {
           const r = await askFast(BlockOut, SYSTEM, brief(b, why), {effort: 'low', maxTokens: tokens(b) + attempt * 800, log: {db, userId: user.id, kind: 'exercises', studentId: student.id}, names: [student.name]});
           // programmatic checks first: items that break the rules are dropped; too few left → generate again
-          const c = cleanItems(r.items, b.open, subject, r.instruction, own);
+          const c = cleanItems(r.items, b.open, subject, r.instruction, own, {level, topic: b.topic});
           const cleaned = {...r, items: c.kept.slice(0, b.count)}; // asked a few extra, keep the planned amount
           if (validBlock(cleaned, b)) return cleaned;
           why.push(...c.dropped.map(d => `${d.why}: "${d.item.prompt.slice(0, 60)}"`));
@@ -214,7 +214,7 @@ export async function POST(req: Request) {
       const flat = results.flatMap((r, k) => blocks[k].type === 'reading' || blocks[k].type === 'write' ? [] : r.items.map((it, j) => ({k, j, it})));
       if (flat.length) {
         // v80: the stronger model reviews (learner feedback showed ambiguous items slipping through)
-        const rv = await askStrong(Review, `You are a strict native ${target} teacher reviewing homework items for a ${level} learner. Check EVERY item carefully: is the answer grammatically correct in this sentence (verb form, inversion, word order, article)? Try every other option / natural word in the gap. Flag ONLY items that are: wrong answer, unnatural or odd sentences (forced or slang words), ambiguous (more than one correct answer not in accept), a gap where the learner cannot tell WHICH word is meant (no base form or translation in brackets and several different words fit), word order (type order) whose tiles allow another natural order not in accept, a bracket hint that does not match the answer, not practising the block's topic, with the answer visible in the item, without a clear learning goal, a correction item whose sentence is already correct, a multiple-choice distractor that is also correct, an explanation that is wrong or does not fit this item, or clearly too easy/hard for ${level}. Reason in ${uiName}, short. Return an empty list when all are fine.`,
+        const rv = await askStrong(Review, `You are a strict native ${target} teacher reviewing homework items for a ${level} learner. Check EVERY item carefully: is the answer grammatically correct in this sentence (verb form, inversion, word order, article)? Try every other option / natural word in the gap. Flag ONLY items that are: wrong answer, unnatural or odd sentences (forced or slang words), ambiguous (more than one correct answer not in accept), a gap where the learner cannot tell WHICH word is meant (no base form or translation in brackets and several different words fit), word order (type order) whose tiles allow another natural order not in accept, a bracket hint that does not match the answer, not practising the block's topic, with the answer visible in the item, without a clear learning goal, a correction item whose sentence is already correct, a multiple-choice distractor that is also correct, an explanation that is wrong, contradicts the answer or does not fit this item, an answer that gives a wrong sentence when it is put in the gap exactly as written (read the full sentence), two options that are both correct sentences without a situation that decides, a gap where the article and this/that are both right (not in accept), or clearly too easy/hard for ${level}. Reason in ${uiName}, short. Return an empty list when all are fine.`,
           JSON.stringify(flat.map((x, i) => ({index: i, topic: blocks[x.k].topic || 'vocabulary', type: x.it.type, prompt: x.it.prompt, options: x.it.options, answer: x.it.answer, accept: x.it.accept, explanation: x.it.explanation}))),
           {effort: 'medium', maxTokens: 900 + flat.length * 70, log: {db, userId: user.id, kind: 'exercises', studentId: student.id}, names: [student.name]});
         const bad = new Map<number, string[]>();
@@ -242,6 +242,6 @@ export async function POST(req: Request) {
     if (!items.length) throw new HttpError(502, 'Geen oefeningen gegenereerd');
     if (one) return Response.json({section: sections[0], items, spec: blocks[0]});
     const title = topicsTitle(sections.map(s => s.topic)) || 'Woordenschat';   // v170: the title is the topic
-    return Response.json({title, items, sections, plan: blocks.map(b => ({i: b.i, role: b.role, type: b.type, count: b.count, topic: b.topic || null})), mode: role, level, minutes, focus});
+    return Response.json({title, lang: subject, items, sections, plan: blocks.map(b => ({i: b.i, role: b.role, type: b.type, count: b.count, topic: b.topic || null})), mode: role, level, minutes, focus});
   } catch (e) { return jsonError(e); }
 }
