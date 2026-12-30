@@ -623,3 +623,11 @@ Wens eigenaar: meldingen voor een les die eraan komt, om een les te plannen en v
 - Een uitdrukking die ten onrechte wegblijft: toevoegen aan `KNOWN` in `expressions.ts`, of de docent kiest "Zo houden".
 - Niets verwijderd: deze woorden wachten bij de docent onder "Zinnen om na te kijken". De leerling ziet ze niet meer in de lijst. Zelf getypte woorden blijven.
 - Geen SQL en geen extra AI-aanroepen. De iPhone-app heeft een nieuwe build nodig.
+
+## v229 — Berichten over het hele scherm en mooier (wens eigenaar 29 december 2026)
+
+- Op een telefoon en tablet (tot 900px) vullen de berichten het hele scherm; op de computer blijft het een paneel rechts. Zelfde opmaak: mintgroene kop (in de app ook achter de klok) met de lijst of het gesprek als wit blad eronder.
+- Lijst: grotere foto's, een vaste kleur voor wie geen foto heeft (`tint`), en de tijd of datum van het laatste bericht. Gesprek: "Vandaag" en "Gisteren", eigen berichten donkergroen, en een begroeting als er nog niets is gestuurd.
+- Blokkeren staat nu als rond icoon in de kop van het gesprek. Dat en het vlaggetje (melden) moeten blijven: regel van de App Store.
+- `useKeys` (uit `useStill`, `components/PracticeMode.tsx`) laat het schrijfveld boven het toetsenbord staan. Het nieuwste bericht blijft in beeld.
+- Geen SQL en geen AI. In de iPhone-app pas te zien na een nieuwe build.
