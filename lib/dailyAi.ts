@@ -4,6 +4,7 @@
 import {z} from 'zod';
 import type {Question} from './daily.ts';
 import {levelStyle, NATURAL_RULES} from './homework/templates.ts';
+import {aboutSelf, wrongLanguage} from './tidyFill.ts';
 import {ambiguityIssue, cleanGloss, normalizeGaps, orderTiles, tooClose, type Conj, type Gloss} from './exercise.ts';
 
 export const AI_KINDS = ['mc', 'fill', 'correct', 'order'] as const;
@@ -99,7 +100,7 @@ export type BankRow = {id: string; topic: string; topic_key: string | null; sour
 
 const n = (s: string) => String(s || '').toLowerCase().replace(/[.,!?;:"“”'’¿¡]/g, '').replace(/\s+/g, ' ').trim();
 /** Strict quality gate. Returns the reason when invalid (for tests and logging), null when valid. */
-export function invalidReason(q: GenQ, ctx: {forbidden?: string[]; lang?: string} = {}): string | null {
+export function invalidReason(q: GenQ, ctx: {forbidden?: string[]; lang?: string; /** v233: explanation language */ ex?: string} = {}): string | null {
   const p = String(q.prompt || '').trim(), a = String(q.answer || '').trim();
   if (!p || !a) return 'empty';
   if (p.length > 260 || a.length > 200) return 'too long';
@@ -126,13 +127,16 @@ export function invalidReason(q: GenQ, ctx: {forbidden?: string[]; lang?: string
   // v102: deterministic ambiguity / giveaway checks (no cue for an open gap, gap shows the length, cue = answer …)
   const amb = ambiguityIssue({kind: q.kind, prompt: p, answer: a, accept: q.accept, options: q.options, cue: q.cue, instruction: q.instruction}, ctx.lang || '');
   if (amb) return amb;
+  // v233: "Quero me ver hoje", and an English explanation for a learner who chose Dutch
+  if (q.kind !== 'mc' && aboutSelf(q.kind === 'fill' ? p.replace(/\([^)]*\)/g, ' ').replace(/_{2,}/, a) : a, ctx.lang || '')) return 'odd: the speaker does this to themselves';
+  if (ctx.ex && (wrongLanguage(q.explanation, ctx.ex) || wrongLanguage(q.instruction, ctx.ex))) return 'explanation in another language';
   if ((q.other_correct || []).some(x => n(x) === n(a) || (q.accept || []).some(y => n(y) === n(x)))) return 'answer listed as another construction';
   return null;
 }
 
 /** v108: a STORED bank question through today's gate — questions stored before a check existed are not shown when
  *  they fail it (they stay in the table; the bank refills). */
-export function bankIssue(p: BankPayload, ctx: {forbidden?: string[]; lang?: string} = {}): string | null {
+export function bankIssue(p: BankPayload, ctx: {forbidden?: string[]; lang?: string; ex?: string} = {}): string | null {
   if (!p || !p.kind) return 'empty';
   return invalidReason({target: '', kind: p.kind, prompt: p.prompt, cue: p.cue || '', verb: {infinitive: '', meaning: '', tense: '', person: ''}, instruction: p.instruction || '',
     options: p.options || [], answer: p.answer, accept: p.accept || [], other_correct: p.other || [], explanation: p.explanation || '', example: p.example || '', gloss: [], option_tr: []}, ctx);
@@ -292,8 +296,9 @@ export function genSystem(o: {target: string; level: string; guide: string; word
         `gloss: only for a difficult word that is NOT being tested, translated into ${o.tl}; leave it empty when the sentence is easy for ${o.level}.`,
         `option_tr (mc only): every option translated into ${o.tl}, in the same order — the learner sees them after answering to learn what the other words mean.`,
         'instruction: name exactly what is practised (e.g. "Use the pretérito perfeito", "Start with the time word: inversion"), so a learner who uses another correct construction knows why it is not the one asked; put such answers in other_correct, never in accept.',
-        'fill: always give a cue (base form or translation) unless the gap is an article/preposition/pronoun the instruction names. order: prompt = all words of the answer scrambled, separated by " / "; accept = every other natural order that also practises the point.',
+        'fill: always give a cue (base form or translation) unless the gap is an article/preposition/pronoun the instruction names. A cue never repeats a word that already stands in the sentence; for an article gap the instruction says definite or indefinite. order: prompt = all words of the answer scrambled, separated by " / "; accept = every other natural order that also practises the point.',
         'Verb forms: always fill verb (infinitive, meaning in the explanation language, tense name in the explanation language, person).',
+        'An object pronoun refers to somebody else than the subject, unless reflexive verbs are the topic (never "Quero me ver hoje"). Fill verb only when the answer itself is a verb form.',
         `instruction, explanation, cue translations and verb meaning/tense in ${o.ex}; prompt, options, answer, accept, other_correct and example in ${o.target}.`,
   ].join('\n');
 }

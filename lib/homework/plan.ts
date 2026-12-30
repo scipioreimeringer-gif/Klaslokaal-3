@@ -4,6 +4,7 @@
 // v66 focus options: auto (personalised 40/30/20/10), last_lesson, mix (everything evenly), developing (topics in
 // progress / to review), choose (teacher picks topics from the learning line). Older values stay accepted.
 import {templateFor, itemProblem} from './templates.ts';
+import {tidyFill} from '../tidyFill.ts';
 // v68: 'lesson' = the topics selected / covered for the latest lesson (lesson_goals), only that grammar
 export type Focus = 'auto' | 'last_lesson' | 'mix' | 'developing' | 'choose' | 'lesson' | 'weak' | 'review' | 'vocab' | 'topics';
 export type Role = 'recent' | 'weak' | 'review' | 'vocab' | 'reading' | 'writing';
@@ -99,7 +100,7 @@ export function cleanItems<T extends GenItem>(items: T[], open = false, lang = '
   for (const it of items) {
     const key = String(it.prompt || '').trim().toLowerCase();
     const why = seen.has(key) ? 'dubbel' : itemProblem({...it, options: it.options || []}, {open, lang, instruction, own});
-    if (why) dropped.push({item: it, why}); else { kept.push(it); seen.add(key); }
+    if (why) dropped.push({item: it, why}); else { kept.push(it.type === 'fill_in' ? {...it, prompt: tidyFill({kind: 'fill', prompt: it.prompt, answers: [it.answer]}, lang).prompt} : it); seen.add(key); } // v233: no word in brackets that stands in the sentence already
   }
   return {kept, dropped};
 }

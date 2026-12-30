@@ -94,7 +94,7 @@ export async function POST(req: Request) {
     const WANT = placesFor(rules.length, BASE);
     // v108: stored questions go through today's gate again (new checks also protect questions made before them)
     const own = errs.flatMap(e => [e.original, e.corrected]);
-    rows = rows.filter(r => !(r.source === 'error' && NOT_GRAMMAR.has(r.topic_key || '')) && !bankIssue(r.payload, {forbidden: own, lang: subject}));
+    rows = rows.filter(r => !(r.source === 'error' && NOT_GRAMMAR.has(r.topic_key || '')) && !bankIssue(r.payload, {forbidden: own, lang: subject, ex: explain}));
     const recs = recommendTopics(goals, {level, errorKeys: new Set(rules.map(x => x.key))}, 6);
     // v106: learning-line topics answered wrong repeatedly in any exercise (daily challenge, games) come right after the lessons
     const weakQ = await db.from('practice_items').select('item_key,wrong_count,correct_count').eq('student_id', sid).like('item_key', 'gr:tp:%').gt('wrong_count', 1).order('wrong_count', {ascending: false}).limit(6);
@@ -158,7 +158,7 @@ export async function POST(req: Request) {
       const valid: (GenQ & {topicLabel: string})[] = [];
       for (const q of r.questions as GenQ[]) {
         const t = T.find(x => x.id === q.target), e = E.find(x => x.id === q.target), rv = R.find(x => x.id === q.target);
-        if ((!t && !e && !rv) || invalidReason(q, {forbidden, lang: subject})) { dropped++; continue; }
+        if ((!t && !e && !rv) || invalidReason(q, {forbidden, lang: subject, ex: explain})) { dropped++; continue; }
         valid.push({...q, topicLabel: t ? t.topic : e ? e.rule : rv!.topic});
       }
       // v80: one review by the stronger model; a failed review stores nothing (built-in questions are used today)

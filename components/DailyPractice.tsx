@@ -14,6 +14,7 @@ import {authedPost,foreignWords,loadGlosses,withMeaning} from '../lib/learning';
 import {useExplainLang, ExplainLangSelect, NoteList} from './ExplainLang';
 import {NOT_GRAMMAR} from '../lib/grammarFocus';
 import {focusKeysOf} from '../lib/curriculum/focus';
+import {tidyFill} from '../lib/tidyFill';
 import {toQuestion,type BankRow} from '../lib/dailyAi';
 import {hintFor,SECOND_CHANCE} from '../lib/feedback';
 import {needsLesson} from '../lib/guess';
@@ -145,7 +146,7 @@ export function DailyPlayer({studentId, level, lang, userId, autoStart = false, 
   useEffect(() => { let off = false; void loadRun(() => off); return () => { off = true; }; }, [loadRun]);
   const qs = extra || run?.questions || [];
   const allRes = useMemo(() => extra ? res : (run?.answers || []).map((ok, n) => ({q: qs[n], ok})).filter(x => x.q), [run, res, qs, extra]);
-  const q = qs[i];
+  const q = useMemo(() => qs[i] && tidyFill(qs[i], lang, k => tIn(ex, k)), [qs, i, lang, ex]); // v233: also for a day that was planned before
   // v221: tap what is wrong and correct only that (no retyping of the whole sentence)
   const spot = !!q && q.kind === 'correct' && fixEligible(q.prompt, q.answers[0]);
   async function start() {
