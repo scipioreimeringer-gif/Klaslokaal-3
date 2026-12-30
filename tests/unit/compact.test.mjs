@@ -68,11 +68,9 @@ test('nothing relevant → no points (the view then says so), long tips are cut 
 
 test('wiring: dashboard section, student data via RLS only, compact report everywhere the student reads it', () => {
   const home = read('app/home-client.tsx');
-  // v73: "Voor jou" moved from the dashboard to Oefenen (same data, only the active relation)
+  // v73: "Voor jou" left the dashboard; v227: it left Oefenen too
   const oef = read('app/oefenen/page.tsx');
-  // v76: "Voor jou klaar" = compact rows from real data (learning line, last report, words due) + mixed practice
-  assert.match(oef, /<ForYouCard key=\{'fy'\+rel\.id\} studentId=\{rel\.id\}/);
-  assert.ok(!/askFast|authedPost|\/api\/ai/.test(read('components/ForYou.tsx')), 'no AI call for recommendations');
+  assert.doesNotMatch(oef, /ForYou/, 'v227 (owner): no recommendations on Oefenen');
   assert.ok(!home.includes('<ReadyForYou'), 'no longer on the dashboard');
   // phase 5: no extra queries — the dashboard's own (RLS-limited) data is reused
   const dd = read('components/DashData.tsx'); // v73: the shared loader

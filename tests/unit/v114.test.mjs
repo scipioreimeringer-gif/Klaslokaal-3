@@ -11,6 +11,6 @@ test('learner: open homework first on Overzicht and Oefenen; Oefenen has one sta
   const o = read('app/oefenen/page.tsx');
   assert.ok(o.indexOf('<OpenHomeworkCard') < o.indexOf('<RouteCard'), 'homework before the daily route');
   assert.doesNotMatch(o, /<details|<summary/, 'v199 (owner): the exercises stand on the page, no fold');
-  assert.ok(o.indexOf('<RouteCard') < o.indexOf('oef-choose') && o.indexOf('oef-choose') < o.indexOf('<VocabGames') && o.indexOf('<VocabGames') < o.indexOf('<SelfPractice'), 'the daily route stays first');
+  assert.ok(o.indexOf('<RouteCard') < o.indexOf('oef-choose') && o.indexOf('oef-choose') < o.indexOf('<VocabGames'), 'the daily route stays first');
   assert.doesNotMatch(o, /Officieel huiswerk/, 'no separate link card: the menu has Huiswerk');
 });
