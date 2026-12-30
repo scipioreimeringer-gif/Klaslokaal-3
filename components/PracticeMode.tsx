@@ -33,6 +33,10 @@ export const toneOf = (kind: RoundKind | undefined, topic: string | undefined, n
 /** The page itself does not move: only the part under the bar scrolls. With the keyboard open the screen is as high as what is left. */
 export function useStill(tone: Tone) {
   useEffect(() => { const h = document.documentElement; h.dataset.oef = tone; return () => { delete h.dataset.oef; }; }, [tone]);
+  useKeys();
+}
+/** The keyboard on a phone: --oef-h and --oef-t say which part of the screen is left (also for the chat, v229). */
+export function useKeys() {
   useEffect(() => {
     const h = document.documentElement, v = window.visualViewport; if (!v) return;
     const fit = () => {

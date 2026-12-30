@@ -4139,4 +4139,6 @@ export const M: Record<string, [string, string, string, string, string]> = {
  "Nee, verder oefenen": ["No, keep practising", "Não, continuar", "No, seguir practicando", "Non, continuer", "Nein, weiter üben"],
  "Je voortgang blijft bewaard. Straks ga je verder waar je was.": ["Your progress is saved. You can continue where you were later.", "Seu progresso fica salvo. Depois você continua de onde parou.", "Tu progreso queda guardado. Luego sigues donde estabas.", "Votre progression est conservée. Vous reprendrez plus tard où vous en étiez.", "Dein Fortschritt bleibt gespeichert. Später machst du dort weiter, wo du warst."],
  "Deze oefening begint dan de volgende keer opnieuw.": ["This exercise will then start again next time.", "Este exercício vai recomeçar na próxima vez.", "Este ejercicio empezará de nuevo la próxima vez.", "Cet exercice recommencera alors la prochaine fois.", "Diese Übung beginnt dann beim nächsten Mal von vorn."],
+ "Zeg hallo tegen {0}": ["Say hello to {0}","Diga olá para {0}","Saluda a {0}","Dites bonjour à {0}","Sag {0} Hallo"],
+ "Gisteren": ["Yesterday","Ontem","Ayer","Hier","Gestern"],
 };
