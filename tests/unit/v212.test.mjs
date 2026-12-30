@@ -25,6 +25,6 @@ test('a lesson outside the classroom has the length of the agenda; XP stays for 
 });
 test('one card for the daily exercises; the AI settings only while the AI writes the questions', () => {
   const page = read('components/StudentData.tsx'), card = read('components/WordExercises.tsx');
-  assert.match(page, /<WordExercises [^\n]*earlier=\{<GrammarChoice [^\n]*\/><\/section>/); assert.doesNotMatch(card, /\(proef\)/); assert.match(card, /live \? settings : <>\{earlier\}/);
+  assert.match(page, /<WordExercises [^\n]*earlier=\{<GrammarChoice [^\n]*\/><\/details><\/section>/); assert.doesNotMatch(card, /\(proef\)/); assert.match(card, /live \? settings : <>\{earlier\}/);
 });
 test('Oefenen shows no game that cannot be played', () => { assert.doesNotMatch(read('components/Learning.tsx'), /game-tile gt-'\+k\} disabled/); assert.match(read('components/Learning.tsx'), /Met meer woorden uit je lessen komt hier ook bij/); });

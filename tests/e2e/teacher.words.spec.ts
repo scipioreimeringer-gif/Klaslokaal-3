@@ -24,7 +24,8 @@ test('v148: sources, approve, whole or separate, reject, correct a form; also on
   await page.goto(`/leerlingen?student=${nl}&tab=woorden`);
   const tab = page.getByRole('tab', {name: 'Woorden', exact: true}).or(page.getByRole('button', {name: 'Woorden', exact: true})).first(); if (!await page.locator('.vocab-suggest').isVisible().catch(() => false)) await tab.click({timeout: 20_000});
   const box = page.locator('.vocab-suggest').first(); await expect(box.locator('.phrase-list > li')).toHaveCount(4, {timeout: 20_000});
-  // sources and the setting
+  // sources and the setting (v230: behind the button Instellingen of the list)
+  await page.locator('.vt').getByRole('button', {name: 'Instellingen'}).click();
   const canvas = page.getByRole('checkbox', {name: 'het canvas'}); await expect(canvas).toBeChecked(); await expect(page.getByRole('radio', {name: 'eerst goedkeuren'})).toBeChecked();
   await canvas.uncheck(); await expect(box.getByRole('button', {name: 'Woorden van het canvas herkennen'})).toHaveCount(0); expect(sources[0]).toMatchObject({student_id: nl, from_canvas: false, from_reports: true}); await canvas.check();
   await page.getByRole('radio', {name: 'direct toevoegen'}).check(); await expect.poll(() => prefs.length).toBe(1); expect(prefs[0]).toMatchObject({auto_add: true});

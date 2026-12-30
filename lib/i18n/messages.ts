@@ -1,6 +1,18 @@
 // Interface translations. Key = Dutch source text. Row = [English, Português (Brasil), Español, Français, Deutsch].
 // Placeholders {0}, {1} must appear in every translation. Checked by tests/unit/i18n.test.mjs.
 export const M: Record<string, [string, string, string, string, string]> = {
+ // v230: the teacher's page of a learner
+ "Er staat nog geen les in de agenda.": ["No lesson in the calendar yet.","Ainda não há aula na agenda.","Todavía no hay ninguna clase en la agenda.","Aucun cours dans l’agenda pour le moment.","Es steht noch keine Stunde im Kalender."],
+ "Alle {0} geplande lessen": ["All {0} planned lessons","Todas as {0} aulas agendadas","Las {0} clases programadas","Les {0} cours prévus","Alle {0} geplanten Stunden"],
+ "Doelen en notities": ["Goals and notes","Objetivos e anotações","Objetivos y notas","Objectifs et notes","Ziele und Notizen"],
+ "{0} ingevuld": ["{0} filled in","{0} preenchidos","{0} completados","{0} remplis","{0} ausgefüllt"],
+ "Nog leeg": ["Still empty","Ainda vazio","Aún vacío","Encore vide","Noch leer"],
+ "Grammatica en instellingen": ["Grammar and settings","Gramática e configurações","Gramática y ajustes","Grammaire et paramètres","Grammatik und Einstellungen"],
+ "Grafieken": ["Charts","Gráficos","Gráficos","Graphiques","Diagramme"],
+ "Woord toevoegen": ["Add word","Adicionar palavra","Añadir palabra","Ajouter un mot","Wort hinzufügen"],
+ "Meer over {0}": ["More about {0}","Mais sobre {0}","Más sobre {0}","Plus sur {0}","Mehr über {0}"],
+ "Per niveau": ["Per level","Por nível","Por nivel","Par niveau","Pro Niveau"],
+ "Filters en niveau": ["Filters and level","Filtros e nível","Filtros y nivel","Filtres et niveau","Filter und Niveau"],
  // v225: first screen of the iPhone app
  "Hoi!": ["Hi!","Oi!","¡Hola!","Bonjour !","Hallo!"],
  "Klaar voor je les?": ["Ready for your lesson?","Pronto para a aula?","¿Listo para tu clase?","Prêt pour votre cours ?","Bereit für deine Stunde?"],

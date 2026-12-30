@@ -623,3 +623,13 @@ Wens eigenaar: meldingen voor een les die eraan komt, om een les te plannen en v
 - Een uitdrukking die ten onrechte wegblijft: toevoegen aan `KNOWN` in `expressions.ts`, of de docent kiest "Zo houden".
 - Niets verwijderd: deze woorden wachten bij de docent onder "Zinnen om na te kijken". De leerling ziet ze niet meer in de lijst. Zelf getypte woorden blijven.
 - Geen SQL en geen extra AI-aanroepen. De iPhone-app heeft een nieuwe build nodig.
+
+## v230 — Leerlingpagina van de docent mooier en rustiger, met geplande lessen (wens eigenaar 29 december 2026)
+
+- Geplande lessen (`components/PlannedLessons.tsx`): de volgende les groot, daaronder de rest. Op Home de eerste vier, onder Lessen allemaal. Een les samen met broer of zus telt mee. Tikken opent de les in de agenda; Les plannen opent het formulier met deze leerling al gekozen (`/agenda?nieuw=1&leerling=…`). Geïmporteerde Preply-lessen staan er niet bij.
+- Bovenaan staan alleen naam, niveau, taal en de knoppen Les starten, Canvas en Instellingen. Achter Instellingen: e-mailadres, lestaal, lesprijs, pakketten, uitnodigingslink en leerling beheren. Is de leerling nog niet gekoppeld, dan blijft Uitnodigingslink in beeld.
+- Home: cijfers in één strook; grammatica, doelen en notities en grafieken zijn ingeklapt.
+- Woorden: eerst de lijst. Toevoegen, filters en instellingen zitten elk achter een knop. Per woord alleen woord, betekenis en (computer) status; het pijltje toont de rest. Voorstellen en woorden om goed te keuren blijven altijd in beeld. De woordenlijst van de leerling is niet veranderd.
+- Leerlijn: niveau, filters en meerdere tegelijk aanpassen achter één knop.
+- Er is geen functie weg en geen instelling veranderd. Een nieuwe instelling op deze pagina hoort achter een van deze knoppen.
+- Geen SQL en geen AI. De iPhone-app heeft een nieuwe build nodig.

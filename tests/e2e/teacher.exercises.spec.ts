@@ -23,7 +23,7 @@ test('v155: choose grammar, make exercises, try them as a student, report; also 
   await page.route('**/api/word-exercises', r => { made++; return r.fulfill({json: {made: 3, asked: 10, few: true, saved: true, exercises: [], dropped: []}}); });
   const shot = async (n: string) => { if (process.env.ZZ_SHOT) await page.locator('.card:has(.we), .card:has(.we-player)').first().screenshot({path: `${process.env.ZZ_SHOT}-oefeningen-${n}.png`}); };
   await page.goto(`/leerlingen?student=${nl}`);
-  const box = page.locator('.we'); await expect(box).toBeVisible({timeout: 25_000});
+  const box = page.locator('.we'); await page.getByText('Grammatica en instellingen', {exact: true}).click({timeout: 25_000}); await expect(box).toBeVisible({timeout: 25_000});
   const topic = (name: string) => box.getByRole('button', {name, exact: true});
   // at most three topics; what comes later cannot be chosen
   await expect(topic('Verleden tijd')).toHaveAttribute('aria-pressed', 'true'); await expect(box.getByText('komt later')).toHaveCount(0);   // v160: word order is there
