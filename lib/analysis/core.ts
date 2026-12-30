@@ -78,7 +78,7 @@ export function chunkText(chunk: Chunk, byId: Map<string, Utterance>) {
 /** v72 kinds: style = grammatically correct but could be more natural (never an error); transcript = probably a
  *  transcription mistake (never registered); word choice stays an error type, regional/informal speech is not flagged. */
 export type RawError = {utterance_id: string; original: string; corrected: string; category: string; topic_id: string | null; kind: 'error' | 'slip' | 'self_correction' | 'style' | 'transcript'; certainty: 'certain' | 'uncertain';
-  /* v46 phase 2 (optional so older stored parts keep working) */ type?: ErrorType; why?: string; word?: string; word_en?: string};
+  /* v46 phase 2 (optional so older stored parts keep working) */ type?: ErrorType; why?: string; word?: string; word_en?: string; /** v234 */ odd?: boolean};
 
 /* v46: every error also gets ONE main category (fixed list) next to its finer grammar topic. */
 export type ErrorType = 'grammar' | 'conjugation' | 'word_order' | 'word_choice' | 'missing_word' | 'article' | 'preposition' | 'pronunciation' | 'other';
@@ -100,7 +100,7 @@ export type ErrorItem = {id: string; utterance_id: string; original: string; cor
   topic_id: string | null; start: number | null; certainty: 'certain' | 'uncertain'; kind: 'error' | 'slip'; repeats: number; later: boolean;
   word: string | null; word_en: string | null; status: 'pending' | 'approved' | 'rejected'; edited?: boolean;
   /** v51: one entry per unique error — the moments it was made (repeats = how often) and the merged entries */ times?: (number | null)[]; ids?: string[];
-  /** v218: the name the analysis gave, when it says more than the wide category ("Present perfect" under "Verleden tijd") */ rule?: string; /** v218: the whole sentence of the learner, when the mistake is only a part of it */ said?: string};
+  /** v218: the name the analysis gave, when it says more than the wide category ("Present perfect" under "Verleden tijd") */ rule?: string; /** v218: the whole sentence of the learner, when the mistake is only a part of it */ said?: string; /** v234: also with the correction no sentence to practise with (lib/oddSentence.ts) */ odd?: boolean};
 /** v218: the sentence of the line in which the wrong words were said; '' when they are the whole sentence already. */
 export function sentenceOf(line: string, original: string): string {
   const s = (String(line).match(/[^.!?…]+[.!?…]*/g) || []).map(x => x.trim()).find(x => ` ${norm(x)} `.includes(` ${norm(original)} `));
@@ -140,7 +140,7 @@ export function categoryKey(raw: string): {key: string; label: string} {
   return {key: 'x_' + norm(label).replace(/ /g, '_').slice(0, 40), label};
 }
 
-export type Example = {utterance_id: string; original: string; corrected: string; start: number | null; certainty: 'certain' | 'uncertain'};
+export type Example = {utterance_id: string; original: string; corrected: string; start: number | null; certainty: 'certain' | 'uncertain'; /** v234 */ odd?: boolean};
 export type Relevance = 'current' | 'known' | 'new_today' | 'relevant' | 'later';
 export type Category = {key: string; label: string; topic_ids: string[]; count: number; count_reliable: boolean; examples: Example[]; self_corrections: number; slips: number; relevance: Relevance; recurring: boolean; trend: Trend | null; explanation: string};
 
@@ -229,9 +229,9 @@ export function mergeChunks(results: RawChunk[], utts: Utterance[], opts: {topic
   }
   function base(key: string, g: {label: string; topic_ids: Set<string>; errs: typeof kept; self: number; slips: number}, count: number): Category {
     const ids = [...g.topic_ids];
-    const examples = [...g.errs].sort((a, b) => (a.certainty === 'certain' ? 0 : 1) - (b.certainty === 'certain' ? 0 : 1))
+    const examples = [...g.errs].sort((a, b) => Number(!!a.odd) - Number(!!b.odd) /* v234: a good sentence first */ || (a.certainty === 'certain' ? 0 : 1) - (b.certainty === 'certain' ? 0 : 1))
       .filter((e, i, arr) => arr.findIndex(x => norm(x.original) === norm(e.original)) === i).slice(0, 2)
-      .map(e => ({utterance_id: e.utterance_id, original: e.original.trim(), corrected: e.corrected.trim(), start: e.start, certainty: e.certainty}));
+      .map(e => ({utterance_id: e.utterance_id, original: e.original.trim(), corrected: e.corrected.trim(), start: e.start, certainty: e.certainty, ...(e.odd ? {odd: true} : {})}));
     const {trend, recurring} = trendFor(key, count, studentUtts, opts.history);
     return {key, label: g.label, topic_ids: ids, count, count_reliable: separated, examples, self_corrections: g.self, slips: g.slips,
       relevance: relevanceOf(ids, topics, opts.studentLevel, today, coveredToday), recurring, trend, explanation: ''};
@@ -263,7 +263,7 @@ export function mergeChunks(results: RawChunk[], utts: Utterance[], opts: {topic
     id: 'e_' + e.utterance_id + '_' + shortHash(norm(e.original) + '|' + key), utterance_id: e.utterance_id, original: e.original.trim(), corrected: e.corrected.trim(),
     why: String(e.why || '').trim().slice(0, 200), type: errorType(e.type, e.category), category: label, category_key: key, topic_id: e.topic_id && topics.has(e.topic_id) ? e.topic_id : null,
     start: e.start, certainty: e.certainty, kind: (e.kind === 'slip' ? 'slip' : 'error') as ErrorItem['kind'], repeats: 1, later: relOf.get(key) === 'later',
-    word: e.word ? String(e.word).trim().slice(0, 120) || null : null, word_en: e.word_en ? String(e.word_en).trim().slice(0, 200) || null : null, status: 'pending' as const, ...(rule && rule !== label ? {rule} : {}), ...(said ? {said} : {})}; })
+    word: e.word ? String(e.word).trim().slice(0, 120) || null : null, word_en: e.word_en ? String(e.word_en).trim().slice(0, 200) || null : null, status: 'pending' as const, ...(rule && rule !== label ? {rule} : {}), ...(said ? {said} : {}), ...(e.odd ? {odd: true} : {})}; })
     .sort((a, b) => (a.start ?? 1e9) - (b.start ?? 1e9) || a.utterance_id.localeCompare(b.utterance_id, undefined, {numeric: true})));
   return {categories, errors, covered: covered.slice(0, 16), positives, vocabulary: [...words.values()].sort((a, b) => rank[b.status] - rank[a.status]).slice(0, 60), dropped, separated, studentUtterances: studentUtts, style, transcriptDoubts};
 }
@@ -306,7 +306,7 @@ export function errorsOf(doc: {errors?: ErrorItem[]; categories?: Category[]} | 
   if (!doc) return [];
   if (Array.isArray(doc.errors)) return dedupeErrors(doc.errors); // v51: also older reports show each error once
   return (doc.categories || []).flatMap(c => c.examples.map(e => ({id: 'e_' + e.utterance_id + '_' + shortHash(norm(e.original) + '|' + c.key), utterance_id: e.utterance_id, original: e.original, corrected: e.corrected,
-    why: c.explanation || '', type: errorType(null, c.label), category: c.label, category_key: c.key, topic_id: c.topic_ids[0] || null, start: e.start, certainty: e.certainty,
+    why: c.explanation || '', type: errorType(null, c.label), category: c.label, category_key: c.key, topic_id: c.topic_ids[0] || null, start: e.start, certainty: e.certainty, ...(e.odd ? {odd: true} : {}),
     kind: 'error' as const, repeats: 1, later: c.relevance === 'later', word: null, word_en: null, status: 'approved' as const})));
 }
 /** Errors per main category in the fixed order, for the report. */
@@ -340,7 +340,7 @@ export function dedupeErrors(list: ErrorItem[]): ErrorItem[] {
   for (const e of list) { const g = groups.find(x => sameError(x[0], e)); if (g) g.push(e); else groups.push([e]); }
   return groups.map(g => {
     if (g.length === 1 && g[0].times) return g[0];
-    const rep = g.find(x => x.edited) || g.find(x => x.status === 'approved') || g[0];
+    const rep = g.find(x => x.edited) || g.find(x => x.status === 'approved' && !x.odd) || g.find(x => x.status === 'approved') || g.find(x => !x.odd) || g[0];
     const times = g.flatMap(x => x.times || [x.start]);
     const status: ErrorItem['status'] = g.some(x => x.status === 'approved') ? 'approved' : g.every(x => x.status === 'rejected') ? 'rejected' : 'pending';
     const starts = times.filter((t): t is number => t != null);

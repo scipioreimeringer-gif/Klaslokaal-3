@@ -47,7 +47,7 @@ test('route: "Vanuit mijn les" uses the chosen lesson (or the latest) as the sou
   // v64: "Laatste les herhalen" (focus last_lesson; old clients: source=lesson) uses the chosen lesson or the latest
   assert.match(r, /body\.source === 'lesson' \? 'last_lesson'/);
   assert.match(r, /focus === 'last_lesson' \? \(lessonDate \? summaries\.filter\(s => s\.lesson_date === lessonDate\) : summaries\.slice\(0, 1\)\)/);
-  assert.match(r, /lessonMaterial\(picked\.map\(s => s\.final\)\)/);
+  assert.match(r, /lessonMaterial\(picked\.map\(s => s\.final\), subject\)/);
   assert.match(r, /await enforceLimit\(db, user\.id, 'exercises', student\.id\)/, 'usage limit still applies');
 });
 test('form: compact card, default "Vanuit mijn les", 5–30 min, all exercise types, AI only on the button, no double request, reuse', () => {

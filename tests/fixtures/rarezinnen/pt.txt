@@ -1,0 +1,21 @@
+# Nagemaakte les: zin | fout stuk | verbeterd | naam van de fout | soort | goed = gewoon oefenen, raar = de code ziet het zelf, ai = alleen de AI kan het zien
+Quero mim ver hoje.|Quero mim ver hoje|Quero me ver hoje|Voornaamwoorden|grammar|raar
+Hoje de noite eu quero mim ver.|eu quero mim ver|eu quero me ver|Voornaamwoorden|grammar|raar
+Amanhã eu vou mim visitar depois da aula.|eu vou mim visitar|eu vou me visitar|Voornaamwoorden|grammar|raar
+Eu não quero mim ajudar.|Eu não quero mim ajudar|Eu não quero me ajudar|Voornaamwoorden|grammar|raar
+Eu preciso mim ligar mais tarde.|preciso mim ligar|preciso me ligar|Voornaamwoorden|grammar|raar
+Ontem eu eu fui em mercado.|eu eu fui em mercado|eu eu fui ao mercado|Voorzetsels|preposition|raar
+Eu gosto muito em o.|Eu gosto muito em o|Eu gosto muito do|Voorzetsels|preposition|raar
+Eu comi a janela porque estava com fome.|Eu comi a janela porque estava com fome|Eu comi a janela porque eu estava com fome|Voornaamwoorden|grammar|ai
+A mesa foi trabalhar ontem de carro.|foi trabalhar ontem de carro|foi trabalhar de carro ontem|Woordvolgorde|word_order|ai
+Ela quer me vê amanhã.|Ela quer me vê amanhã|Ela quer me ver amanhã|Infinitief|conjugation|goed
+Ele queria me ajuda com a mala.|Ele queria me ajuda|Ele queria me ajudar|Infinitief|conjugation|goed
+Eu quero ver ela hoje no parque.|Eu quero ver ela|Eu quero vê-la|Voornaamwoorden|grammar|goed
+Quero mim sentar perto da janela.|Quero mim sentar|Quero me sentar|Wederkerende werkwoorden|grammar|goed
+Eu quero mim ver no espelho.|Eu quero mim ver no espelho|Eu quero me ver no espelho|Voornaamwoorden|grammar|goed
+Quero mim conhecer melhor.|Quero mim conhecer melhor|Quero me conhecer melhor|Voornaamwoorden|grammar|goed
+Ontem eu vai ao mercado.|Ontem eu vai ao mercado|Ontem eu fui ao mercado|Pretérito perfeito|conjugation|goed
+Eu tenho dois irmão.|dois irmão|dois irmãos|Meervoud|grammar|goed
+Nós vai viajar em julho.|Nós vai viajar|Nós vamos viajar|Werkwoordsvervoeging|conjugation|goed
+Eu gosto de esse filme.|Eu gosto de esse filme|Eu gosto desse filme|Contracties|preposition|goed
+Você pode me liga depois?|Você pode me liga depois|Você pode me ligar depois|Infinitief|conjugation|goed

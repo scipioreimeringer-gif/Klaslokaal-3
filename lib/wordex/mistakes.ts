@@ -7,6 +7,7 @@ import {errorsOf, type ErrorItem} from '../analysis/core.ts';
 import {normAnswer} from '../answers.ts';
 import {diffSpan, notAnError, sameWords} from '../exercise.ts';
 import {needsLesson} from '../guess.ts';
+import {oddSentence} from '../oddSentence.ts';
 import {mistakeFocus, NOT_GRAMMAR, termKeys} from '../grammarFocus.ts';
 import {posOf} from '../vocab/forms.ts';
 import {verbOf, type Word} from './plan.ts';
@@ -246,7 +247,7 @@ export const keptMistakes = (reports: {lesson_date: string; final: unknown}[], l
  *  no mistake (we for wij, a comma), each one once. v221: nor something only the lesson could tell (chamá-lo for chamá-los). */
 export function ownMistakes(reports: {id: string; final: unknown}[], lang: string): {key: string; original: string; corrected: string; why?: string; said?: string}[] {
   const seen = new Set<string>();
-  return reports.flatMap(r => errorsOf(r.final as Parameters<typeof errorsOf>[0]).filter(e => e.status !== 'rejected' && !e.later && e.original && e.corrected && (e.status === 'approved' || !!e.edited || e.certainty === 'certain' && e.kind === 'error') && !notAnError(e.original, e.corrected, lang) && !needsLesson({...e, category: [e.rule, e.category].join(' ')}, lang))
+  return reports.flatMap(r => errorsOf(r.final as Parameters<typeof errorsOf>[0]).filter(e => e.status !== 'rejected' && !e.later && e.original && e.corrected && (e.status === 'approved' || !!e.edited || e.certainty === 'certain' && e.kind === 'error') && !notAnError(e.original, e.corrected, lang) && !oddSentence(e, lang) /* v234 */ && !needsLesson({...e, category: [e.rule, e.category].join(' ')}, lang))
     .map(e => ({key: `err:${r.id}:${e.id}`.slice(0, 200), original: e.original, corrected: e.corrected, why: e.why, ...(e.said ? {said: e.said} : {})}))).filter(e => { const k = (e.original + '|' + e.corrected).toLowerCase(); return seen.has(k) ? false : !!seen.add(k); });
 }
 /** The same for teacher and learner: both may read the published reports. Without them the exercises work as before. */

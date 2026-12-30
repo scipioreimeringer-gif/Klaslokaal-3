@@ -25,6 +25,7 @@ export const ChunkSchema = z.object({
     why: z.string().describe('one short reason, max 15 words, in the explanation language'),
     word: z.string().describe('for word_choice/article/preposition/missing_word: the correct word or expression the student needed (with article for nouns; an expression complete with its preposition or negation), else empty'),
     word_en: z.string().describe('English meaning of \word\, else empty'),
+    odd: z.boolean().describe('true when the student\'s sentence, even with the mistake corrected, is no good sentence to practise with: a native speaker would not say it like that, it makes no sense, or it is broken off; else false'), // v234
   })).describe('ALL reliably recognisable mistakes of the student in this part (max 60), each mistake once per line; style remarks max 10'),
   covered: z.array(z.object({topic: z.string().nullable(), label: z.string()})).describe('max 6: topics the teacher explained or practised in this part'),
   positives: z.array(z.object({utterance_id: z.string(), note: z.string()})).describe('max 3: strong or correct student utterances worth praising'),
@@ -140,6 +141,7 @@ export async function runPipeline(ctx: Context, ask: Ask, store: Store): Promise
       'The teacher (DOCENT) often says wrong sentences ON PURPOSE as an example, or corrects the student: never register those as student mistakes. When the teacher corrects a student line, use that correction as extra evidence for "corrected". When the student repeats the teacher\'s correction correctly, that is a positive, not a mistake.',
       ...(alone ? ['ONLY the student was recorded: the teacher\'s questions, corrections and explanations are missing. A line may answer a question you cannot see: when a short, elliptic or odd line could be correct as a reply, do NOT register it; when the intended meaning is unclear without the teacher, use certainty "uncertain". Never guess what the teacher said or taught.',
         'covered: only topics the student clearly practised in several lines. new_words: only words the student asked about, struggled with or used wrongly (status "difficult"), or clearly practised (status "practised"); never "introduced". A sentence the student repeats right after an own mistake in corrected form is a self_correction. A line may be the teacher\'s voice heard through the student\'s speakers: ignore lines that clearly are a teacher speaking.'] : []),
+      `odd: read the student's whole sentence again with your correction in it, as a native speaker who was not in the lesson. odd=true when it still makes no sense or nobody would say it (e.g. "Quero me ver hoje": wanting to see yourself, while somebody else was meant), when it is broken off or a loose piece without meaning, or when it only works together with the previous line. Everyday, simple or informal sentences are fine: odd=false. A mistake in an odd sentence is still registered.`, // v234
       'Lines starting with [onduidelijk] were hard to hear: at most certainty "uncertain".',
       `"why": one short reason (max 15 words) in ${explainIn}. Keep everything else compact. Lines marked as context must not be analysed.`,
       'Pronunciation only when the transcript makes it unmistakable (e.g. the transcriber clearly wrote another word); never guess from spelling.',
@@ -167,7 +169,7 @@ export async function runPipeline(ctx: Context, ask: Ask, store: Store): Promise
           }
           const raw: RawChunk = {
             errors: r.errors.slice(0, 120).map(e => ({utterance_id: e.utterance_id, original: e.original, corrected: e.corrected, category: e.category, topic_id: e.topic ? toId.get(e.topic) || null : null, kind: e.kind, certainty: e.certainty,
-              type: e.type as RawChunk['errors'][number]['type'], why: e.why, word: e.word, word_en: e.word_en}))
+              type: e.type as RawChunk['errors'][number]['type'], why: e.why, word: e.word, word_en: e.word_en, ...(e.odd ? {odd: true} : {})}))
               .filter(e => c.ids.includes(e.utterance_id)), // never count context lines twice
             covered: r.covered.slice(0, 6).map(x => ({topic_id: x.topic ? toId.get(x.topic) || null : null, label: x.label})),
             positives: r.positives.slice(0, 6).filter(p => c.ids.includes(p.utterance_id)), new_words: r.new_words.slice(0, 16),

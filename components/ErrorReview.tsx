@@ -31,6 +31,7 @@ function Row({e, teacher, onChange}: {e: ErrorItem; teacher: boolean; onChange?:
       {e.certainty === 'uncertain' && <span className="tag uncertain">{tt('onzeker')}</span>}
       {e.kind === 'slip' && <span className="tag">{tt('verspreking')}</span>}
       {teacher && e.later && <span className="tag">{tt('voor later')}</span>}
+      {teacher && e.odd && !e.edited && <span className="tag uncertain" title={tt('Deze zin klinkt niet natuurlijk. Hij komt niet terug in de oefeningen, tenzij je hem verbetert.')}>{tt('rare zin, wordt niet geoefend')}</span>}
       {teacher && <span className={'er-status s-' + e.status}>{e.status === 'approved' ? tt('Goedgekeurd') : rejected ? tt('Verwijderd') : tt('Te controleren')}</span>}
     </div>
     {teacher && onChange && (edit ? <div className="er-edit">

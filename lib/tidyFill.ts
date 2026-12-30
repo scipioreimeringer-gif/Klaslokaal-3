@@ -58,15 +58,20 @@ export function tidyFill<T extends Fill>(q: T, lang: string, tr: (k: string) => 
 
 /* ------------------------------------------------------------------ gate for new and stored questions */
 // "Quero me ver hoje": the learner wants to see themselves. Only with verbs that you do to somebody else.
+// v234: also halfway a sentence ("Hoje eu quero me ver") and with the pronoun at the end (verme, ver-me). "Ela queria me ver" is good:
+// a form that is also he or she only counts at the start or after "eu" / "yo".
+const V = {pt: 'ver|ouvir|ajudar|visitar|convidar|conhecer|buscar|esperar|ligar|chamar|acompanhar|escutar', es: 'ver|oír|ayudar|visitar|invitar|conocer|buscar|esperar|llamar|acompañar|escuchar'};
 const SELF: Record<string, RegExp> = {
-  pt: /^(?:eu )?(?:quero|vou|posso|preciso|devo|gostaria de|queria) me (?:ver|ouvir|ajudar|visitar|convidar|conhecer|buscar|esperar|ligar|chamar|acompanhar|escutar)(?: |$)/,
-  es: /^(?:yo )?(?:quiero|voy a|puedo|necesito|debo|quería) me (?:ver|oír|ayudar|visitar|invitar|conocer|buscar|esperar|llamar|acompañar|escuchar)(?: |$)/,
-  fr: /^je (?:veux|vais|peux|dois|voudrais) me (?:voir|entendre|aider|visiter|inviter|connaître|chercher|attendre|appeler|accompagner|écouter)(?: |$)/,
-  nl: /^ik (?:wil|ga|kan|moet|mag|zal) (?:me|mij) (?:\S+ )?(?:zien|horen|helpen|bezoeken|uitnodigen|kennen|ophalen|bellen|begeleiden)(?: |$)/,
-  en: /^i (?:want to|will|can|must|need to|am going to) (?:see|hear|help|visit|invite|know|call|wait for) me(?: |$)/,
-  de: /^ich (?:will|werde|kann|muss|möchte) (?:mich|mir) (?:\S+ )?(?:sehen|hören|helfen|besuchen|einladen|kennenlernen|abholen|anrufen|begleiten)(?: |$)/,
+  pt: new RegExp(`(?:(?:^|.* )(?:quero|vou|posso|preciso|devo)|(?:^|.* eu |^eu )(?:gostaria de|queria)) (?:me (?:${V.pt})|(?:${V.pt})-me)(?= |$)`),
+  es: new RegExp(`(?:(?:^|.* )(?:quiero|voy a|puedo|necesito|debo)|(?:^|.* yo |^yo )quería) (?:me (?:${V.es})|(?:${V.es})me)(?= |$)`),
+  fr: /(?:^|.* )je (?:veux|vais|peux|dois|voudrais) me (?:voir|entendre|aider|visiter|inviter|connaître|chercher|attendre|appeler|accompagner|écouter)(?= |$)/,
+  nl: /(?:^|.* )(?:ik (?:wil|ga|kan|moet|mag|zal)|(?:wil|ga|kan|moet|mag|zal) ik) (?:me|mij) (?:(?:morgen|negen|zeven|gisteren|heden|(?!en |te |dat |die |und |dass |zu |\S+en )\S+) ){0,3}(?:zien|horen|helpen|bezoeken|uitnodigen|kennen|ophalen|bellen|begeleiden)(?= |$)/,
+  en: /(?:^|.* )i (?:want to|will|can|must|need to|am going to) (?:see|hear|help|visit|invite|know|call|wait for) me(?= |$)/,
+  de: /(?:^|.* )(?:ich (?:will|werde|kann|muss|möchte)|(?:will|werde|kann|muss|möchte) ich) (?:mich|mir) (?:(?:morgen|negen|zeven|gisteren|heden|(?!en |te |dat |die |und |dass |zu |\S+en )\S+) ){0,3}(?:sehen|hören|helfen|besuchen|einladen|kennenlernen|abholen|anrufen|begleiten)(?= |$)/,
 };
-export const aboutSelf = (sentence: string, lang: string) => !!SELF[tag(lang)]?.test(normAnswer(sentence));
+/** In the mirror, in a photo, free of something, know myself better: that can be said. */
+const FINE = /spiegel|mirror|espelho|espejo|miroir|foto|photo|vídeo|video|livre|libre|obrigad|obligad|melhor|mejor|mieux|besser|better|(?:^| )(?:como|comme|als|as|bem|bien|bonit[oa]|guap[oa])(?: |$)/;
+export const aboutSelf = (sentence: string, lang: string) => { const s = normAnswer(sentence); return !!SELF[tag(lang)]?.test(s) && !FINE.test(s); };
 
 // small words that belong to one language only
 const OWN: Record<string, string> = {

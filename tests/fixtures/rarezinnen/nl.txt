@@ -1,0 +1,19 @@
+# Nagemaakte les: zelfde opzet als pt.txt
+Ik wil ik zien vandaag.|Ik wil ik zien|Ik wil me zien|Voornaamwoorden|grammar|raar
+Morgen ga ik mij bellen om negen uur.|Morgen ga ik mij bellen om negen uur|Morgen ga ik mij om negen uur bellen|Woordvolgorde|word_order|raar
+Vandaag moet ik mij helpen met verhuizen.|moet ik mij helpen met verhuizen|moet ik mij helpen verhuizen|Voorzetsels|preposition|raar
+Ik ik heb gisteren naar huis gegaan.|Ik ik heb gisteren naar huis gegaan|Ik ik ben gisteren naar huis gegaan|Hebben of zijn|conjugation|raar
+Ik blijf thuis want omdat.|Ik blijf thuis want omdat|Ik blijf thuis omdat|Voegwoorden|grammar|raar
+De kaas heeft gisteren naar school gegaan.|De kaas heeft gisteren naar school gegaan|De kaas is gisteren naar school gegaan|Hebben of zijn|conjugation|ai
+Ik drink elke dag een fiets koud.|een fiets koud|een koude fiets|Bijvoeglijk naamwoord|grammar|ai
+Ik wil mij laat helpen door de buurman.|Ik wil mij laat helpen|Ik wil mij laten helpen|Infinitief|conjugation|goed
+Ik wil me wast voor het eten.|Ik wil me wast|Ik wil me wassen|Infinitief|conjugation|goed
+Wil jij mij morgen helpt?|Wil jij mij morgen helpt|Wil jij mij morgen helpen|Infinitief|conjugation|goed
+Hij wil mij morgen ziet.|Hij wil mij morgen ziet|Hij wil mij morgen zien|Infinitief|conjugation|goed
+Ik denk dat dat kind is ziek.|Ik denk dat dat kind is ziek|Ik denk dat dat kind ziek is|Bijzinnen|word_order|goed
+Gisteren ik ging naar de markt.|Gisteren ik ging naar de markt|Gisteren ging ik naar de markt|Inversie|word_order|goed
+Ik heb gisteren naar school gegaan.|Ik heb gisteren naar school gegaan|Ik ben gisteren naar school gegaan|Hebben of zijn|conjugation|goed
+Zij werken elke dag, maar hij werken nooit.|hij werken nooit|hij werkt nooit|Werkwoordsvervoeging|conjugation|goed
+Ik heb een mooi auto gekocht.|een mooi auto|een mooie auto|Bijvoeglijk naamwoord|grammar|goed
+Hij is groter als mij.|Hij is groter als mij|Hij is groter dan ik|Vergrotende trap|grammar|goed
+Ik wacht aan de bus.|Ik wacht aan de bus|Ik wacht op de bus|Voorzetsels|preposition|goed
