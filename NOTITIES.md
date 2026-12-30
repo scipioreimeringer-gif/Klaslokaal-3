@@ -605,3 +605,9 @@ Wens eigenaar: meldingen voor een les die eraan komt, om een les te plannen en v
   (onderaan) hebben alle velden op een telefoon nu minstens 16px. Maak velden dus niet kleiner; overloop niet verbergen maar oplossen.
 - `lib/sideSwipe.ts`: vegen vanaf de linkerrand (36px) opent het menu, terugvegen sluit het. Alleen waar `.menu-btn` zichtbaar is, dus
   niet in de oefenmodus (v223) en niet in het klaslokaal. De pagina's zitten in de iPhone-app: na een wijziging is een nieuwe build nodig.
+
+## v227 — Oefenen simpel (wens eigenaar 30 december 2026)
+- Op Oefenen staan alleen nog de dagelijkse oefeningen en de oefeningen die klaarstaan. Open huiswerk staat er alleen als het er is. "Voor jou klaar"
+  (`components/ForYou.tsx`) is weg; "Zelf oefeningen laten maken" staat niet meer op de pagina.
+- Een knop "Oefenen" bij één onderwerp (Voortgang, les, leerlijn) gebruikt nog `?onderwerp=` en opent die oefeningen alleen, met "Terug naar Oefenen".
+- Alle kaarten zijn even breed, ook als de laatste alleen op een rij staat. Geen SQL, geen AI, niets verwijderd uit de database.

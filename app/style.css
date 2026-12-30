@@ -1426,8 +1426,6 @@ div.drill-result.correct{background:#e9f7ef}div.drill-result.accent{background:#
 .fold-stats[open]{padding-bottom:16px}
 .soft-note{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:13.5px}
 .next-topics{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);margin-top:2px}
-.oef-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:14px;margin-bottom:14px;align-items:start}
-@media(max-width:900px){.oef-top{grid-template-columns:1fr}}
 .hub-tabs{display:flex;gap:4px;margin-bottom:10px;flex-wrap:wrap}
 .hub-tabs button{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--panel,#fff);border-radius:999px;padding:7px 14px;font:inherit;font-weight:650;font-size:13.5px;cursor:pointer;color:inherit}
 .hub-tabs button.active{background:var(--mint-200,#cdf3e6);border-color:transparent;color:var(--petrol-900,#0b3640)}
@@ -1580,7 +1578,6 @@ a.sd-card:hover{box-shadow:0 4px 14px rgba(21,37,51,.09)}
 .fy-txt{display:flex;flex-direction:column;min-width:0;flex:1}.fy-txt b{font-size:13.5px}.fy-txt small{font-size:12px;color:var(--muted)}
 .fy-go{font-size:20px;color:var(--muted)}
 .fy-mix{margin-top:auto;justify-self:stretch;justify-content:center}
-.oef-top{margin-bottom:12px}
 /* games grid: one accent per game, equal heights, whole card clickable */
 .games-card .game-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;align-items:stretch}
 .games-card .game-tile{height:100%;display:grid;align-content:start;gap:4px;text-align:left;padding:14px;border-radius:14px;border:1px solid var(--line);background:var(--tb,#fff);transition:transform .12s,box-shadow .12s}
@@ -2809,7 +2806,8 @@ html body .mat .mat-sub{margin:6px 0 10px;font-family:var(--font-sans),sans-seri
 .oef-badge{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:15px;color:#fff;background:linear-gradient(135deg,#0f9a90,#0b6f7a)}.oef-self .oef-badge{background:linear-gradient(135deg,#7b6be0,#5546b8)}
 .oef-line{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}.oef-line p{margin:0}.oef-line>:last-child{margin-left:auto}
 html body .oef-choose .gt-h{margin:16px 0 8px;font-family:var(--font-sans),sans-serif;font-size:15px;font-weight:600;color:var(--ink-2)}
-.oef-choose .game-grid{grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.oef-choose .game-grid{grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}/* v227: every tile the same width, also the last one */
+.oef-back{display:inline-flex;align-items:center;gap:6px;min-height:44px}.sd-daily+.rem,.sd-daily+.rem-open{margin-top:12px}
 .games-card.oef-choose .game-tile{--tc:var(--tone-teal);--tb:var(--tone-teal-bg);position:relative;overflow:hidden;grid-template-rows:auto auto 1fr auto;gap:3px;min-height:168px;padding:16px;border:1.5px solid color-mix(in srgb,var(--tc) 22%,#fff);border-radius:18px;background:linear-gradient(150deg,var(--tb),#fff 130%);box-shadow:none;font:inherit;cursor:pointer}
 .games-card.oef-choose .game-tile::after{content:'';position:absolute;right:-34px;top:-34px;width:112px;height:112px;border-radius:50%;background:var(--tc);opacity:.09;transition:transform .25s}
 .games-card.oef-choose .gt-flashcards,.games-card.oef-choose .gt-conjugate{--tc:var(--tone-violet);--tb:var(--tone-violet-bg)}.games-card.oef-choose .gt-quiz,.games-card.oef-choose .gt-sentence{--tc:var(--tone-blue);--tb:var(--tone-blue-bg)}
@@ -2821,7 +2819,7 @@ html body .oef-choose .gt-h{margin:16px 0 8px;font-family:var(--font-sans),sans-
 .games-card.oef-choose .game-tile:not(:disabled):hover{transform:translateY(-3px);border-color:var(--tc);box-shadow:0 10px 24px color-mix(in srgb,var(--tc) 22%,transparent)}.oef-choose .game-tile:not(:disabled):hover .gt-ic{transform:rotate(-6deg)}.oef-choose .game-tile:not(:disabled):hover::after{transform:translate(-10px,10px)}
 .oef-choose .game-tile:focus-visible{outline:3px solid var(--tc);outline-offset:2px}.games-card.oef-choose .game-tile:disabled{cursor:default}
 .oef-self .hw-head{display:none}
-@media(max-width:640px){.oef-choose,.oef-self{padding:14px}.oef-head{flex-wrap:wrap;align-items:flex-start;gap:8px 10px}.oef-head>div{flex:1 1 calc(100% - 60px)}html body .oef-head h2{font-size:19px}.oef-head>.tag{margin-left:56px}.oef-choose .game-tile:last-child:nth-child(odd){grid-column:1/-1}.oef-choose .game-grid{grid-template-columns:1fr 1fr;gap:10px}.games-card.oef-choose .game-tile{min-height:0;padding:12px}.oef-choose .game-tile b{font-size:15.5px;overflow-wrap:anywhere}.gt-ic{width:40px;height:40px;margin-bottom:4px}}
+@media(max-width:640px){.oef-choose,.oef-self{padding:14px}.oef-head{flex-wrap:wrap;align-items:flex-start;gap:8px 10px}.oef-head>div{flex:1 1 calc(100% - 60px)}html body .oef-head h2{font-size:19px}.oef-head>.tag{margin-left:56px}.oef-choose .game-grid{grid-template-columns:1fr 1fr;gap:10px}.games-card.oef-choose .game-tile{min-height:0;padding:12px}.oef-choose .game-tile b{font-size:15.5px;overflow-wrap:anywhere}.gt-ic{width:40px;height:40px;margin-bottom:4px}}
 @media(prefers-reduced-motion:reduce){.gt-ic,.games-card.oef-choose .game-tile::after{transition:none}.oef-choose .game-tile:not(:disabled):hover,.oef-choose .game-tile:not(:disabled):hover .gt-ic,.oef-choose .game-tile:not(:disabled):hover::after{transform:none}}
 /* === v198: dashboard of the learner: today's exercises first and big, next lesson beside it, four figures below === */
 .student-home{gap:16px}.student-home .ov-top{grid-template-columns:minmax(0,1.75fr) minmax(280px,1fr);gap:16px}
