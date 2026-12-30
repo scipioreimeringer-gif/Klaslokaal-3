@@ -731,6 +731,16 @@ Wens eigenaar: meldingen voor een les die eraan komt, om een les te plannen en v
 - Een nieuwe pagina komt zacht op, het vakje in de onderbalk schuift mee, en een draaicirkel verschijnt pas na 0,3 seconde. Wie op de telefoon "Verminder beweging" aan heeft, krijgt geen beweging.
 - Geen SQL en geen AI. De iPhone-app heeft een nieuwe build nodig.
 
+## v239 — Zien hoeveel je aan een leerling hebt verdiend (wens eigenaar 30 december 2026)
+
+- Op de leerlingpagina van de docent (Overzicht) staat naast lessen, woorden, huiswerk en laatste les nu ook "verdiend". De leerling krijgt dit niet te zien.
+- Het is de waarde van alle gegeven lessen, vanaf de eerste les, met dezelfde regels als "Lessen gegeven" bij Betalingen (`earnedFrom` in `lib/finance.ts`): eigen prijs van de les, anders de vaste prijs, of het deel van het pakket. Geannuleerde lessen tellen niet mee. Het is dus niet hetzelfde als ontvangen geld.
+- Lessen zonder prijs worden genoemd ("2 zonder prijs"). Broers en zussen hebben samen les: daar staat het bedrag van allebei, met "samen met ...".
+- Zijn de bedragen op het startscherm verborgen, dan staat er "•••"; een tik laat het bedrag zien.
+- Lessen via Preply tellen niet mee: die zijn niet aan een leerling gekoppeld, alleen aan een naam.
+- Geen SQL en geen AI. De iPhone-app heeft een nieuwe build nodig.
+- Test: `tests/unit/v239.test.mjs`.
+
 ## v240 — Woordenlijst en kladblok in het canvas (wens eigenaar 30 december 2026)
 
 - Nieuwe woorden komen niet meer uit de opname (het lesverslag), maar uit het canvas. Het verslag merkt bekende woorden nog wel als moeilijk. Oudere verslagen (lessen tot en met 30 december, `NO_RECORDED_WORDS` in `lib/vocab/unit.ts`) blijven hun woorden tonen, en bestaande woordenlijsten veranderen niet.

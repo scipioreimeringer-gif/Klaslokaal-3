@@ -35,7 +35,7 @@ type Progress=Bundle['progress'];
 
 
 /** v39: the key facts in one compact row (always visible above the tabs): 4 small stat cards + focus points. */
-export function FactsBar({p,focus}:{p:Progress;focus:string[]}){
+export function FactsBar({p,focus,children}:{p:Progress;focus:string[];/** v239: one more figure */children?:React.ReactNode}){
  const open=Math.max(0,p.homeworkPublished-p.homeworkDone);
  const last=p.lastLesson?new Date(p.lastLesson+'T12:00:00').toLocaleDateString(locale(),{day:'numeric',month:'short'}):'—';
  const facts:[typeof BookOpenCheck,React.ReactNode,string,string][]=[
@@ -45,7 +45,7 @@ export function FactsBar({p,focus}:{p:Progress;focus:string[]}){
   [Clock3,last,t("laatste les"),p.lastLesson?t("opgeslagen"):t("nog geen les")],
  ];
  return <div className="facts">
-  <div className="facts-grid">{facts.map(([Icon,v,l,tip],i)=><div key={i} className="fact" title={tip}><Icon size={15} aria-hidden/><strong>{v}</strong><span>{l}</span></div>)}</div>
+  <div className="facts-grid">{facts.map(([Icon,v,l,tip],i)=><div key={i} className="fact" title={tip}><Icon size={15} aria-hidden/><strong>{v}</strong><span>{l}</span></div>)}{children}</div>
   {!!focus.length&&<p className="facts-focus"><Target size={14} aria-hidden/> <b>{t("Aandachtspunten:")}</b> {focus.join(' · ')}</p>}
  </div>
 }
@@ -155,7 +155,7 @@ export function normalizeTab(t:string|null|undefined,viewer:'teacher'|'student')
  if(viewer==='student'&&(x==='prive'||x==='geheugen'||x==='resultaten'))return 'overzicht';
  const {main,more}=workspaceTabs(viewer);return [...main,...more].some(d=>d[0]===x)?x as Tab:'overzicht';
 }
-export function StudentWorkspace({studentId,viewer,intro,planned,student,initialTab,teacherName=''}:{teacherName?:string;studentId:string;viewer:'teacher'|'student';intro?:React.ReactNode;/** v230: the planned lessons (teacher); true = all of them */planned?:(all:boolean)=>React.ReactNode;student?:WsStudent;initialTab?:string|null}){
+export function StudentWorkspace({studentId,viewer,intro,planned,earned,student,initialTab,teacherName=''}:{teacherName?:string;studentId:string;viewer:'teacher'|'student';intro?:React.ReactNode;/** v230: the planned lessons (teacher); true = all of them */planned?:(all:boolean)=>React.ReactNode;/** v239: what the teacher earned (teacher) */earned?:React.ReactNode;student?:WsStudent;initialTab?:string|null}){
  const router=useRouter();const [b,setB]=useState<Bundle|null>(null);const [tab,setTabState]=useState<Tab>('overzicht');const [lesson,setLesson]=useState<string|null>(null);
  const [manage,setManage]=useState(false);
  const setTab=(k:Tab)=>{setTabState(k);setLesson(null)};
@@ -182,7 +182,7 @@ export function StudentWorkspace({studentId,viewer,intro,planned,student,initial
   {!b?<div className="card"><div className="loader small"/></div>:<>
   {b.error&&<div className="notice">{b.error}</div>}
   {tab==='overzicht'&&viewer==='student'&&<StudentDash studentId={studentId} lang={lang} level={ws.level} first={first} from={teacherName} last={cards?.[0]||null} onLesson={openLesson} onTab={setTab}>{intro}</StudentDash>}
-  {tab==='overzicht'&&viewer==='teacher'&&<>{planned?.(false)}<FactsBar p={b.progress} focus={[]}/><div className="grid2"><section className="card"><h3><History size={16}/> {t("Laatste les")}</h3>{cards&&!cards.length&&b.progress.lastLesson?<p className="muted">{t('Laatste les in de agenda: {0}. Van deze les is geen verslag.',niceDate(b.progress.lastLesson))}</p>:<LessonCards cards={cards} viewer={viewer} lang={lang} level={ws.level} onOpen={c=>openLesson(c.key)} limit={1}/>}</section><section className="card"><h3><NotebookPen size={16}/> {t("Recente woorden")}</h3><ul className="chips">{recentWords(b).slice(0,8).map(w=><li key={w.nl}><b>{w.nl}</b>{w.uit?<span> · {w.uit}</span>:null}</li>)}</ul>{recentWords(b).length?<button type="button" className="linklike" onClick={()=>setTab('woorden')}>{t('Alle woorden')}</button>:<p className="muted">{t("Nog geen woorden.")}</p>}</section></div><section className="card"><h3><Sparkles size={16}/> {t("Dagelijkse oefeningen")}</h3><DailyDone studentId={studentId} teacher/><PracticeReview studentId={studentId} onAll={()=>setTab('huiswerk')}/><details className="fold in"><summary><h4>{t('Grammatica en instellingen')}</h4></summary><WordExercises studentId={studentId} lang={lang} earlier={<GrammarChoice studentId={studentId} subject={lang} level={ws.level}/>}/></details></section>{intro}<details className="card fold"><summary><h3><TrendingUp size={16} aria-hidden/> {t('Grafieken')}</h3></summary><TeacherDailyOverview studentId={studentId}/><StudentCharts lessons={b.lessons} given={b.given} vocab={b.vocab}/></details></>}
+  {tab==='overzicht'&&viewer==='teacher'&&<>{planned?.(false)}<FactsBar p={b.progress} focus={[]}>{earned}</FactsBar><div className="grid2"><section className="card"><h3><History size={16}/> {t("Laatste les")}</h3>{cards&&!cards.length&&b.progress.lastLesson?<p className="muted">{t('Laatste les in de agenda: {0}. Van deze les is geen verslag.',niceDate(b.progress.lastLesson))}</p>:<LessonCards cards={cards} viewer={viewer} lang={lang} level={ws.level} onOpen={c=>openLesson(c.key)} limit={1}/>}</section><section className="card"><h3><NotebookPen size={16}/> {t("Recente woorden")}</h3><ul className="chips">{recentWords(b).slice(0,8).map(w=><li key={w.nl}><b>{w.nl}</b>{w.uit?<span> · {w.uit}</span>:null}</li>)}</ul>{recentWords(b).length?<button type="button" className="linklike" onClick={()=>setTab('woorden')}>{t('Alle woorden')}</button>:<p className="muted">{t("Nog geen woorden.")}</p>}</section></div><section className="card"><h3><Sparkles size={16}/> {t("Dagelijkse oefeningen")}</h3><DailyDone studentId={studentId} teacher/><PracticeReview studentId={studentId} onAll={()=>setTab('huiswerk')}/><details className="fold in"><summary><h4>{t('Grammatica en instellingen')}</h4></summary><WordExercises studentId={studentId} lang={lang} earlier={<GrammarChoice studentId={studentId} subject={lang} level={ws.level}/>}/></details></section>{intro}<details className="card fold"><summary><h3><TrendingUp size={16} aria-hidden/> {t('Grafieken')}</h3></summary><TeacherDailyOverview studentId={studentId}/><StudentCharts lessons={b.lessons} given={b.given} vocab={b.vocab}/></details></>}
   {tab==='lessen'&&viewer==='teacher'&&!card&&planned?.(true)}
   {tab==='lessen'&&viewer==='teacher'&&<section className="card">{card?<LessonDetail card={card} studentId={studentId} viewer={viewer} entries={b.lessons} lang={lang} level={ws.level} onBack={()=>setLesson(null)} onHomework={()=>setTab('huiswerk')}/>:<>
    <h3><History size={16} aria-hidden/> {t("Gegeven lessen")}</h3><LessonCards cards={cards} viewer={viewer} lang={lang} level={ws.level} onOpen={c=>openLesson(c.key)}/>
