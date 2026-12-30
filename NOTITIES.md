@@ -703,3 +703,12 @@ Wens eigenaar: meldingen voor een les die eraan komt, om een les te plannen en v
 - Alleen pdf. PowerPoint: Bestand, Opslaan als, PDF.
 - Getest met docent en leerling in twee browservensters met nagemaakte camera's (computer en telefoonformaat), niet in een echte les.
 - Geen SQL en geen AI. De iPhone-app heeft een nieuwe build nodig.
+
+## v236 — Huiswerk waarin de vraag zelf fout was (melding eigenaar 30 december 2026)
+
+- Vijf vragen in "Oefeningen Nederlands A1" (23 december) klopten zelf niet. Oorzaak: tot v163 (26 december) maakte ook het lesverslag huiswerk (`origin = 'ai_analysis'`), zonder één controle. Dat was herkenbaar aan een meerkeuzevraag met twee opties en 12 vragen (3 per soort fout). De huiswerkmaker (`/api/ai/exercises`) controleert wel, maar vier van de vijf fouten had de code daar ook niet zeker tegengehouden.
+- `lib/homework/fair.ts` (geen AI, zes talen): twee goede opties, een antwoord waarmee de zin fout wordt ("zou gaan ik"), een voorwaardelijke vorm op A0/A1, een uitleg over -e bij een antwoord zonder -e (alleen Nederlands), en een verbeterzin waarin alleen een hoofdletter fout is. Zo'n vraag komt niet in nieuw huiswerk. De opdracht aan de AI en de tweede controle noemen deze gevallen ook; er is geen extra aanroep.
+- Huiswerk dat al klaarstaat: bij een vraag over lidwoorden telt "Het" ook goed naast "Dit" (`alsoRight`), en een uitleg die het antwoord tegenspreekt wordt niet getoond. Alleen bij het oude huiswerk zonder controle wordt een onduidelijke vraag overgeslagen (`skipOld`): hij telt niet mee en de docent ziet "Overgeslagen". Zulke vragen komen ook niet meer terug in de dagelijkse oefening.
+- Bewaard huiswerk en bewaarde beoordelingen veranderen niet. De docent kan een oud antwoord zelf goed rekenen met "Beoordeling aanpassen".
+- Test: `tests/unit/v236.test.mjs`. De zes vaste zinnenbanken (4756 zinnen) zijn door dezelfde controle gehaald om vals alarm te vinden. Niet met echte AI getest.
+- Geen SQL. De iPhone-app heeft een nieuwe build nodig.

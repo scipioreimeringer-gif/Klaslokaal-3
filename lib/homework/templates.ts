@@ -3,6 +3,7 @@
 // topics and the memory's error categories). Other languages / unknown topics get the generic template.
 import {ambiguityIssue, gapCount, promptTiles, sameWords, tooClose} from '../exercise.ts';
 import {normAnswer} from '../answers.ts';
+import {unfair} from './fair.ts';
 export type Template = {id: string; type: 'fill_in' | 'conjugate' | 'multiple_choice' | 'correct_error' | 'make_sentence' | 'order'; how: string};
 
 const T: [RegExp, Template][] = [
@@ -68,6 +69,12 @@ export const QUALITY_RULES = [
   'Double-check every answer against the sentence (e.g. Dutch inversion: "Morgen werk jij" — no -t after jij/je when the verb comes first).',
   // v80 (learner feedback): two correct answers and hint/answer mismatches
   'Try every other option and every other natural word in the gap: if it also gives a correct sentence (e.g. "door/naar het park", "de/een appel"), add context that excludes it or put it in accept (multiple_choice: rewrite the item).',
+  // v236 (owner: five wrong questions in one homework)
+  'Read the whole sentence again with the answer filled in: it must be a correct sentence exactly as it stands. A verb of two words never goes in one gap when another word belongs between them ("Als ik tijd had, ___ ik naar huis" cannot be "zou gaan"; right is "zou ik naar huis gaan").',
+  'multiple_choice between whole sentences: the other three are really WRONG. Never two correct sentences that differ only in tense, mood or modal verb ("Ik zou dat niet doen" / "Ik zal dat niet doen"), unless a situation in the prompt decides.',
+  'The gap for a demonstrative (dit/dat, this/that, este/esse …) needs hier/daar or another pointer; otherwise the article is right as well.',
+  'The explanation is about THIS answer and never contradicts it (not "an adjective gets -e" beside "een Engels boek": say why there is no -e here). correct_error: never a sentence where only a capital, comma or accent is wrong.',
+  'A0/A1: no conditional (zou, would, seria …) or subjunctive, unless it is the given topic.',
   'An infinitive in brackets must be EXACTLY the verb whose form is the answer ("(gaan)" → "ga", never "(zijn)" → "ga").',
 ];
 /** How demanding the language is per level — basic grammar at a high level is practised in richer sentences. */
@@ -81,7 +88,7 @@ export function levelStyle(level: string): string {
 }
 
 /** Programmatic quality check of one item (cheap, before any AI review). Returns a reason or '' when fine. */
-export function itemProblem(it: {type: string; prompt: string; options: string[]; answer: string; accept?: string[]}, opts: {open?: boolean; lang?: string; instruction?: string; own?: string[]} = {}): string {
+export function itemProblem(it: {type: string; prompt: string; options: string[]; answer: string; accept?: string[]; explanation?: string}, opts: {open?: boolean; lang?: string; instruction?: string; own?: string[]; /** v236 */ level?: string; topic?: string} = {}): string {
   const p = String(it.prompt || ''), a = String(it.answer || '').trim(), low = (x: string) => x.toLowerCase().replace(/\s+/g, ' ').trim();
   if (p.trim().length < 3 || !a) return 'leeg';
   // v108: the learner's own sentence with a word changed is not a new context (also for open items)
@@ -116,5 +123,5 @@ export function itemProblem(it: {type: string; prompt: string; options: string[]
     if (new Set(o).size !== o.length) return 'dubbele opties';
     if (o.filter(x => x === low(a)).length !== 1) return 'antwoord niet precies één keer tussen de opties';
   }
-  return '';
+  return unfair(it, opts.lang || '', opts); // v236: two right answers, an answer that breaks the sentence, too hard, a contradicting explanation
 }

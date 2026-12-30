@@ -13,5 +13,5 @@ export default function Homework({studentId,teacher,lang='',level}:{studentId:st
  if(name===null)return <section className="card"><div className="loader small"/></section>;
  const first=name.trim().split(/\s+/)[0]||'';
  return teacher?<StudentWork key={studentId} studentId={studentId} name={first||t('je leerling')} lang={lang} level={level}/>
-  :<StudentReady key={studentId} studentId={studentId} first={first} from={(studentLinks.find(l=>l.id===studentId)?.teacher_name||'').trim().split(/\s+/)[0]||''}/>;
+  :<StudentReady key={studentId} studentId={studentId} lang={lang} first={first} from={(studentLinks.find(l=>l.id===studentId)?.teacher_name||'').trim().split(/\s+/)[0]||''}/>;
 }

@@ -63,7 +63,7 @@ export function useWorkLink(ready: boolean, rows: Row[], load: () => Promise<voi
 export const GoneNotice = () => <p className="notice small" role="status">{t('Dit onderdeel bestaat niet meer. Misschien is het verwijderd.')}</p>;
 
 /* ------------------------------------------------------------------ answers */
-export type Line = {n: number; verdict: Verdict; prompt: string; passage?: string; options?: string[]; given: string; correct: string; note?: string; id?: string};
+export type Line = {n: number; verdict: Verdict; prompt: string; passage?: string; options?: string[]; given: string; correct: string; note?: string; id?: string; /** v236 */ skipped?: boolean};
 const OPEN = new Set(['write', 'make_sentence', 'reading']);
 /** The answers of homework or a self-made exercise. */
 export function linesOf(row: Row): Line[] {
@@ -73,7 +73,7 @@ export function linesOf(row: Row): Line[] {
     const it = items[i]; let v: Verdict = a.result;
     // older submissions have no stored result: closed items are judged here like the player does
     if (!v && !OPEN.has(it.type) && !it.open && a.given && it.answer) { const j = judge(a.given, [it.answer, ...(it.accept || [])]); v = j === 'correct' || j === 'accent' ? j : it.type === 'correct_error' || it.type === 'translate' ? null : 'wrong'; }
-    return {n: i, verdict: v, prompt: it.prompt, passage: it.passage || undefined, options: it.type === 'multiple_choice' ? it.options : undefined, given: a.given, correct: v === 'near' && row.session?.details?.items?.[i]?.spelling || it.answer, note: it.explanation};
+    return {n: i, verdict: v, prompt: it.prompt, passage: it.passage || undefined, options: it.type === 'multiple_choice' ? it.options : undefined, given: a.given, ...(a.skipped ? {skipped: true} : {}), correct: v === 'near' && row.session?.details?.items?.[i]?.spelling || it.answer, note: it.explanation};
   });
 }
 const RESULTS = [['correct', 'Goed'], ['near', 'Bijna goed'], ['wrong', 'Fout']] as const;
@@ -86,10 +86,10 @@ export function Answers({lines, onMark}: {lines: Line[]; onMark?: (l: Line, r: '
     {l.passage && <blockquote className="passage">{l.passage}</blockquote>}
     <p className="wk-q"><span className="wk-n">{l.n + 1}.</span> <Gapped text={l.prompt}/></p>
     {!!l.options?.length && <p className="muted small">{l.options.join(' · ')}</p>}
-    <div className="wk-a"><b className="wk-v">{verdictText(l)}</b><span className="wk-given">{l.given || '—'}</span></div>
-    {l.verdict !== 'correct' && l.correct && <p className="wk-right"><small>{l.verdict === 'near' || l.verdict === 'accent' ? t('De juiste spelling is:') : l.verdict === null ? t('Voorbeeldantwoord:') : t('Juist antwoord')+':'}</small> <b>{l.correct}</b></p>}
-    {l.note && l.verdict !== 'correct' && <p className="muted small">{l.note}</p>}
-    {onMark && (edit === l.n ? <div className="wk-mark" role="group" aria-label={t('Beoordeling aanpassen')}>{RESULTS.map(([k, x]) => <button key={k} type="button" disabled={busy} aria-pressed={k === (l.verdict === 'accent' ? 'near' : l.verdict)} onClick={() => void mark(l, k)}>{t(x)}</button>)}</div>
+    <div className="wk-a"><b className="wk-v">{l.skipped ? t('Overgeslagen') : verdictText(l)}</b><span className="wk-given">{l.skipped ? t('Deze vraag klopte niet en telt niet mee.') : l.given || '—'}</span></div>
+    {l.verdict !== 'correct' && l.correct && !l.skipped && <p className="wk-right"><small>{l.verdict === 'near' || l.verdict === 'accent' ? t('De juiste spelling is:') : l.verdict === null ? t('Voorbeeldantwoord:') : t('Juist antwoord')+':'}</small> <b>{l.correct}</b></p>}
+    {l.note && l.verdict !== 'correct' && !l.skipped && <p className="muted small">{l.note}</p>}
+    {onMark && !l.skipped && (edit === l.n ? <div className="wk-mark" role="group" aria-label={t('Beoordeling aanpassen')}>{RESULTS.map(([k, x]) => <button key={k} type="button" disabled={busy} aria-pressed={k === (l.verdict === 'accent' ? 'near' : l.verdict)} onClick={() => void mark(l, k)}>{t(x)}</button>)}</div>
       : <button type="button" className="linklike small" onClick={() => { setErr(''); setEdit(l.n); }}><Pencil size={13} aria-hidden/> {t('Beoordeling aanpassen')}</button>)}
   </li>)}</ol></>;
 }

@@ -6,6 +6,7 @@ import Link from 'next/link';
 import {BookOpen,ArrowRight} from 'lucide-react';
 import {supabase} from '../lib/supabase';
 import {useAuth} from './Auth';
+import {skipOld,type FairItem} from '../lib/homework/fair';
 import {dueIn} from '../lib/homework';
 import {workTitle} from '../lib/work';
 import {answered} from '../lib/nextStep';
@@ -34,11 +35,11 @@ export function useOpenHomework(){
 /** Number of open assignments of the given teacher relations (the menu shows it behind the language). */
 export function HomeworkBadge({ids}:{ids:string[]}){const r=useOpenHomework();const n=(r||[]).filter(x=>ids.includes(x.student_id)).length;return n?<span className="nav-badge" title={t('Huiswerk te doen')} aria-label={t('Huiswerk te doen')+': '+t('{0} open',n)}>{n}</span>:null}
 /** v174: the state of ONE open assignment: number of questions and how many are answered (homework_progress, v170). null = loading. */
-export function useHomeworkState(id:string|undefined){
+export function useHomeworkState(id:string|undefined,lang=''){
  const [x,setX]=useState<{id:string;total:number;done:number}|null>(null);
  useEffect(()=>{const db=supabase();if(!id||!db)return;let off=false;
-  void Promise.all([db.from('assignments').select('items:exercises->items').eq('id',id).maybeSingle(),db.from('homework_progress').select('answers').eq('assignment_id',id).maybeSingle()])
-   .then(([a,p])=>{if(off)return;const items=(a.data as {items?:unknown}|null)?.items,total=Array.isArray(items)?items.length:0;setX({id,total,done:answered((p.data as {answers?:unknown}|null)?.answers,total)})},()=>{if(!off)setX({id,total:0,done:0})});return()=>{off=true}},[id]);
+  void Promise.all([db.from('assignments').select('items:exercises->items,origin').eq('id',id).maybeSingle(),db.from('homework_progress').select('answers').eq('assignment_id',id).maybeSingle()])
+   .then(([a,p])=>{if(off)return;const items=(a.data as {items?:unknown}|null)?.items,total=Array.isArray(items)?items.filter(it=>!skipOld(it as FairItem,lang,(a.data as {origin?:string|null}).origin)).length:0;setX({id,total,done:answered((p.data as {answers?:unknown}|null)?.answers,total)})},()=>{if(!off)setX({id,total:0,done:0})});return()=>{off=true}},[id,lang]);
  return x&&x.id===id?x:null;
 }
 /** When it has to be handed in, in one short text ('' without a date). */

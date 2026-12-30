@@ -95,11 +95,11 @@ export function applyTemplates(blocks: Block[]): Block[] {
 }
 
 /** v66: drop items that break the quality rules (answer in brackets, ambiguous options, duplicates …). */
-export function cleanItems<T extends GenItem>(items: T[], open = false, lang = '', instruction = '', own: string[] = []): {kept: T[]; dropped: {item: T; why: string}[]} {
+export function cleanItems<T extends GenItem>(items: T[], open = false, lang = '', instruction = '', own: string[] = [], more: {level?: string; topic?: string} = {}): {kept: T[]; dropped: {item: T; why: string}[]} {
   const kept: T[] = [], dropped: {item: T; why: string}[] = [], seen = new Set<string>();
   for (const it of items) {
     const key = String(it.prompt || '').trim().toLowerCase();
-    const why = seen.has(key) ? 'dubbel' : itemProblem({...it, options: it.options || []}, {open, lang, instruction, own});
+    const why = seen.has(key) ? 'dubbel' : itemProblem({...it, options: it.options || []}, {...more, open, lang, instruction, own});
     if (why) dropped.push({item: it, why}); else { kept.push(it.type === 'fill_in' ? {...it, prompt: tidyFill({kind: 'fill', prompt: it.prompt, answers: [it.answer]}, lang).prompt} : it); seen.add(key); } // v233: no word in brackets that stands in the sentence already
   }
   return {kept, dropped};

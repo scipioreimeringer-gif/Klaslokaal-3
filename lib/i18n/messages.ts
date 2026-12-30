@@ -1,6 +1,10 @@
 // Interface translations. Key = Dutch source text. Row = [English, Português (Brasil), Español, Français, Deutsch].
 // Placeholders {0}, {1} must appear in every translation. Checked by tests/unit/i18n.test.mjs.
 export const M: Record<string, [string, string, string, string, string]> = {
+ // v236: an old homework question that was wrong itself
+ "Overgeslagen": ["Skipped","Pulada","Omitida","Passée","Übersprungen"],
+ "Deze vraag klopte niet en telt niet mee.": ["This question was not right and does not count.","Esta pergunta não estava certa e não conta.","Esta pregunta no era correcta y no cuenta.","Cette question n’était pas correcte et ne compte pas.","Diese Frage stimmte nicht und zählt nicht."],
+ "Deze vraag klopte niet. Je hoeft hem niet te maken.": ["This question was not right. You don’t have to answer it.","Esta pergunta não estava certa. Você não precisa responder.","Esta pregunta no era correcta. No hace falta que la respondas.","Cette question n’était pas correcte. Vous n’avez pas besoin d’y répondre.","Diese Frage stimmte nicht. Du brauchst sie nicht zu beantworten."],
  // v230: the teacher's page of a learner
  "Er staat nog geen les in de agenda.": ["No lesson in the calendar yet.","Ainda não há aula na agenda.","Todavía no hay ninguna clase en la agenda.","Aucun cours dans l’agenda pour le moment.","Es steht noch keine Stunde im Kalender."],
  "Alle {0} geplande lessen": ["All {0} planned lessons","Todas as {0} aulas agendadas","Las {0} clases programadas","Les {0} cours prévus","Alle {0} geplanten Stunden"],

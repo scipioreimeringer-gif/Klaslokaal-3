@@ -26,7 +26,7 @@ type Props={studentId:string;lang:string;level?:string|null;first?:string;/** th
 export function StudentDash({studentId,lang,level,first,from,last,onLesson,onTab,children}:Props){
  const {d,err}=useStats([studentId]);const hw=useOpenHomework();const day=useDayRoute(studentId,lang,level);const [figures,setFigures]=useState(false);
  const open=useMemo(()=>byDue((hw||[]).filter(x=>x.student_id===studentId)),[hw,studentId]);const voc=d?vocabStats(d.vocab,'all'):null;
- const busy=useHomeworkState(open[0]?.id);
+ const busy=useHomeworkState(open[0]?.id,lang);
  const input={homework:open.length,daily:day.state==='wait'?'open' as const:day.state,due:voc?.review||0,lesson:!!last,words:voc?.total||0};
  const big=nextStep(input),q=encodeURIComponent(studentId);
  const ready=hw!==null&&(big==='homework'||day.state!=='wait'&&(big==='daily'||!!d||!!err));

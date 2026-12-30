@@ -27,6 +27,7 @@ import {nearAnswer} from '../lib/nearly';
 import {practisable} from '../lib/vocab/unit';
 import {PrepLoader} from './PrepLoader';
 import {useMoved, useSeen, Waiting} from './PracticeMode';
+import {fairItem,skipOld} from '../lib/homework/fair';
 import {buildDaily,checkAnswer,streakOf,summaryOf,type DailySet,type HwItem,type ItemState,type Mistake,type Question,type Word} from '../lib/daily';
 import {loadBank} from '../lib/wordbank';
 
@@ -50,7 +51,7 @@ export function useDaily(studentId: string, level?: string | null, lang?: string
     const [v, s, a, st, ps, mf, fk, allP] = await Promise.all([
       db.from('vocab_items').select('*').eq('student_id', studentId), // v106: + the spaced-repetition fields (present only after v106.sql)
       db.rpc('student_lesson_summaries', {sid: studentId}),
-      db.from('assignments').select('id,title,exercises,published_at').eq('student_id', studentId).not('published_at', 'is', null),
+      db.from('assignments').select('id,title,exercises,published_at,origin').eq('student_id', studentId).not('published_at', 'is', null),
       db.from('practice_items').select('item_key,streak,wrong_count,due_at,last_practiced_at').eq('student_id', studentId),
       db.from('practice_sessions').select('created_at,score,total,details').eq('student_id', studentId).eq('kind', 'daily').order('created_at', {ascending: false}).limit(120),
       db.rpc('memory_focus', {sid: studentId}),
@@ -68,9 +69,10 @@ export function useDaily(studentId: string, level?: string | null, lang?: string
     const mistakes: Mistake[] = ((s.data || []) as {id: string; lesson_date: string; final: unknown}[]).flatMap(r =>
       errorsOf(r.final as never).filter(e => e.status !== 'rejected' && !e.later && e.original && e.corrected && !NOT_GRAMMAR.has(e.category_key) && !oddSentence({...e, said: undefined}, lang || '') /* v234 */ && !needsLesson({...e, category: [e.rule, e.category].join(' '), said: undefined /* not shown here */}, lang || '')) // v56: reports are published without approval; only errors the teacher removed are left out
         .map(e => ({key: `err:${r.id}:${e.id}`.slice(0, 200), original: e.original, corrected: e.corrected, why: e.why, type: e.type, label: e.category, repeats: weight(e.category_key, e.repeats || 1), lesson_date: r.lesson_date})));
-    const homework: HwItem[] = ((a.data || []) as {id: string; title: string; exercises: {items?: {type: string; prompt: string; options?: string[]; answer?: string; accept?: string[]; explanation?: string}[]} | null}[])
+    const homework: HwItem[] = ((a.data || []) as {id: string; title: string; origin?: string | null; exercises: {items?: {type: string; prompt: string; options?: string[]; answer?: string; accept?: string[]; explanation?: string}[]} | null}[])
       .flatMap(x => (x.exercises?.items || []).map((it, i) => ({it, i, x})))
       .filter(({it}) => ['multiple_choice', 'fill_in', 'conjugate', 'translate'].includes(it.type) && (it.answer || '').trim() && it.prompt)
+      .filter(({it, x}) => !skipOld({...it, answer: it.answer!}, lang || '', x.origin)).map(({it, i, x}) => ({it: fairItem({...it, answer: it.answer!}, lang || ''), i, x})) // v236
       .map(({it, i, x}) => ({key: `hw:${x.id}:${i}`, type: it.type, prompt: it.prompt, options: it.options || [], answer: it.answer!.trim(), accept: it.accept || [], explanation: it.explanation || '', label: x.title.slice(0, 60)}));
     const words = withMeaning(practisable(((v.data || []) as (Word & {source?: string | null})[]).filter(w => !foreign.has(w.id)), lang).filter(w => w.translation || gl.glosses[w.id]), gl, level); // v95: A1 translation, from A2 meaning
     const sessions = (ps.error ? [] : ps.data || []) as Session[];
