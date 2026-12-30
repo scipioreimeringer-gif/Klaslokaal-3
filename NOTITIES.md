@@ -603,7 +603,7 @@ Wens eigenaar: meldingen voor een les die eraan komt, om een les te plannen en v
 ## v224 — De pagina past op het iPhone-scherm, menu open met een veeg (wens eigenaar 29 december 2026)
 - iOS zoomt in op een veld met letters kleiner dan 16px en blijft daarna ingezoomd: de pagina schuift dan opzij. In `app/style.css`
   (onderaan) hebben alle velden op een telefoon nu minstens 16px. Maak velden dus niet kleiner; overloop niet verbergen maar oplossen.
-- `lib/sideSwipe.ts`: vegen vanaf de linkerrand (36px) opent het menu, terugvegen sluit het. Alleen waar `.menu-btn` zichtbaar is, dus
+- `lib/sideSwipe.ts`: vegen vanaf de linkerrand (36px) opent het menu, terugvegen sluit het. Alleen waar de balk beneden (`.bottomnav`, v228) zichtbaar is, dus
   niet in de oefenmodus (v223) en niet in het klaslokaal. De pagina's zitten in de iPhone-app: na een wijziging is een nieuwe build nodig.
 
 ## v225 — Kort beginscherm in de iPhone-app (wens eigenaar 29 december 2026)
@@ -629,3 +629,12 @@ Wens eigenaar: meldingen voor een les die eraan komt, om een les te plannen en v
   (`components/ForYou.tsx`) is weg; "Zelf oefeningen laten maken" staat niet meer op de pagina.
 - Een knop "Oefenen" bij één onderwerp (Voortgang, les, leerlijn) gebruikt nog `?onderwerp=` en opent die oefeningen alleen, met "Terug naar Oefenen".
 - Alle kaarten zijn even breed, ook als de laatste alleen op een rij staat. Geen SQL, geen AI, niets verwijderd uit de database.
+
+## v228 — Eén menu op de telefoon (wens eigenaar 30 december 2026)
+
+- Op een telefoon stonden twee menu's: een knop linksboven en de balk beneden. Alleen de balk beneden is er nog. Linksboven staat het logo (naar Overzicht).
+- Leerling: Overzicht, Oefenen, Mijn lessen, Agenda en Meer (`BAR` in `components/Nav.tsx`). Docent: Dashboard, Agenda, Leerlingen, AI en Meer.
+- Meer, of een veeg vanaf links, opent het zijmenu. Wat al in de balk staat, staat daar op een telefoon niet nog een keer (`.in-bar`). Meer is gekleurd als de open pagina daaronder valt.
+- De bovenste balk blijft op een telefoon bovenaan de pagina staan en schuift weg bij het scrollen. In de app houdt een effen strook (`.main:before`) tekst weg achter de klok.
+- De balk beneden schoof aan het einde van de pagina 34pt omhoog. Dat was de ruimte van `contentInset: always` (t/m build 8); v225 zette die op `never`. `overscroll-behavior:none` op `.in-app` haalt ook het doorveren weg.
+- Op de computer is niets veranderd. Geen SQL en geen AI. In de iPhone-app pas te zien na een nieuwe build.
