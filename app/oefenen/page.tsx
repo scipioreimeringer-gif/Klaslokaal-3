@@ -2,7 +2,7 @@
 import {Suspense,useEffect,useState} from 'react';
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
-import {Gamepad2,Sparkles,Settings2} from 'lucide-react';
+import {ArrowLeft,Gamepad2,Sparkles,Settings2} from 'lucide-react';
 import {OpenHomeworkCard} from '../../components/OpenHomework';
 import Nav from '../../components/Nav';
 import {PageIcon} from '../../components/PageIcon';
@@ -19,7 +19,6 @@ import {asLvl,isLvl,LVLS,type Lvl} from '../../lib/practice';
 import {t} from '../../lib/i18n';
 import {RouteCard} from '../../components/DailyRoute';
 import {Reminder} from '../../components/Reminder';
-import {ForYouCard} from '../../components/ForYou';
 import {useAuth} from '../../components/Auth';
 
 /** v54: practice in the ACTIVE learning language (same choice as "Mijn talen" in the sidebar) at the student's own
@@ -44,7 +43,10 @@ function Page(){
  const switchTo=(c:string)=>{prefs.setActive(c);if(wanted)router.replace('/oefenen')};
  return <>
   <div className="page-head ph tone-violet"><PageIcon icon={Gamepad2}/><div><h1>{t("Oefenen")}</h1><p className="muted">{t('Elke dag een beetje werkt het best.')}</p></div></div>
-  {!loaded||!mine.loaded?<div className="loader small"/>:!card?<section className="card"><p>{t("Nog geen leerlingprofiel gekoppeld. Vraag je docent om je toe te voegen.")}</p></section>:<>
+  {!loaded||!mine.loaded?<div className="loader small"/>:!card?<section className="card"><p>{t("Nog geen leerlingprofiel gekoppeld. Vraag je docent om je toe te voegen.")}</p></section>:rel&&onderwerp?
+   /* v227 (owner): making your own exercises is no longer on Oefenen; a link about one topic (Voortgang, lesson, learning line) opens it here, alone */
+   <><Link className="linklike oef-back" href={'/oefenen?student='+rel.id}><ArrowLeft size={16} aria-hidden/> {t('Terug naar Oefenen')}</Link>
+   <section className="card oef-self" id="zelf"><div className="oef-head"><span className="oef-badge"><Sparkles size={22} aria-hidden/></span><div><h2>{t("Zelf oefeningen laten maken")}</h2><p className="muted">{t("Zelfgemaakte oefeningen; dit is geen officieel huiswerk van je docent.")}</p></div></div><SelfPractice key={rel.id+'|'+onderwerp} studentId={rel.id} level={level} topic={onderwerp}/></section></>:<>
    <section className="pr-bar" aria-label={t('Taal en niveau')}>
     <div className="pr-pick"><span className="label">{t('Oefenen in')}</span>
      <Select size="sm" label={t('Oefenen in')} value={code} onChange={v=>switchTo(String(v))} icon={<Flag code={code} size={18}/>} options={cards.map(c=>({value:c.code,label:languageName(c.code),icon:<Flag code={c.code} size={18}/>}))}/></div>
@@ -54,16 +56,13 @@ function Page(){
     <Link className="linklike pr-set" href="/account#talen"><Settings2 size={14}/> {t('Mijn niveaus aanpassen')}</Link>
    </section>
    <TeacherTabs card={card} current={rel} teacherName={teacherName} onPick={id=>router.push('/oefenen?student='+id)}/>
-   {/* v76: the SAME daily route as on Overzicht (one session, one source) + personal recommendations with mixed practice */}
-   {/* v114: one clear start (open homework, then the daily route); every other choice under "Zelf een oefening kiezen" */}
+   {/* v227 (owner): keep it simple: open homework (if any), the daily exercises, then the exercises that are ready */}
    {rel&&<OpenHomeworkCard studentId={rel.id}/>}
-   {rel&&<div className="sd-top oef-top"><RouteCard key={rel.id} studentId={rel.id} level={full?.level||level} lang={code}/><ForYouCard key={'fy'+rel.id} studentId={rel.id} lang={code} level={level}/></div>}
+   {rel&&<RouteCard key={rel.id} studentId={rel.id} level={full?.level||level} lang={code}/>}
    {rel&&<Reminder/>}
    {/* v199 (owner): no fold any more; the exercises stand on the page at once */}
-   <section className="card games-card oef-choose" aria-labelledby="kies"><div className="oef-head"><span className="oef-badge"><Gamepad2 size={22} aria-hidden/></span><div><h2 id="kies">{t('Zelf een oefening kiezen')}</h2><p className="muted">{t('Spelletjes met je woorden of oefeningen over een onderwerp')}</p></div><span className="tag">{languageName(code)} · {level}</span></div>
+   <section className="card games-card oef-choose" aria-labelledby="kies"><div className="oef-head"><span className="oef-badge"><Gamepad2 size={22} aria-hidden/></span><div><h2 id="kies">{t('Zelf een oefening kiezen')}</h2><p className="muted">{t('Spelletjes met je woorden en zinnen')}</p></div><span className="tag">{languageName(code)} · {level}</span></div>
     <VocabGames key={code+'|'+level+'|'+(rel?.id||'self')} studentId={rel?.id||null} lang={code} level={level} start={spel}/></section>
-   {/* v71: "Oefenen" from Mijn leerlijn opens this existing generator with that grammar topic as focus */}
-   {rel&&<section className="card oef-self" id="zelf"><div className="oef-head"><span className="oef-badge"><Sparkles size={22} aria-hidden/></span><div><h2>{t("Zelf oefeningen laten maken")}</h2><p className="muted">{t("Zelfgemaakte oefeningen; dit is geen officieel huiswerk van je docent.")}</p></div></div><SelfPractice key={rel.id+'|'+(onderwerp||'')} studentId={rel.id} level={level} topic={onderwerp||undefined}/></section>}
   </>}
  </>
 }
