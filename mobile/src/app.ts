@@ -8,8 +8,11 @@ import {SplashScreen} from '@capacitor/splash-screen';
 document.documentElement.classList.add('in-app');
 
 // v238: the iPhone's own opening picture stays until the page has drawn the same logo in the same place (components/Splash.tsx), so there is
-// no empty moment in between. If that never happens, it leaves by itself after 4 seconds (capacitor.config.json).
-document.addEventListener('DOMContentLoaded', () => requestAnimationFrame(() => requestAnimationFrame(() => void SplashScreen.hide().catch(() => {}))));
+// no empty moment in between. On a slow phone that can take a while: an earlier end
+// gave an empty screen. Asked more than once, because the plugin ignores a call that comes before its picture is up.
+document.addEventListener('DOMContentLoaded', () => requestAnimationFrame(() => requestAnimationFrame(() => {
+  for (const ms of [0, 400, 1500, 4000]) setTimeout(() => void SplashScreen.hide().catch(() => {}), ms);
+})));
 
 const SITE = 'https://www.lingavio.com', LOGIN = 'lingavio://login';
 

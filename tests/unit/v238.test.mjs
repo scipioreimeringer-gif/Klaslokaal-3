@@ -17,7 +17,7 @@ test('v238: the iPhone draws the logo where the page draws it, and the picture n
   assert.match(css, /\.splash-logo\{height:112px;margin-top:-56px\}/);
   const c = [...story.matchAll(/(?:red|green|blue)="([\d.]+)"/g)].map(m => Math.round(m[1] * 255).toString(16)).join(''); assert.equal(c, 'ddf4ef'); assert.match(css, /z-index:1000;background:#ddf4ef/);
   for (const n of [1, 2, 3]) assert.ok(existsSync(url(`mobile/ios/App/App/Assets.xcassets/LaunchLogo.imageset/logo-${n}x.png`)));
-  assert.match(read('mobile/src/app.ts'), /SplashScreen\.hide\(\)/); assert.ok(plugin.launchShowDuration <= 5000); assert.notEqual(plugin.launchAutoHide, false, 'leaves by itself when the page does not take over');
+  assert.match(read('mobile/src/app.ts'), /SplashScreen\.hide\(\)/); assert.ok(plugin.launchShowDuration >= 60000, 'not gone before the page is there: that was an empty screen on a slow iPhone');
 });
 test('v238: the menu stays while the page changes; the classroom and the public pages keep out of it', () => {
   assert.match(read('app/layout.tsx'), /<AuthGate><NavHost>\{children\}<\/NavHost><\/AuthGate>/);
