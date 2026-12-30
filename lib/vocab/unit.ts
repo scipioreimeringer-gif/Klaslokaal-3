@@ -197,22 +197,7 @@ export function coreOf(term: string, lang?: string | null): string {
 }
 
 /* ---------------- v113: sources of the word list ---------------- */
-/** The canvas is the main source (words the teacher wrote down on purpose; always on). Lesson recordings are a second,
- *  stricter source the teacher can switch off (user metadata `vocab_from_recordings`, default on). */
-export const recordingsOn = (meta: Record<string, unknown> | null | undefined) => meta?.vocab_from_recordings !== false;
-export const RECORDING_MAX = 15;
-/** From a recording only what was really taught or hard for the student: new words the teacher introduced or the student
- *  struggled with (a word that was only "used again" is new material only when it is already in the list → then just linked);
- *  a group of words only when the analysis marked it as a fixed expression; never a sentence; at most 15 new items. */
-export function fromRecording<T extends {term: string; kind?: string | null; status?: string | null}>(items: T[], o: {lang?: string | null; known: Set<string>; key: (s: string) => string}): T[] {
-  let fresh = 0;
-  return items.filter(v => {
-    const t = String(v.term || '').trim(); if (!t || isFunctionWord(t, o.lang)) return false;
-    if (vocabUnit(t, {lang: o.lang, pos: v.kind === 'expression' ? 'expression' : null}) === 'phrase') return false;
-    // a group of three or more words: only a known fixed expression or one the analysis marked as such
-    if (t.split(/\s+/).length > 2 && v.kind !== 'expression' && !isFixed(t, o.lang)) return false;
-    if (o.known.has(o.key(t))) return true;                      // already in the list: only linked to this lesson
-    if (v.status === 'practised' || fresh >= RECORDING_MAX) return false;
-    fresh++; return true;
-  });
-}
+/** v240 (owner): new words come only from the canvas, never from a recording any more. Reports of before that day keep showing the
+ *  words they found then; later reports show only the words of the list. */
+export const NO_RECORDED_WORDS = '2026-12-31';
+export const recordedWords = <T extends {term: string}>(words: T[] | null | undefined, lessonDate: string): T[] => (lessonDate < NO_RECORDED_WORDS ? (words || []).filter(v => v.term) : []);

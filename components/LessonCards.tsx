@@ -118,7 +118,7 @@ export function LessonDetail({title,card,studentId,viewer,entries,lang,level,onB
   </div>
   <LessonNotice card={card} viewer={viewer}/>
   {viewer==='teacher'&&<LessonShareEdit key={card.key} studentId={studentId} lessonKey={card.key} lang={L}/>}
-  {words===null?<div className="loader small"/>:doc?<LessonReport doc={doc} studentId={viewer==='student'?studentId:undefined} level={level} lessonLang={L} teacher={viewer==='teacher'} words={words} extra={extra}/>:
+  {words===null?<div className="loader small"/>:doc?<LessonReport doc={doc} studentId={viewer==='student'?studentId:undefined} level={level} lessonLang={L} teacher={viewer==='teacher'} words={words} date={card.date} extra={extra}/>:
    <div className="lesson-report">
     <section className="lr-sec lr-mint"><h4><Languages size={16} aria-hidden/> {t('Woordenlijst van deze les')}</h4><LessonWords words={words}/></section>
     <section className="lr-sec lr-teal"><h4><NotebookPen size={16} aria-hidden/> {t('Samenvatting en opdrachten')}</h4>

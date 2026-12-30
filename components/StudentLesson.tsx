@@ -1,6 +1,7 @@
 'use client';
 // v177: one lesson of the learner, with its own link (v231: /agenda?verslag=…, opened from the agenda): first understand (summary), then practise (homework, words, topic), then
 // look things up. A part without content is not shown. Everything comes from what the lesson page already used; opening it calls no AI.
+import {recordedWords} from '../lib/vocab/unit';
 import {useMemo,useState} from 'react';
 import Link from 'next/link';
 import {ArrowLeft,AudioLines,BookOpen,CalendarDays,Clock3,Dumbbell,FileText,Languages,LibraryBig,ListTree,MessageSquareText,Mic,NotebookPen,ThumbsUp,XCircle} from 'lucide-react';
@@ -37,7 +38,7 @@ export function StudentLesson({x,lessonId,homework,next,shared,studentId,entries
  useSeen(share?.updatedAt&&(share.feedback||share.pronunciation)?{student:studentId,kinds:['feedback_lesson'],match:{key:c.key},until:share.updatedAt}:null);useArrived(!!share&&!share.error);
  const f=c.analysis?.final as {version?:number}|null|undefined,doc=c.status==='approved'&&f?.version===2?f as AnalysisV2:null;
  const cats=useMemo(()=>doc?reportCats(doc):[],[doc]),well=useMemo(()=>doc?reportWell(doc):[],[doc]);
- const words=own?.length?own:(doc?.vocabulary||[]).filter(v=>v.term),ids=(own||[]).filter(w=>w.id&&w.translation).map(w=>w.id!);
+ const words=own?.length?own:recordedWords(doc?.vocabulary,c.date),ids=(own||[]).filter(w=>w.id&&w.translation).map(w=>w.id!);
  const summary=doc?.report?.summary||doc?.summary||'',covered=(doc?.report?.covered?.length?doc.report.covered:(doc?.covered||[]).map(k=>k.label)).filter(k=>k&&k!==x.title),name=(L?languageName(L):t('Les'))+(level?' '+level:'');
  const topic=x.topic||cats[0]?.label||'',open=homework.filter(h=>!h.submitted),rec=c.rec||null,status=c.status==='approved'||rec?statusText(c,'student',rec):'';
  const steps=[

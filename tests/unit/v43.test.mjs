@@ -68,7 +68,7 @@ test('report order: errors first … homework last; "Oefen dit onderwerp" only a
   assert.match(r, /practise\?<div className="lr-practise"><SelfPractice studentId=\{studentId\} level=\{level\} topic=\{c\.label\}\/><\/div>/);
   assert.ok(!/authedPost|\/api\/ai|useEffect/.test(r), 'opening a report calls no AI');
   assert.match(read('components/Analysis.tsx'), /\{v2\?<LessonReport doc=\{shownDoc as unknown as AnalysisV2\}/, 'students read approved reports only (existing RPC)');
-  assert.match(read('components/AnalysisV2.tsx'), /<LessonReport doc=\{doc\} teacher lessonLang=\{lessonLang\}\/>/, 'teacher previews what the student will see');
+  assert.match(read('components/AnalysisV2.tsx'), /<LessonReport doc=\{doc\} date=\{a\.lesson_date\} teacher lessonLang=\{lessonLang\}\/>/, 'teacher previews what the student will see');
 });
 test('lesson card click opens the page of THAT lesson (v44), with its own report', () => {
   const ws = read('components/StudentData.tsx');

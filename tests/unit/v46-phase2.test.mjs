@@ -52,12 +52,7 @@ test('report: "Fouten en verbeteringen" grouped with details; student never sees
   assert.match(read('components/LessonReport.tsx'), /<Section n=\{1\} icon=\{XCircle\} title=\{tt\("Fouten en verbeteringen"\)\} tone="coral">/);
   assert.match(read('components/AnalysisV2.tsx'), /<ErrorList doc=\{doc\} teacher onChange=\{errs=>\{const next=\{\.\.\.doc,errors:errs,/, 'saved in the existing analysis (draft + final)');
 });
-test('central word list: canvas, AI report and corrected mistakes → one list via vocab_merge; old behaviour without v47', () => {
-  const a = read('lib/server/analysisRunner.ts');
-  assert.match(a, /db\.rpc\('vocab_merge', \{\.\.\.base, p_source: 'ai', p_items: recWords\}/); assert.match(a, /checkReportWords\(db, student, \(useRec \? fromRecording\(doc\.vocabulary \|\| \[\]/); // v148
-  assert.match(a, /\(doc\.errors \|\| \[\]\)\.filter\(e => e\.word && e\.certainty === 'certain' && !e\.later && vocabUnit\(e\.word, \{lang\}\) !== 'phrase' && e\.word\.trim\(\)\.split\(\/\\s\+\/\)\.length <= 3\)/);
-  assert.match(a, /p_source: 'error', p_items: await checkReportWords\(db, student, errWords, o\)/);
-  assert.match(a, /\/\/ database update v47 not run yet: the previous behaviour/);
+test('central word list: canvas words go in via vocab_merge (v240: words of a report no longer do)', () => {
   assert.match(read('lib/server/vocab.ts'), /db\.rpc\('vocab_merge', \{p_student: student\.id, p_source: 'canvas'/);
   const v = read('supabase/v47.sql').replace(/--.*$/gm, '');
   assert.ok(!/\bdelete from\b|\bdrop table\b|\btruncate\b/i.test(v), 'non-destructive');

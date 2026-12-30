@@ -9,6 +9,7 @@ import {topicOfLesson} from './curriculum/lessons';
 import {subjectOf} from './learning';
 import {topicInfo} from './curriculum/topics';
 import {authFetch, freshToken} from './authFetch';
+import {wordBoard} from './classroomWords';
 /** Calendar date on this device (a lesson at 21:00 in Brazil belongs to that day, not to the next UTC day). */
 const localDate = () => new Date().toLocaleDateString('en-CA');
 import {diffLegacyDb,matchBackupStudents,mergeBackupLessons,parseKey,rowsToLegacyDb,snapshot,type LegacyDb,type LegacyLesson,type LessonRow,type StudentRow} from './classroomMapping';
@@ -62,6 +63,8 @@ export type TeachyBridge = {
   tidy(blocks: {t: string; text: string}[]): Promise<{blocks: {type: 'h' | 'p' | 'li'; text: string}[]; changes: string[]}>;
   /** v62 teacher only: canvas vocabulary → central word bank. */
   vocab?(o: {page?: number | null; list?: boolean; listOnly?: boolean; action?: string}): Promise<{added?: number; known?: number; skipped?: number; total?: number; next?: number; done?: boolean; failed?: boolean; retry?: boolean; error?: string; skippedTerms?: string[]; pending?: {page_index: number; status: string}[]; aiCalls?: number; list?: {term: string; translation: string; pos: string | null; kind: string; grammar: Record<string, unknown> | null}[]}>;
+  /** v240 teacher only: the word list at the top of the Canvas (the central word list). */
+  words?: ReturnType<typeof wordBoard>;
   /** Page-level actions shown in the classroom's own menu (one combined top bar). */
   ui?: {back(): void; dashboard(): void; privateNotes?(): void; assistant(): void; setLang?(lang: string): void; games?(): void};
   /** v35 word games: messages {t:'game'} from the other player, and (teacher) the student (re)connected. */
@@ -161,6 +164,7 @@ export function createTeacherBridge(db: SupabaseClient, opts: {teacherId: string
   let snap: Record<string, string> = {};
   let allowed = new Set<string>();
   let students: StudentRow[] = [];
+  let subject: Promise<string> | null = null;   // v240: the lesson language of this student, asked once
   const liveUrl = (id: string) => siteOrigin() + '/klaslokaal/live?student=' + encodeURIComponent(id);
 
   async function loadNotes(): Promise<LegacyDb> {
@@ -292,6 +296,8 @@ export function createTeacherBridge(db: SupabaseClient, opts: {teacherId: string
     tidy: blocks => postJson(db, '/api/ai/tidy', {studentId: opts.studentId, blocks}),
     // v62: canvas → central word bank (one page or all pages; list = grammar word list of that page)
     vocab: (o: {page?: number | null; list?: boolean; listOnly?: boolean; action?: string}) => postJson(db, '/api/vocab/detect', {studentId: opts.studentId, lessonId: opts.lessonId || null, page: o.page ?? null, list: !!o.list, listOnly: !!o.listOnly, action: o.action || null}),
+    words: wordBoard(db, {studentId: opts.studentId, lessonId: opts.lessonId || null, ui: getLang, today: localDate,
+      subject: () => (subject ||= (async () => { const r = await db.from('students').select('*').eq('id', opts.studentId).maybeSingle(); if (r.error || !r.data) { subject = null; return 'nl'; } return subjectOf(r.data as Parameters<typeof subjectOf>[0]); })())}),
     async previewImport(backup) {
       if (!students.length) await loadNotes();
       return matchBackupStudents(backup as Parameters<typeof matchBackupStudents>[0], students).map(m => ({oldName: m.oldName, newName: m.newName}));

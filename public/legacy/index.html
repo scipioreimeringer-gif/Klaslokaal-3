@@ -1168,7 +1168,7 @@ function T(s){
   for(var i = 0; i < I18N_FRAG.length; i++){ var k = I18N_FRAG[i]; if(out.indexOf(k) >= 0) out = out.split(k).join(I18N[k][c]); }
   return out;
 }
-var I18N_SKIP = 'script,style,textarea,input,option,select,.cv,.words,.hist,#sorted,#remotes,#repText,.tidyprev,.trtip,.tb-title,.v131kids,#vTitle,#topStudent,[contenteditable="true"]';
+var I18N_SKIP = 'script,style,textarea,input,option,select,.cv,.words,.hist,#sorted,#remotes,#repText,.tidyprev,.trtip,.tb-title,.v240rows,.v131kids,#vTitle,#topStudent,[contenteditable="true"]';
 var I18N_ATTRS = ['title', 'aria-label', 'placeholder', 'data-ph'];
 var i18nState = new WeakMap();
 function trText(n){
@@ -1366,6 +1366,7 @@ function onMessage(m){
       if(m.stop){ if(screenStream && !(isT && m.by === "teacher")){ stopShare(); toast(isT ? "Je leerling deelt nu het scherm" : "Je docent deelt nu het scherm"); } }
       else if(!m.on && !screenStream && (!m.by || m.by === scrBy)) hideScreen(); /* only the screen of the one who stopped */
       break;
+    case "wl": case "kb": case "kbop": if(window.__v240) window.__v240(m); break; /* v240: word list and notepad of the Canvas */
     case "cvpage": var pl = $("cvPageLbl"); if(pl){ pl.textContent = String(m.title || "").slice(0, 40) + " (" + m.i + "/" + m.n + ")"; } break;
     case "recask": if(!isT){ $("recAiWrap").hidden = !m.ai; $("recYesPlain").hidden = !m.ai; $("recAiS").checked = !!m.ai; $("recYes").textContent = m.ai ? "Ja, opnemen met AI-verslag" : "Ja, ik geef toestemming"; $("recOv").hidden = false; } break; /* v56: one clear choice, always active consent */
     case "recok": if(isT) recConsentReply(true, !!m.ai); break;
@@ -1679,7 +1680,7 @@ function startTeacher2(){
         var auto = window.__klasAutoRec && window.__klasAutoRec();
         if(auto && !REC.on && !REC.asked && recSupported()) setTimeout(function(){ if(!REC.on && !REC.asked && online()){ $("recAiT").checked = !!auto.ai; $("recStartYes").click(); } }, 2500);
       });
-      conn.on("data", function(d){ if(d && d.t === "bye"){ dropStudent(conn.peer, true); return; } onMessage(d); if(d && d.t && d.t !== "hello" && d.t.indexOf("rec") !== 0) deliver(d, conn.peer); });
+      conn.on("data", function(d){ if(d && d.t === "bye"){ dropStudent(conn.peer, true); return; } onMessage(d); if(d && d.t && d.t !== "hello" && d.t !== "kbop" && d.t.indexOf("rec") !== 0) deliver(d, conn.peer); });
       conn.on("close", function(){ dropStudent(conn.peer, false); });
       conn.on("error", function(){ dropStudent(conn.peer, false); });
     });
@@ -2818,6 +2819,7 @@ if(isT){
     sel.value = cvDoc.cur;
     pgEnsure(sel);
     if(typeof tidyUndoState === "function") tidyUndoState();
+    if(window.__v240page) window.__v240page();   /* v240: the notepad belongs to this page */
     send({t:"cvpage", title:curPage().title, i:cvDoc.cur + 1, n:cvDoc.pages.length});
   }
   function openPage(i){
@@ -2847,6 +2849,7 @@ if(isT){
     cvDoc.pages.push({id:uid(), title:title || ("Pagina " + (cvDoc.pages.length + 1)), html:html || "", created:new Date().toISOString(), lesson:ls});   /* v62: real dates only */
     openPage(cvDoc.pages.length - 1);
   }
+  window.__cvNote = function(v){ if(!cvDoc) return null; var p = curPage(); if(typeof v === "string"){ if(v) p.kb = v; else delete p.kb; window.cvSave(); } return {id:p.id, v:p.kb || ""}; };   /* v240: text of the notepad, stored with the page */
   window.__cvRenderPages = function(){ if(cvDoc) renderPages(); };   /* v62: the toolbar moves the select → menu follows */
   window.sendCvPage = function(){ if(cvDoc) send({t:"cvpage", title:curPage().title, i:cvDoc.cur + 1, n:cvDoc.pages.length}); };
   $("cvPageSel").addEventListener("change", function(){ openPage(+this.value); });
@@ -2943,7 +2946,7 @@ if(isT){
       vocabBusy = true;
       var chain = Promise.resolve(null), last = null;
       list.forEach(function(i){ chain = chain.then(function(){ return importPage(b, i, silent).then(function(r){ last = r; }); }); });
-      return chain.then(function(){ vocabBusy = false;
+      return chain.then(function(){ vocabBusy = false; if(window.__v240words) window.__v240words();   /* v240: new words of the page stand in the list at once */
         if(last && last.done && vp && !vp.classList.contains("err")){ if(last.skippedTerms && last.skippedTerms.length) vp.innerHTML += "<details><summary>Niet als woord herkend (" + last.skippedTerms.length + ")</summary><p>" + tidyEsc(last.skippedTerms.join(", ")) + "</p></details>"; setTimeout(function(){ if(vp && !vp.querySelector("details[open]")) vp.hidden = true; }, 12000); }
         return last; }, function(e){ vocabBusy = false; throw e; });
     }
@@ -7318,6 +7321,190 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
     "#slBody.v235 #slSurf{position:absolute;background:none;box-shadow:none;transform:none!important}#slBody.v235 #slSurf .bc,#slBody.v235 #slSurf .msg,#slBody.v235 #slSurf .loading{display:none!important}body:not(.sl-ink) #slBody.v235 #slSurf{pointer-events:none}"
   ].join("\n");
   document.head.appendChild(css);
+})();
+/* =================================================================== v240: WORD LIST ABOVE THE CANVAS, NOTEPAD BELOW IT
+   (owner, 30 Dec) Two bars in the Canvas panel; a click folds them out. The free canvas in between is unchanged.
+   WORD LIST: the ONE central word list of this student (bridge.words → vocab_items), so what is typed here comes back in the daily
+   exercises, flashcards and games. Tabs: the words of this lesson, and words of earlier lessons whose turn it is. "Oefenen" hides
+   the meanings at the student; the teacher taps a word to show it. Only the teacher reads and writes; the student gets the rows
+   to look at over the data channel ("wl"), without the hidden meanings.
+   NOTEPAD: plain text per canvas page (page.kb in the canvas document: no SQL). Both may type at the same time. A change goes as one
+   small splice ("kbop": at a, d away, x in) with how many changes the sender had made (m) and had received (o); the receiver moves it
+   past its own changes that the other had not seen yet (xf). The teacher's text is the real one: it is sent whole ("kb") a moment
+   after the student typed, on a (re)connect and on another page (a new number e: changes for the page of before are dropped).
+   Nothing in the notepad ever becomes a word (the word check only reads page.html). */
+(function(){
+  var pCv = $("pCv"), body = $("cvBody"); if(!pCv || !body || body.parentNode !== pCv) return;
+  var W = isT && SB && bridge().words ? bridge().words : null;
+  function el(tag, cls, txt){ var e = document.createElement(tag); if(cls) e.className = cls; if(txt) e.textContent = txt; return e; }
+  function ico(d){ return '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + "</svg>"; }
+  function bar(id, icon, label){
+    var box = el("section", "v240"), b = el("button", "v240bar"), pane = el("div", "v240pane"); box.id = id; b.type = "button"; pane.id = id + "Pane"; pane.hidden = true;
+    b.innerHTML = ico(icon) + '<span class="v240t"></span><span class="v240n" hidden></span><span class="v240c">' + ico('<path d="M6 9l6 6 6-6"/>') + "</span>";
+    b.querySelector(".v240t").textContent = label; b.setAttribute("aria-expanded", "false"); b.setAttribute("aria-controls", pane.id); box.appendChild(b); box.appendChild(pane);
+    return {box:box, bar:b, pane:pane, n:b.querySelector(".v240n"), isOpen:function(){ return !pane.hidden; }, open:function(v){ pane.hidden = !v; b.setAttribute("aria-expanded", v ? "true" : "false"); box.classList.toggle("open", !!v); }};
+  }
+  var wl = bar("v240w", '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M8 8h7M8 12h5"/>', "Woordenlijst"), kb = bar("v240k", '<path d="M4 4h16v12l-5 5H4z"/><path d="M20 16h-5v5M8 9h8M8 13h5"/>', "Kladblok");
+  pCv.insertBefore(wl.box, body); pCv.insertBefore(kb.box, body.nextSibling);
+  wl.box.hidden = isT && !W;                                     /* without an account there is no word list */
+
+  /* ---------------------------------------------------------------- word list */
+  var S = {today:[], again:[], target:"en"}, tab = "today", hide = false, shown = {}, loaded = false, hit = "";
+  var head = el("div", "v240head"), rows = el("ul", "v240rows"), note = el("div", "v240note"); note.setAttribute("role", "status"); note.hidden = true;
+  var tabs = el("div", "v240tabs"); tabs.setAttribute("role", "group"); tabs.setAttribute("aria-label", "Woordenlijst");
+  function tabBtn(k, txt){ var b = el("button", "", txt); b.type = "button"; b.addEventListener("click", function(){ tab = k; shown = {}; paint(); tell(); }); tabs.appendChild(b); return b; }
+  var tToday = tabBtn("today", "Deze les"), tAgain = tabBtn("again", "Herhalen"), prac = el("button", "v240prac", "Oefenen"); prac.type = "button";
+  prac.title = "Verberg de betekenissen bij je leerling. Tik op een woord om de betekenis te laten zien.";
+  prac.addEventListener("click", function(){ hide = !hide; shown = {}; paint(); tell(); });
+  var form = el("form", "v240add"), iw = el("input"), im = el("input"), ib = el("button", "", "Toevoegen"); ib.type = "submit";
+  iw.placeholder = "Nieuw woord"; im.placeholder = "Betekenis (komt vanzelf)"; iw.maxLength = 120; im.maxLength = 200; iw.autocomplete = im.autocomplete = "off"; iw.setAttribute("aria-label", "Nieuw woord"); im.setAttribute("aria-label", "Betekenis"); iw.enterKeyHint = "done";
+  form.appendChild(iw); form.appendChild(im); form.appendChild(ib);
+  if(isT){ head.appendChild(tabs); head.appendChild(prac); wl.pane.appendChild(head); wl.pane.appendChild(form); wl.pane.appendChild(note); }
+  wl.pane.appendChild(rows);
+
+  function list(){ return tab === "again" ? S.again : S.today; }
+  function count(n){ wl.n.hidden = !n; wl.n.textContent = n || ""; }
+  function say(txt, acts){ note.textContent = ""; note.hidden = !txt; if(!txt) return; note.appendChild(el("span", "", txt)); (acts || []).forEach(function(a){ var b = el("button", "", a[0]); b.type = "button"; b.addEventListener("click", function(){ say(""); a[1](); }); note.appendChild(b); }); }
+  function failed(e){ var m = (e && e.message) || ""; say(m === "exists" ? "Dit woord staat al in de lijst." : "Opslaan is niet gelukt. Probeer het opnieuw."); }
+  function field(w, key, label){
+    var i = el("input"); i.value = w[key]; i.maxLength = key === "tr" ? 200 : 120; i.setAttribute("aria-label", label); i.autocomplete = "off";
+    i.addEventListener("keydown", function(e){ if(e.key === "Enter" && !e.isComposing){ e.preventDefault(); i.blur(); } });
+    i.addEventListener("change", function(){
+      var v = i.value.replace(/\s+/g, " ").trim(), was = w[key]; if(v === was) return; if(!v && key === "term"){ i.value = was; return; }
+      w[key] = v; tell(); W.save(w.id, key === "term" ? {term:v, was:was} : {tr:v}).then(null, function(e){ w[key] = was; paint(); tell(); failed(e); });
+    });
+    return i;
+  }
+  function paint(){
+    if(isT){
+      tToday.setAttribute("aria-pressed", tab === "today"); tAgain.setAttribute("aria-pressed", tab === "again"); prac.setAttribute("aria-pressed", hide); prac.textContent = T(hide ? "Stop met oefenen" : "Oefenen");
+      count(S.today.length); form.hidden = hide || tab === "again"; if(form.hidden) say("");
+    }
+    var L = list(), act = document.activeElement, keep = act && rows.contains(act) ? [act.closest("li").getAttribute("data-id"), act.className] : null;
+    if(keep && isT && !hide && act.tagName === "INPUT") return void (rows.__late = true);          /* never redraw a field that is being typed in */
+    rows.textContent = ""; rows.__late = false;
+    if(!L.length){ var e0 = el("li", "v240none", T(!isT ? "Er staan nog geen woorden in de lijst van deze les." : !loaded ? "Woorden laden..." : tab === "again" ? "Er zijn nog geen woorden uit eerdere lessen." : "Typ een woord en druk op Enter. Het komt in de woordenlijst en terug in de oefeningen.")); rows.appendChild(e0); }
+    L.forEach(function(w){
+      var li = el("li"); li.setAttribute("data-id", w.id); if(w.id === hit) li.className = "hit";
+      if(isT && !hide){
+        var a = field(w, "term", T("Woord")), b = field(w, "tr", T("Betekenis")); a.className = "w"; b.className = "m"; if(w.busy) b.placeholder = "…"; li.appendChild(a); li.appendChild(b);
+        if(w.fresh && tab === "today"){ var x = el("button", "x", "×"); x.type = "button"; x.title = T("Verwijderen"); x.setAttribute("aria-label", T("Verwijderen") + ": " + w.term); x.addEventListener("click", function(){ drop(w); }); li.appendChild(x); }
+      } else {
+        var open = !hide || shown[w.id], c = el(isT ? "button" : "div", "row" + (open ? " open" : "")); if(isT) c.type = "button";
+        c.appendChild(el("b", "", w.term)); c.appendChild(el("span", "m" + (open ? "" : " shut"), isT || open ? w.tr || "–" : "• • •"));
+        if(isT){ c.setAttribute("aria-pressed", !!open); c.addEventListener("click", function(){ if(shown[w.id]) delete shown[w.id]; else shown[w.id] = 1; paint(); tell(); }); }
+        li.appendChild(c);
+      }
+      rows.appendChild(li);
+    });
+    if(keep){ var k = rows.querySelector('[data-id="' + keep[0] + '"] .row'); if(k) k.focus(); }
+  }
+  rows.addEventListener("focusout", function(){ setTimeout(function(){ if(rows.__late && !rows.contains(document.activeElement)) paint(); }, 0); });
+
+  var tellT = 0;
+  function tell(){ if(!isT || !W) return; clearTimeout(tellT); tellT = setTimeout(function(){ if(!online()) return;
+    var out = []; list().forEach(function(w){ var o = !hide || !!shown[w.id]; if(out.length < 200) out.push([w.id, w.term, o ? w.tr : "", o ? 1 : 0]); });   /* own array: the data channel refuses arrays of the page around this one (what .map() of S gives) */
+    sendBig({t:"wl", o:wl.isOpen(), n:S.today.length, h:hide, l:out}); }, 60); }
+  function load(){ if(!W) return Promise.resolve(); return W.list().then(function(r){ var busy = {}; S.today.forEach(function(w){ if(w.busy) busy[w.id] = 1; }); S = r; S.today.forEach(function(w){ if(busy[w.id] && !w.tr) w.busy = true; }); loaded = true; paint(); tell(); }, function(){ loaded = true; paint(); say("De woorden konden niet laden.", [["Opnieuw", load]]); }); }
+  function drop(w){ S.today = S.today.filter(function(x){ return x !== w; }); paint(); tell(); W.remove(w.id).then(null, function(e){ S.today.push(w); paint(); tell(); failed(e); }); }
+  function meaning(w){
+    if(!bridge().translate) return; w.busy = true; paint();
+    bridge().translate(w.term, "", S.target).then(function(r){ w.busy = false; var v = r && String(r.translation || "").trim(); w = S.today.filter(function(x){ return x.id === w.id; })[0]; if(!w) return; w.busy = false;
+      if(!v || w.tr){ paint(); return; } w.tr = v; paint(); tell(); return W.save(w.id, {tr:v, onlyEmpty:true}); }).catch(function(){ w.busy = false; paint(); });
+  }
+  function add(term, tr, anyway){
+    return W.add(term, tr, anyway).then(function(r){
+      if(r.sentence){ say("Dit lijkt een zin. Zinnen horen in het kladblok.", [["Zet in het kladblok", function(){ kbAdd(tr ? term + " = " + tr : term); }], ["Toch als uitdrukking toevoegen", function(){ go(term, tr, true); }]]); return; }
+      if(!r.word) return; var w = r.word, old = S.today.filter(function(x){ return x.id === w.id; })[0];
+      if(old){ w = old; S.today = [w].concat(S.today.filter(function(x){ return x !== w; })); } else { S.today.unshift(w); S.again = S.again.filter(function(x){ return x.id !== w.id; }); }
+      hit = w.id; say(r.known ? "Dit woord stond al in de lijst. Het hoort nu ook bij deze les." : ""); paint(); tell(); wl.pane.scrollTop = 0; if(!w.tr) meaning(w);
+    });
+  }
+  function go(term, tr, anyway){ ib.disabled = true; add(term, tr, anyway).catch(function(e){ failed(e); if(!iw.value){ iw.value = term; im.value = tr; } }).then(function(){ ib.disabled = false; }); }
+  form.addEventListener("submit", function(e){
+    e.preventDefault(); if(ib.disabled) return; var t = iw.value.trim(), m = im.value.trim(); if(!t){ iw.focus(); return; }
+    var p = m ? null : t.match(/^(.+?)\s*(?:=|→|\s[-–—]\s)\s*(.+)$/); if(p){ t = p[1].trim(); m = p[2].trim(); }   /* "de kaas = cheese" in one go */
+    iw.value = im.value = ""; iw.focus(); go(t, m, false);
+  });
+  wl.bar.addEventListener("click", function(){
+    var v = !wl.isOpen(); wl.open(v); if(!isT) return; if(!v){ hide = false; shown = {}; } paint(); tell(); if(v){ load(); if(!mqPhone.matches) iw.focus(); }
+  });
+  window.__v240words = function(){ if(loaded) load(); };
+
+  /* ---------------------------------------------------------------- notepad */
+  var ta = el("textarea"), last = "", page = "", fullT = 0, MAX = 20000;
+  ta.placeholder = "Typ hier zinnen en uitleg. Hieruit komen geen woorden in de woordenlijst."; ta.setAttribute("aria-label", "Kladblok"); ta.maxLength = MAX; ta.rows = 4; ta.spellcheck = false; kb.pane.appendChild(ta);
+  function size(){ if(!kb.isOpen()) return; ta.style.height = "auto"; ta.style.height = Math.max(96, ta.scrollHeight + 2) + "px"; }
+  function mark(){ var n = last.trim() ? 1 : 0; kb.box.classList.toggle("full", !!n); }
+  function put(v, a, d, x){ /* new text, and the caret stays at the same words */
+    var f = document.activeElement === ta, s = ta.selectionStart, e = ta.selectionEnd, mv = function(p){ return a === undefined ? Math.min(p, v.length) : p <= a ? p : p >= a + d ? p + x - d : a + x; };
+    last = v; if(ta.value !== v){ ta.value = v; if(f) ta.setSelectionRange(mv(s), mv(e)); } mark(); size();
+  }
+  function store(){ if(isT && window.__cvNote) window.__cvNote(last); }
+  var J = {e:"", c:"", my:0, other:0, out:[]}, me = uid();
+  function begin(e){ J = {e:e, c:"", my:0, other:0, out:[]}; }
+  function whole(fresh){ if(!isT) return; if(fresh || !J.e) begin(uid()); if(online()) sendBig({t:"kb", v:last, o:kb.isOpen(), e:J.e, n:J.my, r:J.other}); }
+  function later(ms){ clearTimeout(fullT); fullT = setTimeout(function(){ whole(); }, ms); }
+  function xf(p, q, first){ /* p, as it must be done after q; first = p stands in front when both type at the same place */
+    var L = q.x.length, end = q.a + q.d;
+    function mv(i){ return i < q.a ? i : i >= end && i > q.a ? i + L - q.d : i === q.a && first && !p.d ? i : q.a + L; }
+    var from = mv(p.a), to = !p.d ? from : p.a + p.d <= q.a ? p.a + p.d : mv(p.a + p.d); return {a:from, d:Math.max(0, to - from), x:p.x};
+  }
+  function mine(op){ sendBig({t:"kbop", a:op.a, d:op.d, x:op.x, m:J.my, o:J.other, c:me, e:J.e}); J.out.push({n:J.my, p:op}); J.my++; }
+  function splice(op){ var a = Math.max(0, Math.min(last.length, op.a)), d = Math.max(0, Math.min(last.length - a, op.d)); put((last.slice(0, a) + op.x + last.slice(a + d)).slice(0, MAX), a, d, op.x.length); }
+  ta.addEventListener("input", function(){
+    var v = ta.value, a = 0, b = 0, m = Math.min(v.length, last.length); while(a < m && v[a] === last[a]) a++; while(b < m - a && v[v.length - 1 - b] === last[last.length - 1 - b]) b++;
+    var d = last.length - a - b, x = v.slice(a, v.length - b); last = v; mine({a:a, d:d, x:x}); store(); mark(); size();
+  });
+  function kbAdd(line){ if(!kb.isOpen()){ kb.open(true); whole(); } var op = {a:last.length, d:0, x:(last.trim() && !/\n$/.test(last) ? "\n" : "") + line}; splice(op); mine(op); store(); ta.scrollTop = ta.scrollHeight; }
+  kb.bar.addEventListener("click", function(){ var v = !kb.isOpen(); kb.open(v); size(); if(isT) whole(); if(v && !mqPhone.matches && !ta.readOnly) ta.focus(); });
+  window.__v240page = function(){ var p = window.__cvNote && window.__cvNote(); if(!p) return; if(p.id === page && p.v === last) return; page = p.id; put(p.v); whole(true); };
+  var perm0 = window.cvPerm; window.cvPerm = function(){ if(perm0) perm0(); ta.readOnly = !allowed(); }; ta.readOnly = !allowed();
+
+  /* ---------------------------------------------------------------- the other side */
+  var wlOpen = null, kbOpen = null;
+  window.__v240 = function(m){
+    if(m.t === "wl" && !isT){
+      hide = !!m.h; shown = {}; S.today = (Array.isArray(m.l) ? m.l : []).slice(0, 200).map(function(x){ x = Array.isArray(x) ? x : []; if(x[3]) shown[x[0]] = 1; return {id:String(x[0] || ""), term:String(x[1] || "").slice(0, 200), tr:String(x[2] || "").slice(0, 300)}; });
+      count(Math.max(0, Math.floor(+m.n || 0))); if(!!m.o !== wlOpen){ wlOpen = !!m.o; wl.open(wlOpen); } paint();   /* the student may fold it alone; the teacher's next click decides again */
+    }
+    if(m.t === "kb" && !isT){
+      if(!!m.o !== kbOpen){ kbOpen = !!m.o; kb.open(kbOpen); }
+      if(m.e !== J.e) begin(String(m.e || "")); J.other = +m.n || 0; J.out = J.out.filter(function(x){ return x.n >= (+m.r || 0); });
+      put(J.out.reduce(function(v, x){ return v.slice(0, x.p.a) + x.p.x + v.slice(x.p.a + x.p.d); }, String(m.v || "").slice(0, MAX))); size();   /* the whole text + what was typed here meanwhile */
+    }
+    if(m.t === "kbop" && m.e === J.e && J.e){
+      if(isT && !allowed()){ later(300); return; }
+      if(isT && J.c && J.c !== m.c){ whole(true); return; }       /* a second device of the student: both start again from the teacher's text */
+      if(isT) J.c = m.c;
+      var op = {a:Math.max(0, Math.floor(+m.a || 0)), d:Math.max(0, Math.floor(+m.d || 0)), x:String(m.x || "").slice(0, MAX)};
+      J.out = J.out.filter(function(x){ return x.n >= (+m.o || 0); }); J.other++;
+      J.out.forEach(function(x){ var p = xf(op, x.p, !isT); x.p = xf(x.p, op, isT); op = p; });
+      if(op.d || op.x) splice(op); if(isT){ store(); if(op.d || op.x) later(900); } else if(J.other % 40 === 0) mine({a:0, d:0, x:""});   /* "seen": the teacher can forget the older ones */
+    }
+  };
+  if(isT){ var st0 = sendState; sendState = function(){ st0(); tell(); whole(true); }; if(W) setTimeout(load, 1500); }
+
+  var css = document.createElement("style"); css.setAttribute("data-v240", "");
+  css.textContent = [
+    ".v240{flex:0 0 auto;display:flex;flex-direction:column;min-height:0;background:#fff;border-bottom:1px solid var(--line)}.v240[hidden],.v240 [hidden]{display:none!important}#v240k{border-bottom:0;border-top:1px solid var(--line)}",
+    ".v240.open{flex:0 1 auto;max-height:46%}",
+    ".v240bar{flex:0 0 auto;display:flex;align-items:center;gap:8px;width:100%;min-height:38px;padding:4px 14px;border:0;background:#f3faf8;color:#0d5c56;font-family:inherit;font-weight:600;font-size:14px;line-height:1.2;text-align:left;cursor:pointer}.v240bar:hover{background:#e6f5f1}.v240bar:focus-visible{outline:2px solid #0d7f74;outline-offset:-2px}",
+    ".v240n{min-width:22px;padding:1px 7px;border-radius:99px;background:#0d7f74;color:#fff;font-size:12px;text-align:center}.v240c{margin-left:auto;display:grid;transition:transform .16s ease}.v240.open .v240c{transform:rotate(180deg)}#v240k .v240c{transform:rotate(180deg)}#v240k.open .v240c{transform:none}#v240k.full .v240t:after{content:'';display:inline-block;width:7px;height:7px;margin-left:7px;border-radius:50%;background:#0d7f74;vertical-align:middle}",
+    ".v240pane{flex:0 1 auto;min-height:0;overflow:auto;padding:10px 14px 12px;scrollbar-width:thin;overscroll-behavior:contain}",
+    ".v240head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}.v240tabs{display:inline-flex;padding:3px;border-radius:10px;background:#eef4f3}.v240tabs button{border:0;background:none;padding:6px 12px;min-height:32px;border-radius:8px;font-family:inherit;font-weight:600;font-size:13px;line-height:1.2;color:#47646a;cursor:pointer}.v240tabs button[aria-pressed=true]{background:#fff;color:#0d5c56;box-shadow:0 1px 4px rgba(15,60,70,.14)}",
+    ".v240prac,.v240add button,.v240note button{min-height:36px;padding:6px 14px;border-radius:10px;border:1px solid #bfe0d9;background:#fff;color:#0d5c56;font-family:inherit;font-weight:600;font-size:13px;line-height:1.2;cursor:pointer}.v240prac{margin-left:auto}.v240prac[aria-pressed=true],.v240add button{background:#0d7f74;border-color:#0d7f74;color:#fff}.v240add button:disabled{opacity:.6}",
+    ".v240add{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:8px;margin-bottom:8px}.v240 input{min-width:0;height:36px;padding:0 10px;border:1px solid #d5e3e1;border-radius:9px;background:#fff;color:#173036;font-family:inherit;font-weight:500;font-size:15px;line-height:1.2}.v240 input:focus{outline:2px solid #8fd3c6;outline-offset:0;border-color:#0d7f74}",
+    ".v240note{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px;padding:8px 12px;border-radius:10px;background:#fff7e6;color:#6b4a00;font-size:14px}",
+    ".v240rows{list-style:none;margin:0;padding:0;display:grid;gap:4px}.v240rows li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 32px;gap:8px;align-items:center;border-radius:9px}.v240rows li>.row,.v240rows li.v240none{grid-column:1/-1}.v240rows li input{border-color:transparent;background:#f7faf9}.v240rows input.w,.v240rows b{font-weight:650}.v240rows li.hit input{background:#e4f6f0}",
+    ".v240rows .x{width:32px;height:32px;border:0;border-radius:8px;background:none;color:#7b9195;font-size:20px;line-height:1;cursor:pointer}.v240rows .x:hover{background:#fdeceb;color:#b3382c}",
+    ".v240rows .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;width:100%;box-sizing:border-box;padding:8px 10px;border:0;border-radius:9px;background:#f7faf9;color:#173036;font-family:inherit;font-weight:500;font-size:15px;line-height:1.35;text-align:left;overflow-wrap:anywhere}button.row{cursor:pointer}.v240rows button.row:hover{background:#e9f5f2}.v240rows .m{color:#3f6067}.v240rows .m.shut{opacity:.4}.v240none{padding:6px 2px;color:#55727a;font-size:14px}",
+    "#v240kPane{padding:8px 10px 10px}#v240k textarea{display:block;width:100%;box-sizing:border-box;min-height:96px;resize:none;overflow:hidden;border:0;padding:4px 6px;background:#fffdf5;border-radius:8px;color:#173036;font-family:inherit;font-weight:400;font-size:16px;line-height:1.6}#v240k textarea:focus{outline:2px solid #ecd9a0}",
+    "@media(max-width:820px),(pointer:coarse){.v240bar{min-height:44px}.v240 input,.v240prac,.v240add button,.v240note button,.v240rows .x{min-height:40px;height:40px}.v240 input{font-size:16px}.v240tabs button{min-height:38px}}",
+    "@container (max-width:480px){.v240pane{padding:8px 10px 10px}.v240add{grid-template-columns:minmax(0,1fr) auto}.v240add input:nth-child(1){grid-column:1/-1}.v240rows li{gap:4px}}",
+    "@media(prefers-reduced-motion:reduce){.v240c{transition:none}}"
+  ].join("\n");
+  document.head.appendChild(css); paint();
 })();
 })();
 </script>

@@ -740,3 +740,15 @@ Wens eigenaar: meldingen voor een les die eraan komt, om een les te plannen en v
 - Lessen via Preply tellen niet mee: die zijn niet aan een leerling gekoppeld, alleen aan een naam.
 - Geen SQL en geen AI. De iPhone-app heeft een nieuwe build nodig.
 - Test: `tests/unit/v239.test.mjs`.
+
+## v240 — Woordenlijst en kladblok in het canvas (wens eigenaar 30 december 2026)
+
+- Nieuwe woorden komen niet meer uit de opname (het lesverslag), maar uit het canvas. Het verslag merkt bekende woorden nog wel als moeilijk. Oudere verslagen (lessen tot en met 30 december, `NO_RECORDED_WORDS` in `lib/vocab/unit.ts`) blijven hun woorden tonen, en bestaande woordenlijsten veranderen niet.
+- Boven in het canvas staat een inklapbare woordenlijst. De docent typt een woord en de betekenis komt vanzelf; "de kaas = cheese" in één keer kan ook. Het is dezelfde centrale lijst (`vocab_items`, bron `teacher`), dus de woorden komen vanzelf terug in de dagelijkse oefeningen, flashcards en spelletjes. Tabblad "Herhalen": hoogstens 15 woorden uit eerdere lessen die aan de beurt zijn. "Oefenen" verbergt de betekenissen bij de leerling; de docent tikt op een woord om hem te tonen. Dat telt niet mee in de herhaling.
+- Een zin komt niet in de lijst. De docent kan hem in het kladblok zetten of toch als uitdrukking toevoegen. Het kruisje staat alleen bij woorden die vandaag gemaakt zijn.
+- Onder in het canvas staat een inklapbaar kladblok, per pagina bewaard (`page.kb`). Docent en leerling typen er tegelijk in; de wijzigingen worden samengevoegd (berichten `kb` en `kbop`). Uit het kladblok komen geen woorden. Het lesverslag leest het wel mee.
+- Open of dicht bij de docent geldt ook bij de leerling. De leerling mag het zelf anders zetten.
+- Woorden uit de gewone tekst op het canvas blijven ook in de lijst komen; dat is per leerling uit te zetten bij de woordenlijst.
+- PeerJS weigert lijsten die op de pagina om het klaslokaal heen gemaakt zijn. Maak een lijst voor de leerling daarom in het klaslokaal zelf (zie `tests/unit/v240.test.mjs`).
+- Code: `lib/classroomWords.ts` en het blok v240 in `public/legacy/index.html`. Test: `tests/unit/v240.test.mjs`, `tests/db/v240.test.mjs`, en docent en leerling in twee browservensters met nagemaakte camera's (computer en telefoonformaat). Niet in een echte les en niet met echte AI getest.
+- Geen SQL. AI: één kleine vertaling per nieuw woord zonder betekenis; de woordcontrole na een lesverslag is weg. De iPhone-app heeft een nieuwe build nodig.

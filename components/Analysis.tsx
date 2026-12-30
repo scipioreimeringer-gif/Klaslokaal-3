@@ -172,7 +172,7 @@ function SummaryCard({r,studentId,lang,onLang,open,lessonLang}:{r:{id:string;les
  return <details className="analysis-card" id={'an-'+r.id} open={open} onToggle={e=>{if((e.currentTarget as HTMLDetailsElement).open)setShown(true)}}><summary className="analysis-head"><b>{niceDate(r.lesson_date)}</b>{v2?<span className="status-chip st-approved"><Sparkles size={13}/> {tt("AI-lesverslag")}</span>:<span className="status-chip st-approved"><CheckCircle2 size={13}/> {tt("Goedgekeurd door docent")}</span>}{need&&state==='busy'&&<Loader2 size={14} className="spin" aria-label={tt("Vertalen…")}/>}</summary>
   {v2&&<div className="sum-explain"><ExplainLangSelect value={lang} onChange={onLang} label="Uitlegtaal"/></div>}
   {need&&state==='err'&&<p className="muted small">{tt("Vertalen lukte niet; je ziet de oorspronkelijke tekst.")}</p>}
-  {v2?<LessonReport doc={shownDoc as unknown as AnalysisV2} studentId={studentId} lessonLang={lessonLang}/>:<CompactAnalysis doc={shownDoc as unknown as AnalysisV2|AnalysisDoc} details={<AnalysisView doc={r.final}/>}/>}</details>
+  {v2?<LessonReport doc={shownDoc as unknown as AnalysisV2} date={r.lesson_date} studentId={studentId} lessonLang={lessonLang}/>:<CompactAnalysis doc={shownDoc as unknown as AnalysisV2|AnalysisDoc} details={<AnalysisView doc={r.final}/>}/>}</details>
 }
 export function StudentSummaries({studentId,lessonLang,focusId}:{studentId:string;lessonLang?:string;focusId?:string|null}){
  // v70: "Uitlegtaal" (nl, en, pt, es, fr, de) on top of every report; remembered per student and learning language.

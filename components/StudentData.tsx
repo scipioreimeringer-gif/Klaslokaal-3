@@ -125,8 +125,8 @@ function sanitizeCanvas(html:string){
 }
 export function CanvasPreview({state}:{state:ClassroomState|null}){
  const pages=state?.canvas?.pages||[];const [i,setI]=useState(0);const html=useMemo(()=>sanitizeCanvas(pages[i]?.html||''),[pages,i]);
- if(!pages.length||!pages.some(p=>p.html))return <p className="muted">{t("Er zijn nog geen canvaspagina's opgeslagen.")}</p>;
- return <div><div className="row between"><Sel className="field" value={i} onChange={e=>setI(+e.target.value)}>{pages.map((p,j)=><option key={p.id||j} value={j}>{j+1}. {p.title}</option>)}</Sel></div><div className="canvas-preview" dangerouslySetInnerHTML={{__html:html||'<p class="muted">Lege pagina</p>'}}/></div>
+ if(!pages.length||!pages.some(p=>p.html||p.kb))return <p className="muted">{t("Er zijn nog geen canvaspagina's opgeslagen.")}</p>;
+ return <div><div className="row between"><Sel className="field" value={i} onChange={e=>setI(+e.target.value)}>{pages.map((p,j)=><option key={p.id||j} value={j}>{j+1}. {p.title}</option>)}</Sel></div><div className="canvas-preview" dangerouslySetInnerHTML={{__html:html||'<p class="muted">Lege pagina</p>'}}/>{!!pages[i]?.kb?.trim()&&<section className="canvas-note"><h4>{t("Kladblok")}</h4><p className="pre">{pages[i].kb}</p></section>}</div>
 }
 
 export function PrivateNotes({studentId}:{studentId:string}){
