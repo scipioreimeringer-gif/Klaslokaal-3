@@ -110,7 +110,7 @@ export function VocabManager({studentId,viewer,lang}:{studentId:string;viewer:'t
  async function del(v:VocabItem){if(!confirm(viewer==='teacher'?tt('"{0}" verwijderen? Het wordt niet opnieuw voorgesteld.',v.term):tt("\"{0}\" verwijderen?", v.term)))return;await supabase()!.from('vocab_items').delete().eq('id',v.id);await load()}
  if(!items)return <div className="loader small"/>;
  // v113: words, fixed expressions and (apart) sentences that still have to be checked
- const all=items.map(i=>({...i,...vocabGroup(i)})),phrases=all.filter(i=>i.review),listed=all.filter(i=>viewer==='teacher'?!i.review:!(i.foreign&&i.review)); // v222: a word of another language waits for the teacher
+ const all=items.map(i=>({...i,...vocabGroup(i)})),phrases=all.filter(i=>i.review),listed=all.filter(i=>!i.review); // v226: the learner does not see them either: sentences and words of another language wait for the teacher
  const counts={new:listed.filter(i=>i.status==='new').length,practicing:listed.filter(i=>i.status==='practicing').length,mastered:listed.filter(i=>i.status==='mastered').length};
  // v44: filters on the ONE central word list (same rows as the word list of a lesson; one row per word)
  const rows=listed.map(i=>({...i,lesson_dates:links.get(i.id)||(i.lesson_date?[i.lesson_date]:[])}));
