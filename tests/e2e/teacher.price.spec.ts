@@ -45,7 +45,7 @@ test('v142: the screens: price with the student; in the agenda one lesson or the
   await page.route('**/rest/v1/personal_events*', r => r.fulfill({json: []}));
   const shot = async (n: string) => { if (process.env.ZZ_SHOT) await page.screenshot({path: `${process.env.ZZ_SHOT}-prijs-${n}.png`}); };
 
-  await page.goto('/leerlingen?student=' + nl); const p = page.locator('.student-price');
+  await page.goto('/leerlingen?student=' + nl); const p = page.locator('.student-price'); await page.locator('.ph-gear').click({timeout: 20_000});   // v230: behind Instellingen
   await expect(p).toContainText(/Lesprijs\s*€\s?20,00/, {timeout: 20_000}); await shot('leerling'); await p.getByRole('button', {name: 'Wijzigen'}).click();
   await p.getByLabel('Prijs per les').fill('27,50'); await shot('leerling-open'); await p.getByRole('button', {name: 'Opslaan'}).click();
   await expect(p.getByRole('status')).toContainText('2 lessen aangepast'); expect(sent.at(-1)).toMatchObject({url: 'tariff', body: {student_id: nl, price_cents: 2750, currency: 'EUR'}});

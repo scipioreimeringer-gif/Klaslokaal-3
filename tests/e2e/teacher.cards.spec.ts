@@ -9,7 +9,7 @@ test('v143: student card → profile; the classroom button keeps its own link', 
   expect((await card.boundingBox())!.height, 'compact').toBeLessThan(150);
   if (process.env.ZZ_SHOT) await page.screenshot({path: process.env.ZZ_SHOT + '-kaarten.png'});
   await card.getByText('Lisa Test').click(); await expect(page).toHaveURL(new RegExp('/leerlingen\\?student=' + nl)); await expect(page.getByRole('heading', {name: 'Lisa Test', level: 1})).toBeVisible({timeout: 20_000});
-  await expect(page.locator('.student-price')).toContainText('Lesprijs');
+  await page.locator('.ph-gear').click(); await expect(page.locator('.student-price')).toContainText('Lesprijs');
 });
 test('v187: the level is chosen on the card, gives the colour and filters the list; also on a phone', async ({page}) => {
   const {nl} = await relations(); const saved: unknown[] = [];

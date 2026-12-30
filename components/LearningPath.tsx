@@ -5,7 +5,7 @@
 // Statuses are set by the teacher only; AI suggestions are accepted in the analysis (never automatic).
 import {useCallback,useEffect,useMemo,useState} from 'react';
 import {Sel} from './Dropdown';
-import {Plus,Search,Target,EyeOff,Eye,Pencil,X,CalendarDays,ListChecks,Check,Hand,Dumbbell} from 'lucide-react';
+import {Plus,Search,Target,EyeOff,Eye,Pencil,X,CalendarDays,ListChecks,Check,Hand,Dumbbell,SlidersHorizontal} from 'lucide-react';
 import {InfoTip} from './InfoTip';
 import {supabase} from '../lib/supabase';
 import {clearNote,goalNotes,withNote} from '../lib/teacherNotes';
@@ -38,7 +38,7 @@ export function LearningPath({student,viewer}:{student:Student;viewer:'teacher'|
  const [subject,setSubject]=useState(subjectOf(student));const [goals,setGoals]=useState<Goal[]>([]);const [prog,setProg]=useState<Record<string,GoalProgress>>({});
  const [err,setErr]=useState('');const [msg,setMsg]=useState('');const [level,setLevel]=useState(student.level||'A1');const [target,setTarget]=useState<string>('');
  const [q,setQ]=useState('');const [fLevel,setFLevel]=useState('all');const [fSkill,setFSkill]=useState('all');const [fStatus,setFStatus]=useState<'all'|GoalStatus>('all');const [showHidden,setShowHidden]=useState(false);
- const [sel,setSel]=useState<Set<string>>(new Set());const [bulk,setBulk]=useState<GoalStatus>('in_progress');const [mem,setMem]=useState<MemRow[]>([]);const [items,setItems]=useState<ItemLite[]>([]);const [edit,setEdit]=useState<string|null>(null);
+ const [tools,setTools]=useState(false);const [sel,setSel]=useState<Set<string>>(new Set());const [bulk,setBulk]=useState<GoalStatus>('in_progress');const [mem,setMem]=useState<MemRow[]>([]);const [items,setItems]=useState<ItemLite[]>([]);const [edit,setEdit]=useState<string|null>(null);
  const [nt,setNt]=useState({title:'',level:student.level||'A1',skill:'grammatica'});
  const [day,setDay]=useState(today());const [lgoals,setLgoals]=useState<LessonGoal[]>([]);const [lgPick,setLgPick]=useState('');const [lgCustom,setLgCustom]=useState('');
  const [intakeTo,setIntakeTo]=useState(student.level||'A1');const [reqs,setReqs]=useState<Req[]>([]);const [reqOk,setReqOk]=useState(false);
@@ -126,25 +126,27 @@ export function LearningPath({student,viewer}:{student:Student;viewer:'teacher'|
  const info=(g:Goal)=>topicInfo((g as {code?:string|null}).code);
  // v107: covered / practised / official kept apart, mistakes linked to ONE topic (lib/curriculum/link.ts), advice only
  const profile=useMemo(()=>learningProfile(goals.map(g=>({id:g.id,code:(g as {code?:string|null}).code,level:prog[g.id]?.level_override||g.level,status:prog[g.id]?.status||'not_started',hidden:!!prog[g.id]?.hidden,sort:(g as {sort?:number}).sort||0,updated_at:prog[g.id]?.updated_at,lesson_date:prog[g.id]?.lesson_date})),mem,items,{level}),[goals,prog,mem,items,level]);
- return <div className="goals learning-path">
-  {err&&<div className="notice">{err}</div>}{lessons.viewer}
-  {msg&&<p className="muted" role="status">{msg}</p>}
-  <div className="row between wrap">
+ // v230: the choices of the teacher that rarely change; for the learner they are only text, at the top as before
+ const nFx=[fLevel!=='all',fSkill!=='all',showHidden].filter(Boolean).length;
+ const levels=<div className="row between wrap">
    <div className="row wrap">
     <label className="row"><span className="label">{tt("Leerlijn")}</span>{teacher?<Sel className="field" value={subject} onChange={e=>void saveSubject(e.target.value)}>{Object.entries(SUBJECTS).map(([k,v])=><option key={k} value={k}>{v}</option>)}</Sel>:<b>{SUBJECTS[subject]||subject}</b>}</label>
     <label className="row"><span className="label">{tt("Huidig niveau")}</span>{teacher?<Sel className="field" value={level} onChange={e=>void saveStudent({level:e.target.value})}>{LEVELS.map(l=><option key={l}>{l}</option>)}</Sel>:<b>{level}</b>}</label>
     <label className="row"><span className="label">{tt("Doelniveau")}</span>{teacher?<Sel className="field" value={target} onChange={e=>void saveStudent({target_level:e.target.value||null})}><option value="">{tt("—")}</option>{LEVELS.map(l=><option key={l}>{l}</option>)}</Sel>:<b>{target||tt("—")}</b>}</label>
    </div>
-  </div>
-
+  </div>;
+ return <div className={'goals learning-path'+(teacher?' lp-teacher'+(tools?' tools':''):'')}>
+  {err&&<div className="notice">{err}</div>}{lessons.viewer}
+  {msg&&<p className="muted" role="status">{msg}</p>}
+  {!teacher&&levels}
   {/* progress overview */}
   <section className="lp-overview" aria-label={tt("Voortgang")}>
    <div className="lp-bar" role="img" aria-label={tt("{0} in ontwikkeling, {1} extra oefenen, {2} beheerst van {3}",count('in_progress'),count('review'),count('mastered'),active.length)}>
     {(['mastered','in_progress','review'] as GoalStatus[]).map(s=><span key={s} className={'seg gs-'+s} style={{width:`${active.length?count(s)/active.length*100:0}%`}}/>)}
    </div>
    <div className="chipbar">{STATUSES.map(s=><button key={s} aria-pressed={fStatus===s} onClick={()=>setFStatus(fStatus===s?'all':s)}><span className={'dot gs-'+s}/>{GOAL_STATUS_LABEL[s]} ({count(s)})</button>)}</div>
-   <table className="lp-levels"><thead><tr><th>{tt("Niveau")}</th><th>{GOAL_STATUS_LABEL.in_progress}</th><th>{GOAL_STATUS_LABEL.review}</th><th>{GOAL_STATUS_LABEL.mastered}</th><th>{tt("Totaal")}</th></tr></thead>
-    <tbody>{levelStats.map(x=><tr key={x.l} className={x.l===level?'current':''}><td><b>{x.l}</b></td><td>{x.p}</td><td>{x.c}</td><td>{x.m}</td><td className="muted">{x.n}</td></tr>)}</tbody></table>
+   <details className="fold in" open={!teacher||undefined}><summary><h4>{tt("Per niveau")}</h4></summary><table className="lp-levels"><thead><tr><th>{tt("Niveau")}</th><th>{GOAL_STATUS_LABEL.in_progress}</th><th>{GOAL_STATUS_LABEL.review}</th><th>{GOAL_STATUS_LABEL.mastered}</th><th>{tt("Totaal")}</th></tr></thead>
+    <tbody>{levelStats.map(x=><tr key={x.l} className={x.l===level?'current':''}><td><b>{x.l}</b></td><td>{x.p}</td><td>{x.c}</td><td>{x.m}</td><td className="muted">{x.n}</td></tr>)}</tbody></table></details>
   </section>
 
   {/* v71: the student's requests (never planned or covered automatically) */}
@@ -166,12 +168,18 @@ export function LearningPath({student,viewer}:{student:Student;viewer:'teacher'|
   {/* filters */}
   <div className="row wrap lp-filters">
    <label className="searchbox grow"><Search size={16}/><input placeholder={tt("Zoeken…")} value={q} onChange={e=>setQ(e.target.value)}/></label>
+   {teacher?<button type="button" className="button small secondary" aria-expanded={tools} onClick={()=>setTools(!tools)}><SlidersHorizontal size={15}/> {tt('Filters en niveau')}{nFx>0&&<span className="pl-n">{nFx}</span>}</button>:<>
+   <Sel className="field" value={fLevel} onChange={e=>setFLevel(e.target.value)} aria-label={tt("Niveau")}><option value="all">{tt("Alle niveaus")}</option>{LEVELS.map(l=><option key={l}>{l}</option>)}</Sel>
+   <Sel className="field" value={fSkill} onChange={e=>setFSkill(e.target.value)} aria-label={tt("Categorie")}><option value="all">{tt("Alle categorieën")}</option>{SKILLS.filter(s=>goals.some(g=>g.skill===s)).map(s=><option key={s} value={s}>{SKILL_LABEL[s]}</option>)}<option value="own">{tt("Eigen onderwerpen")}</option></Sel>
+   {teacher&&<label className="row small"><input type="checkbox" checked={showHidden} onChange={e=>setShowHidden(e.target.checked)}/> {tt("Verborgen tonen")}</label>}
+   </>}
+  </div>
+  {teacher&&tools&&<div className="vt-panel">{levels}<div className="row wrap lp-filters">
    <Sel className="field" value={fLevel} onChange={e=>setFLevel(e.target.value)} aria-label={tt("Niveau")}><option value="all">{tt("Alle niveaus")}</option>{LEVELS.map(l=><option key={l}>{l}</option>)}</Sel>
    <Sel className="field" value={fSkill} onChange={e=>setFSkill(e.target.value)} aria-label={tt("Categorie")}><option value="all">{tt("Alle categorieën")}</option>{SKILLS.filter(s=>goals.some(g=>g.skill===s)).map(s=><option key={s} value={s}>{SKILL_LABEL[s]}</option>)}<option value="own">{tt("Eigen onderwerpen")}</option></Sel>
    {teacher&&<label className="row small"><input type="checkbox" checked={showHidden} onChange={e=>setShowHidden(e.target.checked)}/> {tt("Verborgen tonen")}</label>}
   </div>
-
-  {teacher&&<div className="row wrap lp-bulk">
+  <div className="row wrap lp-bulk">
    <ListChecks size={16}/><span className="muted">{tt("{0} geselecteerd",sel.size)}</span>
    <button className="button small secondary" onClick={()=>setSel(new Set(shown.map(x=>x.g.id)))}>{tt("Alles in deze lijst selecteren")}</button>
    {!!sel.size&&<button className="button small secondary" onClick={()=>setSel(new Set())}>{tt("Selectie wissen")}</button>}
@@ -180,12 +188,12 @@ export function LearningPath({student,viewer}:{student:Student;viewer:'teacher'|
    <span className="sep"/>
    <span className="label">{tt("Intake tot en met")}</span><Sel className="field" value={intakeTo} onChange={e=>setIntakeTo(e.target.value)}>{LEVELS.map(l=><option key={l}>{l}</option>)}</Sel>
    <button className="button small secondary" onClick={()=>void intake()}>{tt("Markeer als behandeld")}</button>
-  </div>}
+  </div></div>}
 
   <p className="muted small-print">{tt("Leerlijn volgens ERK/CEFR")} <InfoTip text={tt("Standaardleerlijn op basis van het ERK/CEFR (A0 is een optionele voorbereidende fase). Niveaus zijn richtpunten. Alleen de docent stelt de status vast; AI-voorstellen uit lesanalyses moet de docent eerst accepteren.")}/></p>
   {!byLevel.length&&<p className="muted">{tt("Geen onderwerpen gevonden met deze filters.")}</p>}
   {nt2&&!teacher&&<div className="row end"><ExplainLangSelect value={exLang} onChange={setExLang}/></div>}
-  {nt2&&<p className="lp-levelnote">{tt('Het taalniveau ({0}) is het algemene niveau. De status per onderwerp is de beheersing van die grammatica — ook een B1-leerling kan nog A1-grammatica oefenen.',level)}</p>}
+  {nt2&&(!teacher||tools)&&<p className="lp-levelnote">{tt('Het taalniveau ({0}) is het algemene niveau. De status per onderwerp is de beheersing van die grammatica — ook een B1-leerling kan nog A1-grammatica oefenen.',level)}</p>}
   {nt2?<>{STAGES.map(stage=>{const its=shown.filter(x=>info(x.g)?.stage===stage).sort((a,b)=>info(a.g)!.n-info(b.g)!.n);if(!its.length)return null;
    const done=its.filter(x=>x.status==='mastered').length;
    return <details key={stage} className="nt2-stage" open={stage.endsWith(level)||stage.startsWith(level)}><summary><span className="nt2-stage-t">{tt(stage)}</span><span className="nt2-stage-n">{tt('{0} van {1} beheerst',done,its.length)}</span></summary>

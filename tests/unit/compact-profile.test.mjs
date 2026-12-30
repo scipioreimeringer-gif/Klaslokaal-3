@@ -36,7 +36,7 @@ test('compact header: name, level, link status, quick start button; every action
 });
 test('key facts above the tabs: 4 small stat cards + focus points from the latest approved analysis', () => {
   assert.match(ws, /export function FactsBar\(/);
-  assert.match(ws, /\{b&&viewer==='teacher'&&<FactsBar p=\{b\.progress\} focus=\{\[\]\}\/>\}\s*<nav className="tabs tabs44"/, 'v44: focus points are the counter on Lessen');
+  assert.match(ws, /\{planned\?\.\(false\)\}<FactsBar p=\{b\.progress\} focus=\{\[\]\}\/>/, 'v230: on Home, below the planned lessons; v44: focus points are the counter on Lessen');
   assert.match(ws, /k==='lessen'&&focus\.length>0&&<span className="tab-badge"/);
   assert.match(ws, /compactAnalysis\(b\.latestAnalysis\.final/);
   assert.match(read('lib/data.ts'), /async function latestSummary[\s\S]{0,400}catch \(e\) \{ return \{data: null, error: e\}; \}/, 'never breaks the profile');

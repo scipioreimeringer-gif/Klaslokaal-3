@@ -646,3 +646,13 @@ Wens eigenaar: meldingen voor een les die eraan komt, om een les te plannen en v
 - Blokkeren staat nu als rond icoon in de kop van het gesprek. Dat en het vlaggetje (melden) moeten blijven: regel van de App Store.
 - `useKeys` (uit `useStill`, `components/PracticeMode.tsx`) laat het schrijfveld boven het toetsenbord staan. Het nieuwste bericht blijft in beeld.
 - Geen SQL en geen AI. In de iPhone-app pas te zien na een nieuwe build.
+
+## v230 — Leerlingpagina van de docent mooier en rustiger, met geplande lessen (wens eigenaar 29 december 2026)
+
+- Geplande lessen (`components/PlannedLessons.tsx`): de volgende les groot, daaronder de rest. Op Home de eerste vier, onder Lessen allemaal. Een les samen met broer of zus telt mee. Tikken opent de les in de agenda; Les plannen opent het formulier met deze leerling al gekozen (`/agenda?nieuw=1&leerling=…`). Geïmporteerde Preply-lessen staan er niet bij.
+- Bovenaan staan alleen naam, niveau, taal en de knoppen Les starten, Canvas en Instellingen. Achter Instellingen: e-mailadres, lestaal, lesprijs, pakketten, uitnodigingslink en leerling beheren. Is de leerling nog niet gekoppeld, dan blijft Uitnodigingslink in beeld.
+- Home: cijfers in één strook; grammatica, doelen en notities en grafieken zijn ingeklapt.
+- Woorden: eerst de lijst. Toevoegen, filters en instellingen zitten elk achter een knop. Per woord alleen woord, betekenis en (computer) status; het pijltje toont de rest. Voorstellen en woorden om goed te keuren blijven altijd in beeld. De woordenlijst van de leerling is niet veranderd.
+- Leerlijn: niveau, filters en meerdere tegelijk aanpassen achter één knop.
+- Er is geen functie weg en geen instelling veranderd. Een nieuwe instelling op deze pagina hoort achter een van deze knoppen.
+- Geen SQL en geen AI. De iPhone-app heeft een nieuwe build nodig.
