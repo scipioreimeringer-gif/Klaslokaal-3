@@ -639,6 +639,14 @@ Wens eigenaar: meldingen voor een les die eraan komt, om een les te plannen en v
 - De balk beneden schoof aan het einde van de pagina 34pt omhoog. Dat was de ruimte van `contentInset: always` (t/m build 8); v225 zette die op `never`. `overscroll-behavior:none` op `.in-app` haalt ook het doorveren weg.
 - Op de computer is niets veranderd. Geen SQL en geen AI. In de iPhone-app pas te zien na een nieuwe build.
 
+## v229 — Berichten over het hele scherm en mooier (wens eigenaar 29 december 2026)
+
+- Op een telefoon en tablet (tot 900px) vullen de berichten het hele scherm; op de computer blijft het een paneel rechts. Zelfde opmaak: mintgroene kop (in de app ook achter de klok) met de lijst of het gesprek als wit blad eronder.
+- Lijst: grotere foto's, een vaste kleur voor wie geen foto heeft (`tint`), en de tijd of datum van het laatste bericht. Gesprek: "Vandaag" en "Gisteren", eigen berichten donkergroen, en een begroeting als er nog niets is gestuurd.
+- Blokkeren staat nu als rond icoon in de kop van het gesprek. Dat en het vlaggetje (melden) moeten blijven: regel van de App Store.
+- `useKeys` (uit `useStill`, `components/PracticeMode.tsx`) laat het schrijfveld boven het toetsenbord staan. Het nieuwste bericht blijft in beeld.
+- Geen SQL en geen AI. In de iPhone-app pas te zien na een nieuwe build.
+
 ## v230 — Leerlingpagina van de docent mooier en rustiger, met geplande lessen (wens eigenaar 29 december 2026)
 
 - Geplande lessen (`components/PlannedLessons.tsx`): de volgende les groot, daaronder de rest. Op Home de eerste vier, onder Lessen allemaal. Een les samen met broer of zus telt mee. Tikken opent de les in de agenda; Les plannen opent het formulier met deze leerling al gekozen (`/agenda?nieuw=1&leerling=…`). Geïmporteerde Preply-lessen staan er niet bij.
