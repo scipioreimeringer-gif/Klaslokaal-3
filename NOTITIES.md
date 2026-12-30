@@ -624,6 +624,12 @@ Wens eigenaar: meldingen voor een les die eraan komt, om een les te plannen en v
 - Niets verwijderd: deze woorden wachten bij de docent onder "Zinnen om na te kijken". De leerling ziet ze niet meer in de lijst. Zelf getypte woorden blijven.
 - Geen SQL en geen extra AI-aanroepen. De iPhone-app heeft een nieuwe build nodig.
 
+## v227 — Oefenen simpel (wens eigenaar 30 december 2026)
+- Op Oefenen staan alleen nog de dagelijkse oefeningen en de oefeningen die klaarstaan. Open huiswerk staat er alleen als het er is. "Voor jou klaar"
+  (`components/ForYou.tsx`) is weg; "Zelf oefeningen laten maken" staat niet meer op de pagina.
+- Een knop "Oefenen" bij één onderwerp (Voortgang, les, leerlijn) gebruikt nog `?onderwerp=` en opent die oefeningen alleen, met "Terug naar Oefenen".
+- Alle kaarten zijn even breed, ook als de laatste alleen op een rij staat. Geen SQL, geen AI, niets verwijderd uit de database.
+
 ## v230 — Leerlingpagina van de docent mooier en rustiger, met geplande lessen (wens eigenaar 29 december 2026)
 
 - Geplande lessen (`components/PlannedLessons.tsx`): de volgende les groot, daaronder de rest. Op Home de eerste vier, onder Lessen allemaal. Een les samen met broer of zus telt mee. Tikken opent de les in de agenda; Les plannen opent het formulier met deze leerling al gekozen (`/agenda?nieuw=1&leerling=…`). Geïmporteerde Preply-lessen staan er niet bij.
@@ -633,9 +639,3 @@ Wens eigenaar: meldingen voor een les die eraan komt, om een les te plannen en v
 - Leerlijn: niveau, filters en meerdere tegelijk aanpassen achter één knop.
 - Er is geen functie weg en geen instelling veranderd. Een nieuwe instelling op deze pagina hoort achter een van deze knoppen.
 - Geen SQL en geen AI. De iPhone-app heeft een nieuwe build nodig.
-
-## v227 — Oefenen simpel (wens eigenaar 30 december 2026)
-- Op Oefenen staan alleen nog de dagelijkse oefeningen en de oefeningen die klaarstaan. Open huiswerk staat er alleen als het er is. "Voor jou klaar"
-  (`components/ForYou.tsx`) is weg; "Zelf oefeningen laten maken" staat niet meer op de pagina.
-- Een knop "Oefenen" bij één onderwerp (Voortgang, les, leerlijn) gebruikt nog `?onderwerp=` en opent die oefeningen alleen, met "Terug naar Oefenen".
-- Alle kaarten zijn even breed, ook als de laatste alleen op een rij staat. Geen SQL, geen AI, niets verwijderd uit de database.
