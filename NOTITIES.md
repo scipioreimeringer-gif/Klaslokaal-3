@@ -691,3 +691,15 @@ Wens eigenaar: meldingen voor een les die eraan komt, om een les te plannen en v
 - Alle vaste Nederlandse en Portugese zinnen zijn nagelezen. Raar waren alleen de ingebouwde werkwoordzinnen in `lib/grammar.ts`, waar één zin bij elke persoon en tijd moest passen ("Jij ziet elke dag mijn vrienden", "Você vê meus amigos", "Mijn ouders maken elke dag huiswerk"). Die hebben een ander vervolg gekregen; de sleutels zijn gelijk gebleven.
 - Test: `tests/unit/v234.test.mjs` met nagemaakte lessen in `tests/fixtures/rarezinnen/`. Of de AI het veld goed invult, is niet met een echte opname getest.
 - Geen SQL. De iPhone-app heeft een nieuwe build nodig.
+
+## v235 — Een bestand staat meteen in de les, en je scrolt erdoorheen (wens eigenaar 30 december 2026)
+
+- "15 slides geladen", maar er kwam niets in beeld. Twee oorzaken. Bij de leerling ging het paneel nooit vanzelf open (alleen een stipje). En bij de docent ging het paneel weer dicht als het openen van het bestand het delen van het scherm beëindigde.
+- Nu gaat het paneel bij allebei open zodra het bestand geladen is, ook bij een leerling die later binnenkomt. Sluit de docent het, dan sluit het ook bij de leerling.
+- Alle pagina's staan onder elkaar en je scrolt met muis, trackpad of vinger. Een liggende slide past in zijn geheel, een staande pagina (A4) krijgt de breedte. De pijltjes springen per pagina.
+- De leerling volgt de docent naar dezelfde plek, ook op een ander schermformaat. De leerling mag zelf scrollen; dat verandert niets bij de docent. Zodra de docent weer scrolt, volgt de leerling weer. Zoomen blijft ieder voor zich.
+- Tekenen werkt per pagina, met dezelfde sleutels als voorheen, dus bewaarde aantekeningen blijven.
+- De leerling krijgt de pagina's als plaatjes, één voor één en alleen als er niets anders wacht: eerst rond de docent (12 pagina's voor en na). Een pagina verder weg vraagt de leerling op (`slneed`). Nieuwe berichten: `sldoc`, `slopen`, `slpos`, `slneed`; de oude (`slide`, `chunk`, `show`) zijn gelijk.
+- Alleen pdf. PowerPoint: Bestand, Opslaan als, PDF.
+- Getest met docent en leerling in twee browservensters met nagemaakte camera's (computer en telefoonformaat), niet in een echte les.
+- Geen SQL en geen AI. De iPhone-app heeft een nieuwe build nodig.

@@ -41,6 +41,6 @@ test('talk time: real seconds, also with one sample per second; echo and backgro
 });
 test('hand and phone classroom: only for the student; the teacher’s layout is not touched', () => {
   assert.match(html, /case "hand": if\(window\.__handRemote\)/);
-  const sp = html.slice(html.indexOf('v151: SIMPLE CLASSROOM')); assert.match(sp, /if\(isT \|\| !window\.__camSetMode/);
+  const sp = html.slice(html.indexOf('v151: SIMPLE CLASSROOM'), html.indexOf('=== v174: LESSONS FROM THE LIBRARY')); assert.match(sp, /if\(isT \|\| !window\.__camSetMode/);
   assert.ok(!/send\(/.test(sp), 'layout only: nothing is sent'); assert.ok(!/srcObject|getUserMedia|replaceTrack/.test(sp), 'the call is not touched');
 });
