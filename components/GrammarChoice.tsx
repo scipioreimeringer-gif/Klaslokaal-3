@@ -9,6 +9,7 @@ import {goalTitle, isStaged, recommendTopics, REC_LABEL, visibleGoals} from '../
 import {canvasTopics, mistakeFocus, topicOfMistake, type CanvasPage} from '../lib/grammarFocus';
 import {errorsOf} from '../lib/analysis/core';
 import {notAnError} from '../lib/exercise';
+import {heardWrong} from '../lib/wordex/mistakes';
 import {MAX_GRAMMAR, type GrammarMode} from '../lib/dailyGrammar';
 
 type G = {id: string; code: string | null; title: string; level: string; skill: string; sort: number; status: string; hidden: boolean; updated_at?: string | null; lesson_date?: string | null};
@@ -31,7 +32,7 @@ export function GrammarChoice({studentId, subject, level}: {studentId: string; s
     setGoals(visibleGoals((g.data || []) as Omit<G, 'status' | 'hidden'>[], subject).filter(x => isStaged(x.code, subject) || x.skill === 'grammatica')
       .map(x => { const s = pr.get(x.id); return {...x, title: goalTitle(x, s?.title_override, getLang()), status: s?.status || 'not_started', hidden: !!s?.hidden, updated_at: s?.updated_at, lesson_date: s?.lesson_date}; }));
     // the same mistakes as the practice itself uses (certain, not removed by the teacher)
-    setErrs(((s.error ? [] : s.data || []) as {lesson_date: string; final: unknown}[]).flatMap(r => errorsOf(r.final as never).filter(e => e.status !== 'rejected' && !e.later && e.certainty === 'certain' && e.kind === 'error' && e.original && e.corrected && !notAnError(e.original, e.corrected, subject)).map(e => ({...e, lesson_date: r.lesson_date}))));
+    setErrs(((s.error ? [] : s.data || []) as {lesson_date: string; final: unknown}[]).flatMap(r => errorsOf(r.final as never).filter(e => e.status !== 'rejected' && !e.later && e.certainty === 'certain' && e.kind === 'error' && e.original && e.corrected && !notAnError(e.original, e.corrected, subject) && !heardWrong(e, subject)).map(e => ({...e, lesson_date: r.lesson_date}))));
     setPages(((cv.error ? null : cv.data?.canvas) as {pages?: CanvasPage[]} | null)?.pages || []);
     const c = d.data as {mode: GrammarMode; goal_ids: string[]; note: string} | null;
     setMode(c?.mode || 'ai'); setIds(c?.goal_ids || []); setNote(c?.note || ''); setStored(JSON.stringify([c?.mode || 'ai', c?.goal_ids || [], c?.note || '']));

@@ -30,7 +30,7 @@ for (const f of files) test(`${f}: every mistake finds its topic, and what is no
 });
 for (const f of files) test(`${f}: every mistake comes back in the round with mistakes, and saying it wrong again is never right`, () => {
   const {lang, made, doc} = lesson(f), own = ownMistakes([{id: 'r', final: {errors: doc.errors}}], lang), set = correctionSet(own, lang, 'B1', 99, 1).filter(x => x.source === 'own');
-  assert.deepEqual(set.map(x => x.prompt).sort(), made.filter(m => m.expect !== 'x' && m.raw.original !== 'No los encuentro' /* v221: the keys were in the sentence before, which the learner does not see */ && (/\s/.test(m.raw.original) || own.find(o => o.original === m.raw.original)?.said)).map(m => m.raw.original).sort());
+  assert.deepEqual(set.map(x => x.prompt).sort(), made.filter(m => m.expect !== 'x' && !(m.expect === '-' && m.raw.type === 'word_choice') /* v237: another word is no grammar mistake */ && m.raw.original !== 'No los encuentro' /* v221: the keys were in the sentence before, which the learner does not see */ && (/\s/.test(m.raw.original) || own.find(o => o.original === m.raw.original)?.said)).map(m => m.raw.original).sort());
   for (const x of set) { assert.ok(!sameAnswer(x.prompt, x.answers, lang) && !nearAnswer(x.prompt, x.answers, {type: 'correct', topic: '', prompt: x.prompt}), x.prompt); if (x.said) assert.ok(x.answers.length > 1, x.prompt); }
 });
 test('the mistakes made most and lately decide which grammar comes first', () => {

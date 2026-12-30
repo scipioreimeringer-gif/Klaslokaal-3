@@ -21,6 +21,7 @@ import {mistakeRests} from '../../../../lib/daily';
 import {grammarPlan, missingOwn, pickOwn, type GrammarRow} from '../../../../lib/dailyGrammar';
 import {canvasTopics, exampleOf, howTo, mistakeFocus, NOT_GRAMMAR, placesFor, topicOfMistake, type CanvasPage} from '../../../../lib/grammarFocus';
 import {notAnError} from '../../../../lib/exercise';
+import {heardWrong} from '../../../../lib/wordex/mistakes';
 import {oddSentence} from '../../../../lib/oddSentence';
 import {isForeign, markForeign} from '../../../../lib/vocab/language';
 import {practisable, vocabUnit} from '../../../../lib/vocab/unit';
@@ -88,14 +89,14 @@ export async function POST(req: Request) {
     const rests = new Map(((kn.data || []) as {item_key: string; streak: number; due_at: string}[]).map(x => [x.item_key, mistakeRests(x)])), newest = new Map<string, boolean>();
     const known = (id: string, e: {id: string; original: string; corrected: string}) => { const k = (e.original + '|' + e.corrected).toLowerCase(); if (!newest.has(k)) newest.set(k, !!rests.get(`err:${id}:${e.id}`.slice(0, 200))); return newest.get(k)!; };
     const errs = ((s.data || []) as {id: string; lesson_date: string; final: unknown}[]).flatMap(r => errorsOf(r.final as never)
-      .filter(e => e.status !== 'rejected' && !e.later && e.certainty === 'certain' && e.kind === 'error' && e.original && e.corrected && !notAnError(e.original, e.corrected, subject) && !known(r.id, e)).map(e => ({...e, lesson_date: r.lesson_date})))
+      .filter(e => e.status !== 'rejected' && !e.later && e.certainty === 'certain' && e.kind === 'error' && e.original && e.corrected && !notAnError(e.original, e.corrected, subject) && !heardWrong(e, subject) && !known(r.id, e)).map(e => ({...e, lesson_date: r.lesson_date})))
       .sort((a, b) => (b.repeats || 1) - (a.repeats || 1) || b.lesson_date.localeCompare(a.lesson_date)).slice(0, 60);
     // v147: the practice is built on GRAMMAR mistakes, per rule; often and lately made first (AI memory: mastered → rarely)
     const rules = mistakeFocus(errs, day, new Map(((mf.error ? [] : mf.data || []) as {key: string; status: string}[]).map(x => [x.key, x.status])));
     const WANT = placesFor(rules.length, BASE);
     // v108: stored questions go through today's gate again (new checks also protect questions made before them)
     const own = errs.flatMap(e => [e.original, e.corrected]);
-    rows = rows.filter(r => !(r.source === 'error' && NOT_GRAMMAR.has(r.topic_key || '')) && !bankIssue(r.payload, {forbidden: own, lang: subject, ex: explain}));
+    rows = rows.filter(r => !(r.source === 'error' && NOT_GRAMMAR.has(r.topic_key || '')) && !bankIssue(r.payload, {forbidden: own, lang: subject, ex: explain, level, topic: r.topic}));
     const recs = recommendTopics(goals, {level, errorKeys: new Set(rules.map(x => x.key))}, 6);
     // v106: learning-line topics answered wrong repeatedly in any exercise (daily challenge, games) come right after the lessons
     const weakQ = await db.from('practice_items').select('item_key,wrong_count,correct_count').eq('student_id', sid).like('item_key', 'gr:tp:%').gt('wrong_count', 1).order('wrong_count', {ascending: false}).limit(6);
@@ -159,7 +160,7 @@ export async function POST(req: Request) {
       const valid: (GenQ & {topicLabel: string})[] = [];
       for (const q of r.questions as GenQ[]) {
         const t = T.find(x => x.id === q.target), e = E.find(x => x.id === q.target), rv = R.find(x => x.id === q.target);
-        if ((!t && !e && !rv) || invalidReason(q, {forbidden, lang: subject, ex: explain})) { dropped++; continue; }
+        if ((!t && !e && !rv) || invalidReason(q, {forbidden, lang: subject, ex: explain, level, topic: t?.topic || e?.rule || rv?.topic})) { dropped++; continue; }
         valid.push({...q, topicLabel: t ? t.topic : e ? e.rule : rv!.topic});
       }
       // v80: one review by the stronger model; a failed review stores nothing (built-in questions are used today)

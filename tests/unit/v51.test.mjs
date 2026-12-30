@@ -44,7 +44,7 @@ test('Portuguese and Dutch: correct forms, unambiguous (time marker), every choo
   const pt = grammarBank('pt'), nl = grammarBank('nl');
   assert.ok(pt.length > 300 && nl.length > 300);
   const ir = pt.find(g => g.key === 'gr:pt:ch:ir:pf:0');
-  assert.equal(ir.prompt, 'Ontem eu ___ ao supermercado.'); assert.deepEqual(ir.answers, ['fui']); assert.deepEqual([...ir.options].sort(), ['fui', 'ia', 'ir', 'vou']);
+  assert.equal(ir.prompt, 'Ontem eu ___ ao supermercado.'); assert.deepEqual(ir.answers, ['fui']); assert.deepEqual([...ir.options].sort(), ['foram', 'fui', 'ir', 'vou'], 'v237: "Ontem eu ia" is good Portuguese too');
   assert.equal(pt.find(g => g.key === 'gr:pt:fi:fazer:imp:2').answers[0], 'fazíamos');
   assert.equal(pt.find(g => g.key === 'gr:pt:cj:ter:pres:3').answers[0], 'têm');
   assert.equal(nl.find(g => g.key === 'gr:nl:ch:gaan:perf:0').prompt, 'Ik ___ gisteren naar de markt gegaan.');

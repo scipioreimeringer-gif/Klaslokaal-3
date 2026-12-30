@@ -85,7 +85,7 @@ type Need = {flash: unknown[]; words: unknown[]; grammar: {topic: string; items:
 /** Flashcards → words → grammar (one round per topic) → pairs when there is room → mistakes of the lesson. Empty rounds are left out. */
 export function planSession(day: string, x: Need): RouteState {
   const round = (kind: RoundKind, items: unknown[], topic?: string): Round[] => (items.length ? [{kind, n: items.length, items, ...(topic ? {topic} : {})}] : []);
-  const flash = x.flash.length > 1 ? round('flashcards', x.flash.slice(0, FLASH)) : [], errors = round('errors', x.errors.slice(0, ERRORS)), body = [...round('words', x.words), ...x.grammar.flatMap(g => round('grammar', g.items, g.topic))];
+  const flash = x.flash.length > 1 ? round('flashcards', x.flash.slice(0, FLASH)) : [], mistakes = x.errors.filter(e => !(e as {rule?: boolean}).rule).slice(0, ERRORS), last = x.errors.indexOf(x.errors.filter(e => !(e as {rule?: boolean}).rule)[ERRORS]), errors = round('errors', mistakes.length ? x.errors.slice(0, last < 0 ? undefined : last) : []) /* v237: + a sentence about the rule after each mistake */, body = [...round('words', x.words), ...x.grammar.flatMap(g => round('grammar', g.items, g.topic))];
   const match = x.match.length > 2 && flash.length + body.length + errors.length < ROUNDS ? round('match', x.match.slice(0, MATCH)) : [];
   return {v: 1, day, rounds: [...flash, ...body, ...match, ...errors], cur: 0, pos: 0, res: [], done: false};
 }

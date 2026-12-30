@@ -245,16 +245,16 @@ const ROWS = `5001|present|A1|Eu {moro} em São Paulo.|morar;0|Ik woon in São P
 5191|pastchoice|B1|{eram} dez horas quando chegamos.|eram;foram|Het was tien uur toen we aankwamen.
 5192|pastchoice|B1|Quando saímos de casa, {estava} chovendo.|estava;esteve|Toen we van huis gingen, regende het.
 5193|reflexive|A2|Eu {me} levanto às seis horas.|me;se;nos|Ik sta om zes uur op.
-5194|reflexive|A2|A que horas você {se} deita?|se;me;nos|Hoe laat ga je naar bed?
+5194|reflexive|A2|A que horas você {se} deita?|se;si|Hoe laat ga je naar bed?
 5195|reflexive|A2|Nós {nos} conhecemos na faculdade.|nos;me;se|Wij hebben elkaar op de universiteit leren kennen.
 5196|reflexive|A2|Ela {se} sente melhor hoje.|se;me;nos|Zij voelt zich vandaag beter.
 5197|reflexive|A2|Eu não {me} lembro do nome dele.|me;se;nos|Ik herinner me zijn naam niet.
-5198|reflexive|A2|Meus pais {se} casaram em 1980.|se;me;nos|Mijn ouders zijn in 1980 getrouwd.
+5198|reflexive|A2|Meus pais {se} casaram em 1980.|se;si|Mijn ouders zijn in 1980 getrouwd.
 5199|reflexive|A2|Nós {nos} mudamos no mês passado.|nos;me;se|Wij zijn vorige maand verhuisd.
-5200|reflexive|A2|O menino caiu e {se} machucou.|se;me;nos|De jongen viel en deed zich pijn.
+5200|reflexive|A2|O menino caiu e {se} machucou.|se;si|De jongen viel en deed zich pijn.
 5201|reflexive|B1|Vocês {se} esqueceram da reunião.|se;me;nos|Jullie zijn de vergadering vergeten.
 5202|reflexive|B1|Eu {me} preocupo com você.|me;se;nos|Ik maak me zorgen om je.
-5203|reflexive|B1|Minha filha {se} veste sozinha.|se;me;nos|Mijn dochter kleedt zichzelf aan.
+5203|reflexive|B1|Minha filha {se} veste sozinha.|se;si|Mijn dochter kleedt zichzelf aan.
 5204|reflexive|B1|Nós {nos} divertimos muito na festa.|nos;me;se|Wij hebben ons erg vermaakt op het feest.
 5205|comparison|A2|O avião é {mais} rápido do que o trem.|mais;muito;melhor|Het vliegtuig is sneller dan de trein.
 5206|comparison|A2|Meu irmão é {maior} do que eu.|maior;mais grande;grande|Mijn broer is groter dan ik.

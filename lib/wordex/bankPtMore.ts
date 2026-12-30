@@ -68,7 +68,7 @@ export const ROWS_MORE = `5385|ter|A1|Eu {tenho} uma bicicleta vermelha.|tenho;t
 5409|modal|A1|Nós precisamos {de} uma mesa maior.|de;a;que|Wij hebben een grotere tafel nodig.
 5410|modal|A1|Eu {tenho} que trabalhar amanhã.|tenho;preciso;devo|Ik moet morgen werken.
 5411|modal|A1|Você {pode} abrir a janela, por favor?|pode;tem;quero|Kun je het raam opendoen, alsjeblieft?
-5412|modal|A1|Nós {queremos} dois cafés, por favor.|queremos;podemos;devemos|Wij willen graag twee koffie.
+5412|modal|A1|Nós {queremos} dois cafés, por favor.|queremos;podemos;vamos|Wij willen graag twee koffie.
 5413|modal|A1|Eu {preciso} de um casaco novo.|preciso;quero;tenho|Ik heb een nieuwe jas nodig.
 5414|modal|A1|Você {quer} dançar comigo?|quer;quero;tem|Wil je met me dansen?
 5415|modal|A1|Vocês não {podem} fumar aqui.|podem;pode;têm|Jullie mogen hier niet roken.
@@ -247,13 +247,13 @@ export const ROWS_MORE = `5385|ter|A1|Eu {tenho} uma bicicleta vermelha.|tenho;t
 5588|linking|B1|Fale baixo, {pois} o bebê está dormindo.|pois;portanto;porém|Praat zacht, want de baby slaapt.
 5589|aspect|B1|Acabamos {de} jantar, mas ainda tem comida.|de;a;em|We hebben net gegeten, maar er is nog eten.
 5590|aspect|B1|Ele deixou {de} fumar no ano passado.|de;a;em|Hij is vorig jaar gestopt met roken.
-5591|aspect|B1|Depois das férias, ela voltou {a} estudar.|a;de;em|Na de vakantie is ze weer gaan studeren.
+5591|aspect|B1|Depois das férias, ela voltou {a} estudar.|a;em;por|Na de vakantie is ze weer gaan studeren.
 5592|aspect|B1|Continuo {procurando} um emprego melhor.|procurando;procurar;procurado|Ik blijf een betere baan zoeken.
 5593|aspect|B1|O bebê começou {a} chorar no avião.|a;de;em|De baby begon te huilen in het vliegtuig.
 5594|aspect|B1|Os preços não param {de} subir.|de;a;em|De prijzen blijven maar stijgen.
 5595|aspect|B1|{Acabo} de falar com o gerente; ele já vem.|Acabo;Deixo;Volto|Ik heb net met de manager gesproken; hij komt eraan.
-5596|aspect|B1|Meu vizinho {vive} reclamando do barulho.|vive;deixa;volta|Mijn buurman klaagt de hele tijd over het lawaai.
-5597|aspect|B1|Há anos ela {vem} trabalhando neste livro.|vem;deixa;volta|Zij werkt al jaren aan dit boek.
+5596|aspect|B1|Meu vizinho {vive} reclamando do barulho.|vive;deixa;para|Mijn buurman klaagt de hele tijd over het lawaai.
+5597|aspect|B1|Há anos ela {vem} trabalhando neste livro.|vem;deixa;para|Zij werkt al jaren aan dit boek.
 5598|aspect|B1|Fomos jantar fora e {acabamos} gastando demais.|acabamos;deixamos;paramos|We gingen uit eten en gaven uiteindelijk te veel uit.
 5599|aspect|B1|Estamos prestes {a} assinar o contrato.|a;de;em|We staan op het punt het contract te tekenen.
 5600|aspect|B1|Quase caí, mas {consegui} me segurar.|consegui;acabei;voltei|Ik viel bijna, maar ik kon me nog vasthouden.

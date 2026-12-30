@@ -59,14 +59,13 @@ const PT_WHY: Record<PTense, string> = {
   pf: T('{0} → {1}: een afgeronde handeling op een bepaald moment in het verleden.'),
   imp: T('{0} → {1}: een gewoonte of beschrijving in het verleden.'),
 };
-// v218: "Ontem eu tinha aula", "Ontem eu queria comer pizza" are good sentences too: no imperfeito among the options there
-const PT_STATE = new Set(['ter', 'estar', 'querer', 'poder']);
 function ptVerbItems(): GItem[] {
   const out: GItem[] = [];
   for (const v of PT_VERBS) for (const t of ['pres', 'pf', 'imp'] as PTense[]) PT_P.forEach((_, p) => {
     const form = v.f[t][p], marker = (t === 'pres' && v.p ? PT_PRES_CUE[v.inf] || PT_MARK.pres : v.m?.[t] || PT_MARK[t]).replace(/,$/, '');
     // v67: "Em 2019, você ___ em Lisboa" allows morou AND morava → the imperfeito is not offered there
-    const others = (['pres', 'pf', 'imp'] as PTense[]).filter(x => x !== t && !(t === 'pf' && x === 'imp' && (v.m?.pf || PT_STATE.has(v.inf))));
+    // v218, v237: "Ontem eu tinha aula", "Ontem eu ia ao supermercado" are good sentences too: never offered beside the perfeito
+    const others = (['pres', 'pf', 'imp'] as PTense[]).filter(x => x !== t && !(t === 'pf' && x === 'imp'));
     const lvl = t === 'pres' ? A1 : A2, topic = t === 'pres' ? 'present_tense' : 'past_tense', label = t === 'pres' ? 'Presente' : t === 'pf' ? 'Pretérito perfeito' : 'Pretérito imperfeito';
     const why: Note = {k: PT_WHY[t], a: [marker, PT_TENSE[t]]};
     const optionNotes: Note[] = others.filter(o => v.f[o][p] !== form).map(o => ({k: T('{0} is {1} — dat past hier niet.'), a: [v.f[o][p], PT_TENSE[o]]}));
@@ -96,7 +95,7 @@ const PT_SER_ESTAR: [string, 'ser' | 'estar', string, string, Note][] = [
   ['A minha irmã ___ médica.', 'ser', 'é', 'está', {k: T('Ser: beroep.')}],
   ['O café ___ frio agora.', 'estar', 'está', 'é', {k: T('Estar: een tijdelijke toestand of gevoel.')}],
   ['Nós ___ no restaurante.', 'estar', 'estamos', 'somos', {k: T('Estar: waar iemand of iets zich bevindt.')}],
-  ['Eles ___ muito simpáticos.', 'ser', 'são', 'estão', {k: T('Ser: een blijvende eigenschap.')}],
+  ['Eles ___ irmãos.', 'ser', 'são', 'estão', {k: T('Ser: een blijvende eigenschap.')}],
   ['A festa ___ no sábado.', 'ser', 'é', 'está', {k: T('Ser: wanneer of waar iets plaatsvindt (een gebeurtenis).')}],
   ['Você ___ doente hoje?', 'estar', 'está', 'é', {k: T('Estar: een tijdelijke toestand of gevoel.')}],
   ['O Brasil ___ um país muito grande.', 'ser', 'é', 'está', {k: T('Ser: een blijvende eigenschap.')}],
@@ -108,7 +107,7 @@ const PT_PREP: [string, string, string[], string, string[]?][] = [
   ['Eu moro ___ Rio de Janeiro.', 'no', ['em', 'na', 'do'], 'em + o = no'],
   ['Ela gosta ___ música que está tocando agora.', 'da', ['de', 'do', 'na'], 'de + a = da'],
   ['Hoje eu vou ___ cinema.', 'ao', ['do', 'à', 'o'], 'a + o = ao'],
-  ['O livro está ___ mesa.', 'na', ['no', 'em', 'da'], 'em + a = na', ['sobre a', 'em cima da']],
+  ['O livro está ___ mesa.', 'na', ['no', 'em', 'da'], 'em + a = na', ['sobre a', 'em cima da', 'debaixo da', 'embaixo da']],
   ['Eles são ___ Brasil.', 'do', ['de', 'da', 'no'], 'de + o = do'],
   ['Amanhã nós vamos ___ praia.', 'à', ['a', 'na', 'da'], 'a + a = à', ['para a', 'pra']],
   ['O avião chegou ___ aeroporto.', 'ao', ['o', 'do', 'à'], 'a + o = ao'],
@@ -116,7 +115,7 @@ const PT_PREP: [string, string, string[], string, string[]?][] = [
   ['Eu moro ___ Holanda.', 'na', ['no', 'em', 'da'], 'em + a = na'],
   ['Ele trabalha ___ São Paulo.', 'em', ['no', 'na', 'de'], 'em + São Paulo = em São Paulo'],
   ['Eu gosto muito ___ você.', 'de', ['do', 'da', 'em'], 'gostar de + você = de você'],
-  ['A chave está ___ bolso.', 'no', ['na', 'do', 'em'], 'em + o = no'],
+  ['A chave está ___ bolso.', 'no', ['na', 'do', 'em'], 'em + o = no', ['dentro do']],
 ];
 // articles, gender, plural
 const PT_ART: [string, string, string[], Note][] = [
@@ -125,7 +124,7 @@ const PT_ART: [string, string, string[], Note][] = [
   ['Eu tenho dois ___. (irmão)', 'irmãos', ['irmão', 'irmões', 'irmães'], {k: T('Meervoud: {0} → {1}.'), a: ['irmão', 'irmãos']}],
   ['Eu comprei três ___. (pão)', 'pães', ['pãos', 'pões', 'pão'], {k: T('Meervoud: {0} → {1}.'), a: ['pão', 'pães']}],
   ['___ mãos estão frias.', 'As', ['Os', 'A', 'Uma'], {k: T('{0} is vrouwelijk.'), a: ['mão']}],
-  ['Ela tem ___ carro novo.', 'um', ['uma', 'uns', 'o'], {k: T('{0} is mannelijk.'), a: ['carro']}],
+  ['Ela tem ___ carro novo.', 'um', ['uma', 'uns', 'umas'], {k: T('{0} is mannelijk.'), a: ['carro']}],
   ['Nós temos ___ reunião às dez.', 'uma', ['um', 'umas', 'o'], {k: T('{0} is vrouwelijk.'), a: ['reunião']}],
   ['Os ___ estão abertos. (hotel)', 'hotéis', ['hotels', 'hoteis', 'hotel'], {k: T('Meervoud: {0} → {1}.'), a: ['hotel', 'hotéis']}],
   ['___ dia está lindo.', 'O', ['A', 'Os', 'As'], {k: T('{0} is mannelijk.'), a: ['dia']}],
