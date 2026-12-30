@@ -24,7 +24,7 @@ import {logPractice} from '../lib/practiceLog';
 import {nearAnswer} from '../lib/nearly';
 import {practisable} from '../lib/vocab/unit';
 import {PrepLoader} from './PrepLoader';
-import {useMoved, useSeen} from './PracticeMode';
+import {useMoved, useSeen, Waiting} from './PracticeMode';
 import {buildDaily,checkAnswer,streakOf,summaryOf,type DailySet,type HwItem,type ItemState,type Mistake,type Question,type Word} from '../lib/daily';
 import {loadBank} from '../lib/wordbank';
 
@@ -79,8 +79,9 @@ export function useDaily(studentId: string, level?: string | null, lang?: string
     setD({set, sessions, streak: streaks(allDays.length ? allDays : days, day).current, doneToday: sessions.find(x => (x.details?.day || x.created_at.slice(0, 10)) === day) || null,
       hasMaterial: !set.empty, migration: !st.error && !ps.error, withAi: ai => buildDaily({...inp, ai})});
   }, [studentId, level, lang, ex]);
-  useEffect(() => { void load(); }, [load]);
-  return {d, reload: load};
+  const [failed, setFailed] = useState(false); // v232
+  useEffect(() => { let off = false; setFailed(false); load().catch(e => { console.warn('daily', e); if (!off) setFailed(true); }); return () => { off = true; }; }, [load]);
+  return {d, reload: load, failed};
 }
 
 
@@ -117,7 +118,7 @@ type How = 'unknown' | 'other' | 'near' | /** v194: "Deze ken ik al" */ 'known';
 /** The practice itself: one question at a time, progress bar, feedback after every answer, summary at the end. */
 export function DailyPlayer({studentId, level, lang, userId, autoStart = false, onRoundDone}: {studentId: string; level?: string | null; lang: string; userId: string; autoStart?: boolean;
   /** v76: inside the daily route — report the result instead of showing the end screen */ onRoundDone?: (score: number, total: number, firstDaily: boolean, topics: string[]) => void}) {
-  const {d, reload} = useDaily(studentId, level, lang);
+  const {d, reload, failed} = useDaily(studentId, level, lang);
   const [ex, setEx] = useExplainLang(lang, studentId); // v67/v75: explanation language of the feedback (per student and language)
   const day = today(), key = 'teachy-daily-' + studentId + '-' + day;
   // v75: the set of the day is FROZEN once started (daily_runs, or this device when v75.sql is missing): a refresh, a new
@@ -284,7 +285,7 @@ export function DailyPlayer({studentId, level, lang, userId, autoStart = false, 
     if (run.server) saveDay({finished_at: new Date().toISOString()});
   }, [finished, saved, d, allRes, studentId, userId, reload, extra, run, day]);
 
-  if (!d || run === undefined) return <div className="loader small"/>;
+  if (!d || run === undefined) return <Waiting failed={failed}/>;
   if (!d.migration) return <p className="notice">{t('De dagelijkse oefening is nog niet ingesteld: voer supabase/v48.sql uit.')}</p>;
   if (!d.hasMaterial) return <div className="lc-empty"><Sparkles size={22} aria-hidden/><div><strong>{t('Nog niets om te oefenen')}</strong><p className="muted">{t('Nog geen lesmateriaal om te oefenen. Na je eerste lessen verschijnen hier je eigen woorden en verbeterpunten.')}</p></div></div>;
   if (!run && !extra && starting) return <PrepLoader/>;

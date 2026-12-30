@@ -12,7 +12,7 @@ import {useExplainLang} from './ExplainLang';
 import {useGameSets,Flashcards,Quiz,Typing,TypeGame,Match,type Ctx,type GameSets} from './Learning';
 import {DailyPlayer,useDaily,useAutoPrepare} from './DailyPractice';
 import {WordDaily,useWordPractice} from './WordDaily';
-import {endSession,startSession,WordRound} from './WordSession';
+import {fillDay,endSession,startSession,WordRound} from './WordSession';
 import {WordPlayer,type Row} from './WordExercises';
 import {Reminder} from './Reminder';
 import {toRedo} from '../lib/wordex/session';
@@ -26,7 +26,7 @@ import {levelOf} from '../lib/motivation';
 import {planRoute,roundXp,routeProgress,routeMinutes,routeXpMax,ROUND_LABEL,type RouteState,type Round,type RoundKind} from '../lib/route';
 import type {Card,TItem} from '../lib/practice';
 import {WaitBar} from './PrepLoader';
-import {PracticeScreen,toneOf,useSeen} from './PracticeMode';
+import {PracticeScreen,toneOf,useSeen,Waiting} from './PracticeMode';
 
 const today=()=>new Date().toLocaleDateString('en-CA');
 const lsKey=(sid:string,day:string)=>'teachy-route-'+sid+'-'+day;
@@ -41,7 +41,7 @@ export function useRoute(studentId:string){
   let loc:R|null=null;try{loc=JSON.parse(localStorage.getItem(lsKey(studentId,day))||'null')}catch{/* private mode */}
   if(loc&&srv&&(loc.cur>srv.cur||(loc.cur===srv.cur&&loc.pos>srv.pos)))srv=loc; // the furthest copy wins (offline answers)
   setRoute(srv||loc||null);return srv||loc||null},[studentId,day]);
- useEffect(()=>{void load()},[load]);
+ useEffect(()=>{load().catch(()=>setRoute(null))},[load]);
  const save=useCallback((next:R)=>{setRoute(next);try{localStorage.setItem(lsKey(studentId,day),JSON.stringify(next))}catch{/* private mode */}
   void supabase()!.from('daily_runs').update({route:next,updated_at:new Date().toISOString()}).eq('student_id',studentId).eq('day',day).then(()=>undefined,()=>undefined)},[studentId,day]);
  return {route,save,reload:load,day};
@@ -56,18 +56,22 @@ function available(s:GameSets):Partial<Record<RoundKind,unknown[]>>{
 export function DailyRoute({studentId,lang,level,userId,mode='daily',autoStart=false}:{studentId:string;lang:string;level?:string|null;userId:string;mode?:'daily'|'mixed';autoStart?:boolean}){
  const day=today();const lvl=asLvl(level||'A1');
  const [seed,setSeed]=useState(()=>mode==='daily'?seedOf(studentId+'|'+day)%2147483647:Date.now()%2147483647);
- const {sets,own}=useGameSets(studentId,lang,lvl,seed);
+ const {sets,own,failed}=useGameSets(studentId,lang,lvl,seed);
  const daily=useRoute(studentId);const [mixed,setMixed]=useState<R|null>(null);
  const r=mode==='daily'?daily.route:mixed;
  const save=(x:R)=>mode==='daily'?daily.save(x):setMixed(x);
  const [ex]=useExplainLang(lang,studentId);const wp=useWordPractice(studentId,lang); // v160: the new exercises replace the ten questions once they are switched on
  const [again,setAgain]=useState(false); // v211
  const [between,setBetween]=useState<{name:string;score:number;total:number;xp:number}|null>(null);const planning=useRef(false);
+ // v232: putting the exercises ready (server) and reading the word lists happen at the same time, not one after the other
+ const fill=useRef<ReturnType<typeof fillDay>|undefined>(undefined);const [broken,setBroken]=useState(false);const fresh=mode==='daily'&&daily.route===null&&!!wp?.enabled;
+ useEffect(()=>{if(fresh&&!fill.current){fill.current=fillDay(studentId,day);fill.current.catch(()=>undefined)}},[fresh,studentId,day]);
  // plan once: today's route is stored and reused; a mixed practice gets a fresh plan (new seed) every time
  useEffect(()=>{if(!sets)return;
   if(mode==='daily'&&daily.route===null&&wp){const old=()=>save(planRoute(day,available(sets),{level:lvl,ownErrors:sets.errors.filter(x=>x.source==='own').length}));
    // v207: with the new exercises the whole session is planned at once: cards, words, a round per grammar topic, mistakes of the lesson
-   if(!wp.enabled)old();else if(!planning.current){planning.current=true;void startSession({studentId,lang,perDay:wp.per_day,day,ex,sets,own:own||[]}).catch(()=>null).then(async x=>{if(x)save(x);else if(!await daily.reload())old()})}}
+   if(!wp.enabled)old();else if(!planning.current){planning.current=true;void startSession({studentId,lang,perDay:wp.per_day,day,ex,sets,own:own||[],fill:fill.current}).then(async x=>{if(x)save(x);else if(!await daily.reload())old()})
+    .catch(async e=>{console.warn('session',e);if(!await daily.reload().catch(()=>null))setBroken(true)/* v232: say so and let the learner try again, not the old questions */})}}
   if(mode==='mixed'&&!mixed)setMixed(planRoute(day,available(sets),{level:lvl,mixed:true}))},[sets,daily.route,mixed,wp]);// eslint-disable-line react-hooks/exhaustive-deps
  const startPos=useRef<{cur:number;pos:number;dk?:string[]}|null>(null);
  if(r&&(!startPos.current||startPos.current.cur!==r.cur))startPos.current={cur:r.cur,pos:r.pos,dk:r.dk};
@@ -82,7 +86,8 @@ export function DailyRoute({studentId,lang,level,userId,mode='daily',autoStart=f
   const next:R={...x,cur,pos:0,rs:0,dk:[],done,res:[...x.res,{score,total,xp}],topics:[...(x.topics||[]),...(topics||[])],words:[...(x.words||[]),...words]};
   live.current=next;save(next);setBetween({name:roundName(rd),score,total,xp})}
  const name=mode==='daily'?t('Dagelijkse oefeningen'):t('Gemengde oefening');
- if(!r||!sets)return <PracticeScreen title={name}>{!r&&mode==='daily'&&wp?.enabled?<div className="route-wait" role="status"><p>{t('Je oefeningen van vandaag worden klaargezet…')}</p><WaitBar fast={3}/></div>:<div className="loader small"/>}</PracticeScreen>;
+ // v232: a day that is planned already starts at once; only the quiz still needs the word lists (its wrong options)
+ if(!r||!sets&&r.rounds[r.cur]?.kind==='quiz')return <PracticeScreen title={name}><Waiting failed={failed||broken}/></PracticeScreen>;
  const prog=routeProgress(r);const rd=r.rounds[r.cur];
  // v223: the whole screen; one part of the bar per round, and every round its own colour
  const screen=(children:React.ReactNode)=><PracticeScreen title={name} sub={!r.done&&rd?t('Ronde {0} van {1}',r.cur+1,r.rounds.length)+' · '+roundName(rd):undefined} tone={rd&&!r.done?toneOf(rd.kind,rd.topic,r.cur):'violet'}
@@ -106,12 +111,12 @@ export function DailyRoute({studentId,lang,level,userId,mode='daily',autoStart=f
  // v106: a flashcard round whose cards were all done before a refresh simply continues with the next round
  if(rd.kind!=='daily'&&!items.length)return screen(<AutoNext go={()=>finish(live.current?.rs||0,rd.n)}/>);
  return screen(<>
-  {rd.kind==='daily'?wp===undefined?<div className="loader small"/>:(old=>wp.enabled?<WordDaily studentId={studentId} lang={lang} userId={userId} perDay={wp.per_day} autoStart={autoStart} old={old} onRoundDone={(s,tot,first,topics)=>finish(s,tot,first,topics)}/>:old)(<DailyPlayer studentId={studentId} level={level} lang={lang} userId={userId} autoStart={autoStart} onRoundDone={(s,tot,first,topics)=>finish(s,tot,first,topics)}/>)
+  {rd.kind==='daily'?wp===undefined?<Waiting/>:(old=>wp.enabled?<WordDaily studentId={studentId} lang={lang} userId={userId} perDay={wp.per_day} autoStart={autoStart} old={old} onRoundDone={(s,tot,first,topics)=>finish(s,tot,first,topics)}/>:old)(<DailyPlayer studentId={studentId} level={level} lang={lang} userId={userId} autoStart={autoStart} onRoundDone={(s,tot,first,topics)=>finish(s,tot,first,topics)}/>)
   :isWx(rd.kind)?<WordRound key={key} items={rd.items as Row[]} from={from} lang={lang} studentId={studentId} day={day} carded={new Set(r.rounds.filter(x=>x.kind==='flashcards').flatMap(x=>(x.items as Card[]).map(c=>c.vocabId||'')))}
     onStep={ok=>{const e=(rd.items as Row[])[live.current?.pos||0];step(ok,rd.kind,undefined,ok||!e?undefined:e.topic?'#'+e.topic:e.term,ok||!e?undefined:e.id)}} onDone={()=>finish(live.current?.rs||0,rd.n,false,rd.topic?[t(topicTitle(rd.topic))]:[])}/>
   :rd.kind==='flashcards'?<Flashcards key={key} deck={items as Card[]} ctx={ctx} onDone={done}/>
   :rd.kind==='typing'?<Typing key={key} deck={items as Card[]} ctx={ctx} onDone={done}/>
-  :rd.kind==='quiz'?<Quiz key={key} deck={items as Card[]} pool={sets.quizPool} extra={sets.gquiz.slice(0,2)} ctx={ctx} onDone={done}/>
+  :rd.kind==='quiz'?<Quiz key={key} deck={items as Card[]} pool={sets!.quizPool} extra={sets!.gquiz.slice(0,2)} ctx={ctx} onDone={done}/>
   :rd.kind==='match'?<Match key={key} deck={items as Card[]} ctx={ctx} onDone={done}/>
   :rd.kind==='conjugate'?<TypeGame key={key} title={t('Werkwoorden vervoegen')} intro={t('Schrijf de juiste vorm van het werkwoord. Je ziet het hele werkwoord, de tijd en de persoon.')} kind="conjugate" items={items as TItem[]} ctx={ctx} onDone={done} conj/>
   :rd.kind==='sentence'?<TypeGame key={key} title={t('Zinnen aanvullen')} intro={t('Vul het ontbrekende woord in. De hint helpt je op weg.')} kind="sentence" items={items as TItem[]} ctx={ctx} onDone={done}/>
