@@ -3006,9 +3006,9 @@ html.oef-keys :is(.is-focus .route,.start){top:var(--oef-t,0);bottom:auto;height
 .route-bar.parts{display:flex;gap:5px;height:12px;overflow:visible;border-radius:0;background:none;order:9}.route-bar.parts>span{flex:1;width:auto;height:100%;overflow:hidden;border-radius:99px;background:#fff}.route-bar.parts i{display:block;height:100%;border-radius:99px;background:var(--pc);transition:width .35s ease}
 .is-focus .route-body{flex:1;min-height:0;overflow:hidden auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .is-focus .route-in{box-sizing:border-box;display:flex;flex-direction:column;width:min(760px,100%);min-height:100%;margin:0 auto;padding:12px 20px calc(24px + env(safe-area-inset-bottom))}
-.is-focus .route-in>*{width:100%;max-width:none;margin-inline:0;box-sizing:border-box}
+.is-focus .route-in>*{width:100%;max-width:none;margin-inline:0;box-sizing:border-box}.is-focus .route-in .loader{flex:none;width:34px;margin:auto}/* v232: it was stretched to the whole width */
 /* !important: larger than the 16px of v224 */.is-focus .route-in input,.is-focus .route-in textarea{font-size:19px!important}
-.route-wait{display:grid;gap:14px;margin:auto 0;padding:24px;border-radius:24px;background:#fff;text-align:center}.route-wait p{margin:0;font-size:17px;font-weight:600}
+.route-wait{display:grid;gap:14px;margin:auto 0;padding:24px;border-radius:24px;background:#fff;text-align:center}.route-wait p{margin:0;font-size:17px;font-weight:600}.route-wait p.small{font-size:15px;font-weight:400}.route-wait .button{justify-self:center}.route-wait .waitbar{width:100%}
 /* chunky buttons, like the exercise on the homepage */
 .is-focus .route .button,.oef-ask .button{min-height:52px;padding-inline:22px;border:0;border-radius:16px;font-size:16.5px;background:var(--pc);color:#fff;box-shadow:0 4px 0 var(--pd);transition:transform .1s,box-shadow .1s}
 .is-focus .route .button.secondary,.oef-ask .button.secondary{background:#fff;color:var(--pd);box-shadow:0 4px 0 var(--pe),inset 0 0 0 2px var(--pe)}

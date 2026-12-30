@@ -1,4 +1,5 @@
 'use client';
+import {within} from './within';
 import type {SupabaseClient} from '@supabase/supabase-js';
 import type {AnalysisDoc, AnalysisStatus} from './analysisTypes';
 import {relationLanguage} from './languages';
@@ -36,19 +37,21 @@ export async function authedPost<T>(db: SupabaseClient, path: string, body: unkn
   return j as T;
 }
 
+/** The AI may be making new meanings (up to a minute). It goes on and stores them for the next time; now the stored ones are used (withMeaning). */
+export const GLOSS_WAIT = 4000;
 /** v95: word meanings for practice (stored ones + the missing ones filled once by AI). Never throws: {} when unavailable. */
 export async function loadGlosses(db: SupabaseClient, studentId: string, ex: string): Promise<{glosses: Record<string, Gloss>; tl: string}> {
-  try { const r = await authedPost<{glosses?: Record<string, Gloss>; tl?: string}>(db, '/api/vocab/gloss', {studentId, lang: ex}); return {glosses: r.glosses || {}, tl: r.tl || ex}; }
+  try { const r = await within(authedPost<{glosses?: Record<string, Gloss>; tl?: string}>(db, '/api/vocab/gloss', {studentId, lang: ex}), GLOSS_WAIT, {}); return {glosses: r.glosses || {}, tl: r.tl || ex}; }
   catch { return {glosses: {}, tl: ex}; }
 }
 /** v95: what the learner sees as meaning (A1: translation; from A2: meaning in the new language) + the translation as help. */
 export function withMeaning<T extends {id: string; translation: string}>(items: T[], g: {glosses: Record<string, Gloss>; tl: string}, level: string | null | undefined): (T & {help: string})[] {
-  return items.map(i => { const m = shownMeaning({translation: i.translation, gloss: g.glosses[i.id]}, level, g.tl); return {...i, translation: m.meaning, help: m.help}; });
+  return items.map(i => { const m = shownMeaning({translation: i.translation, gloss: g.glosses[i.id] || (i as {gloss?: Gloss | null}).gloss}, level, g.tl); return {...i, translation: m.meaning, help: m.help}; });
 }
 
 /** v222: the stored words that belong to another language (decided on the server, no AI). Not reachable: nothing is marked. */
 export async function foreignWords(db: SupabaseClient, studentId: string): Promise<Set<string>> {
-  try { return new Set((await authedPost<{ids?: string[]}>(db, '/api/vocab/language', {studentId})).ids || []); } catch { return new Set(); }
+  try { return new Set((await within(authedPost<{ids?: string[]}>(db, '/api/vocab/language', {studentId}), 8000, {})).ids || []); } catch { return new Set(); }
 }
 export async function loadVocab(db: SupabaseClient, studentId: string) {
   const [r, foreign] = await Promise.all([db.from('vocab_items').select('*').eq('student_id', studentId).order('created_at', {ascending: false}), foreignWords(db, studentId)]);

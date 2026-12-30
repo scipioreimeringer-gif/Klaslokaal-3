@@ -4153,4 +4153,8 @@ export const M: Record<string, [string, string, string, string, string]> = {
  "Deze oefening begint dan de volgende keer opnieuw.": ["This exercise will then start again next time.", "Este exercício vai recomeçar na próxima vez.", "Este ejercicio empezará de nuevo la próxima vez.", "Cet exercice recommencera alors la prochaine fois.", "Diese Übung beginnt dann beim nächsten Mal von vorn."],
  "Zeg hallo tegen {0}": ["Say hello to {0}","Diga olá para {0}","Saluda a {0}","Dites bonjour à {0}","Sag {0} Hallo"],
  "Gisteren": ["Yesterday","Ontem","Ayer","Hier","Gestern"],
+ // v232
+ "Je oefeningen laden lukte niet.": ["Your exercises could not be loaded.", "Não foi possível carregar seus exercícios.", "No se pudieron cargar tus ejercicios.", "Impossible de charger vos exercices.", "Deine Übungen konnten nicht geladen werden."],
+ "Kijk of je internet hebt. Wat je al gedaan hebt, blijft bewaard.": ["Check your internet connection. What you have already done is saved.", "Verifique sua conexão com a internet. O que você já fez fica salvo.", "Comprueba tu conexión a internet. Lo que ya has hecho queda guardado.", "Vérifiez votre connexion internet. Ce que vous avez déjà fait est conservé.", "Prüfe deine Internetverbindung. Was du schon gemacht hast, bleibt gespeichert."],
+ "Dit duurt langer dan normaal.": ["This is taking longer than usual.", "Está demorando mais do que o normal.", "Está tardando más de lo normal.", "Cela prend plus de temps que d’habitude.", "Das dauert länger als sonst."],
 };

@@ -11,6 +11,7 @@ import {filled, type Mark} from '../lib/wordex/check';
 import {hasTopics, readyTopics, topicTitle} from '../lib/wordex/topics';
 import {loadFocus} from '../lib/wordex/mistakes';
 import type {Combo, Word} from '../lib/wordex/plan';
+import {Waiting} from './PracticeMode';
 import {WordPlayer, type Row} from './WordExercises';
 
 const today = () => new Date().toLocaleDateString('en-CA');
@@ -18,7 +19,7 @@ const today = () => new Date().toLocaleDateString('en-CA');
 export function useWordPractice(studentId: string, lang: string) {
   const [w, setW] = useState<{enabled: boolean; per_day: number} | undefined>(undefined);
   useEffect(() => { let off = false; if (!hasTopics(lang)) { setW({enabled: false, per_day: PER_DAY}); return; } setW(undefined);
-    void supabase()!.from('word_practice').select('enabled,per_day').eq('student_id', studentId).maybeSingle().then(r => { if (!off) setW({enabled: !r.error && !!r.data?.enabled, per_day: Number(r.data?.per_day) || PER_DAY}); });
+    void supabase()!.from('word_practice').select('enabled,per_day').eq('student_id', studentId).maybeSingle().then(r => { if (r.error && !r.error.code) return /* v232: no connection is not 'switched off': the waiting screen offers to try again */; if (!off) setW({enabled: !r.error && !!r.data?.enabled, per_day: Number(r.data?.per_day) || PER_DAY}); });
     return () => { off = true; }; }, [studentId, lang]);
   return w;
 }
@@ -67,7 +68,7 @@ export function WordDaily({studentId, lang, userId, perDay, autoStart, old, onRo
     onRoundDone(score, x.answers.length, !doneToday, [...new Set(x.items.filter(e => e.topic).map(e => t(topicTitle(e.topic))))]);
   }, [doneToday, studentId, userId, day, onRoundDone]);
   const complete = !!run && run !== 'old' && run.answers.length >= run.items.length; useEffect(() => { if (complete) void end(); }, [complete, end]);   // a refresh after the last answer
-  if (run === undefined || complete) return <div className="loader small"/>;
+  if (run === undefined || complete) return <Waiting/>;
   if (run === 'old') return <>{old}</>;
   if (run) return <WordPlayer items={run.items} lang={lang} studentId={studentId} from={run.answers.length} onAnswer={answered} onEnd={() => void end()} onReport={async e => { const r = await supabase()!.rpc('report_word_exercise', {p_id: e.id, p_note: ''}); if (r.error) throw new Error(r.error.message); }}/>;
   if (err) return <div className="lc-empty" role="alert"><p>{t('Er ging iets mis. Probeer het opnieuw.')}</p><button type="button" className="button" onClick={() => void load()}>{t('Opnieuw proberen')}</button></div>;

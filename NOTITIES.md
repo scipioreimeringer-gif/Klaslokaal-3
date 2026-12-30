@@ -665,3 +665,11 @@ Wens eigenaar: meldingen voor een les die eraan komt, om een les te plannen en v
 - Oude links (`/mijn-profiel?tab=lessen`) gaan naar de agenda. In de balk op de telefoon kwam Voortgang op die plek; Woorden, Huiswerk, Bord en Opnames staan bij de taal (onder Meer).
 - Onder de agenda is alles een ingeklapte regel (`components/AgendaFold.tsx`), voor docent en leerling. De panelen van Google, Preply en Apple blijven geladen als hij dicht is, want ze synchroniseren bij het openen van de agenda. De regel noemt eerst een koppeling die niet werkt (`lib/agendaLinks.ts`).
 - De docentkant van Lessen is niet veranderd. Geen SQL en geen AI.
+
+## v232 — Dagelijkse oefeningen laden sneller, en zeggen het als het niet lukt (melding eigenaar 30 december 2026)
+
+- Het laadrondje werd sinds v223 over de hele breedte uitgerekt (dunne draaiende lijnen). Het heeft weer zijn eigen maat, en in de oefenmodus staat nu overal hetzelfde wachtkaartje (`Waiting` in `components/PracticeMode.tsx`).
+- Het wachten kwam doordat alles na elkaar werd geladen, ook ontbrekende betekenissen die de AI nog moest maken (dat mag een minuut duren). Nu gaat alles tegelijk en wacht de leerling hooguit 4 seconden op betekenissen (`GLOSS_WAIT`). De AI maakt ze gewoon af en bewaart ze voor de volgende keer; zolang geldt de opgeslagen betekenis of de vertaling. Er is geen extra AI-aanroep.
+- Een dag die al gepland is, begint meteen en wacht niet meer op de woordenlijsten (behalve de quiz).
+- Mislukt het laden, dan staat er een melding met "Opnieuw proberen". Duurt het langer dan 10 seconden, dan verschijnt die knop onder de balk. Zonder verbinding worden niet meer de oude vragen gepland.
+- Geen SQL. De iPhone-app heeft een nieuwe build nodig.

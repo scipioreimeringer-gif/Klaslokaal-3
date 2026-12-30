@@ -13,7 +13,7 @@ import {t} from '../lib/i18n';
 /** Student profiles linked to the logged-in account (one per teacher/subject). */
 export function useMyStudentProfiles(){
  const {user,studentLinks,child}=useAuth();const [all,setItems]=useState<StudentRecord[]>([]);const [error,setError]=useState('');const [loaded,setLoaded]=useState(false);
- useEffect(()=>{if(!user)return;void loadStudents(supabase()!,{userId:user.id}).then(r=>{if(r.error)setError(r.error);setItems(r.data);setLoaded(true)})},[user?.id,studentLinks.length]);
+ useEffect(()=>{if(!user)return;void loadStudents(supabase()!,{userId:user.id}).then(r=>{if(r.error)setError(r.error);setItems(r.data);setLoaded(true)}).catch(e=>setError(e instanceof Error?e.message:String(e)))},[user?.id,studentLinks.length]);
  const items=useMemo(()=>{const mine=new Set(forChild(studentLinks,child).map(l=>l.id));return all.filter(r=>!child||mine.has(r.id))},[all,studentLinks,child]);   // v131
  const teacherName=(id:string)=>studentLinks.find(l=>l.id===id)?.teacher_name||'';
  return {items,error,loaded,teacherName};

@@ -21,8 +21,9 @@ import {WordPlayer, type Row} from './WordExercises';
 
 type Vocab = OwnWord & Word & {example: string | null};
 /** Puts today's exercises ready and reads them. Is that not possible, then with what was ready already. */
-export async function readSession(db: SupabaseClient, studentId: string, lang: string, perDay: number, day: string) {
-  let problem = '', foreign = new Set<string>(); try { foreign = new Set((await authedPost<{foreign?: string[]}>(db, '/api/word-exercises/fill', {studentId, day})).foreign || []); } catch (e) { problem = e instanceof Error ? e.message : String(e); }
+export const fillDay = (studentId: string, day: string) => authedPost<{foreign?: string[]}>(supabase()!, '/api/word-exercises/fill', {studentId, day});
+export async function readSession(db: SupabaseClient, studentId: string, lang: string, perDay: number, day: string, /** v232: started already, while the word lists are read */ fill = fillDay(studentId, day)) {
+  let problem = '', foreign = new Set<string>(); try { foreign = new Set((await fill).foreign || []); } catch (e) { problem = e instanceof Error ? e.message : String(e); }
   const [e, s, c, v] = await Promise.all([db.from('word_exercises').select('*').eq('student_id', studentId).eq('lang', lang).eq('status', 'active').is('used_on', null).limit(1000), db.from('student_topics').select('topic').eq('student_id', studentId),
     db.from('word_schedule').select('vocab_id,topic,step,due_on,done_at').eq('student_id', studentId).limit(5000), db.from('vocab_items').select('id,term,translation,example,pos,grammar,status,source,created_at').eq('student_id', studentId).not('approved_at', 'is', null).order('created_at', {ascending: false}).limit(3000)]);
   const bad = e.error || s.error || c.error || v.error; if (bad) throw new Error(bad.message);
@@ -31,8 +32,8 @@ export async function readSession(db: SupabaseClient, studentId: string, lang: s
   return {words: x.words.map(row), fresh: x.fresh as Vocab[], grammar: x.grammar.map(g => ({topic: g.topic, items: g.items.map(row)})), problem};
 }
 /** Today's route, stored at once so that every device has the same one. null = there is nothing to practise, or the day has begun already. */
-export async function startSession(o: {studentId: string; lang: string; perDay: number; day: string; /** v211: the language of the meanings */ ex: string; sets: GameSets; own: {id: string; translation: string}[]}): Promise<RouteState | null> {
-  const db = supabase()!, x = await readSession(db, o.studentId, o.lang, o.perDay, o.day), meaning = new Map(o.own.map(w => [w.id, w.translation])), today = new Set(x.words.map(e => e.vocab_id));
+export async function startSession(o: {studentId: string; lang: string; perDay: number; day: string; /** v211: the language of the meanings */ ex: string; sets: GameSets; own: {id: string; translation: string}[]; fill?: ReturnType<typeof fillDay>}): Promise<RouteState | null> {
+  const db = supabase()!, x = await readSession(db, o.studentId, o.lang, o.perDay, o.day, o.fill), meaning = new Map(o.own.map(w => [w.id, w.translation])), today = new Set(x.words.map(e => e.vocab_id));
   // new words are first met on a card; the other cards are words that are not asked in the next round
   const fresh: Card[] = x.fresh.filter(w => w.translation).map(w => ({key: 'v:' + w.id, vocabId: w.id, term: w.term, meaning: meaning.get(w.id) || w.source === 'level' && meaningIn(o.lang, w.term, o.ex) || w.translation, example: w.example || undefined, pos: w.pos || undefined, source: 'own', state: 'new'}));
   const flash = [...fresh, ...o.sets.words.cards.filter(c => c.source === 'own' && !today.has(c.vocabId || ''))];

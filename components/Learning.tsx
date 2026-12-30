@@ -21,6 +21,7 @@ import {ownMistakes} from '../lib/wordex/mistakes';
 import {logPractice,type Attempt} from '../lib/practiceLog';
 import {useMoved,type Seen} from './PracticeMode';
 import {Listen} from './Listen';
+import {Waiting} from './PracticeMode';
 import {bankIn,ownGlosses} from '../lib/wordex/meanings';
 import {flashStart,flashAnswer,resting} from '../lib/wordSelect';
 import {mistakeRests} from '../lib/daily';
@@ -192,23 +193,25 @@ export function useGameSets(studentId:string|null,lang:string,level:Lvl,seed:num
  const [exDef]=useExplainLang(lang,studentId||undefined);const ex=exIn||exDef; // v95: translation language of word meanings
  const [focusKeys,setFocusKeys]=useState<string[]>([]);
  const [own,setOwn]=useState<OwnWord[]|null>(null);const [bank,setBank]=useState<BankItem[]>([]);const [errs,setErrs]=useState<{key:string;original:string;corrected:string;why?:string;later?:boolean;streak?:number;said?:string}[]>([]);
- const [sessions,setSessions]=useState<SessionRow[]>([]);const [due,setDue]=useState(0);
- const load=useCallback(async()=>{const db=supabase()!;
+ const [sessions,setSessions]=useState<SessionRow[]>([]);const [due,setDue]=useState(0);const [failed,setFailed]=useState(false); // v232: a load that breaks off says so, instead of waiting for ever
+ const load=useCallback(async()=>{setFailed(false);try{const db=supabase()!;
   // v218: a language without a built-in word list (English, …) plays with the checked words and sentences of its daily exercises
   if(hasBank(lang))setBank(bankIn(lang,await loadBank(lang),ex,level));else{const g=await import('../lib/wordex/gameBank');addGrammar(lang,g.gameGrammar(lang));setBank(g.gameWords(lang,ex))}
   if(!studentId){setOwn([]);setErrs([]);setSessions([]);return}
-  const r=await loadVocab(db,studentId);r.items=practisable(r.items,lang); /* v113: words and expressions only */setDue(r.items.filter(i=>i.translation&&new Date(i.due_at).getTime()<=Date.now()).length);
-  const gl=ownGlosses(await loadGlosses(db,studentId,ex),r.items,lang);const shown=withMeaning(r.items.filter(i=>i.translation||gl.glosses[i.id]),gl,level); // v95: A1 translation, from A2 meaning + translation as help
+  // v232: everything at the same time, not one after the other
+  const [r,gl0,s,ps,fk]=await Promise.all([loadVocab(db,studentId),loadGlosses(db,studentId,ex),db.rpc('student_lesson_summaries',{sid:studentId}),db.from('practice_items').select('item_key,streak,due_at').eq('student_id',studentId).like('item_key','err:%').limit(3000),focusKeysOf(db,studentId)]);
+  if(r.error)throw new Error(r.error); // no connection: not a day without words
+  r.items=practisable(r.items,lang); /* v113: words and expressions only */setDue(r.items.filter(i=>i.translation&&new Date(i.due_at).getTime()<=Date.now()).length);
+  const gl=ownGlosses(gl0,r.items,lang);const shown=withMeaning(r.items.filter(i=>i.translation||gl.glosses[i.id]),gl,level); // v95: A1 translation, from A2 meaning + translation as help
   // own mistakes: only those the teacher approved (never "for later" material), each unique mistake once
-  const [s,ps]=await Promise.all([db.rpc('student_lesson_summaries',{sid:studentId}),db.from('practice_items').select('item_key,streak,due_at').eq('student_id',studentId).like('item_key','err:%').limit(3000)]);
   const st=new Map(((ps.data||[]) as {item_key:string;streak:number;due_at:string}[]).map(x=>[x.item_key,x])); // v194: known twice = rests a month
   setErrs(ownMistakes((s.data||[]) as {id:string;final:unknown}[],lang)
    .filter(e=>!mistakeRests(st.get(e.key))).map(e=>({...e,streak:st.get(e.key)?.streak,later:(st.get(e.key)?.streak||0)>0&&new Date(st.get(e.key)!.due_at).getTime()>Date.now()})));
-  setFocusKeys((await focusKeysOf(db,studentId)).focus); // v68: learning-line topics in development / recent lesson topics first
+  setFocusKeys(fk.focus); // v68: learning-line topics in development / recent lesson topics first
   // v209: the words last: the sets are made (and today's route is planned) as soon as they are there, so the mistakes must be known by then
   setOwn(practiceOrder(shown).map(i=>({...i,grammar:(i as {grammar?:unknown}).grammar as never}))); // v106: + spaced-repetition fields for the shared word selector
   const p=await db.from('practice_sessions').select('kind,score,total,created_at,details').eq('student_id',studentId).in('kind',GAME_KINDS).order('created_at',{ascending:false}).limit(300);
-  setSessions(p.error?[]:(p.data||[]) as SessionRow[])},[studentId,lang,ex,level]);
+  setSessions(p.error?[]:(p.data||[]) as SessionRow[])}catch(e){console.warn('game sets',e);setFailed(true)}},[studentId,lang,ex,level]);
  useEffect(()=>{setOwn(null);void load()},[load]);
  // all sets for the chosen language and level; a new seed per round = different questions each time
  const sets=useMemo(()=>{if(!own)return null;const n=DECK[level];
@@ -218,7 +221,7 @@ export function useGameSets(studentId:string|null,lang:string,level:Lvl,seed:num
   const pairs={...pairsRaw,cards:matchDeck(pairsRaw.cards,MATCH[level],seed+1)};
   return {words,pairs,quizPool:[...own.map(w=>({key:'v:'+w.id,term:w.term,meaning:w.translation,pos:w.pos||undefined,source:'own' as const})),...wordDeck([],bank,level,60,seed+2).cards],gquiz:grammarQuiz(lang,level,Math.round(n*0.4),seed,focusKeys),
    sentence:sentenceSet(own.filter(w=>!resting(w)),lang,level,10,seed),conjugate:(()=>{const mine=ownConjugations(own as Parameters<typeof ownConjugations>[0],lang,level,4,seed);return [...mine,...conjugationSet(lang,level,10-mine.length,seed)]})(),errors:correctionSet(errs,lang,level,8,seed)}},[own,bank,errs,lang,level,seed,focusKeys]);
- return {sets,own,errs,sessions,due,load};
+ return {sets,own,errs,sessions,due,load,failed};
 }
 export type GameSets=NonNullable<ReturnType<typeof useGameSets>['sets']>;
 
@@ -226,11 +229,11 @@ export function VocabGames({studentId,lang,level,start}:{studentId:string|null;l
  const [ex,setEx]=useExplainLang(lang);
  const ctx:Ctx={studentId,lang,level,ex};
  const [game,setGame]=useState<GameKind|null>(null);const [whole,setWhole]=useState<number|null>(null);const [page,setPage]=useState(0);const [seed,setSeed]=useState(()=>Date.now()%2147483647);const [result,setResult]=useState('');
- const {sets,own,errs,sessions,due,load}=useGameSets(studentId,lang,level,seed,ex);
+ const {sets,own,errs,sessions,due,load,failed}=useGameSets(studentId,lang,level,seed,ex);
  const autoStarted=useRef(false);
  // v76: a recommendation can open any game directly (?spel=flashcards|quiz|typing|match|sentence|conjugate|errors)
  useEffect(()=>{if(start&&(GAME_KINDS as string[]).includes(start)&&sets&&sets.words.cards.length>=2&&!autoStarted.current){autoStarted.current=true;setGame(start as GameKind)}},[start,sets]);
- if(!sets)return <div className="loader small"/>;
+ if(!sets)return failed?<Waiting failed/>:<div className="loader small"/>;
  const prog=progressOf(sessions,lang) as Record<string,{sessions:number;answered:number;correct:number;last:string;pct:number|null;often:string[]}>;
  const done=(label:string)=>{setResult(label);setGame(null);if(whole!==null){setPage(p=>(p+1)*WHOLE<(own?.length||0)?p+1:0);setWhole(null)}setSeed(x=>(x*48271+11)%2147483647);void load()};
  const W=sets.words.cards;
@@ -278,11 +281,11 @@ export function VocabGames({studentId,lang,level,start}:{studentId:string|null;l
 
 /** v177: practise only the words of one lesson. The same games, results and spaced repetition as everywhere else. */
 export function LessonWordGames({studentId,lang,level,ids}:{studentId:string;lang:string;level:Lvl;ids:string[]}){
- const [ex]=useExplainLang(lang);const [seed]=useState(()=>Date.now()%2147483647);const {sets,own}=useGameSets(studentId,lang,level,seed,ex);
+ const [ex]=useExplainLang(lang);const [seed]=useState(()=>Date.now()%2147483647);const {sets,own,failed}=useGameSets(studentId,lang,level,seed,ex);
  const [game,setGame]=useState<'flashcards'|'quiz'|'typing'|null>(null);const [result,setResult]=useState('');
  // a round keeps its cards: loading the words again must not change the question on the screen
  const deck=useMemo(()=>{const mine=new Set(ids);return wordDeck((own||[]).filter(w=>mine.has(w.id)),[],level,ids.length||1,seed,{whole:0}).cards},[own,ids.join(',')]);// eslint-disable-line react-hooks/exhaustive-deps
- if(!sets)return <div className="loader small"/>;
+ if(!sets)return failed?<Waiting failed/>:<div className="loader small"/>;
  const ctx:Ctx={studentId,lang,level,ex},done=(s:string)=>{setResult(s);setGame(null)};
  if(game==='flashcards')return <Flashcards deck={deck} ctx={ctx} onDone={done}/>;
  if(game==='quiz')return <Quiz deck={deck} pool={sets.quizPool} extra={NO_GRAMMAR} ctx={ctx} onDone={done}/>;
