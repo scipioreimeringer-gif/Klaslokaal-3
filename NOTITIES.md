@@ -673,3 +673,11 @@ Wens eigenaar: meldingen voor een les die eraan komt, om een les te plannen en v
 - Een dag die al gepland is, begint meteen en wacht niet meer op de woordenlijsten (behalve de quiz).
 - Mislukt het laden, dan staat er een melding met "Opnieuw proberen". Duurt het langer dan 10 seconden, dan verschijnt die knop onder de balk. Zonder verbinding worden niet meer de oude vragen gepland.
 - Geen SQL. De iPhone-app heeft een nieuwe build nodig.
+
+## v233 — Geen dubbel woord tussen haakjes, uitleg in de gekozen taal (melding eigenaar 30 december 2026)
+
+- "Trouxe ___ prova para a aula. (prova)" en "Quero ___ ver hoje. (ver)": deze vragen zijn door de AI gemaakt. Het woord tussen haakjes stond al in de zin en had niets te maken met het gevraagde woord. `lib/tidyFill.ts` haalt het weg als het gevraagde woord een lidwoord, voorzetsel, voornaamwoord of zoiets is, in alle zes de talen. De vakjes werkwoord, tijd en persoon verdwijnen dan ook. Gebeurt bij het tonen, dus ook bij een dag die al klaarstond. Nieuw huiswerk krijgt hetzelfde.
+- "a prova" en "uma prova" kunnen allebei: bij een lidwoord staat er nu "(bepaald lidwoord)" of "(onbepaald lidwoord)", behalve als dat het antwoord verraadt.
+- Vragen waarin de spreker zichzelf ziet, helpt of belt ("Quero me ver hoje"), en vragen met uitleg in een andere taal dan gekozen, worden geweigerd: nieuwe worden niet bewaard, opgeslagen vragen niet meer gekozen. De AI krijgt dezelfde regels mee.
+- Alleen duidelijke gevallen worden herkend; een vreemde zin van een andere soort kan nog voorkomen. De eigen vaste zinnen zijn allemaal nagelopen (test).
+- Geen SQL en geen extra AI-aanroepen per dag. De iPhone-app heeft een nieuwe build nodig.
