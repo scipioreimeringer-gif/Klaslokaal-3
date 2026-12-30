@@ -624,6 +624,12 @@ Wens eigenaar: meldingen voor een les die eraan komt, om een les te plannen en v
 - Niets verwijderd: deze woorden wachten bij de docent onder "Zinnen om na te kijken". De leerling ziet ze niet meer in de lijst. Zelf getypte woorden blijven.
 - Geen SQL en geen extra AI-aanroepen. De iPhone-app heeft een nieuwe build nodig.
 
+## v227 — Oefenen simpel (wens eigenaar 30 december 2026)
+- Op Oefenen staan alleen nog de dagelijkse oefeningen en de oefeningen die klaarstaan. Open huiswerk staat er alleen als het er is. "Voor jou klaar"
+  (`components/ForYou.tsx`) is weg; "Zelf oefeningen laten maken" staat niet meer op de pagina.
+- Een knop "Oefenen" bij één onderwerp (Voortgang, les, leerlijn) gebruikt nog `?onderwerp=` en opent die oefeningen alleen, met "Terug naar Oefenen".
+- Alle kaarten zijn even breed, ook als de laatste alleen op een rij staat. Geen SQL, geen AI, niets verwijderd uit de database.
+
 ## v228 — Eén menu op de telefoon (wens eigenaar 30 december 2026)
 
 - Op een telefoon stonden twee menu's: een knop linksboven en de balk beneden. Alleen de balk beneden is er nog. Linksboven staat het logo (naar Overzicht).

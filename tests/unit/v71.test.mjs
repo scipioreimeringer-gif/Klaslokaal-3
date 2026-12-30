@@ -32,6 +32,6 @@ test('requests: ask / withdraw, teacher accepts to the next lesson or declines; 
 
 test('practice per topic opens the existing self-practice generator with that focus (no new system, no AI to view)', () => {
   assert.match(read('components/LearningPath.tsx'), /href=\{`\/oefenen\?student=\$\{student\.id\}&onderwerp=\$\{encodeURIComponent\(title\)\}#zelf`\}/);
-  assert.match(read('app/oefenen/page.tsx'), /<SelfPractice key=\{rel\.id\+'\|'\+\(onderwerp\|\|''\)\} studentId=\{rel\.id\} level=\{level\} topic=\{onderwerp\|\|undefined\}\/>/);
+  assert.match(read('app/oefenen/page.tsx'), /<SelfPractice key=\{rel\.id\+'\|'\+onderwerp\} studentId=\{rel\.id\} level=\{level\} topic=\{onderwerp\}\/>/);
   assert.ok(!/authedPost|askFast/.test(read('components/LearningPath.tsx')), 'viewing and requesting use no AI');
 });
