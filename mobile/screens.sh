@@ -6,6 +6,7 @@ id=$(xcrun simctl list devices available -j | python3 -c "import json,sys; print
 xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" -b
 xcrun simctl install "$id" build/Build/Products/Debug-iphonesimulator/App.app
 xcrun simctl launch "$id" com.lingavio.app
-sleep 25; xcrun simctl io "$id" screenshot start.png
+# a busy Mac needed more than 25 seconds to show the first page
+sleep 75; xcrun simctl io "$id" screenshot start.png
 xcrun simctl openurl "$id" 'lingavio://login/privacy?code=test' || true
 sleep 12; xcrun simctl io "$id" screenshot link.png
