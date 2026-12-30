@@ -25,6 +25,7 @@ export type Card = {key: string; vocabId?: string; term: string; meaning: string
   /** v106: new · known · difficult · mastered (own words) */ state?: WordState};
 export type TItem = {key: string; vocabId?: string; itemKey?: string; prompt: string; hint: string; answers: string[]; notes: Note[]; explain?: string; source: 'own' | 'bank'; label: string;
   /** v218: the learner's whole sentence, when the mistake is a part of it */ said?: string;
+  /** v237: a fixed sentence about the rule of the mistake before it (wordex/sameRule.ts): what to do, and the tense or number asked */ rule?: boolean; ask?: string; tags?: string[];
   /** v102: infinitive · meaning · tense · person, always shown with conjugation */ conj?: {verb: string; tense: string; person: string; meaning?: string}};
 
 export const DECK: Record<Lvl, number> = {A1: 8, A2: 10, B1: 12, B2: 12, C1: 12};

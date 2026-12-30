@@ -19,6 +19,8 @@ import {orderTiles,sameAnswer,fixEligible} from '../lib/exercise';
 import {grammarBank,type GItem,type Note} from '../lib/grammar';
 import {hasBank,loadBank,type BankItem} from '../lib/wordbank';
 import {ownMistakes} from '../lib/wordex/mistakes';
+import {withRule} from '../lib/wordex/sameRule';
+import type {TopicCode} from '../lib/wordex/topics';
 import {logPractice,type Attempt} from '../lib/practiceLog';
 import {useMoved,type Seen} from './PracticeMode';
 import {Listen} from './Listen';
@@ -193,7 +195,7 @@ const BankTag=({on}:{on:boolean})=>on?<span className="tag pr-bank" title={tt('N
 export function useGameSets(studentId:string|null,lang:string,level:Lvl,seed:number,exIn?:string){
  const [exDef]=useExplainLang(lang,studentId||undefined);const ex=exIn||exDef; // v95: translation language of word meanings
  const [focusKeys,setFocusKeys]=useState<string[]>([]);
- const [own,setOwn]=useState<OwnWord[]|null>(null);const [bank,setBank]=useState<BankItem[]>([]);const [errs,setErrs]=useState<{key:string;original:string;corrected:string;why?:string;later?:boolean;streak?:number;said?:string}[]>([]);
+ const [own,setOwn]=useState<OwnWord[]|null>(null);const [bank,setBank]=useState<BankItem[]>([]);const [errs,setErrs]=useState<{key:string;original:string;corrected:string;why?:string;later?:boolean;streak?:number;said?:string;topic?:TopicCode}[]>([]);
  const [sessions,setSessions]=useState<SessionRow[]>([]);const [due,setDue]=useState(0);const [failed,setFailed]=useState(false); // v232: a load that breaks off says so, instead of waiting for ever
  const load=useCallback(async()=>{setFailed(false);try{const db=supabase()!;
   // v218: a language without a built-in word list (English, …) plays with the checked words and sentences of its daily exercises
@@ -221,7 +223,7 @@ export function useGameSets(studentId:string|null,lang:string,level:Lvl,seed:num
   // v67: match = unique, unambiguous pairs of one coherent group; quiz = vocabulary + grammar of the level (~40%)
   const pairs={...pairsRaw,cards:matchDeck(pairsRaw.cards,MATCH[level],seed+1)};
   return {words,pairs,quizPool:[...own.map(w=>({key:'v:'+w.id,term:w.term,meaning:w.translation,pos:w.pos||undefined,source:'own' as const})),...wordDeck([],bank,level,60,seed+2).cards],gquiz:grammarQuiz(lang,level,Math.round(n*0.4),seed,focusKeys),
-   sentence:sentenceSet(own.filter(w=>!resting(w)),lang,level,10,seed),conjugate:(()=>{const mine=ownConjugations(own as Parameters<typeof ownConjugations>[0],lang,level,4,seed);return [...mine,...conjugationSet(lang,level,10-mine.length,seed)]})(),errors:correctionSet(errs,lang,level,8,seed)}},[own,bank,errs,lang,level,seed,focusKeys]);
+   sentence:sentenceSet(own.filter(w=>!resting(w)),lang,level,10,seed),conjugate:(()=>{const mine=ownConjugations(own as Parameters<typeof ownConjugations>[0],lang,level,4,seed);return [...mine,...conjugationSet(lang,level,10-mine.length,seed)]})(),errors:withRule(correctionSet(errs,lang,level,8,seed),new Map(errs.map(e=>[e.key,e.topic])),lang,level,seed)/* v237: + a good sentence about the same rule */}},[own,bank,errs,lang,level,seed,focusKeys]);
  return {sets,own,errs,sessions,due,load,failed};
 }
 export type GameSets=NonNullable<ReturnType<typeof useGameSets>['sets']>;
@@ -372,10 +374,10 @@ export function Typing({deck,ctx,onDone}:{deck:Card[];ctx:Ctx;onDone:(s:string)=
  </GameShell>
 }
 
-export function TypeGame({title,intro,kind,items,ctx,onDone,long,conj}:{title:string;intro:string;kind:string;items:TItem[];ctx:Ctx;onDone:(s:string)=>void;long?:boolean;conj?:boolean}){
+export function TypeGame({title,intro,kind,items,ctx,onDone,long:all,conj}:{title:string;intro:string;kind:string;items:TItem[];ctx:Ctx;onDone:(s:string)=>void;long?:boolean;conj?:boolean}){
  const [near,setNear]=useState<string|null>(null); // v170: right grammar, one spelling slip
  const [i,setI]=useState(0);const [val,setVal]=useState('');const [res,setRes]=useState<null|'correct'|'accent'|'wrong'>(null);const score=useRef(0);const started=useRef(Date.now());const wrong=useRef<string[]>([]);const inp=useRef<HTMLInputElement&HTMLTextAreaElement>(null);
- const it=items[i];
+ const it=items[i];const long=!!all&&!it?.rule; // v237: a sentence about the rule has a gap
  const norm=(s:string)=>conj?bareForm(s):long?s.replace(/[.,!?;:"“”'’¿¡]/g,'').replace(/\s+/g,' ').trim():s;
  async function submit(e:React.FormEvent){e.preventDefault();if(res){setRes(null);setVal('');if(i+1>=items.length){await saveGameSession(ctx,kind,score.current,items.length,started.current,{wrong:wrong.current,own:items.filter(x=>x.source==='own').length,bank:items.filter(x=>x.source==='bank').length});onDone(tt('{0}: {1} van {2} goed',title,score.current,items.length))}else{setI(i+1);setTimeout(()=>inp.current?.focus(),0)}return}
   if(!val.trim())return;const said=normAnswer(val),form=it as FormItem,c0=form.wrong?.some(w=>normAnswer(w)===said)||long&&said===normAnswer(it.prompt)?'wrong':checkText(norm(val),it.answers.map(norm)),r0=c0==='wrong'&&long&&norm(val).toLowerCase()!==norm(it.prompt).toLowerCase()&&sameAnswer(val,it.answers,ctx.lang)?'correct':c0/* v218: "we" for "wij", "does not" for "doesn't" */,nr=r0==='wrong'&&!conj&&!form.exact?nearAnswer(val,it.answers,{type:long?'correct':'fill',topic:it.vocabId?null:it.label,prompt:it.prompt}):null,r=nr?'correct':r0;setNear(nr);setRes(r);const ok=r!=='wrong';recordItem(ctx,it,ok,{result:nr?'near':undefined,source:kind as Attempt['source'],qtype:long?'correct':'fill',direction:it.vocabId?'active':null,prompt:it.prompt,answer:val,correct:it.answers[0],accepted:it.answers.slice(1),hint:it.hint,explanation:it.explain},{notes:it.notes});if(ok)score.current++;else wrong.current.push(it.answers[0])}
@@ -385,10 +387,10 @@ export function TypeGame({title,intro,kind,items,ctx,onDone,long,conj}:{title:st
  if(!it)return null;
  const fix=!!long&&fixEligible(it.prompt,it.answers[0]); // v221: tap what is wrong instead of typing the sentence again
  const [verb,tense,person]=conj?it.hint.split(' · '):[];const cj=it.conj||(conj&&verb&&tense&&person?{verb,tense,person}:null); // v102: + meaning in the translation language
- return <GameShell title={title} i={i} n={items.length} onQuit={()=>onDone('')} intro={fix?tt('Tik op wat fout is en verbeter alleen dat.'):intro}>
+ return <GameShell title={title} i={i} n={items.length} onQuit={()=>onDone('')} intro={it.rule?tt('Dezelfde regel, een andere zin.'):fix?tt('Tik op wat fout is en verbeter alleen dat.'):intro}>
   <form className="drill-card" onSubmit={e=>void submit(e)}><div className="drill-q">
-   {conj&&cj?<ConjInfo conj={cj} lang={ctx.lang} ex={ctx.ex} tr={tIn}/>:it.hint?<small className="muted">{it.hint}</small>:null}
-   {!fix&&<strong className={long?'long':''}>{conj&&cj&&it.prompt===cj.verb?<Gapped text={cj.person+' ___'}/>:<Gapped text={it.prompt}/>}</strong>}{it.said&&<small className="muted">{tt('Je zei: “{0}”',it.said)}</small>}<BankTag on={it.source==='bank'}/></div>
+   {conj&&cj?<ConjInfo conj={cj} lang={ctx.lang} ex={ctx.ex} tr={tIn}/>:it.rule?<small className="muted"><b>{tt(it.label)}</b> · {tt(it.ask||'')} ({[it.hint,...(it.tags||[]).map(x=>tt(x))].filter(Boolean).join(' · ')})</small>:it.hint?<small className="muted">{it.hint}</small>:null}
+   {!fix&&<strong className={long?'long':''}>{conj&&cj&&it.prompt===cj.verb?<Gapped text={cj.person+' ___'}/>:<Gapped text={it.prompt}/>}</strong>}{it.said&&<small className="muted">{tt('Je zei: “{0}”',it.said)}</small>}<BankTag on={it.source==='bank'&&!it.rule}/></div>
    {fix&&<SpotFix key={it.key+i} sentence={it.prompt} disabled={!!res} onChange={setVal}/>}
    <div className="row">{fix?null:long?<textarea ref={inp} autoFocus className="field grow" rows={2} spellCheck={false} aria-label={tt('Jouw antwoord')} value={val} readOnly={!!res} onChange={e=>setVal(e.target.value)} placeholder={tt("Schrijf de verbeterde zin…")}/>:<input ref={inp} autoFocus className="field grow" aria-label={tt('Jouw antwoord')} autoComplete="off" autoCapitalize="off" spellCheck={false} value={val} readOnly={!!res} onChange={e=>setVal(e.target.value)}/>}<button className="button" type="submit" disabled={!res&&!val.trim()}>{res?tt("Volgende"):tt("Controleer")}</button></div>
    {mine&&!res&&<button type="button" className="linklike" onClick={known}><Check size={14}/> {tt('Deze fout ken ik')}</button>}

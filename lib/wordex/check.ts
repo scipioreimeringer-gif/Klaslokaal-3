@@ -281,6 +281,7 @@ export function nearText(raw: string[], e: Asked): Note {
   if (hit?.k === 'tense' && tense) return {k: TENSE_TEXT[tense]};
   if (hit?.k === 'tense' && e.hints?.[0]) return e.hints[0] === 'você' ? {k: 'Zo zeggen mensen het vaak, maar gebruik hier de vorm bij você.'} : {k: 'Goede zin, maar gebruik hier de {0}.', a: [e.hints[0]]};   // v197: the tenses of Portuguese have their own names
   if (hit?.k === 'verb') { const v = e.form === 'order' ? e.extra?.inf || String(e.cue || '').split(' / ').pop() /* stored before v192: the verb stood last */ : e.cue; return v ? {k: 'Goede zin, maar gebruik hier alleen het werkwoord “{0}”.', a: [v]} : {k: 'Goede zin, maar gebruik hier een ander woord.'}; }
+  if (hit?.k === 'end') return {k: 'Goede zin. Oefen hier de volgorde met de persoon vooraan en het werkwoord achteraan.'};
   if (hit?.k === 'number') return {k: (e.hints || []).includes('meervoud') || e.forms.indexOf(e.answers[0][0]) > 0 ? 'Goede zin, maar gebruik hier het meervoud.' : 'Goede zin, maar gebruik hier het enkelvoud.'};
   return e.letter ? {k: 'Goede zin, maar gebruik hier een woord met de letter “{0}”.', a: [e.letter]} : {k: 'Goede zin, maar gebruik hier een ander woord.'};
 }

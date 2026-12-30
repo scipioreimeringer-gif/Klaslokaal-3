@@ -13,13 +13,13 @@ Je suis né à Canada.|né à Canada|né au Canada|Préposition devant un pays|p
 Où tu habites est-ce que ?|Où tu habites est-ce que ?|Où est-ce que tu habites ?|Formation de la question|word_order|fr-ask
 Quoi est ton nom ?|Quoi est ton nom ?|Quel est ton nom ?|Mot interrogatif|word_choice|fr-question
 Je ne mange jamais pas de viande.|Je ne mange jamais pas de viande|Je ne mange jamais de viande|Négation|grammar|fr-morenegation
-Hier, elle est arrivé tard.|elle est arrivé tard|elle est arrivée tard|Accord du participe passé|conjugation|fr-perfectetre
+Hier, elle est arrivé tard.|elle est arrivé tard|elle est arrivée tard|Accord du participe passé|conjugation|x
 Nous avons allés à la mer.|Nous avons allés|Nous sommes allés|Auxiliaire être/avoir|conjugation|fr-perfectetre
 J'ai prendu le bus.|J'ai prendu le bus|J'ai pris le bus|Participe passé irrégulier|conjugation|fr-perfect
 Avant, je travaille dans un café.|Avant, je travaille|Avant, je travaillais|Temps du passé|conjugation|fr-imperfect
 Demain, je vais aller à Lille et je visitera le musée.|je visitera le musée|je visiterai le musée|Futur simple|conjugation|fr-future
 Je vais mange au restaurant.|Je vais mange|Je vais manger|Futur proche|conjugation|fr-nearfuture
-Écoutes ta mère !|Écoutes ta mère !|Écoute ta mère !|Impératif|conjugation|fr-imperative
+Écoutes ta mère !|Écoutes ta mère !|Écoute ta mère !|Impératif|conjugation|x
 Je veux dormir parce que je ne veux pas parler avec elles, je leur connais.|je leur connais|je les connais|Pronom COD/COI|grammar|fr-object
 Du café ? Oui, je le veux un peu.|je le veux un peu|j'en veux un peu|Pronom en|grammar|fr-yen
 Ma sœur est plus bonne que moi en maths.|plus bonne que moi|meilleure que moi|Comparatif irrégulier|grammar|fr-comparison

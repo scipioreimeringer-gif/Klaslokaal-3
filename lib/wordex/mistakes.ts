@@ -7,6 +7,7 @@ import {errorsOf, type ErrorItem} from '../analysis/core.ts';
 import {normAnswer} from '../answers.ts';
 import {diffSpan, notAnError, sameWords} from '../exercise.ts';
 import {needsLesson} from '../guess.ts';
+import {misheard} from '../misheard.ts';
 import {oddSentence} from '../oddSentence.ts';
 import {mistakeFocus, NOT_GRAMMAR, termKeys} from '../grammarFocus.ts';
 import {posOf} from '../vocab/forms.ts';
@@ -240,15 +241,19 @@ export function lessonFocus(errs: LessonMistake[], words: Word[], day: string, s
   return mistakeFocus(mine, day, st).filter(f => f.score >= ENOUGH).map(f => { const items = f.items.slice().sort((a, b) => b.lesson_date.localeCompare(a.lesson_date) || (b.repeats || 1) - (a.repeats || 1)), topic = f.key as TopicCode;
     return {topic, count: f.count, last: f.last, original: items[0].original, corrected: items[0].corrected, words: [...new Set(items.flatMap(e => wordsIn(e, topic, words)))], said: items.map(e => e.corrected)}; });
 }
+/** v237: heard wrong by the recording, no mistake of the learner. */
+export const heardWrong = (e: Err & {why?: string; status?: string; edited?: boolean}, lang: string) => misheard(e, lang, !!topicOf(e, lang));
+/** v237 (owner): the mistakes against the grammar. Another word (maken / lezen) often has more good answers; it is practised only when the teacher approved it. */
+const grammatical = (e: Err & {type?: string}, topic: TopicCode | null) => !!topic || !NOT_GRAMMAR.has(e.category_key) && !/^(word_choice|pronunciation)$/.test(e.type || '');
 /** What may be used of the published reports. */
 export const keptMistakes = (reports: {lesson_date: string; final: unknown}[], lang: string): LessonMistake[] => reports.flatMap(r => errorsOf(r.final as Parameters<typeof errorsOf>[0])
-  .filter(e => e.status !== 'rejected' && !e.later && e.certainty === 'certain' && e.kind === 'error' && e.original && e.corrected && !notAnError(e.original, e.corrected, lang)).map(e => ({...e, lesson_date: r.lesson_date})));
+  .filter(e => e.status !== 'rejected' && !e.later && e.certainty === 'certain' && e.kind === 'error' && e.original && e.corrected && !notAnError(e.original, e.corrected, lang) && !heardWrong(e, lang)).map(e => ({...e, lesson_date: r.lesson_date})));
 /** v218: the mistakes for the round "Fouten verbeteren": the certain ones and those the teacher approved or corrected; never something that is
  *  no mistake (we for wij, a comma), each one once. v221: nor something only the lesson could tell (chamá-lo for chamá-los). */
-export function ownMistakes(reports: {id: string; final: unknown}[], lang: string): {key: string; original: string; corrected: string; why?: string; said?: string}[] {
+export function ownMistakes(reports: {id: string; final: unknown}[], lang: string): {key: string; original: string; corrected: string; why?: string; said?: string; /** v237: the rule it is about */ topic?: TopicCode}[] {
   const seen = new Set<string>();
-  return reports.flatMap(r => errorsOf(r.final as Parameters<typeof errorsOf>[0]).filter(e => e.status !== 'rejected' && !e.later && e.original && e.corrected && (e.status === 'approved' || !!e.edited || e.certainty === 'certain' && e.kind === 'error') && !notAnError(e.original, e.corrected, lang) && !oddSentence(e, lang) /* v234 */ && !needsLesson({...e, category: [e.rule, e.category].join(' ')}, lang))
-    .map(e => ({key: `err:${r.id}:${e.id}`.slice(0, 200), original: e.original, corrected: e.corrected, why: e.why, ...(e.said ? {said: e.said} : {})}))).filter(e => { const k = (e.original + '|' + e.corrected).toLowerCase(); return seen.has(k) ? false : !!seen.add(k); });
+  return reports.flatMap(r => errorsOf(r.final as Parameters<typeof errorsOf>[0]).filter(e => e.status !== 'rejected' && !e.later && e.original && e.corrected && (e.status === 'approved' || !!e.edited || e.certainty === 'certain' && e.kind === 'error') && !notAnError(e.original, e.corrected, lang) && !heardWrong(e, lang) && (e.status === 'approved' || !!e.edited || grammatical(e, topicOf(e, lang))) /* v237 */ && !oddSentence(e, lang) /* v234 */ && !needsLesson({...e, category: [e.rule, e.category].join(' ')}, lang))
+    .map(e => { const topic = topicOf(e, lang); return {key: `err:${r.id}:${e.id}`.slice(0, 200), original: e.original, corrected: e.corrected, why: e.why, ...(e.said ? {said: e.said} : {}), ...(topic ? {topic} : {})}; })).filter(e => { const k = (e.original + '|' + e.corrected).toLowerCase(); return seen.has(k) ? false : !!seen.add(k); });
 }
 /** The same for teacher and learner: both may read the published reports. Without them the exercises work as before. */
 export async function loadFocus(db: SupabaseClient, studentId: string, words: Word[], lang: string, day: string): Promise<Focus[]> {

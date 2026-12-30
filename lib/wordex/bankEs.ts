@@ -120,7 +120,7 @@ const ROWS = `# present
 9041|A1|¿Dónde {están} mis llaves?|están;son;hay|Waar zijn mijn sleutels?
 9042|A1|La mesa nueva {es} de madera.|es;está;hay|De nieuwe tafel is van hout.
 9043|A1|Hoy {estoy} muy cansado.|estoy;soy;tengo|Vandaag ben ik erg moe.
-9044|A1|Mi hermana {es} alta y morena.|es;está;tiene|Mijn zus is lang en heeft donker haar.
+9044|A1|Mi hermana {es} de Bogotá.|es;está;tiene|Mijn zus komt uit Bogotá.
 9045|A2|La fiesta {es} en mi casa a las nueve.|es;está;hay|Het feest is bij mij thuis om negen uur.
 9046|A2|Las tiendas {están} cerradas los domingos.|están;son;tienen|De winkels zijn op zondag dicht.
 9047|A2|Mi abuela {está} enferma desde el lunes.|está;es;tiene|Mijn oma is sinds maandag ziek.
@@ -147,7 +147,7 @@ const ROWS = `# present
 9066|A1|{Los} niños están en el parque.|Los;Las;El|De kinderen zijn in het park.
 9067|A1|Siempre compro {la} leche en el supermercado.|la;el;los|Ik koop de melk altijd in de supermarkt.
 9068|A1|{Las} flores son para mi madre.|Las;Los;La|De bloemen zijn voor mijn moeder.
-9069|A2|Mi padre es {–} ingeniero.|–;un;el|Mijn vader is ingenieur.
+9069|A2|Mi padre es {–} ingeniero.|–;un;una|Mijn vader is ingenieur.
 9070|A2|Nos vemos {el} lunes a las tres.|el;en;la|We zien elkaar maandag om drie uur.
 9071|A2|{La} gente es muy amable en este barrio.|La;El;Los|De mensen zijn heel aardig in deze buurt.
 9072|A2|¿Dónde está {la} foto de tus abuelos?|la;el;los|Waar is de foto van je opa en oma?
@@ -445,7 +445,7 @@ const ROWS = `# present
 9341|A2|Necesito el informe {para} el lunes.|para;por;en|Ik heb het verslag voor maandag nodig.
 9342|A2|Compré este bolso {por} veinte euros.|por;para;desde|Ik heb deze tas voor twintig euro gekocht.
 9343|A2|Te llamo {por} teléfono esta noche.|por;para;con|Ik bel je vanavond op.
-9344|A2|El tren {para} Barcelona sale a las nueve.|para;por;en|De trein naar Barcelona vertrekt om negen uur.
+9344|A2|El tren {para} Barcelona sale a las nueve.|para;por;con|De trein naar Barcelona vertrekt om negen uur.
 9345|B1|Mi compañera está enferma y hoy doy la clase {por} ella.|por;para;a|Mijn collega is ziek en vandaag geef ik de les in haar plaats.
 9346|B1|Cancelaron el vuelo {por} la tormenta.|por;para;con|De vlucht is geannuleerd vanwege de storm.
 9347|B1|{Para} mí, este es el mejor restaurante de la ciudad.|Para;Por;A|Voor mij is dit het beste restaurant van de stad.
@@ -487,7 +487,7 @@ const ROWS = `# present
 9380|A2|¿Quién es el chico {que} está hablando con Ana?|que;quien;donde|Wie is de jongen die met Ana praat?
 9381|B1|Los amigos con {quienes} estudio son de Brasil.|quienes;quien;cuales|De vrienden met wie ik studeer, komen uit Brazilië.
 9382|B1|Hay algo {que} no te he contado.|que;lo que;el que|Er is iets wat ik je niet verteld heb.
-9383|B1|Este coche es viejo. {El que} quiero comprar es nuevo.|El que;Lo que;Que|Deze auto is oud. Die ik wil kopen, is nieuw.
+9383|B1|Este coche es viejo. {El que} quiero comprar es nuevo.|El que;Cual;Que|Deze auto is oud. Die ik wil kopen, is nieuw.
 9384|B1|Puedes comer todo {lo que} quieras.|lo que;que;el que|Je kunt alles eten wat je wilt.
 # periphrasis
 9385|A2|{Acabo de} comer, así que no tengo hambre.|Acabo de;Acabo a;Acabo|Ik heb net gegeten, dus ik heb geen honger.
@@ -513,7 +513,7 @@ const ROWS = `# present
 9404|A2|El próximo año ustedes {podrán} viajar gratis.|v:poder;ustedes|Volgend jaar kunt u gratis reizen.
 9405|B1|Te prometo que yo {haré} la comida mañana.|v:hacer;yo|Ik beloof je dat ik morgen het eten maak.
 9406|B1|El director nos {dirá} mañana la fecha del examen.|v:decir;él|De directeur zal ons morgen de datum van het examen vertellen.
-9407|B1|No sé dónde está Luis. {Estará} en casa, supongo.|Estará;Estuvo;Esté|Ik weet niet waar Luis is. Hij zal wel thuis zijn, denk ik.
+9407|B1|No sé dónde está Luis. {Estará} en casa, supongo.|Estará;Estar;Esté|Ik weet niet waar Luis is. Hij zal wel thuis zijn, denk ik.
 9408|B1|La próxima semana nosotros {saldremos} de vacaciones.|v:salir;nosotros|Volgende week gaan we op vakantie.
 # connector
 9409|A2|No voy a trabajar {porque} estoy enfermo.|porque;por qué;por eso|Ik ga niet werken omdat ik ziek ben.
@@ -630,7 +630,7 @@ const ROWS = `# present
 9512|B1|Si viviéramos más cerca, nos {veríamos} más.|veríamos;veremos;veamos|Als we dichter bij elkaar woonden, zouden we elkaar vaker zien.
 9513|B2|Si {ves} a Pedro, dale este paquete.|ves;veas;verás|Als je Pedro ziet, geef hem dan dit pakje.
 9514|B2|Si no {fuera} tan tarde, me quedaría un rato más.|fuera;sería;sea|Als het niet zo laat was, zou ik nog even blijven.
-9515|B2|No sé si mi hermano {vendrá} a la boda.|vendrá;viniera;venga|Ik weet niet of mijn broer naar de bruiloft komt.
+9515|B2|No sé si mi hermano {vendrá} a la boda.|vendrá;viniera;venir|Ik weet niet of mijn broer naar de bruiloft komt.
 9516|B2|Si {hubiera} un tren directo, no iríamos en coche.|hubiera;habría;haya|Als er een directe trein was, zouden we niet met de auto gaan.
 # reported
 9517|B1|Ana dice que {está} enferma.|está;esté;estar|Ana zegt dat ze ziek is.

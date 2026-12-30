@@ -40,7 +40,7 @@ const ROWS = `401|personal|A1|{ik} kom uit Brazilië.|ik;hij
 432|going|A2|{Ga} je morgen sporten?|gaan
 433|going|A2|{Gaan} jullie in de zomer kamperen?|gaan
 434|going|A2|Volgend jaar {}.|gaan;we;trouwen
-435|going|A2|Ik {}.|ga;straks;een film;kijken
+435|going|A2|Ik {}.|ga;straks;een film;kijken||ga een film kijken straks
 436|going|A2|Mijn dochter {}.|gaat;morgen;haar kamer;opruimen||gaat haar kamer morgen opruimen
 437|gladly|A1|Ik drink {graag} koffie.|graag;leuk
 438|gladly|A1|Mijn zus leest {graag}.|graag;leuk
@@ -78,18 +78,18 @@ const ROWS = `401|personal|A1|{ik} kom uit Brazilië.|ik;hij
 470|diminutive|A2|Zullen we een {filmpje} kijken?|film
 471|diminutive|A2|In het dorp is een gezellig {winkeltje}.|winkel
 472|diminutive|A2|Er ligt een {balletje} onder de bank.|bal
-473|placeorder|A2|Ik {}.|ga;morgen;met de trein;naar Utrecht||ga morgen naar Utrecht met de trein
+473|placeorder|A2|Ik {}.|ga;morgen;met de trein;naar Utrecht||ga morgen naar Utrecht met de trein;ga met de trein morgen naar Utrecht;ga met de trein naar Utrecht morgen
 474|placeorder|A2|We {}.|fietsen;elke dag;samen;naar school||fietsen samen elke dag naar school
 475|placeorder|A2|Mijn zus {}.|werkt;op maandag;altijd;thuis||werkt altijd op maandag thuis;werkt altijd thuis op maandag
 476|placeorder|A2|Mijn man {}.|brengt;'s ochtends;de kinderen;naar school||brengt de kinderen 's ochtends naar school
-477|placeorder|A2|We {}.|gaan;in juli;met de auto;naar Spanje||gaan in juli naar Spanje met de auto
+477|placeorder|A2|We {}.|gaan;in juli;met de auto;naar Spanje||gaan in juli naar Spanje met de auto;gaan met de auto in juli naar Spanje;gaan met de auto naar Spanje in juli
 478|placeorder|A2|De kinderen {}.|spelen;vanmiddag;buiten;in de tuin||spelen vanmiddag in de tuin buiten
 479|placeorder|A2|Mijn ouders {}.|komen;zondag;met de bus;naar ons||komen zondag naar ons met de bus
 480|placeorder|A2|Mijn vriendin {}.|zit;elke avond;alleen;op de bank||zit alleen elke avond op de bank;zit elke avond op de bank alleen
-481|placeorder|B1|Ik {}.|loop;na het eten;snel;naar huis||loop snel na het eten naar huis
-482|placeorder|B1|Ik {}.|eet;om twaalf uur;met mijn collega's;in de kantine||eet om twaalf uur in de kantine met mijn collega's;eet met mijn collega's om twaalf uur in de kantine
-483|placeorder|B1|Mijn collega {}.|gaat;iedere ochtend;op de fiets;naar zijn werk||gaat iedere ochtend naar zijn werk op de fiets
-484|placeorder|B1|Mijn broer {}.|vliegt;volgende week;met zijn vriendin;naar Lissabon||vliegt volgende week naar Lissabon met zijn vriendin;vliegt met zijn vriendin volgende week naar Lissabon
+481|placeorder|B1|Ik {}.|loop;na het eten;snel;naar huis||loop snel na het eten naar huis;loop snel naar huis na het eten
+482|placeorder|B1|Ik {}.|eet;om twaalf uur;met mijn collega's;in de kantine||eet om twaalf uur in de kantine met mijn collega's;eet met mijn collega's om twaalf uur in de kantine;eet met mijn collega's in de kantine om twaalf uur;eet in de kantine met mijn collega's om twaalf uur
+483|placeorder|B1|Mijn collega {}.|gaat;iedere ochtend;op de fiets;naar zijn werk||gaat iedere ochtend naar zijn werk op de fiets;gaat op de fiets iedere ochtend naar zijn werk
+484|placeorder|B1|Mijn broer {}.|vliegt;volgende week;met zijn vriendin;naar Lissabon||vliegt volgende week naar Lissabon met zijn vriendin;vliegt met zijn vriendin volgende week naar Lissabon;vliegt met zijn vriendin naar Lissabon volgende week
 485|modalpast|A2|Ik {kon} gisteren niet komen.|kunnen
 486|modalpast|A2|Mijn zus {kon} gisteren haar sleutels niet vinden.|kunnen
 487|modalpast|A2|Ik {moest} gisteren tot acht uur werken.|moeten
@@ -183,7 +183,7 @@ const ROWS = `401|personal|A1|{ik} kom uit Brazilië.|ik;hij
 575|needing|B1|Je hoeft niet {te betalen}, het is gratis.|te betalen;betalen;betaald
 576|needing|B1|Je hoeft alleen je naam {in te vullen}.|in te vullen;invullen;te invullen
 577|needing|B1|Ik hoef morgen niet vroeg {op te staan}.|op te staan;opstaan;te opstaan
-578|needing|B1|Je {}.|hoeft;niet;op me;te wachten
+578|needing|B1|Je {}.|hoeft;niet;op me;te wachten||hoeft niet te wachten op me
 579|needing|B1|We {}.|hoeven;geen boodschappen;te doen
 580|needing|B1|Je {}.|hoeft;je schoenen;niet;uit te doen||hoeft niet je schoenen uit te doen
 581|indirect|B1|Ze wil weten {of} ik meega.|of;dat;als||
@@ -224,7 +224,7 @@ const ROWS = `401|personal|A1|{ik} kom uit Brazilië.|ik;hij
 616|indefinite|B1|We hebben {weinig} tijd, dus we moeten opschieten.|weinig;veel|2
 617|signal|B1|Ik ben ziek. {Daarom} blijf ik thuis.|Daarom;Toch;Anders
 618|signal|B1|Het regent hard. {Toch} gaan we wandelen.|Toch;Daarom;Daardoor
-619|signal|B1|Het huis is te klein. {Bovendien} is het duur.|Bovendien;Toch;Daardoor
+619|signal|B1|Het huis is te klein. {Bovendien} is het duur.|Bovendien;Bijvoorbeeld;Daardoor
 620|signal|B1|{eerst} doe je de deur dicht, daarna doe je hem op slot.|eerst;bovendien
 621|signal|B1|We gaan eerst eten. {Daarna} kijken we een film.|Daarna;Daarom;Daardoor
 622|signal|B1|Ik ken veel landen, {bijvoorbeeld} Spanje en Italië.|bijvoorbeeld;bovendien;daardoor
@@ -254,17 +254,17 @@ const ROWS = `401|personal|A1|{ik} kom uit Brazilië.|ik;hij
 646|passiveperf|B1|Mijn auto {is} vorige week gerepareerd.|is;wordt
 647|passiveperf|B1|De afspraak {is} gisteren afgezegd.|is;wordt
 648|passiveperf|B1|Het huis is in 1950 {gebouwd}.|gebouwd;bouwen
-649|passiveperf|B1|Deze foto is {door} mijn zus gemaakt.|door;van
+649|passiveperf|B1|Deze foto is {door} mijn zus gemaakt.|door;bij
 650|passiveperf|B1|Het boek is {door} veel mensen gelezen.|door;van
 651|passiveperf|B2|De toegangsweg {was} al afgesloten toen de hulpdiensten aankwamen.|was;had;heeft
 652|passiveperf|B2|De nieuwe computers {waren} nog niet geleverd toen het project begon.|waren;hadden;hebben
 653|reduced|B2|Hij tekende het contract {zonder} het te lezen, en daar kreeg hij spijt van.|zonder;door;om
-654|reduced|B2|{door} de kosten over drie jaar te spreiden, blijft de verbouwing betaalbaar.|door;zonder;in plaats van||
+654|reduced|B2|{door} de kosten over drie jaar te spreiden, blijft de verbouwing betaalbaar.|door;om;na||
 655|reduced|B2|{om} files te vermijden, werken veel mensen op vrijdag thuis.|om;zonder;na
 656|reduced|B2|{in plaats van} over de werkdruk te klagen, kun je beter een oplossing voorstellen.|in plaats van;door;om
 657|reduced|B2|{na} jaren in het buitenland te hebben gewerkt, keerde ze terug naar Nederland.|na;om;door
 658|reduced|B2|Ze nam de trein {in plaats van} met de auto te gaan.|in plaats van;door;zonder
-659|reduced|B2|{door} gevoelige gegevens te delen, overtrad de medewerker de regels.|door;zonder;in plaats van||
+659|reduced|B2|{door} gevoelige gegevens te delen, overtrad de medewerker de regels.|door;na;in plaats van||
 660|reduced|B2|{zonder} iemand te raadplegen, nam ze het besluit. Niemand wist ervan.|zonder;door;na||
 661|reduced|B2|Hij liep weg {}.|zonder;iets;te zeggen
 662|reduced|B2|Ze bespaart veel {}.|door;haar eigen energie;op te wekken||
@@ -327,7 +327,7 @@ const ROWS = `401|personal|A1|{ik} kom uit Brazilië.|ik;hij
 719|reference|B2|We hebben drie uur op een antwoord gewacht. {Dat} was niet nodig.|Dat;Die;Deze
 720|reference|B2|Het bedrijf is verhuisd. {Het} heeft nu een kantoor in Breda.|Het;Hij;Deze||
 721|reference|B2|De medewerkers kregen {hun} salaris een week te laat.|hun;hen;zij|1
-722|reference|B2|De directeur heeft {hun} een hoger salaris beloofd.|hun;hen;zij|1
+722|reference|B2|De directeur heeft {hun} een hoger salaris beloofd.|hun;zij;hij|1
 723|reference|B2|De twee kandidaten waren goed. We hebben {hen} allebei aangenomen.|hun;hen;zij|1
 724|reference|B2|De bewoners zijn boos. De gemeente gaat met {hen} in gesprek.|hen;hun;zij|1
 725|collocation|B2|We moeten vandaag een besluit {nemen}.|nemen;maken;doen
@@ -425,13 +425,13 @@ const ROWS = `401|personal|A1|{ik} kom uit Brazilië.|ik;hij
 817|focus|C1|Zelden {}.|heeft;een voorstel;zoveel weerstand;opgeroepen|1
 818|focus|C1|Nooit eerder {}.|was;de belangstelling;zo groot|1
 819|focus|C1|Juist om die reden {}.|dient;het beleid;te worden herzien|1|dient het beleid herzien te worden
-820|focus|C1|Van die toezegging {}.|is;tot nu toe;weinig;terechtgekomen|1
+820|focus|C1|Van die toezegging {}.|is;tot nu toe;weinig;terechtgekomen|1|is weinig terechtgekomen tot nu toe
 821|modalperf|C1|De schade had voorkomen {kunnen} worden.|kunnen;gekund;konden
 822|modalperf|C1|Zonder jouw tussenkomst had het veel erger {kunnen} aflopen.|kunnen;gekund;konden
 823|modalperf|C1|De aannemer had ons eerder {moeten} inlichten.|moeten;gemoeten;moest
 824|modalperf|C1|Achteraf gezien hadden we het risico beter {moeten} inschatten.|moeten;gemoeten;moesten
 825|modalperf|C1|Dat misverstand had nooit {mogen} ontstaan.|mogen;gemogen;mocht
-826|modalperf|C1|Ze {}.|had;ons;tijdig;moeten waarschuwen
+826|modalperf|C1|Ze {}.|had;ons;tijdig;moeten waarschuwen||had tijdig ons moeten waarschuwen
 827|modalperf|C1|De fout {}.|had;eerder;kunnen;worden ontdekt||had eerder ontdekt kunnen worden
 828|modalperf|C1|Ik {}.|zou;het;heel anders;hebben aangepakt|1|zou het heel anders aangepakt hebben
 829|modalperf|C1|Volgens de advocaat zou de getuige {hebben} gelogen.|hebben;zijn;worden|1
@@ -467,12 +467,12 @@ const ROWS = `401|personal|A1|{ik} kom uit Brazilië.|ik;hij
 859|register|C1|Meneer De Vries, waarmee kan ik {u} van dienst zijn?|u;je;jou
 860|register|C1|In een formele brief: {hierbij} ontvangt u de gevraagde documenten.|hierbij;hierdoor;hiervoor
 861|register|C1|In een formele brief: wij {betreuren} de gang van zaken.|betreuren;balen van;zitten met
-862|register|C1|In een formele brief: ik {verzoek} u het formulier te ondertekenen.|verzoek;vraag;zeg
-863|register|C1|In een formele brief: de regeling geldt {tevens} voor zelfstandigen.|tevens;ook;net zo goed
-864|register|C1|In een formele brief: {indien} u vragen hebt, kunt u contact opnemen.|indien;als;voor als
+862|register|C1|In een formele brief: ik {verzoek} u het formulier te ondertekenen.|verzoek;roep;zeg
+863|register|C1|In een formele brief: de regeling geldt {tevens} voor zelfstandigen.|tevens;ook nog eens;net zo goed
+864|register|C1|In een formele brief: {indien} u vragen hebt, kunt u contact opnemen.|indien;mocht;voor als
 865|register|C1|In een formele brief: {wegens} omstandigheden is het kantoor gesloten.|wegens;omdat er;want
 866|register|C1|In een formele brief: u kunt {uitsluitend} digitaal bezwaar maken.|uitsluitend;alleen maar;gewoon
-867|register|C1|In een formele brief: uw aanvraag is {reeds} in behandeling genomen.|reeds;al;allang
+867|register|C1|In een formele brief: uw aanvraag is {reeds} in behandeling genomen.|reeds;al lang en breed;allang
 868|register|C1|In een formele brief: u {dient} zich te kunnen legitimeren.|dient;hoeft;moet
 869|plural|A1|Ik heb drie {broers}.|broer
 870|plural|A1|In de tuin staan twee {bomen}.|boom
@@ -496,7 +496,7 @@ const ROWS = `401|personal|A1|{ik} kom uit Brazilië.|ik;hij
 888|preposition|A1|Mijn dochter gaat {naar} school.|naar;bij;aan
 889|preposition|A1|Suiker is ongezond. Ik drink koffie {zonder} suiker.|zonder;met;van
 890|preposition|A1|Het cadeau is {voor} mijn moeder.|voor;op;in
-891|preposition|A2|De trein rijdt {tussen} Utrecht en Den Haag.|tussen;door;uit
+891|preposition|A2|De trein rijdt {tussen} Utrecht en Den Haag.|tussen;aan;bij
 892|preposition|A2|Ik woon al tien jaar {bij} mijn ouders.|bij;naar;uit`;
 export type Rest = {nr: number; topic: TopicCode; level: string; mode: 'choice' | 'type' | 'order'; text: string; key: string; parts: string[]; why: number; also: string[]};
 const NOUN = ['plural', 'diminutive'];

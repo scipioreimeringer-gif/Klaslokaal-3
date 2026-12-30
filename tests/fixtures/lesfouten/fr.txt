@@ -13,7 +13,7 @@ Je n'ai pas des enfants.|Je n'ai pas des enfants|Je n'ai pas d'enfants|Ontkennin
 Je mange beaucoup des légumes.|beaucoup des légumes|beaucoup de légumes|Delend lidwoord|article|fr-partitive
 J'habite en Paris.|J'habite en Paris|J'habite à Paris|Voorzetsel|preposition|fr-preposition
 Hier, j'ai allé au cinéma.|j'ai allé au cinéma|je suis allé au cinéma|Passé composé|conjugation|fr-perfectetre
-J'ai manger une pizza.|J'ai manger une pizza|J'ai mangé une pizza|Voltooid deelwoord|conjugation|fr-perfect
+J'ai manger une pizza.|J'ai manger une pizza|J'ai mangé une pizza|Voltooid deelwoord|conjugation|x
 Quand j'étais petit, j'ai joué toujours dehors.|j'ai joué toujours dehors|je jouais toujours dehors|Imparfait|conjugation|fr-pastchoice
 Je lève à sept heures.|Je lève à sept heures|Je me lève à sept heures|Wederkerend werkwoord|grammar|fr-reflexive
 Je le téléphone ce soir.|Je le téléphone|Je lui téléphone|Persoonlijk voornaamwoord|grammar|fr-object

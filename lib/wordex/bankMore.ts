@@ -66,15 +66,15 @@ const ROWS = `221|plural|A1|Ik heb twee {zussen}.|zus
 278|pronoun|A2|De buren laten {hun} hond uit.|hun;ze|2
 279|pronoun|A2|Ik geef {hem} morgen het boek.|hij;hem|0
 280|pronoun|A2|We halen {onze} kinderen van school.|ons;onze|1
-281|reflexive|A2|Ik voel {me} vandaag niet goed.|zich voelen
-282|reflexive|A2|Mijn zoon verveelt {zich}.|zich vervelen
+281|reflexive|A2|Ik voel {me} vandaag een beetje ziek.|zich voelen
+282|reflexive|A2|Mijn zoon schaamt {zich} voor zijn oude schoenen.|zich schamen
 283|reflexive|A2|We moeten {ons} haasten.|zich haasten
-284|reflexive|A2|Heb je {je} al aangemeld?|zich aanmelden
+284|reflexive|A2|Heb je {je} vanochtend verslapen?|zich verslapen
 285|reflexive|A2|Ik herinner {me} die dag nog goed.|zich herinneren
 286|reflexive|A2|De kinderen verheugen {zich} op de vakantie.|zich verheugen
 287|reflexive|B1|Ik heb {me} in de datum vergist.|zich vergissen
 288|reflexive|B1|Mijn collega ergert {zich} aan het lawaai.|zich ergeren
-289|reflexive|B1|We hebben {ons} goed voorbereid.|zich voorbereiden
+289|reflexive|B1|We verheugen {ons} op het weekend.|zich verheugen
 290|reflexive|B1|Maak {je} geen zorgen.|zich zorgen maken
 291|reflexive|B1|Mijn moeder maakt {zich} snel zorgen.|zich zorgen maken
 292|reflexive|B1|Ik schaam {me} een beetje.|zich schamen
@@ -85,8 +85,8 @@ const ROWS = `221|plural|A1|Ik heb twee {zussen}.|zus
 297|conjunction|A2|Wil je koffie {of} thee?|of;maar|1
 298|conjunction|A2|Ik bel je {als} ik thuis ben.|als;toen|1
 299|conjunction|B1|We gaan wandelen, {hoewel} het regent.|hoewel;zodat|1
-300|conjunction|B1|Ik spaar geld, {zodat} ik een auto kan kopen.|hoewel;zodat|1
-301|conjunction|B1|Was je handen {voordat} je gaat eten.|voordat;nadat|1
+300|conjunction|B1|Ik spaar geld, {zodat} ik een auto kan kopen.|want;zodat|1
+301|conjunction|B1|Was je handen {voordat} je gaat eten.|voordat;want|1
 302|conjunction|B1|Ik woonde in een dorp {toen} ik klein was.|toen;als|2
 303|conjunction|B1|Ik weet niet {of} de winkel open is.|of;als|3
 304|conjunction|B1|Mijn man kookt, {terwijl} ik de was doe.|terwijl;want|1
@@ -111,7 +111,7 @@ const ROWS = `221|plural|A1|Ik heb twee {zussen}.|zus
 323|infinitive|B1|Ik probeer {minder suiker te eten}.|minder suiker;te;eten
 324|infinitive|B1|Mijn zoon belooft {op tijd thuis te komen}.|op tijd thuis;te;komen
 325|infinitive|B1|Het is niet makkelijk {om een huis te vinden}.|om;een huis;te;vinden
-326|infinitive|B1|Ik vind het leuk {om voor vrienden te koken}.|om;voor vrienden;te;koken
+326|infinitive|B1|Ik vind het leuk {om voor vrienden te koken}.|om;voor vrienden;te;koken||om te koken voor vrienden
 327|infinitive|B1|Mijn man vergeet vaak {de lamp uit te doen}.|de lamp;uit;te;doen
 328|infinitive|B1|We hopen {volgend jaar te verhuizen}.|volgend jaar;te;verhuizen
 329|question|A1|{waar} woon je?|waar;wie
@@ -186,8 +186,8 @@ const ROWS = `221|plural|A1|Ik heb twee {zussen}.|zus
 398|er|B1|Wie heeft {het} je verteld?|er;het
 399|er|B1|Ik heb {er} geen zin in.|er;het
 400|er|B1|{er} is iets mis met mijn telefoon.|er;het`;
-export type More = {nr: number; topic: TopicCode; level: string; text: string; key: string; help: string[]; why: number};
-export const MORE: More[] = ROWS.split('\n').map(r => { const [nr, topic, level, text, help, why] = r.split('|'), l = (help || '').split(';'); return {nr: Number(nr), topic: ('nl-' + topic) as TopicCode, level, text, help: l, key: ['plural', 'comparison', 'imperative', 'reflexive'].includes(topic) ? l[0] : '', why: Number(why || 0)}; });
+export type More = {nr: number; topic: TopicCode; level: string; text: string; key: string; help: string[]; why: number; /** v237: other right orders */ also: string[]};
+export const MORE: More[] = ROWS.split('\n').map(r => { const [nr, topic, level, text, help, why, also] = r.split('|'), l = (help || '').split(';'); return {nr: Number(nr), topic: ('nl-' + topic) as TopicCode, level, text, help: l, key: ['plural', 'comparison', 'imperative', 'reflexive'].includes(topic) ? l[0] : '', why: Number(why || 0), also: also ? also.split(';') : []}; });
 
 const FORM = 'Vul de goede vorm van het woord in.', VERB = 'Vul de goede vorm in. Gebruik alleen het werkwoord tussen haakjes.', HAVE = ['had', 'hadden', 'was', 'waren', 'heb', 'heeft', 'hebben', 'ben', 'is', 'zijn'];
 const WHY: Partial<Record<TopicCode, string[]>> = {
@@ -203,7 +203,7 @@ const WHY: Partial<Record<TopicCode, string[]>> = {
 const SAYS: Record<string, string> = {dus: 'dus = gevolg', maar: 'maar = tegenstelling', of: 'of = keuze', als: 'als = moment of voorwaarde', hoewel: 'hoewel = tegenstelling', zodat: 'zodat = doel of gevolg', voordat: 'voordat = eerder', terwijl: 'terwijl = tegelijk'};
 export function moreExercise(b: More): Exercise {
   const target = b.text.replace(/^.*\{([^}]+)\}.*$/, '$1'), sentence = b.text.replace(/\{[^}]+\}/, '___'), [first] = b.help, whole = b.text.replace(/[{}]/g, '');
-  const out = (x: Partial<Exercise> & Pick<Exercise, 'form' | 'instruction' | 'notes'>): Exercise => ({vocab_id: null, term: b.key || target, topic: b.topic, variant: 'vast-' + b.nr, sentence, cue: '', hints: [], options: [], forms: [], extra: {}, ...x, answers: [[target]]});
+  const out = (x: Partial<Exercise> & Pick<Exercise, 'form' | 'instruction' | 'notes'>): Exercise => ({vocab_id: null, term: b.key || target, topic: b.topic, variant: 'vast-' + b.nr, sentence, cue: '', hints: [], options: [], forms: [], extra: {}, ...x, answers: [target, ...b.also].map(a => [a])});
   switch (b.topic) {
     case 'nl-plural': return out({form: 'inflect', instruction: FORM, cue: first, hints: ['meervoud'], forms: [first, target, ...plainForms(first, ['en', 's', 'eren'], target)], notes: [{k: 'Het meervoud van {0} is {1}.', a: [first, target]}]});
     case 'nl-comparison': return out({form: 'inflect', instruction: FORM, cue: first, forms: [...new Set([...b.help, b.help[2] + 'e', target, ...plainForms(first, ['er', 'st', 'ste'], target)])], notes: [{k: 'Vergelijken: {0}, {1}, {2}.', a: b.help}]});

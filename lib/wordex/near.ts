@@ -2,7 +2,7 @@
 // (gaan … opbellen). Built by the code from the stored forms, so it does not depend on the AI. Pure, unit-tested.
 import type {Plan, Verb} from './plan.ts';
 
-export type NearKind = 'tense' | 'verb' | 'number' | 'word';
+export type NearKind = 'tense' | 'verb' | 'number' | 'word' | /** v237: another good order */ 'end';
 export type Near = {k: NearKind; a: string[]};
 const PAST = /(?<!\p{L})((eer)?gister\p{L}*|(vorige?|afgelopen|vroeger|toen|geleden|destijds))(?!\p{L})/iu, NOW = /(?<!\p{L})(nu|straks|morgen|overmorgen|volgende?|binnenkort|op dit moment)(?!\p{L})/iu;
 /** Does the sentence itself allow a past (a present) tense? "Vanavond" and "vandaag" allow both. */

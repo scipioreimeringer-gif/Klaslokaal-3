@@ -468,7 +468,7 @@ const ROWS = `# etreavoir
 11363|A2|Vite ! Le train part {dans} dix minutes.|dans;il y a;depuis|Snel! De trein vertrekt over tien minuten.
 11364|A2|Nous avons attendu {pendant} deux heures.|pendant;depuis;il y a|We hebben twee uur gewacht.
 11365|A2|Elle travaille ici {depuis} 2019.|depuis;pendant;il y a|Ze werkt hier sinds 2019.
-11366|A2|C'est un petit livre : je l'ai lu {en} deux heures.|en;depuis;il y a|Het is een dun boek: ik heb het in twee uur uitgelezen.
+11366|A2|C'est un petit livre : je l'ai lu {en} deux heures.|en;depuis;dans|Het is een dun boek: ik heb het in twee uur uitgelezen.
 11367|A2|Je l'ai vu {il y a} deux jours.|il y a;dans;depuis|Ik heb hem twee dagen geleden gezien.
 11368|A2|Quoi ? Elle est {déjà} partie ? Il est seulement huit heures !|déjà;hier;depuis|Wat? Is ze al weg? Het is pas acht uur!
 11369|B1|Il pleut {depuis} ce matin.|depuis;pendant;il y a|Het regent al sinds vanmorgen.
@@ -476,7 +476,7 @@ const ROWS = `# etreavoir
 11371|B1|{ça fait} deux ans que je ne l'ai pas vue.|ça fait;depuis;pendant|Ik heb haar al twee jaar niet gezien.
 11372|B1|Depuis {quand} apprenez-vous le français ? – Depuis janvier.|quand;où;combien|Sinds wanneer leert u Frans? – Sinds januari.
 # connector
-11373|A2|Je reste à la maison {parce que} je suis malade.|parce que;donc;mais|Ik blijf thuis omdat ik ziek ben.
+11373|A2|Je reste à la maison {parce que} je suis malade.|parce que;pour;à cause de|Ik blijf thuis omdat ik ziek ben.
 11374|A2|Il pleut, {donc} je prends mon parapluie.|donc;parce que;mais|Het regent, dus ik neem mijn paraplu mee.
 11375|A2|J'aime cette robe, {mais} elle est trop chère.|mais;donc;car|Ik vind deze jurk mooi, maar hij is te duur.
 11376|A2|Tu veux du thé {ou} du café ?|ou;où;mais|Wil je thee of koffie?
@@ -562,7 +562,7 @@ const ROWS = `# etreavoir
 11450|B1|Je suis triste que tu {partes} déjà.|partes;pars;partiras|Ik ben verdrietig dat je al weggaat.
 11451|B1|Il est évident qu'il {ment}.|ment;mente;mentir|Het is duidelijk dat hij liegt.
 11452|B1|Il est dommage que vous ne {puissiez} pas rester.|puissiez;pouvez;pourrez|Het is jammer dat u niet kunt blijven.
-11453|B2|Il est probable qu'il {viendra} demain.|viendra;vienne;soit venu|Waarschijnlijk komt hij morgen.
+11453|B2|Il est certain qu'il {viendra} demain.|viendra;vienne;soit venu|Het is zeker dat hij morgen komt.
 11454|B2|Je trouve qu'il {fait} trop chaud ici.|fait;fasse;faire|Ik vind het hier te warm.
 11455|B2|Nous attendons qu'il {fasse} jour pour partir.|fasse;fait;fera|We wachten tot het licht is om te vertrekken.
 11456|B2|Je cherche quelqu'un qui {sache} réparer les vélos. Tu connais peut-être quelqu'un ?|sache;saches;savait|Ik zoek iemand die fietsen kan repareren. Ken jij misschien iemand?
@@ -609,7 +609,7 @@ const ROWS = `# etreavoir
 11493|B1|Ce pont {a été construit} en 1890.|a été construit;est été construit;a construit|Deze brug is in 1890 gebouwd.
 11494|B1|La souris {est mangée} par le chat.|est mangée;est mangé;a mangé|De muis wordt door de kat opgegeten.
 11495|B1|Cette tour est {visitée} chaque année par des milliers de touristes.|visitée;visité;visitées|Deze toren wordt elk jaar door duizenden toeristen bezocht.
-11496|B1|Le tableau a été volé {par} deux hommes.|par;pour;avec|Het schilderij is door twee mannen gestolen.
+11496|B1|Le tableau a été volé {par} deux hommes.|par;de;en|Het schilderij is door twee mannen gestolen.
 11497|B1|Les résultats {seront publiés} lundi prochain.|seront publiés;seront publié;auront publié|De resultaten worden volgende week maandag bekendgemaakt.
 11498|B1|Ici, {on parle} anglais.|on parle;on parlent;est parlé|Hier wordt Engels gesproken.
 11499|B1|La lettre {a été écrite} par ma grand-mère.|a été écrite;a été écrit;a écrite|De brief is door mijn oma geschreven.
@@ -661,7 +661,7 @@ const ROWS = `# etreavoir
 11541|B1|{chaque} élève a son livre.|chaque;chacun;tous|Elke leerling heeft zijn eigen boek.
 11542|B1|{tous} les enfants jouent dehors.|tous;tout;toutes|Alle kinderen spelen buiten.
 11543|B1|J'ai travaillé {toute} la journée.|toute;tout;tous|Ik heb de hele dag gewerkt.
-11544|B1|{quelqu'un} a frappé à la porte.|quelqu'un;quelque chose;quelque|Er heeft iemand op de deur geklopt.
+11544|B1|{quelqu'un} a frappé à la porte.|quelqu'un;quelques-uns;quelque|Er heeft iemand op de deur geklopt.
 11545|B1|Il y a {quelques} fautes dans ton texte.|quelques;quelqu'un;quelque chose|Er staan een paar fouten in je tekst.
 11546|B1|Tu veux boire {quelque chose} ?|quelque chose;quelqu'un;quelques|Wil je iets drinken?
 11547|B1|{chacun} a payé sa part.|chacun;chaque;tous|Iedereen heeft zijn deel betaald.
@@ -714,7 +714,7 @@ const ROWS = `# etreavoir
 11590|B2|Si tu m'{avais appelé}, je t'aurais aidé.|avais appelé;aurais appelé;as appelé|Als je me had gebeld, had ik je geholpen.
 11591|B2|Nous {aurions raté} l'avion si nous avions pris le bus.|aurions raté;avions raté;aurons raté|We zouden het vliegtuig hebben gemist als we de bus hadden genomen.
 11592|B2|S'il {avait travaillé} plus, il aurait réussi.|avait travaillé;aurait travaillé;ait travaillé|Als hij harder had gewerkt, was hij geslaagd.
-11593|B2|Sans la ceinture, il {serait mort}.|serait mort;était mort;sera mort|Zonder de veiligheidsgordel was hij dood geweest.
+11593|B2|Sans la ceinture, il {serait mort}.|serait mort;soit mort;sera mort|Zonder de veiligheidsgordel was hij dood geweest.
 11594|B2|Tu {aurais dû} me le dire avant ! Maintenant, c'est trop tard.|aurais dû;avais dû;auras dû|Je had het me eerder moeten zeggen! Nu is het te laat.
 11595|B2|Si vous étiez partis à l'heure, vous {seriez arrivés} avant nous.|seriez arrivés;étiez arrivés;serez arrivés|Als jullie op tijd waren vertrokken, waren jullie vóór ons aangekomen.
 11596|B2|J'{aurais aimé} te voir hier, dommage que tu n'aies pas pu venir.|aurais aimé;avais aimé;aurai aimé|Ik had je gisteren graag gezien, jammer dat je niet kon komen.
@@ -877,7 +877,7 @@ const ROWS = `# etreavoir
 11741|C1|Cette remarque a {mis} le feu aux poudres.|mis;fait;donné|Die opmerking was de vonk in het kruitvat.
 11742|C1|Je ne suis pas en {mesure} de vous répondre.|mesure;moyen;possibilité|Ik ben niet in staat u antwoord te geven.
 11743|C1|Son discours laisse à {désirer}.|désirer;vouloir;souhaiter|Zijn toespraak laat te wensen over.
-11744|C1|Nous devons faire {face} à nos responsabilités.|face;tête;front|We moeten onze verantwoordelijkheid onder ogen zien.
+11744|C1|Nous devons faire {face} à nos responsabilités.|face;tête;pied|We moeten onze verantwoordelijkheid onder ogen zien.
 # hypothesis
 11745|C1|{au cas où} vous changeriez d'avis, appelez-moi.|au cas où;à condition que;pourvu que|Mocht u van gedachten veranderen, bel me dan.
 11746|C1|En supposant qu'il {dise} la vérité, que ferons-nous ?|dise;dit;dira|Stel dat hij de waarheid zegt, wat doen we dan?
@@ -889,7 +889,7 @@ const ROWS = `# etreavoir
 11752|C1|{faute de} preuves, il a été relâché.|faute de;à force de;grâce à|Bij gebrek aan bewijs werd hij vrijgelaten.
 11753|C1|{à force de} travailler jour et nuit, il est tombé malade.|à force de;faute de;au lieu de|Door dag en nacht te werken is hij ziek geworden.
 11754|C1|Quand bien même il s'excuserait, je ne lui {pardonnerais} pas.|pardonnerais;pardonnais;pardonne|Zelfs als hij zich zou verontschuldigen, zou ik hem niet vergeven.
-11755|C1|{pour peu qu'}on lui parle gentiment, il accepte tout.|pour peu qu';de peur qu';sans qu'|Je hoeft maar vriendelijk tegen hem te praten en hij vindt alles goed.
+11755|C1|{pour peu qu'}on lui parle gentiment, il accepte tout.|pour peu qu';de peur qu';afin qu'|Je hoeft maar vriendelijk tegen hem te praten en hij vindt alles goed.
 11756|C1|{sauf si} vous vous y opposez, nous signerons demain.|sauf si;à moins que;pourvu que|Tenzij u bezwaar maakt, tekenen we morgen.
 # register
 11757|C1|Lettre à une entreprise : « Je vous {saurais} gré de me répondre rapidement. »|saurais;serais;ferais|Brief aan een bedrijf: "Ik zou het op prijs stellen als u mij snel antwoordt."

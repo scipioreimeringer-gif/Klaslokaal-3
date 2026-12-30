@@ -4,6 +4,8 @@
 import {z} from 'zod';
 import type {Question} from './daily.ts';
 import {levelStyle, NATURAL_RULES} from './homework/templates.ts';
+import {articleOpen, tenseOpen} from './guess.ts';
+import {alsoRight, brokenFill, tooHard, twoRight, wrongWhy, type FairItem} from './homework/fair.ts';
 import {aboutSelf, wrongLanguage} from './tidyFill.ts';
 import {ambiguityIssue, cleanGloss, normalizeGaps, orderTiles, tooClose, type Conj, type Gloss} from './exercise.ts';
 
@@ -71,6 +73,8 @@ export function reviewSystem(target: string, level: string, ex = '') {
     // v94: odd or ambiguous context (e.g. "Hoje em dia, eu ___ a verdade") — a native would hesitate or choose another tense
     'Also ok=false when a native speaker would find the sentence odd, or when its time/situation cue does not clearly call for the expected tense or form. ' +
     // v102: an open gap must make clear WHICH word is meant ("Hoje não colocaram ___ no quarto." → which word?)
+    // v237
+    'Read the sentence once with EVERY option and with every other word of the same kind in the gap (a/the/this, another person, another tense, another modal verb, a similar linking word). Is one of them also good, then the question has two answers. ' +
     'fill: ok=false when a learner who knows the grammar could not tell from the sentence, the cue and the instruction which word is meant (several different words fit), or when the cue or instruction gives the answer away. ' +
     'order: list every other natural word order in also_correct (or in correct_but_other when it avoids the practised construction). ' +
     'correct: ok=false unless the given sentence is really wrong in the target variety (not merely informal, regional or a matter of style). ' +
@@ -100,7 +104,7 @@ export type BankRow = {id: string; topic: string; topic_key: string | null; sour
 
 const n = (s: string) => String(s || '').toLowerCase().replace(/[.,!?;:"“”'’¿¡]/g, '').replace(/\s+/g, ' ').trim();
 /** Strict quality gate. Returns the reason when invalid (for tests and logging), null when valid. */
-export function invalidReason(q: GenQ, ctx: {forbidden?: string[]; lang?: string; /** v233: explanation language */ ex?: string} = {}): string | null {
+export function invalidReason(q: GenQ, ctx: {forbidden?: string[]; lang?: string; /** v233: explanation language */ ex?: string; /** v237 */ level?: string; topic?: string} = {}): string | null {
   const p = String(q.prompt || '').trim(), a = String(q.answer || '').trim();
   if (!p || !a) return 'empty';
   if (p.length > 260 || a.length > 200) return 'too long';
@@ -130,15 +134,41 @@ export function invalidReason(q: GenQ, ctx: {forbidden?: string[]; lang?: string
   // v233: "Quero me ver hoje", and an English explanation for a learner who chose Dutch
   if (q.kind !== 'mc' && aboutSelf(q.kind === 'fill' ? p.replace(/\([^)]*\)/g, ' ').replace(/_{2,}/, a) : a, ctx.lang || '')) return 'odd: the speaker does this to themselves';
   if (ctx.ex && (wrongLanguage(q.explanation, ctx.ex) || wrongLanguage(q.instruction, ctx.ex))) return 'explanation in another language';
+  const open = moreRight(q, ctx.lang || '', ctx.topic || '', ctx.level || ''); if (open) return open;
   if ((q.other_correct || []).some(x => n(x) === n(a) || (q.accept || []).some(y => n(y) === n(x)))) return 'answer listed as another construction';
+  return null;
+}
+
+const TYPE = {mc: 'multiple_choice', fill: 'fill_in', correct: 'correct_error'} as const;
+const fairOf = (q: Pick<GenQ, 'kind' | 'prompt' | 'options' | 'answer' | 'accept' | 'explanation'>, topic: string): FairItem | null => (q.kind === 'order' ? null : {type: TYPE[q.kind], prompt: q.prompt, options: q.options || [], answer: q.answer, accept: q.accept || [], explanation: q.explanation, topic});
+/** The question says which tense is asked ("verleden tijd"); "kies de goede tijd" does not. */
+const TENSE = /verleden|tegenwoordig|voltooid|toekomend|imperfectum|perfectum|presens|\bpast\b|\bpresent\b|\bfuture\b|perfect|continuous|passad|pasad|present|futur|pret[eé]rit|imperf|perfeito|passé|composé|vergangen|gegenwart|präterit|präsens|perfekt|conjun|subjun|konjunkt|condi[ct]ion/i;
+/** The question says which article is asked. */
+const ARTICLE = /bepaald|definit|definid|indefin|défini|bestimmt|de\s*(?:of|\/|,|or|ou|o|und|oder|e|et)\s*het|der\s*[,/]\s*die|\bo\s*(?:ou|\/)\s*a\b|\bel\s*(?:o|\/)\s*la\b|\ble\s*(?:ou|\/)\s*la\b/i;
+const SELF: Record<string, RegExp> = {nl: /^zich$/, pt: /^se$/, es: /^se$/, fr: /^(?:se|s')$/, de: /^sich$/}, WHOM: Record<string, RegExp> = {nl: /^(?:me|mij|je|jou|ons|hem|haar|ze|jullie)$/, pt: /^(?:me|te|nos|o|a|lhe)$/, es: /^(?:me|te|nos|lo|la|le|os)$/, fr: /^(?:me|te|nous|vous|le|la|lui|m'|t')$/, de: /^(?:mich|mir|dich|dir|uns|euch|ihn|ihm)$/};
+/** Verbs that only go with the own person: "hij vergist me" is no Dutch. */
+const ALWAYS: Record<string, RegExp> = {nl: /vergis|versla[ap]|versliep|schaam|schamen|verheug|gedraag|gedroeg|gedragen|haast|bemoei|verslik/i, de: /beeil|schäm|erkält|verlieb|verspät/i, pt: /esquec|arrepend|queix|suicid|esforç/i, es: /ocurr|arrep[ie]+nt|quej|atrev/i, fr: /souv[ie]+n|méfi|évanou|moqu|enfui|repent/i};
+/** v237 (owner): "er zijn ook veel andere dingen mogelijk". Why another answer is right too, or null. */
+export function moreRight(q: Pick<GenQ, 'kind' | 'prompt' | 'options' | 'answer' | 'accept' | 'explanation' | 'instruction' | 'cue'> & {verb?: GenQ['verb']}, lang: string, topic = '', level = ''): string | null {
+  const it = fairOf(q, topic); if (!it) return null;
+  const l = lang.slice(0, 2), says = [q.instruction, topic, q.verb?.tense, q.prompt.match(/\([^)]*\)/g)?.join(' ')].join(' '), o = q.options || [], others = o.filter(x => n(x) !== n(q.answer));
+  if (twoRight(it, lang, q.instruction)) return 'two correct options';
+  if (brokenFill(it, lang)) return 'the answer does not fit the sentence';
+  if (wrongWhy(it, lang)) return 'explanation about another rule';
+  if (level && tooHard(it, lang, level, says)) return 'above the level';
+  if (q.kind === 'correct') return null;
+  if (!ARTICLE.test(says) && articleOpen(q.prompt, q.answer, others, l)) return 'a and the are both right';
+  if (q.kind === 'mc' && !TENSE.test(says) && others.some(x => tenseOpen(q.prompt, q.answer, x, l))) return 'another tense is right too';
+  // "Mijn zoon verveelt ___": zich, but "me" and "ons" are good Dutch as well, unless the verb is given with zich
+  if (q.kind === 'mc' && SELF[l]?.test(n(q.answer)) && others.some(x => WHOM[l].test(n(x))) && !ALWAYS[l].test(q.prompt) && !/(?<!\p{L})(?:zich \p{L}{3,}|\p{L}{2,}[aeiíoô]r-?se|se \p{L}{3,}r|s['’]\p{L}{3,}|sich \p{L}{3,})/iu.test([q.instruction, q.cue, q.prompt.match(/\([^)]*\)/g)?.join(' ')].join(' '))) return 'another person fits as well';
   return null;
 }
 
 /** v108: a STORED bank question through today's gate — questions stored before a check existed are not shown when
  *  they fail it (they stay in the table; the bank refills). */
-export function bankIssue(p: BankPayload, ctx: {forbidden?: string[]; lang?: string; ex?: string} = {}): string | null {
+export function bankIssue(p: BankPayload, ctx: {forbidden?: string[]; lang?: string; ex?: string; level?: string; topic?: string} = {}): string | null {
   if (!p || !p.kind) return 'empty';
-  return invalidReason({target: '', kind: p.kind, prompt: p.prompt, cue: p.cue || '', verb: {infinitive: '', meaning: '', tense: '', person: ''}, instruction: p.instruction || '',
+  return invalidReason({target: '', kind: p.kind, prompt: p.prompt, cue: p.cue || '', verb: {infinitive: p.conj?.verb || '', meaning: p.conj?.meaning || '', tense: p.conj?.tense || '', person: p.conj?.person || ''}, instruction: p.instruction || '',
     options: p.options || [], answer: p.answer, accept: p.accept || [], other_correct: p.other || [], explanation: p.explanation || '', example: p.example || '', gloss: [], option_tr: []}, ctx);
 }
 /** Deterministic option placement (the correct answer is not always first). */
@@ -168,10 +198,12 @@ export function toQuestion(r: BankRow, i: number, lang = ''): Question {
   const p = r.payload;
   // v102: the cue is shown in brackets after the gap (when the prompt has none); every gap is the same "___"
   const prompt = p.kind === 'fill' ? normalizeGaps(p.prompt) + (p.cue && !/\([^)]+\)/.test(p.prompt) ? ` (${p.cue})` : '') : p.prompt;
+  // v237: "Het woord is moeilijk" beside "Dit woord is moeilijk"
+  const it = fairOf(p, r.topic), more = it ? alsoRight(it, lang, p.instruction) : [];
   const tiles = p.kind === 'order' ? orderTiles(p.prompt, p.answer, [...(p.accept || []), ...(p.other || [])], lang, r.id) : null;
   return {id: 'a' + i, kind: p.kind === 'mc' ? 'mc' : p.kind === 'fill' ? 'fill' : p.kind === 'order' ? 'order' : 'correct', source: r.source === 'error' ? 'mistake' : 'grammar', ref: ('gr:tp:' + (p.link || r.topic_key || n(r.topic).slice(0, 60))).slice(0, 190), // v107: a mistake question counts for its learning-line topic // gr: = allowed practice_items key (v48); per TOPIC, so a wrong answer brings the rule back in a new sentence
     label: r.topic, prompt: p.kind === 'order' ? '' : prompt, sub: SUB[p.kind], hint: p.instruction || undefined,
-    options: p.kind === 'mc' ? placed(p.options, r.id) : undefined, answers: [p.answer, ...(p.accept || [])], explain: [p.explanation, p.example ? '→ ' + p.example : ''].filter(Boolean).join(' '), bank: r.id,
+    options: p.kind === 'mc' ? placed(p.options, r.id) : undefined, answers: [...new Set([p.answer, ...(p.accept || []), ...more])], explain: [p.explanation, p.example ? '→ ' + p.example : ''].filter(Boolean).join(' '), bank: r.id,
     ...(p.conj ? {conj: p.conj} : {}), ...(p.other?.length ? {other: p.other} : {}), ...(tiles ? tiles : {}), ...(p.gloss?.length ? {gloss: p.gloss} : {}), ...(p.otr ? {otr: p.otr} : {})};
 }
 
@@ -288,6 +320,7 @@ export function genSystem(o: {target: string; level: string; guide: string; word
         `Level: ${levelStyle(o.level)} Never clearly above or below ${o.level}. Prefer these lesson/known words in sentences when natural: ${o.words.join(', ') || '(none)'}.`,
         'Mix kinds (mc, fill, correct, order); from A2 prefer fill/correct/order over mc. mc: exactly 4 forms of the SAME word class (only articles, only verb forms, only prepositions …), exactly ONE correct in this context.',
         'Before you finalise each question, try every other option and every other natural word in the gap: if it also gives a correct sentence (e.g. "door/naar het park", "de/een appel"), add context that excludes it or write another sentence; for fill you may instead put it in accept.',
+        'Often forgotten second answers: "a" beside "the" beside "this" (one sentence on its own rarely decides), another tense when no word tells when, will/would/can/must beside each other, me/us beside a reflexive pronoun, but/so/because when both make sense. Add the word that decides, or choose distractors that are wrong forms.',
         'A hint in the instruction (e.g. a base form in brackets) must be EXACTLY the word whose form is the answer ("(gaan)" → "ga", never "(zijn)" → "ga").',
         'Sentences must be natural, correct (except the deliberate error in "correct" kind). Valid informal or regional variants are accepted answers (put them in accept).',
         // v94: natural sentences whose context leaves exactly one tense
