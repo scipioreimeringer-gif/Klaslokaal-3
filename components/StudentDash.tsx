@@ -39,13 +39,13 @@ export function StudentDash({studentId,lang,level,first,from,last,onLesson,onTab
    :big==='homework'?<Big icon={BookOpen} title={homeworkTitle(open[0])} info={[from?t('Huiswerk van {0}',from):t('Huiswerk van je docent'),dueLabel(open[0].due_at)].filter(Boolean).join(' · ')} pct={busy?.done?Math.round(busy.done/busy.total*100):null} note={busy?.done?t('{0} van {1} vragen gemaakt',busy.done,busy.total):busy?.total?t('{0} vragen',busy.total):''} action={busy?.done?t('Ga verder'):t('Beginnen')} onClick={()=>onTab('huiswerk')}/>
    :big==='daily'?<Big icon={Flame} title={t('Dagelijkse oefeningen')} info={dailyInfo} pct={day.state==='busy'?day.p.pct:null} action={day.state==='busy'?t('Ga verder'):t('Beginnen')} href={day.href}/>
    :big==='words'?<Big icon={Layers} title={t('{0} woorden herhalen',input.due)} info={t('Woorden die herhaling nodig hebben')} action={t('Beginnen')} href={`/oefenen?student=${q}&spel=flashcards`}/>
-   :<Big icon={Sparkles} title={t('Zelf extra oefenen')} info={t('Kies een onderwerp')} action={t('Beginnen')} href={`/oefenen?student=${q}&zelf=1`}/>}
+   :<Big icon={Sparkles} title={t('Zelf extra oefenen')} info={t('Kies een oefening')} action={t('Beginnen')} href={`/oefenen?student=${q}&zelf=1`}/>}
   <ul className="fy-rows ld-rows">
    {open.length>1&&<Act icon={BookOpen} tone="tone-blue" title={t('Huiswerk te doen')} info={t('Nog {0} opdrachten',open.length-1)} onClick={()=>onTab('huiswerk')}/>}
    {otherSteps(input).map(s=>s==='daily'?<Act key={s} icon={Flame} tone="tone-violet" title={t('Dagelijkse oefeningen')} info={dailyInfo} href={day.href}/>
     :s==='words'?<Act key={s} icon={Languages} tone="tone-green" title={t('Mijn woordenbank')} info={wordsInfo} onClick={()=>onTab('woorden')}/>
     :s==='lesson'?<Act key={s} icon={BookOpenCheck} tone="tone-teal" title={t('Laatste les bekijken')} info={lessonInfo} onClick={()=>last&&onLesson(last.key)}/>
-    :<Act key={s} icon={Sparkles} tone="tone-gold" title={t('Zelf extra oefenen')} info={t('Kies een onderwerp')} href={`/oefenen?student=${q}&zelf=1`}/>)}
+    :<Act key={s} icon={Sparkles} tone="tone-gold" title={t('Zelf extra oefenen')} info={t('Kies een oefening')} href={`/oefenen?student=${q}&zelf=1`}/>)}
   </ul>
   {hw!==null&&!open.length&&!!d?.submitted.length&&<p className="ld-done"><CheckCircle2 size={16} aria-hidden/> {t('Al je huiswerk is ingeleverd')} · <button type="button" className="linklike" onClick={()=>onTab('huiswerk')}>{t('Gemaakt huiswerk bekijken')}</button></p>}
   <div className="ld-cols"><NextLessonPanel mode="student" compact only={[studentId]}/><LineCards studentId={studentId} lang={lang} level={level||'A1'}/></div>
