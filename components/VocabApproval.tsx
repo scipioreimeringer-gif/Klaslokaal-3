@@ -78,7 +78,7 @@ type Sug = {id: string; term: string; translation: string; example: string; pos:
   grammar?: Grammar | null; parts?: Part[] | null; /** as it came from the database */ was?: string; edited?: boolean};
 const loose = (s: Sug) => vocabUnit(s.term, {lang: s.lang, pos: s.pos}) === 'phrase';
 /** Words from the canvas or a lesson report that wait for the teacher, and the rejected ones (they never come back by themselves). */
-export function Suggestions({studentId, lang, canScan, onAdded}: {studentId: string; lang: string; canScan: boolean; onAdded: () => void}) {
+export function Suggestions({studentId, lang, canScan, onAdded, quiet}: {/** v230: nothing waits = nothing to see */ quiet?: boolean; studentId: string; lang: string; canScan: boolean; onAdded: () => void}) {
   const [rows, setRows] = useState<Sug[] | null>(null), [no, setNo] = useState<Sug[] | null>(null), [msg, setMsg] = useState(''), [busy, setBusy] = useState(false);
   const load = useCallback(async () => {
     const r = await supabase()!.from('vocab_suggestions').select('*').eq('student_id', studentId).eq('status', 'pending').order('created_at');
@@ -115,6 +115,7 @@ export function Suggestions({studentId, lang, canScan, onAdded}: {studentId: str
   async function status(s: Sug, to: 'rejected' | 'pending') { const r = await supabase()!.from('vocab_suggestions').update({status: to, decided_at: to === 'pending' ? null : new Date().toISOString()}).eq('id', s.id); if (r.error) setMsg(r.error.message); await load(); if (no) await loadNo(); }
   const up = (id: string, p: Partial<Sug>) => setRows(x => x?.map(r => r.id === id ? {...r, ...p} : r) || null);
   if (!rows) return null;
+  if (quiet && !rows.length && !msg) return null;
   const clear = rows.filter(s => !loose(s) && !s.parts?.length);
   return <section className="vocab-suggest">
     <div className="row between wrap"><h4><Sparkles size={15} aria-hidden/> {tt('Voorgestelde woorden')} {rows.length > 0 && <span className="tag">{rows.length}</span>}</h4>
@@ -133,8 +134,8 @@ export function Suggestions({studentId, lang, canScan, onAdded}: {studentId: str
           <WordForms term={s.term} grammar={s.grammar} pos={s.pos} lang={(s.lang || lang).slice(0, 2)} onSave={x => up(s.id, {...x, edited: true})}/></div>}
       </li>)}</ul></div>)
     : <p className="muted small-print">{tt('Geen voorstellen. Getypte tekst op het canvas wordt herkend; handgeschreven tekst op het bord niet, omdat die niet betrouwbaar te lezen is.')}</p>}
-    <details onToggle={e => { if (e.currentTarget.open) void loadNo(); }}><summary className="small muted">{tt('Afgewezen en verwijderde woorden')}</summary>
+    {!quiet && <details onToggle={e => { if (e.currentTarget.open) void loadNo(); }}><summary className="small muted">{tt('Afgewezen en verwijderde woorden')}</summary>
       <p className="muted small-print">{tt('Deze woorden worden niet opnieuw voorgesteld.')}</p>
-      {no && (no.length ? <ul className="vocab-no">{no.map(s => <li key={s.id}><span>{s.term}</span><button type="button" className="linklike small" onClick={() => void status(s, 'pending')}><RotateCcw size={12} aria-hidden/> {tt('Toch voorstellen')}</button></li>)}</ul> : <p className="muted small">{tt('Nog geen.')}</p>)}</details>
+      {no && (no.length ? <ul className="vocab-no">{no.map(s => <li key={s.id}><span>{s.term}</span><button type="button" className="linklike small" onClick={() => void status(s, 'pending')}><RotateCcw size={12} aria-hidden/> {tt('Toch voorstellen')}</button></li>)}</ul> : <p className="muted small">{tt('Nog geen.')}</p>)}</details>}
   </section>;
 }

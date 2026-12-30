@@ -66,8 +66,8 @@ export function TopicAdvice({studentId, lang, level, sessions, name, onHomework}
   const daily = (id: string, title?: string) => <button type="button" className="button small" disabled={busy} onClick={() => void on(id)}><Flame size={15} aria-hidden/> {title ? t('Dagelijks oefenen: {0}', title) : t('Dagelijks oefenen')}</button>;
   const list = (w: string[]) => new Intl.ListFormat(locale(), {type: 'conjunction'}).format(w);
   return <section className="wk-side" aria-label={t('Per onderwerp')}>
-    <div className="card wk-topics"><h3>{t('Per onderwerp')} <small className="muted">{t('laatste {0} dagen', DAYS)}</small></h3>
-      {err ? <p className="muted small" role="alert">{t('Er ging iets mis. Probeer het opnieuw.')}</p> : shown.length ? <ul>{shown.map(x => <li key={x.key}><span>{x.word ? t('Woordenschat') : x.topic}</span><b>{x.pct}%</b><i className={x.pct < 70 ? 'low' : ''} aria-hidden><span style={{width: x.pct + '%'}}/></i></li>)}</ul> : <p className="muted small">{t('Er zijn nog te weinig antwoorden voor een score per onderwerp.')}</p>}</div>
+    {(err||shown.length>0)&&<div className="card wk-topics"><h3>{t('Per onderwerp')} <small className="muted">{t('laatste {0} dagen', DAYS)}</small></h3>
+      {err ? <p className="muted small" role="alert">{t('Er ging iets mis. Probeer het opnieuw.')}</p> : shown.length ? <ul>{shown.map(x => <li key={x.key}><span>{x.word ? t('Woordenschat') : x.topic}</span><b>{x.pct}%</b><i className={x.pct < 70 ? 'low' : ''} aria-hidden><span style={{width: x.pct + '%'}}/></i></li>)}</ul> : null}</div>}
     {!err && <div className="card wk-advice"><h3><Target size={17} aria-hidden/> {t('Aanbevolen om te oefenen')}</h3>
       {adv.map(x => { const id = idOf(x), isOn = !!id && !!active?.ids.includes(id); return <article key={x.key}><b>{x.topic}</b>
         <p>{t('{0} van de {1} keer fout', x.wrong, x.answered)}{x.often.length > 0 && ', ' + t('vooral bij {0}', list(x.often))}</p>

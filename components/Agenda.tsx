@@ -182,7 +182,7 @@ const usePhone=()=>useSyncExternalStore(f=>{const q=matchMedia(PHONE);q.addEvent
 function useStoredTz(){const [tz,setTz]=useState(()=>{try{return localStorage.getItem('teachy-agenda-tz')||browserTimeZone()}catch{return browserTimeZone()}});
  return [tz,(z:string)=>{setTz(z);try{if(z===browserTimeZone())localStorage.removeItem('teachy-agenda-tz');else localStorage.setItem('teachy-agenda-tz',z)}catch{}}] as const}
 
-export function AgendaView({openNew,openId,note,openBooking,report,reportOf}:{/** v231: the lesson page that is open (its key) and of which relation */report?:string|null;reportOf?:string|null;openNew?:boolean;openId?:string|null;/** v175: the notification that was clicked */note?:string|null;openBooking?:boolean}){
+export function AgendaView({openNew,newFor,openId,note,openBooking,report,reportOf}:{/** v231: the lesson page that is open (its key) and of which relation */report?:string|null;reportOf?:string|null;openNew?:boolean;/** v230: the learner the new lesson is for */newFor?:string|null;openId?:string|null;/** v175: the notification that was clicked */note?:string|null;openBooking?:boolean}){
  const {user,canTeach,studentLinks}=useAuth();useSyncTimeZone();const now=useNow();const [tz,setTz]=useStoredTz();
  const [view,setView]=useState<View>(()=>{try{return (localStorage.getItem('teachy-agenda-view') as View)||'week'}catch{return 'week'}});
  const [filter,setFilterState]=useState<AgendaFilter>(()=>{try{return readFilter(localStorage.getItem('teachy-agenda-filter'),true)}catch{return 'all'}});
@@ -322,7 +322,7 @@ const [avail,setAvail]=useState(false);const [booking,setBooking]=useState(!!ope
   <EarlierLessons rows={learnRels.flatMap(r=>(books[r.id]?.book.done||[]).map(x=>({studentId:r.id,lang:x.card?.language||relationLanguage(r),teacher:teacherName(r.id),x})))} tz={tz} onOpen={openReport}/>
   {open&&open.kind!=='personal'&&<LessonDetail onReport={(x=>x&&open.kind==='learn'&&isOver(open.lesson,now)?()=>openReport(open.lesson.student_id,x.key):undefined)(doneOf(open.lesson))} lesson={open.lesson} rel={relOf(open.lesson,relations)} kids={open.kind==='teach'?lessonKids(open.lesson,relations.values()):[]} mode={open.kind==='teach'?'teacher':'student'} teacherName={teacherName} onClose={()=>setOpen(null)} onEdit={()=>{setForm({lesson:open.lesson});setOpen(null)}} onChanged={()=>{setOpen(null);changed()}}/>}
   {open&&open.kind==='personal'&&<PersonalDetail ev={open.event} tz={tz} preply={preply} onPriced={()=>{setOpen(null);reload()}} onClose={()=>setOpen(null)} onEdit={()=>{setPform({event:open.event});setOpen(null)}} onChanged={()=>{setOpen(null);changed()}}/>}
-  {form&&canTeach&&<LessonForm initial={form.lesson} day={form.day} relations={[...relations.values()].filter(r=>!r.archived_at&&r.teacher_id===user?.id)} busy={items} onClose={()=>setForm(null)} onSaved={()=>{setForm(null);changed()}}/>}
+  {form&&canTeach&&<LessonForm initial={form.lesson} who={newFor} day={form.day} relations={[...relations.values()].filter(r=>!r.archived_at&&r.teacher_id===user?.id)} busy={items} onClose={()=>setForm(null)} onSaved={()=>{setForm(null);changed()}}/>}
   {pform&&(pform.block||pform.event?.kind==='block'?<BlockForm initial={pform.event} tz={tz} onClose={()=>setPform(null)} onSaved={()=>{setPform(null);changed()}}/>
    :<PersonalForm initial={pform.event} day={pform.day} tz={tz} busy={items} onClose={()=>setPform(null)} onSaved={()=>{setPform(null);changed()}}/>)}
   {avail&&<AvailabilityForm onClose={()=>setAvail(false)}/>}
@@ -559,9 +559,9 @@ function ForWhom({kids,value,onChange,series=false}:{kids:StudentRecord[];value:
 /* ---------------- plan / change a lesson (teacher) ---------------- */
 /* v131: the length is typed; before anything was planned it starts at 50 minutes, after that at the length used last */
 export const STANDARD_MINUTES=50;
-function LessonForm({initial,day,relations,busy=[],onClose,onSaved}:{initial?:Lesson;day?:string;relations:StudentRecord[];busy?:AgendaItem[];onClose:()=>void;onSaved:()=>void}){
+function LessonForm({initial,who,day,relations,busy=[],onClose,onSaved}:{initial?:Lesson;who?:string|null;day?:string;relations:StudentRecord[];busy?:AgendaItem[];onClose:()=>void;onSaved:()=>void}){
  const people=usePeopleTz();const myTz=browserTimeZone();
- const [student,setStudent]=useState(initial?.student_id||relations[0]?.id||'');
+ const [student,setStudent]=useState(initial?.student_id||who||relations[0]?.id||'');
  const rel=relations.find(r=>r.id===student);
  const [tz,setTz]=useState(initial?.timezone||myTz);
  const [date,setDate]=useState(initial?dayKey(initial.starts_at,initial.timezone):(day||dayKey(Date.now()+86400e3,myTz)));

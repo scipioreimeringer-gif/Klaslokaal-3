@@ -3,7 +3,7 @@ import {useArrived,useSeen} from './useNotes';
 import {planBlocks,type Focus,type Why} from '../lib/homework/plan';
 import {Sel} from './Dropdown';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
-import {Plus,Trash2,Search,Check,X,RotateCcw,Shuffle,Eye,Sparkles,Layers,ListChecks,Keyboard,Puzzle,Trophy,Flag,BookOpen} from 'lucide-react';
+import {Plus,Trash2,Search,Check,X,RotateCcw,Shuffle,Eye,Sparkles,Layers,ListChecks,Keyboard,Puzzle,Trophy,Flag,BookOpen,ChevronDown,Settings2,SlidersHorizontal} from 'lucide-react';
 import {niceDate} from '../lib/data';
 import {supabase} from '../lib/supabase';
 import {addVocab,authedPost,loadVocab,loadGlosses,withMeaning,LEVELS,VOCAB_STATUS_LABEL,type VocabItem} from '../lib/learning';
@@ -97,6 +97,7 @@ export function VocabManager({studentId,viewer,lang}:{studentId:string;viewer:'t
   try{sessionStorage.setItem(k,'1')}catch{}
   void(async()=>{let rounds=0,upd=0;try{while(rounds++<6){setFilling(tt('Woordvormen aanvullen…'));const r=await authedPost<{updated:number;remaining:number}>(supabase()!,'/api/vocab/detect',{studentId,action:'fill'});upd+=r.updated||0;if(!r.remaining)break}}catch{/* next visit */}
    setFilling(upd?tt('Vormen van {0} woorden aangevuld',upd):'');if(upd)await load()})()},[items,viewer,studentId,load]);
+ const [panel,setPanel]=useState<''|'add'|'filter'|'setup'>('');const [openWord,setOpenWord]=useState('');
  const canEdit=(v:VocabItem)=>viewer==='teacher'||v.source==='student';
  const [unit,setUnit]=useState<'all'|'word'|'expression'>('all');const [note,setNote]=useState('');
  const refill=()=>{try{sessionStorage.removeItem('teachy-verbfill-'+studentId)}catch{}}; // v148: a new or changed word gets its forms too
@@ -117,16 +118,23 @@ export function VocabManager({studentId,viewer,lang}:{studentId:string;viewer:'t
  const facets=vocabFacets(rows);
  // v148: own words of the student and level words wait for the teacher (null = not approved; undefined = v148.sql not run)
  const waits=(v:VocabItem)=>viewer==='teacher'&&v.approved_at===null,nTodo=rows.filter(waits).length;
+ const teacher=viewer==='teacher',nFx=[unit!=='all',filter!=='all',fx.lang!=='all',fx.pos!=='all',fx.level!=='all',fx.lesson!=='all'].filter(Boolean).length,flip=(p:typeof panel)=>setPanel(x=>x===p?'':p);
  const shown=filterVocab(rows,{...fx,status:filter,q}).filter(i=>!todo||!nTodo||waits(i)).filter(i=>unit==='all'||(!i.review&&(i.unit==='word')===(unit==='word')));
  const nUnit=(u:'word'|'expression')=>rows.filter(i=>!i.review&&(i.unit==='word')===(u==='word')).length;
  return <div>
   {err&&<div className="notice">{err}</div>}
   {filling&&<p className="muted small" role="status">{filling}</p>}
-  {viewer==='teacher'&&<VocabSources studentId={studentId} onChange={setSrc}/>}
-  {viewer==='teacher'&&<Suggestions studentId={studentId} lang={lang} canScan={src.canvas} onAdded={()=>{refill();void load()}}/>}
+  {/* v230 (owner: far too much at once): the list first; adding, filters and settings each behind one button */}
+  {teacher&&<div className="vt"><h3><Languages size={17} aria-hidden/> {tt('Woorden')} <span className="pl-n">{listed.length}</span></h3>
+   <button type="button" className="button small" aria-expanded={panel==='add'} onClick={()=>flip('add')}><Plus size={15}/> {tt('Woord toevoegen')}</button>
+   <button type="button" className="button small secondary" aria-expanded={panel==='filter'} onClick={()=>flip('filter')}><SlidersHorizontal size={15}/> {tt('Filters')}{nFx>0&&<span className="pl-n">{nFx}</span>}</button>
+   <button type="button" className="button small secondary" aria-expanded={panel==='setup'} aria-label={tt('Instellingen')} title={tt('Instellingen')} onClick={()=>flip('setup')}><Settings2 size={16}/></button></div>}
+  {teacher&&<div className="vt-panel" hidden={panel!=='setup'}><VocabSources studentId={studentId} onChange={setSrc}/></div>}
+  {teacher&&<Suggestions quiet={panel!=='setup'} studentId={studentId} lang={lang} canScan={src.canvas} onAdded={()=>{refill();void load()}}/>}
   {viewer==='teacher'&&phrases.length>0&&<PhraseReview rows={phrases as Phrase[]} onSaved={()=>void load()}/>}
+  {(!teacher||panel==='filter')&&<div className={teacher?'vt-panel':undefined}>
   <div className="chipbar" role="group" aria-label={tt('Woorden of uitdrukkingen')}>{([['all',tt('Alles ({0})',rows.length)],['word',tt('Woorden ({0})',nUnit('word'))],['expression',tt('Uitdrukkingen ({0})',nUnit('expression'))]] as const).map(([k,l])=><button key={k} type="button" aria-pressed={unit===k} onClick={()=>setUnit(k)}>{l}</button>)}</div>
-  <div className="chipbar"><button aria-pressed={filter==='all'} onClick={()=>setFilter('all')}>{tt("Alle ({0})", listed.length)}</button>{(['new','practicing','mastered'] as const).map(s=><button key={s} aria-pressed={filter===s} onClick={()=>setFilter(s)}>{VOCAB_STATUS_LABEL[s]} ({counts[s]})</button>)}{nTodo>0&&<button aria-pressed={todo} onClick={()=>setTodo(!todo)}>{tt('Nog goedkeuren ({0})',nTodo)}</button>}</div>
+  <div className="chipbar"><button aria-pressed={filter==='all'} onClick={()=>setFilter('all')}>{tt("Alle ({0})", listed.length)}</button>{(['new','practicing','mastered'] as const).map(s=><button key={s} aria-pressed={filter===s} onClick={()=>setFilter(s)}>{VOCAB_STATUS_LABEL[s]} ({counts[s]})</button>)}</div>
   <div className="vocab-filters" role="group" aria-label={tt("Filters")}>
    {facets.langs.length>1&&<Select size="sm" label={tt("Lestaal")} value={fx.lang} onChange={v=>setFx({...fx,lang:v})} options={[{value:'all',label:tt("Alle talen")},...facets.langs.map(l=>({value:l,label:l.toUpperCase()}))]}/>}
    <Select size="sm" label={tt("Woordsoort")} value={fx.pos} onChange={v=>setFx({...fx,pos:v})} options={[{value:'all',label:tt("Alle woordsoorten")},...facets.pos.map(p=>({value:p,label:tt(POS_GROUP_TITLE[p])}))]}/>
@@ -135,18 +143,20 @@ export function VocabManager({studentId,viewer,lang}:{studentId:string;viewer:'t
    {(fx.lang!=='all'||fx.pos!=='all'||fx.level!=='all'||fx.lesson!=='all')&&<button type="button" className="linklike" onClick={()=>setFx({lang:'all',pos:'all',level:'all',lesson:'all'})}>{tt("Filters wissen")}</button>}
    <span className="muted small-print">{tt("{0} van {1} woorden",shown.length,listed.length)}</span>
   </div>
-  <form className="row vocab-add" onSubmit={e=>{e.preventDefault();void add()}}><input className="field" placeholder={tt("Woord of uitdrukking")} value={term} onChange={e=>setTerm(e.target.value)}/><input className="field" placeholder={tt("Betekenis")} value={tr} onChange={e=>setTr(e.target.value)}/><input className="field grow" placeholder={tt("Voorbeeldzin (optioneel)")} value={ex} onChange={e=>setEx(e.target.value)}/><button className="button small" type="submit"><Plus size={15}/> {tt("Toevoegen")}</button></form>
+  </div>}
+  {teacher&&nTodo>0&&<div className="chipbar"><button aria-pressed={todo} onClick={()=>setTodo(!todo)}>{tt('Nog goedkeuren ({0})',nTodo)}</button></div>}
+  {(!teacher||panel==='add')&&<form className="row vocab-add" onSubmit={e=>{e.preventDefault();void add()}}><input className="field" placeholder={tt("Woord of uitdrukking")} value={term} onChange={e=>setTerm(e.target.value)}/><input className="field" placeholder={tt("Betekenis")} value={tr} onChange={e=>setTr(e.target.value)}/><input className="field grow" placeholder={tt("Voorbeeldzin (optioneel)")} value={ex} onChange={e=>setEx(e.target.value)}/><button className="button small" type="submit"><Plus size={15}/> {tt("Toevoegen")}</button></form>}
   {note&&<p className="muted small" role="status">{note}</p>}
   <label className="searchbox"><Search size={16}/><input placeholder={tt("Zoeken…")} value={q} onChange={e=>setQ(e.target.value)}/></label>
   {!shown.length?<p className="muted">{tt("Nog geen woorden. Woorden uit de live les, goedgekeurde AI-analyses en woorden die je hier toevoegt, komen in deze lijst.")}</p>:
-  <table className="vocab"><thead><tr><th>{tt("Woord")}</th><th>{tt("Betekenis")}</th><th>{tt("Voorbeeld")}</th><th>{tt("Status")}</th><th>{tt("Les")}</th><th>{tt("Bron")}</th><th/></tr></thead>{/* v46: grouped per word class */}{POS_GROUP_ORDER.map(k=>[k,shown.filter(v=>v.group===k)] as const).filter(([,g])=>g.length).map(([k,g])=><tbody key={k}><tr className="pos-group"><th colSpan={7}>{ICON[k]} {tt(POS_GROUP_TITLE[k])} <small className="muted">{g.length}</small></th></tr>{g.map(v=><tr key={v.id}>
+  <table className={teacher?'vocab vt-table':'vocab'}><thead><tr><th>{tt("Woord")}</th><th>{tt("Betekenis")}</th><th>{tt("Voorbeeld")}</th><th>{tt("Status")}</th><th>{tt("Les")}</th><th>{tt("Bron")}</th><th/></tr></thead>{/* v46: grouped per word class */}{POS_GROUP_ORDER.map(k=>[k,shown.filter(v=>v.group===k)] as const).filter(([,g])=>g.length).map(([k,g])=><tbody key={k}><tr className="pos-group"><th colSpan={7}>{ICON[k]} {tt(POS_GROUP_TITLE[k])} <small className="muted">{g.length}</small></th></tr>{g.map(v=><tr key={v.id} className={openWord===v.id?'open':undefined}>
    <td>{canEdit(v)?<input className="cell" value={v.term} onChange={e=>setItems(x=>x?.map(i=>i.id===v.id?{...i,term:e.target.value}:i)||null)} onFocus={e=>{before.current=e.target.value}} onBlur={e=>rename(v,e.target.value)}/>:<b>{v.term}</b>}<GrammarInfo g={(v as {grammar?:Gram|null}).grammar}/>{viewer==='teacher'&&'grammar' in v&&<WordForms term={v.term} grammar={v.grammar as never} pos={v.pos} lang={(v.lang||lang).slice(0,2)} onSave={x=>patch(v,x as Partial<VocabItem>)}/>}{waits(v)&&<div><button type="button" className="button small" onClick={()=>void patch(v,{approved_at:new Date().toISOString()})}><Check size={13}/> {tt('Goedkeuren')}</button></div>}</td>
    <td>{isNlVerb(v as {grammar?:unknown})?<details className="tr-hidden"><summary className="muted small">{tt('vertaling')}</summary>{canEdit(v)?<input className="cell" value={v.translation} onChange={e=>setItems(x=>x?.map(i=>i.id===v.id?{...i,translation:e.target.value}:i)||null)} onBlur={e=>void patch(v,{translation:e.target.value})}/>:v.translation}</details>:canEdit(v)?<input className="cell" value={v.translation} onChange={e=>setItems(x=>x?.map(i=>i.id===v.id?{...i,translation:e.target.value}:i)||null)} onBlur={e=>void patch(v,{translation:e.target.value})}/>:v.translation}</td>
-   <td className="muted">{canEdit(v)?<input className="cell" value={v.example} onChange={e=>setItems(x=>x?.map(i=>i.id===v.id?{...i,example:e.target.value}:i)||null)} onBlur={e=>void patch(v,{example:e.target.value})}/>:v.example}</td>
+   <td className="muted">{canEdit(v)?<input className="cell" placeholder={teacher?tt("Voorbeeldzin (optioneel)"):undefined} value={v.example} onChange={e=>setItems(x=>x?.map(i=>i.id===v.id?{...i,example:e.target.value}:i)||null)} onBlur={e=>void patch(v,{example:e.target.value})}/>:v.example}</td>
    <td>{viewer==='teacher'?<Sel className="cell" value={v.status} onChange={e=>void patch(v,{status:e.target.value as VocabItem['status']})}>{(['new','practicing','mastered'] as const).map(s=><option key={s} value={s}>{VOCAB_STATUS_LABEL[s]}</option>)}</Sel>:<span className={'vstat vs-'+v.status}>{VOCAB_STATUS_LABEL[v.status]}</span>}<small className="muted block">{v.correct_count}✓ {v.wrong_count}✗</small>{viewer==='student'&&(resting(v)?<small className="muted block">{tt('Terug op {0}',niceDate(v.due_at.slice(0,10)))}</small>:pressed.has(v.id)?<small className="muted block">{tt('Nog één keer “Ken ik” op een later moment')}</small>:<button type="button" className="button small secondary" onClick={()=>void know(v)}><Check size={13}/> {tt('Ken ik')}</button>)}</td>
    <td className="muted small-print">{v.lesson_date?niceDate(v.lesson_date):niceDate(v.created_at)}{v.lesson_dates.length>1&&<small className="block">{tt('in {0} lessen',v.lesson_dates.length)}</small>}{v.pos?<small className="block">{(posIcon(v.pos)+' '+v.pos).trim()}</small>:null}</td>
    <td><span className="tag">{v.source==='lesson'?tt("les"):v.source==='ai'?tt("lesverslag"):v.source==='canvas'?tt("canvas"):v.source==='level'?tt("nieuw van het niveau"):v.source==='student'?tt("zelf"):tt("docent")}</span>{v.difficult&&<span className="tag uncertain">{tt('moeilijk')}</span>}{viewer==='teacher'&&v.approved_at&&<small className="block muted"><Check size={11} aria-hidden/> {tt('goedgekeurd')}</small>}{viewer==='teacher'&&<button className="iconbtn" title={v.difficult?tt('Niet meer als moeilijk markeren'):tt('Markeren als moeilijk')} onClick={()=>void patch(v,{difficult:!v.difficult})}><Flag size={13}/></button>}</td>
-   <td>{canEdit(v)&&<button className="iconbtn danger" title={tt("Verwijderen")} onClick={()=>void del(v)}><Trash2 size={14}/></button>}</td></tr>)}</tbody>)}</table>}
+   <td>{teacher&&<button type="button" className="iconbtn vt-open" aria-expanded={openWord===v.id} aria-label={tt('Meer over {0}',v.term)} onClick={()=>setOpenWord(openWord===v.id?'':v.id)}><ChevronDown size={17}/></button>}{canEdit(v)&&<button className="iconbtn danger" title={tt("Verwijderen")} aria-label={tt("Verwijderen")} onClick={()=>void del(v)}><Trash2 size={14}/></button>}</td></tr>)}</tbody>)}</table>}
  </div>
 }
 
