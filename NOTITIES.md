@@ -605,3 +605,12 @@ Wens eigenaar: meldingen voor een les die eraan komt, om een les te plannen en v
   (onderaan) hebben alle velden op een telefoon nu minstens 16px. Maak velden dus niet kleiner; overloop niet verbergen maar oplossen.
 - `lib/sideSwipe.ts`: vegen vanaf de linkerrand (36px) opent het menu, terugvegen sluit het. Alleen waar `.menu-btn` zichtbaar is, dus
   niet in de oefenmodus (v223) en niet in het klaslokaal. De pagina's zitten in de iPhone-app: na een wijziging is een nieuwe build nodig.
+
+## v226 — Geen zinnen op flashcards (wens eigenaar 29 december 2026)
+
+- Aanleiding: "em quais estados" stond op een flashcard. Op het canvas staat ook weleens een zin of een stuk daarvan met de vertaling erachter, en alles van drie woorden ging door.
+- `vocabUnit` in `lib/vocab/unit.ts` is nu streng: drie woorden of meer mogen alleen in de vorm van een woordenboek (dar um jeito, fim de semana, af en toe) of als vaste uitdrukking uit `lib/vocab/expressions.ts`. Een groep die begint met een voorzetsel, vraagwoord of telwoord moet ook in die lijst staan. Voor alle zes de talen, zonder AI.
+- Heeft het lesverslag of de controle van het canvas iets een uitdrukking genoemd, dan blijft dat meestal staan. "Welke" en "hoeveel" zijn altijd een stuk van een vraag.
+- Een uitdrukking die ten onrechte wegblijft: toevoegen aan `KNOWN` in `expressions.ts`, of de docent kiest "Zo houden".
+- Niets verwijderd: deze woorden wachten bij de docent onder "Zinnen om na te kijken". De leerling ziet ze niet meer in de lijst. Zelf getypte woorden blijven.
+- Geen SQL en geen extra AI-aanroepen. De iPhone-app heeft een nieuwe build nodig.

@@ -5,6 +5,7 @@
 //   phrase      a sentence or a free combination from the lesson: ik heb geen spijt · geen spijt hebben · eu não gosto disso
 // A phrase is never removed: it waits for the teacher, who shortens, keeps or deletes it. Words that the teacher or the
 // student typed in the list themselves always count as chosen (vouched).
+import {ASK, COUNT, FORMS, JOIN, KNOWN, OF, PAIR_AND, PLACE, PREPOSITIONS, VERB_EN, WHICH} from './expressions.ts';
 export type Unit = 'word' | 'expression' | 'phrase';
 export type UnitInfo = {lang?: string | null; /** stored word class label or the AI's kind, in any language */ pos?: string | null};
 
@@ -93,6 +94,27 @@ const NOT_INF = set('morgen gisteren samen buiten binnen boven beneden tussen ev
 const infNl = (w: string) => /(en|gaan|staan|slaan|doen|zien|zijn)$/.test(w) && w.length > 3 && !NOT_INF.has(w);
 const infPt = (w: string) => /(ar|er|ir|or|ôr)(-se)?$/.test(w);
 
+/** Of these forms the same word is also a noun or adjective: only a verb in a group of three or more. */
+const NOUN_TOO = set('las kost wacht praat at compra volta espera chama usa chega pega toma joga custa works lives likes makes takes wants thought made vino habla trabajo llama vivo parts part pars pense mange regarde aime livre weiß esse mag kaufe');
+/** v226: a verb as the dictionary gives it. German nouns have a capital, so the raw word is needed. */
+const isInf = (l: string, x: string, raw = x) => l === 'nl' ? infNl(x) : l === 'pt' ? infPt(x) : l === 'es' ? /(ar|er|ir|ír)(se)?$/.test(x) && x.length > 1 : l === 'fr' ? /(er|ir|re|oir)$/.test(x.replace(/^s'/, '')) && x.length > 3 && !['entre', 'notre', 'votre', 'autre', 'quatre', 'premier', 'dernier', 'hier', 'contre', 'hiver', 'soir'].includes(x)
+  : l === 'de' ? raw[0] === raw[0]?.toLowerCase() && /(en|ern|eln|sein|tun)$/.test(x) && x.length > 2 : VERB_EN.has(x);
+/** v226: a group of three words or more in the form of a dictionary: with its verb unchanged (rekening houden met, dar um jeito), a name with
+ *  "of" (fin de semana, cup of tea), or a pair (af en toe). Anything else is a piece of a sentence. */
+function dictionaryForm(l: string, w: string[], rawW: string[]): boolean {
+  const n = w.length, last = w[n - 1], art = ARTICLE[l]?.has(w[0]), core = art ? w.slice(1) : w;
+  if (n === 3 && PAIR_AND[l]?.has(w[1])) return true;
+  if (l === 'nl') return isInf(l, last) || n > 2 && PREPOSITIONS.nl.has(last) && isInf(l, w[n - 2]) || !!art && n <= 4 && rawW.slice(1).some(x => /^\p{Lu}/u.test(x));
+  if (l === 'de') return isInf(l, last, rawW[n - 1]) || PREPOSITIONS.de.has(last) && isInf(l, w[n - 2], rawW[n - 2]) || !!art && n === 3 && /^\p{Lu}/u.test(rawW[2]);
+  const v = /^(não|no|not|to|se|ne)$/.test(w[0]) ? w[0] === 'ne' && w[1] === 'pas' ? 2 : 1 : 0;
+  if (!art && isInf(l, w[v])) return true;
+  if (l === 'en' && core.length === 2) return true;                       // the traffic light
+  const at = core.findIndex((x, i) => i > 0 && OF[l]?.has(x) || l === 'fr' && i > 0 && /^d'/.test(x));
+  // a name with "of": o fim de semana; nothing that points at one thing or hangs loose at the end
+  return at > 0 && at <= 2 && core.length <= 5 && !PREPOSITIONS[l].has(last) && !/^(que|quem|which|whom|qui|quien)$/.test(last) && !core.some(x => DEMO[l]?.has(x) || POSSESSIVE.has(x))
+    && (l !== 'en' || core.length === 3) || !!art && n === 3 && rawW.slice(1).every(x => /^\p{Lu}/u.test(x));
+}
+
 function one(raw: string, o: UnitInfo): Unit {
   const s = tidy(raw); if (!s) return 'word';
   const code = String(o.lang || '').slice(0, 2).toLowerCase(), langs = ALL.includes(code) ? [code] : ['nl', 'pt'];
@@ -100,14 +122,21 @@ function one(raw: string, o: UnitInfo): Unit {
   const w = s.split(' '), n = w.length, first = w[0], last = w[n - 1];
   const nl = langs.includes('nl'), pt = langs.includes('pt'), expr = isExprLabel(o.pos);
   if (n === 1) return 'word';
-  if (langs.some(l => FIXED[l]?.has(s))) return 'expression';
+  if (langs.some(l => FIXED[l]?.has(s) || KNOWN[l]?.has(s))) return 'expression';
   if (isSentLabel(o.pos)) return 'phrase';
   if (n > 7 || /[?!]\s*$/.test(raw.trim()) && n > 2 || /\.\s*$/.test(raw.trim()) && n > 3) return 'phrase';
   if (has(ARTICLE, first) && n === 2 && !(IMPERSONAL.has(first) && has(FINITE, last) && !NOUNISH.has(last))) return 'word';
   if (first === 'zich' && n === 2) return 'word';
   if (looseGroup(raw, w, langs)) return 'phrase';
+  const noArt = has(ARTICLE, first) ? w.slice(1).join(' ') : s; if (langs.some(l => PAIRS[l]?.has(noArt))) return 'expression';
+  // v226: a piece of a sentence. "Which" and "how many" always; the rest unless the lesson report or the canvas check called it an expression
+  const dict = langs.some(l => dictionaryForm(l, w, raw.replace(/\([^)]*\)/g, ' ').replace(/[.,!?;:…"“”„«»¿¡]+/g, ' ').trim().split(/\s+/)));
+  if (w.some(x => has(WHICH, x)) || /^\d+([.,]\d+)?$/.test(first)) return 'phrase';
+  const prep = has(PREPOSITIONS, first) && !has(ARTICLE, first) && !(n > 2 && dict && (nl || langs[0] === 'de' || first === 'to'));
+  if (prep && !langs.includes('de') && /\s\p{Lu}/u.test(raw.trim())) return 'phrase';                               // no Airbnb, in Amsterdam
+  if (!expr && (prep || w.some(x => has(ASK, x)) || n > 2 && (has(JOIN, first) || has(PLACE, first)) || has(COUNT, first))) return 'phrase';
   // a person as subject, or a sentence glued to another one
-  if (has(SUBJECT, first) || n > 2 && w.some((x, i) => i > 0 && has(SUBJECT, x)) || pt && first === 'a' && w[1] === 'gente' && n > 2) return 'phrase';
+  if (has(SUBJECT, first) || langs[0] === 'fr' && /^[jt]'/.test(first) && n > 1 || n > 2 && w.some((x, i) => i > 0 && has(SUBJECT, x)) || pt && first === 'a' && w[1] === 'gente' && n > 2) return 'phrase';
   if (LINKING.has(first) && n > 2 && !expr) return 'phrase';
   if (n > 2 && w.some(x => POSSESSIVE.has(x)) && !expr) return 'phrase';
   // an ordinary negation is not part of the word: "geen spijt hebben" → spijt hebben, "niet roken" → roken, "não ter medo" → ter medo.
@@ -118,18 +147,18 @@ function one(raw: string, o: UnitInfo): Unit {
   // v194: "zou moeten", "zouden kunnen": a verb pair the teacher writes down to learn, not a sentence
   if (nl && n === 2 && /^zou(den)?$/.test(first) && infNl(last)) return 'expression';
   // a clause: only when it is known or marked as a fixed expression, and short
-  const clause = w.some((x, i) => has(FINITE, x) && !(i > 0 && (has(ARTICLE, w[i - 1]) && !IMPERSONAL.has(w[i - 1]) || PREP.has(w[i - 1]))))
+  const clause = w.some((x, i) => (has(FINITE, x) || has(FORMS, x) && !(n === 2 && NOUN_TOO.has(x))) && !(i > 0 && (has(ARTICLE, w[i - 1]) && !IMPERSONAL.has(w[i - 1]) || PREP.has(w[i - 1]))))
     || n > 2 && IMPERSONAL.has(first) && !has(ARTICLE, first);
+  if (clause && n > 2 && (LINKING.has(first) || has(JOIN, first))) return 'phrase';                                  // omdat het regent, se não for
   if (clause) return expr && n <= 5 ? 'expression' : 'phrase';
   if (expr) return 'expression';
-  // without a label: a long group of words is only accepted in a dictionary form (infinitive; Portuguese "noun de noun")
-  const dict = nl && infNl(last) || pt && infPt(first) || pt && has(ARTICLE, first) && n <= 5 && w.some((x, i) => i > 1 && /^(de|do|da|dos|das|com|em|para|ao|à|aos|às)$/.test(x));
-  if (n > 4 && !dict || n === 4 && has(ARTICLE, first) && !dict) return 'phrase';
+  // without a label: three words or more are only accepted in a dictionary form
+  if (n > 2 && !dict) return 'phrase';
   return 'expression';
 }
 
 /** One of the listed fixed sentences ("het maakt niet uit", "tudo bem"). */
-export const isFixed = (term: string, lang?: string | null) => { const s = tidy(term), c = String(lang || '').slice(0, 2); return (FIXED[c] ? [c] : ['nl', 'pt']).some(l => FIXED[l]?.has(s)); };
+export const isFixed = (term: string, lang?: string | null) => { const s = tidy(term), c = String(lang || '').slice(0, 2); return (KNOWN[c] ? [c] : ['nl', 'pt']).some(l => FIXED[l]?.has(s) || KNOWN[l].has(s)); };
 
 /** Word, fixed expression or loose phrase. Several forms in one entry ("de fiets / het rijwiel", "lopen – liep") are judged one by one. */
 export function vocabUnit(term: string, o: UnitInfo = {}): Unit {
