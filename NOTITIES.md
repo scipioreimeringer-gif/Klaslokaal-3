@@ -614,3 +614,12 @@ Wens eigenaar: meldingen voor een les die eraan komt, om een les te plannen en v
 - De strook met tijd, wifi en batterij hoort nu bij de app: de pagina's lopen erachter door (`viewportFit:'cover'` alleen in de app, `contentInset: never`). Wat bovenaan of onderaan staat houdt afstand via `.in-app` onderaan `app/style.css`. Een nieuw vast element aan de rand heeft daar ook een regel nodig. De app staat vast op licht, zodat de tijd donker blijft op de lichte pagina.
 - `useStill` uit het oefenscherm (v223) houdt de pagina stil, ook met het toetsenbord open.
 - Geen SQL en geen AI. Pas te zien na een nieuwe build in TestFlight.
+
+## v226 — Geen zinnen op flashcards (wens eigenaar 29 december 2026)
+
+- Aanleiding: "em quais estados" stond op een flashcard. Op het canvas staat ook weleens een zin of een stuk daarvan met de vertaling erachter, en alles van drie woorden ging door.
+- `vocabUnit` in `lib/vocab/unit.ts` is nu streng: drie woorden of meer mogen alleen in de vorm van een woordenboek (dar um jeito, fim de semana, af en toe) of als vaste uitdrukking uit `lib/vocab/expressions.ts`. Een groep die begint met een voorzetsel, vraagwoord of telwoord moet ook in die lijst staan. Voor alle zes de talen, zonder AI.
+- Heeft het lesverslag of de controle van het canvas iets een uitdrukking genoemd, dan blijft dat meestal staan. "Welke" en "hoeveel" zijn altijd een stuk van een vraag.
+- Een uitdrukking die ten onrechte wegblijft: toevoegen aan `KNOWN` in `expressions.ts`, of de docent kiest "Zo houden".
+- Niets verwijderd: deze woorden wachten bij de docent onder "Zinnen om na te kijken". De leerling ziet ze niet meer in de lijst. Zelf getypte woorden blijven.
+- Geen SQL en geen extra AI-aanroepen. De iPhone-app heeft een nieuwe build nodig.
