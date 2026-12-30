@@ -3,5 +3,6 @@
   "appName": "Lingavio",
   "webDir": "www",
   "backgroundColor": "#EAF6F5",
-  "ios": {"contentInset": "never", "preferredContentMode": "mobile"}
+  "ios": {"contentInset": "never", "preferredContentMode": "mobile"},
+  "plugins": {"SplashScreen": {"launchShowDuration": 4000, "launchFadeOutDuration": 0}}
 }

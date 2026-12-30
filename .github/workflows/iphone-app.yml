@@ -52,7 +52,9 @@ jobs:
         if: always()
         with:
           name: screenshots
-          path: mobile/*.png
+          path: |
+            mobile/*.png
+            mobile/opening.mov
           if-no-files-found: ignore
   # reading the pictures happens on Linux: installing tesseract on the Mac runners is slow and sometimes fails
   screen:

@@ -25,8 +25,8 @@ const CACHE=new Map<string,{at:number;d:Raw}>();const BUSY=new Map<string,Promis
 
 /** All stored data needed for the statistics of these relations, loaded once (few columns, no AI). */
 export function useStats(ids:string[]){
- const key=ids.join(',');const hit=CACHE.get(key);const [d,setD]=useState<Raw|null>(hit&&Date.now()-hit.at<60e3?hit.d:null);const [err,setErr]=useState('');
- useEffect(()=>{if(!ids.length){setD(null);return}const c=CACHE.get(key);if(c&&Date.now()-c.at<60e3){setD(c.d);return}let off=false;const run=BUSY.get(key)||loadStats(key,ids).finally(()=>BUSY.delete(key));BUSY.set(key,run);
+ const key=ids.join(',');const hit=CACHE.get(key);const [d,setD]=useState<Raw|null>(hit?hit.d:null)/* v237: older than a minute = shown while it is loaded again */;const [err,setErr]=useState('');
+ useEffect(()=>{if(!ids.length){setD(null);return}const c=CACHE.get(key);if(c){setD(c.d);if(Date.now()-c.at<60e3)return}let off=false;const run=BUSY.get(key)||loadStats(key,ids).finally(()=>BUSY.delete(key));BUSY.set(key,run);
   void run.then(r=>{if(off)return;if(r.err)setErr(r.err);setD(r.d)},()=>{if(!off)setErr(t('Er ging iets mis. Probeer het opnieuw.'))});return()=>{off=true}},[key]);// eslint-disable-line react-hooks/exhaustive-deps
  return {d,err};
 }

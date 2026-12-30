@@ -7,6 +7,7 @@ import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import Link from 'next/link';
 import {Sparkles,Play,Flame,Zap,CheckCircle2,ArrowRight,Clock3,Shuffle,PartyPopper,RotateCcw} from 'lucide-react';
 import {t} from '../lib/i18n';
+import {forget,keep,keptOf} from '../lib/keep';
 import {supabase} from '../lib/supabase';
 import {useExplainLang} from './ExplainLang';
 import {useGameSets,Flashcards,Quiz,Typing,TypeGame,Match,type Ctx,type GameSets} from './Learning';
@@ -42,7 +43,7 @@ export function useRoute(studentId:string){
   if(loc&&srv&&(loc.cur>srv.cur||(loc.cur===srv.cur&&loc.pos>srv.pos)))srv=loc; // the furthest copy wins (offline answers)
   setRoute(srv||loc||null);return srv||loc||null},[studentId,day]);
  useEffect(()=>{load().catch(()=>setRoute(null))},[load]);
- const save=useCallback((next:R)=>{setRoute(next);try{localStorage.setItem(lsKey(studentId,day),JSON.stringify(next))}catch{/* private mode */}
+ const save=useCallback((next:R)=>{setRoute(next);forget('day:'+studentId);try{localStorage.setItem(lsKey(studentId,day),JSON.stringify(next))}catch{/* private mode */}
   void supabase()!.from('daily_runs').update({route:next,updated_at:new Date().toISOString()}).eq('student_id',studentId).eq('day',day).then(()=>undefined,()=>undefined)},[studentId,day]);
  return {route,save,reload:load,day};
 }
@@ -154,7 +155,8 @@ export function useDayRoute(studentId:string,lang:string,level?:string|null,prep
  const p=routeProgress(route);const started=!!route&&(route.cur>0||route.pos>0)||!!d?.doneToday;
  const state:'wait'|'none'|'open'|'busy'|'done'=route===undefined||!d?'wait':!d.hasMaterial&&!wp?.enabled?'none':route?.done?'done':started?'busy':'open';
  const base='/oefenen/dagelijks?student='+encodeURIComponent(studentId);const rounds=route?route.rounds.length:6;
- return {state,p,streak:d?.streak||0,rounds,round:Math.min(p.roundsDone+1,rounds),minutes:route?routeMinutes(route):wp?.enabled?12:16,xpMax:route?routeXpMax(route):wp?.enabled?40:70,href:state==='done'?base+'&mix=1':state==='busy'?base:base+'&start=1'};
+ const kk=`day:${studentId}:${lang}:${today()}`,now={state,p,streak:d?.streak||0,rounds,round:Math.min(p.roundsDone+1,rounds),minutes:route?routeMinutes(route):wp?.enabled?12:16,xpMax:route?routeXpMax(route):wp?.enabled?40:70,href:state==='done'?base+'&mix=1':state==='busy'?base:base+'&start=1'};
+ return state==='wait'?keptOf<typeof now>(kk)||now:keep(kk,now); // v237: the last known state until the new one is there; a finished round forgets it (useRoute.save)
 }
 /** The same route card on Oefenen and the language page: not started · in progress · done (green, compact). */
 export function RouteCard({studentId,lang,level}:{studentId:string;lang:string;level?:string|null}){

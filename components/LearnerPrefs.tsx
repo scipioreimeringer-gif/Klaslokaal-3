@@ -18,7 +18,7 @@ export function useLearnerPrefs(){
  const {user,child}=useAuth();const uid=user?.id||'';const own=child?'@'+child:'';   // v131: brothers/sisters each have their own level
  const meta=(user?.user_metadata||{}) as {active_language?:string;levels?:Record<string,string>};
  const merge=useCallback(():Prefs=>{const l=uid?readLocal(uid):{};return {active:l.active||meta.active_language||'',levels:{...(meta.levels||{}),...(l.levels||{})}}},[uid,meta.active_language,meta.levels]);
- const [p,setP]=useState<Prefs>(()=>({active:'',levels:{}}));
+ const [p,setP]=useState<Prefs>(merge);
  useEffect(()=>{setP(merge())},[merge]);
  useEffect(()=>{const f=()=>setP(merge());window.addEventListener(EV,f);window.addEventListener('storage',f);return()=>{window.removeEventListener(EV,f);window.removeEventListener('storage',f)}},[merge]);
  const save=useCallback((next:Prefs)=>{if(!uid)return;writeLocal(uid,next);setP(next);window.dispatchEvent(new Event(EV));
