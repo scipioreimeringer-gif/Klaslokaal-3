@@ -1,6 +1,6 @@
 // v147: words and fixed expressions only; daily practice from the learner's own grammar mistakes, the canvas and the learning line.
 import test from 'node:test'; import assert from 'node:assert/strict'; import {readFileSync} from 'node:fs';
-import {vocabUnit, practisable, coreOf, fromRecording} from '../../lib/vocab/unit.ts'; import {BY_CODE} from '../../lib/curriculum/registry.ts';
+import {vocabUnit, practisable, coreOf} from '../../lib/vocab/unit.ts'; import {BY_CODE} from '../../lib/curriculum/registry.ts';
 import {canvasTopics, exampleOf, howTo, mistakeFocus, placesFor, termKeys, topicOfMistake} from '../../lib/grammarFocus.ts'; import {grammarPlan} from '../../lib/dailyGrammar.ts'; import {buildDaily} from '../../lib/daily.ts';
 const DAY = '2026-12-24', nl = [...BY_CODE.values()].filter(t => t.subject === 'nl'), goals = nl.map(t => ({id: t.code, code: t.code, title: t.titles.nl, level: t.level, status: 'not_started', sort: t.n}));
 test('the owner’s list: no adjective + noun, no "dat" + noun, whatever label the AI gave', () => {
@@ -11,7 +11,6 @@ test('the owner’s list: no adjective + noun, no "dat" + noun, whatever label t
   const row = (term, source = 'ai') => ({term, source, lang: 'nl'});
   assert.deepEqual(practisable([row('moe'), row('dat'), row('jij'), row('jij', 'canvas'), row('dat verhaal'), row('dat verhaal', 'teacher')]).map(x => x.term + x.source), ['moeai', 'jijcanvas', 'dat verhaalteacher'], 'typed on purpose stays');
   assert.deepEqual(['de juiste techniek', 'dat verhaal', 'zich realiseren dat', 'een blauwe band'].map(t => coreOf(t, 'nl')), ['de techniek', 'het verhaal', 'zich realiseren', 'band']);
-  assert.deepEqual(fromRecording([{term: 'jij'}, {term: 'zwarte band', kind: 'expression'}, {term: 'de blessure'}], {lang: 'nl', known: new Set(), key: s => s}).map(x => x.term), ['de blessure']);
 });
 test('the whole Dutch learning line is recognised by its own names', () => {
   const skip = new Set(['nt2-a1-01', 'nt2-a1-13', 'nt2-a1-17', 'nt2-b2-05', 'nt2-b2-11', 'nt2-c1-01', 'nt2-dl-04', 'nt2-c1-07']); // sounds, numbers, style: no grammar rule

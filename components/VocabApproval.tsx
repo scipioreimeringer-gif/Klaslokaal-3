@@ -8,7 +8,7 @@ import {getLang, t as tt} from '../lib/i18n';
 import type {Grammar, Part} from '../lib/vocab/detect';
 import {grammarLabel, posIcon, posKindOf, POS_GROUP_ORDER, POS_GROUP_TITLE, type PosKind} from '../lib/vocab/grammar';
 import {finishForms, formFields, otherWord, posOf, readForm, withArticle, writeForm} from '../lib/vocab/forms';
-import {recordingsOn, vocabUnit} from '../lib/vocab/unit';
+import {vocabUnit} from '../lib/vocab/unit';
 import {useAuth} from './Auth';
 import {Sel} from './Dropdown';
 import {InfoTip} from './InfoTip';
@@ -48,25 +48,23 @@ export function formLine(g?: Grammar | null) {
 
 /** Where new words come from (per student) and what happens to words found by AI (per teacher). */
 export function VocabSources({studentId, onChange}: {studentId: string; onChange: (s: {canvas: boolean}) => void}) {
-  const {user} = useAuth(), uid = user?.id, old = recordingsOn(user?.user_metadata);
-  const [s, setS] = useState<{canvas: boolean; reports: boolean; auto: boolean} | null>(null), [err, setErr] = useState('');
+  const {user} = useAuth(), uid = user?.id;
+  const [s, setS] = useState<{canvas: boolean; auto: boolean} | null>(null), [err, setErr] = useState('');
   useEffect(() => { if (!uid) return; let off = false; const db = supabase()!;
-    void Promise.all([db.from('vocab_sources').select('from_canvas,from_reports').eq('student_id', studentId).maybeSingle(), db.from('vocab_prefs').select('auto_add').eq('teacher_id', uid).maybeSingle()]).then(([a, b]) => {
+    void Promise.all([db.from('vocab_sources').select('from_canvas').eq('student_id', studentId).maybeSingle(), db.from('vocab_prefs').select('auto_add').eq('teacher_id', uid).maybeSingle()]).then(([a, b]) => {
       if (off || a.error || b.error) return;   // v148.sql not run yet: nothing to choose, everything works as before
-      const x = {canvas: a.data?.from_canvas ?? true, reports: a.data?.from_reports ?? old, auto: b.data?.auto_add ?? true /* v207: words come in by themselves */}; setS(x); onChange({canvas: x.canvas}); });
-    return () => { off = true; }; }, [studentId, uid, old, onChange]);
+      const x = {canvas: a.data?.from_canvas ?? true, auto: b.data?.auto_add ?? true /* v207: words come in by themselves */}; setS(x); onChange({canvas: x.canvas}); });
+    return () => { off = true; }; }, [studentId, uid, onChange]);
   if (!s) return null;
   async function set(p: Partial<NonNullable<typeof s>>) {
     const prev = s!, next = {...prev, ...p}, at = new Date().toISOString(); setS(next); setErr(''); onChange({canvas: next.canvas});
     const r = 'auto' in p ? await supabase()!.from('vocab_prefs').upsert({teacher_id: uid, auto_add: next.auto, updated_at: at})
-      : await supabase()!.from('vocab_sources').upsert({student_id: studentId, from_canvas: next.canvas, from_reports: next.reports, updated_at: at});
+      : await supabase()!.from('vocab_sources').upsert({student_id: studentId, from_canvas: next.canvas, updated_at: at});
     if (r.error) { setS(prev); onChange({canvas: prev.canvas}); setErr(tt('Opslaan is niet gelukt. Probeer het opnieuw.')); }
   }
   return <div className="vocab-sources small">
-    <div className="row wrap" role="group" aria-label={tt('Bronnen voor nieuwe woorden')}><span className="muted">{tt('Nieuwe woorden komen van:')}</span>
-      <label className="row small"><input type="checkbox" checked={s.canvas} onChange={e => void set({canvas: e.target.checked})}/> {tt('het canvas')}</label>
-      <label className="row small"><input type="checkbox" checked={s.reports} onChange={e => void set({reports: e.target.checked})}/> {tt('lesverslagen')}</label>
-      <InfoTip text={tt('Dit geldt voor deze leerling. Van het canvas komen de woorden en uitdrukkingen die je opschrijft. Uit een lesverslag alleen woorden die je uitlegde of waar je leerling moeite mee had, nooit zinnen (hoogstens 15 per les).')}/></div>
+    <div className="row wrap"><label className="row small"><input type="checkbox" checked={s.canvas} onChange={e => void set({canvas: e.target.checked})}/> {tt('Ook woorden halen uit de tekst op het canvas')}</label>
+      <InfoTip text={tt('Dit geldt voor deze leerling. Woorden die je in de woordenlijst boven het canvas typt, komen er altijd in. Uit het kladblok en uit opnames komen geen woorden.')}/></div>
     <div className="row wrap" role="group" aria-label={tt('Woorden die AI vindt')}><span className="muted">{tt('Woorden die AI vindt:')}</span>
       {([[false, tt('eerst goedkeuren')], [true, tt('direct toevoegen')]] as const).map(([v, l]) => <label key={l} className="row small"><input type="radio" name="vocab-auto" checked={s.auto === v} onChange={() => void set({auto: v})}/> {l}</label>)}
       <InfoTip text={tt('Dit geldt voor al je leerlingen.')}/></div>

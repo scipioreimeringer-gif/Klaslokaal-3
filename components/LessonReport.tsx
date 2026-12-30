@@ -2,6 +2,7 @@
 // v43: the AI lesson report in a fixed order — 1 Mijn fouten · 2 Grammaticale aandachtspunten · 3 Verdieping ·
 // 4 Nieuwe woorden · 5 Wat ging goed · 6 Samenvatting · 7 Oefenen. Only shows what the (teacher-approved) analysis holds;
 // "Oefen dit onderwerp" starts the existing exercise generator only after a click (no AI on opening).
+import {recordedWords} from '../lib/vocab/unit';
 import {useState} from 'react';
 import {XCircle,ListTree,BookOpen,Languages,ThumbsUp,FileText,Dumbbell,ChevronDown,Repeat2} from 'lucide-react';
 import {t as tt} from '../lib/i18n';
@@ -62,11 +63,11 @@ export function LessonStats({doc}:{doc:AnalysisV2}){
 export const reportCats=(doc:AnalysisV2)=>(doc.categories||[]).filter(c=>c.relevance!=='later'&&(c.count>0||c.examples.some(e=>e.certainty!=='uncertain')));
 export const reportWell=(doc:AnalysisV2)=>[...(doc.report?.went_well||[]),...(doc.positives||[]).map(p=>p.note||p.text).filter(Boolean)].slice(0,6);
 /** v44 order inside a lesson: 1 Fouten · 2 Grammatica · 3 Woordenlijst van deze les · 4 Verdieping · 5 Samenvatting en opdrachten. */
-export function LessonReport({doc,studentId,level,lessonLang,teacher=false,words,extra}:{doc:AnalysisV2;studentId?:string;level?:string|null;lessonLang?:string;teacher?:boolean;words?:LessonWord[];extra?:React.ReactNode}){
+export function LessonReport({doc,studentId,level,lessonLang,teacher=false,words,date,extra}:{doc:AnalysisV2;/** v240: only a report of before that day shows words from the recording */date?:string;studentId?:string;level?:string|null;lessonLang?:string;teacher?:boolean;words?:LessonWord[];extra?:React.ReactNode}){
  const r=doc.report;
  const cats=reportCats(doc);
  const groups=groupCategories(cats,lessonLang);
- const list=words&&words.length?words:(doc.vocabulary||[]).filter(v=>v.term);
+ const list=words&&words.length?words:recordedWords(doc.vocabulary,date||'');
  const well=reportWell(doc);
  return <div className="lesson-report">
   <LessonStats doc={doc}/>

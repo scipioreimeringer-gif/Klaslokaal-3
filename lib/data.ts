@@ -16,7 +16,7 @@ export type Recording = {id: string; student_id: string; storage_path: string; m
 export type ClassroomState = {board: BoardData | null; canvas: CanvasDoc | null; updated_at: string};
 export type BoardObj = {id: string; c: string; p?: number[]; ty?: 'tx'; x?: number; y?: number; txt?: string; w?: number; sz?: number};
 export type BoardData = {list: string[]; cur: string; objs: Record<string, BoardObj[]>};
-export type CanvasDoc = {pages: {id: string; title: string; html: string}[]; cur: number};
+export type CanvasDoc = {pages: {id: string; title: string; html: string; kb?: string}[]; cur: number};
 
 export const STUDENT_COLUMNS_BASE = 'id,teacher_id,user_id,name,email,subject,notes,goals,homework,history';
 export const STUDENT_COLUMNS_V27 = STUDENT_COLUMNS_BASE + ',level,lesson_language,about,room_code';

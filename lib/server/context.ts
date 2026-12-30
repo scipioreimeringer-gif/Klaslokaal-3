@@ -29,8 +29,8 @@ export const stripHtml = (h: string) => String(h || '').replace(/<br\s*\/?>/gi, 
 /** Canvas text of all pages (typed text only; handwriting on the whiteboard is not read). */
 export async function canvasText(db: SupabaseClient, studentId: string, maxChars = 12000) {
   const {data} = await db.from('classroom_states').select('canvas').eq('student_id', studentId).maybeSingle();
-  const pages = ((data?.canvas as {pages?: {title: string; html: string}[]} | null)?.pages) || [];
-  return pages.map(p => `## ${p.title}\n${stripHtml(p.html)}`).join('\n\n').slice(0, maxChars);
+  const pages = ((data?.canvas as {pages?: {title: string; html: string; kb?: string}[]} | null)?.pages) || [];
+  return pages.map(p => `## ${p.title}\n${[stripHtml(p.html), String(p.kb || '').trim() /* v240: the notepad under it */].filter(Boolean).join('\n')}`).join('\n\n').slice(0, maxChars);
 }
 
 export async function goalsFor(db: SupabaseClient, subject: string) {

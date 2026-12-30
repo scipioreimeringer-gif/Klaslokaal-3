@@ -7,7 +7,7 @@ import {subjectCode, type StudentCtx} from './context';
 import {detectPages, cleanGrammar, checkBatch, VocabCheckSchema, type Page, type Grammar, type Suggestion} from '../vocab/detect';
 import {grammarLabel} from '../vocab/grammar';
 import {inLanguage} from '../vocab/language';
-import {practisable, recordingsOn, vocabUnit} from '../vocab/unit';
+import {practisable, vocabUnit} from '../vocab/unit';
 import {onlyNames, type Known} from '../vocab/baseform';
 import {cleanTaboo, canvasBlocks, candidatesFrom, mergeCandidates, normTerm, pageHash, type Candidate} from '../vocab/core';
 
@@ -16,11 +16,10 @@ export async function namesOf(db: SupabaseClient, student: StudentCtx) {
   const t = await db.from('profiles').select('full_name').eq('id', student.teacher_id).maybeSingle();
   return [student.name, (t.data as {full_name?: string | null} | null)?.full_name || null];
 }
-/** v148: which sources give new words for this student. No choice stored yet → canvas on, reports as the teacher had it (v113). */
-export async function vocabSources(db: SupabaseClient, studentId: string, meta?: Record<string, unknown> | null) {
-  const r = await db.from('vocab_sources').select('from_canvas,from_reports').eq('student_id', studentId).maybeSingle();
-  const row = r.data as {from_canvas: boolean; from_reports: boolean} | null;
-  return {canvas: row?.from_canvas ?? true, reports: row?.from_reports ?? recordingsOn(meta)};
+/** v148: is the canvas a source of new words for this student? (on, unless the teacher switched it off). v240: recordings never are. */
+export async function canvasGivesWords(db: SupabaseClient, studentId: string) {
+  const r = await db.from('vocab_sources').select('from_canvas').eq('student_id', studentId).maybeSingle();
+  return (r.data as {from_canvas: boolean} | null)?.from_canvas ?? true;
 }
 type Row = {term: string; pos?: string | null; grammar?: unknown; seen?: string[] | null};
 /** Everything already in the list or decided before: the words, and how they were written. */
@@ -32,21 +31,6 @@ export async function knownWords(db: SupabaseClient, studentId: string) {
 const mergeItems = (list: Suggestion[], subject: string) => list.map(w => ({term: w.term, translation: w.translation, example: w.example, pos: w.pos || null, kind: w.kind, lang: subject.length === 2 ? subject : null, grammar: w.grammar || null, page: w.page || null,
   difficult: !!w.difficult, seen: w.seen || [], ...(w.parts?.length ? {parts: w.parts} : {})}));
 type Merged = {added?: number; suggested?: number} | null;
-
-/** v148: words from a lesson report get the same check as canvas words: dictionary form, word forms, combinations taken
- *  apart. One small AI call per report, only for words that are new. When it fails, the words go in as they are. */
-export async function checkReportWords(db: SupabaseClient, student: StudentCtx, list: {term: string; translation: string; difficult: boolean; kind: 'word' | 'expression'; pos?: string}[], o: {userId: string; ui: string}) {
-  const subject = subjectCode(student), names = await namesOf(db, student), k = await knownWords(db, student.id), have = new Set(k.written.map(normTerm));
-  // v222: what the learner said in another language is no word of the lesson language
-  const rows = inLanguage(list.filter(w => !onlyNames(w.term, names)).map((w): Suggestion => ({example: '', page: '', reason: 'list', ...w, pos: w.pos || ''})), subject).ok;
-  const old = rows.filter(w => have.has(normTerm(w.term))), fresh = rows.filter(w => !have.has(normTerm(w.term)));
-  if (!fresh.length) return mergeItems(old, subject);
-  try {
-    const r = await checkBatch(fresh, {targetName: langName(subject), explainName: langName('en'), explainCode: o.ui === subject ? 'en' : o.ui, targetCode: subject, level: student.level || 'A1', terms: k.terms, names,
-      ask: (schema, system, user) => askFast(schema, system, user, {maxTokens: 8000, effort: 'low', names, log: {db, userId: o.userId, kind: 'vocab', studentId: student.id}}) as never});
-    return mergeItems([...old, ...r.kept], subject);
-  } catch { return mergeItems(rows, subject); }
-}
 
 /** Scan this student's canvas pages (stored per student → words can never end up with another student)
  *  and store new words as suggestions for the teacher. Unchanged pages are skipped (no AI cost). */
@@ -62,7 +46,7 @@ export async function detectCanvasVocab(db: SupabaseClient, student: StudentCtx,
   if (typeof opts.page === 'number') pages = pages[opts.page] ? [pages[opts.page]] : [];     // v62: "Deze pagina verwerken"
   if (opts.listOnly) return {added: 0, known: 0, list: await pageList(db, student.id, pages)};   // v65: after the batched import: no AI
   const log: UsageCtx = {db, userId: opts.userId, kind: 'vocab', studentId: student.id};
-  if (!(await vocabSources(db, student.id)).canvas) return {added: 0, known: 0, off: true, list: opts.list ? await pageList(db, student.id, pages) : undefined};   // v148: the teacher switched this source off
+  if (!await canvasGivesWords(db, student.id)) return {added: 0, known: 0, off: true, list: opts.list ? await pageList(db, student.id, pages) : undefined};   // v148: the teacher switched this source off
   const subject = subjectCode(student), names = await namesOf(db, student), items = kw.items;
   const res = await detectPages(pages, {
     existing: kw.written, terms: kw.terms, names,
@@ -121,7 +105,7 @@ async function pageList(db: SupabaseClient, studentId: string, pages: Page[]) {
  *  still miss grammar. Words that are not vocabulary are listed (never skipped silently). */
 export const IMPORT_BATCH = 40;
 export async function importBatch(db: SupabaseClient, student: StudentCtx, opts: {userId: string; ui: string; page: number; lessonId?: string | null}) {
-  if (!(await vocabSources(db, student.id)).canvas) return {done: true, total: 0, next: 0, added: 0, known: 0, skipped: 0, off: true};   // v148
+  if (!await canvasGivesWords(db, student.id)) return {done: true, total: 0, next: 0, added: 0, known: 0, skipped: 0, off: true};   // v148
   const [cs, kw, names] = await Promise.all([
     db.from('classroom_states').select('canvas').eq('student_id', student.id).maybeSingle(), knownWords(db, student.id), namesOf(db, student),
   ]);

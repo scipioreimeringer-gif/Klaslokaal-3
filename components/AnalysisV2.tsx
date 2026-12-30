@@ -1,5 +1,6 @@
 'use client';
 // AI lesson analysis 2.0 — teacher view (progress, retry, edit, checklist suggestions) and the student view.
+import {recordedWords} from '../lib/vocab/unit';
 import {useEffect,useState} from 'react';
 import {Sel} from './Dropdown';
 import {Bot,CheckCircle2,Loader2,RotateCcw,Trash2,FileText,Repeat2,Check,X,Plus} from 'lucide-react';
@@ -113,7 +114,7 @@ export function TeacherAnalysisV2({a,onChange,lessonLang}:{a:V2Row;onChange:()=>
     :hidden?<p className="notice row between wrap"><span>{tt('Dit verslag is verborgen voor de leerling.')}</span><button type="button" className="button small" disabled={busy} onClick={()=>void visible(true)}>{tt('Weer tonen aan de leerling')}</button></p>
     :a.status==='ready'&&<p className="notice row between wrap"><span>{tt('Dit verslag is nog niet gedeeld.')}</span><button type="button" className="button small" disabled={busy} onClick={()=>void visible(true)}>{tt('Nu delen met de leerling')}</button></p>}
 
-  {!a.is_test&&<details className="compact-preview"><summary><b>{tt("Zo ziet de leerling het verslag")}</b></summary><LessonReport doc={doc} teacher lessonLang={lessonLang}/></details>}
+  {!a.is_test&&<details className="compact-preview"><summary><b>{tt("Zo ziet de leerling het verslag")}</b></summary><LessonReport doc={doc} date={a.lesson_date} teacher lessonLang={lessonLang}/></details>}
 
   {/* v46 phase 2: the teacher checks every registered error first; only approved errors are used for practice */}
   {<><h4>{tt("Fouten en verbeteringen")}</h4><ErrorList doc={doc} teacher onChange={errs=>{const next={...doc,errors:errs,corrections:errs.filter(e=>e.status!=="rejected"&&!e.later).map(e=>({original:e.original,corrected:e.corrected,explanation:e.why,category:legacyCategory(e.category_key),certainty:e.certainty}))};setDoc(next);void save(next,tt("Fouten bijgewerkt."))}}/></>}
@@ -142,7 +143,7 @@ export function TeacherAnalysisV2({a,onChange,lessonLang}:{a:V2Row;onChange:()=>
      <button className="button small secondary" onClick={()=>void decide(s,'rejected')}><X size={13}/> {tt("Afwijzen")}</button></>}
    </li>)}</ul></>}
 
-  {!!doc.vocabulary.length&&<><h4>{tt("Nieuwe woorden uit de les")}</h4>
+  {/* v240: words come from the canvas; only older reports still offer theirs */}{!!recordedWords(doc.vocabulary,a.lesson_date).length&&<><h4>{tt("Nieuwe woorden uit de les")}</h4>
    <table className="vocab edit"><tbody>{doc.vocabulary.map((v,i)=><tr key={i}><td><input type="checkbox" checked={keep[i]} onChange={()=>setKeep(k=>k.map((x,j)=>j===i?!x:x))}/></td><td><b>{v.term}</b></td><td>{v.translation}</td><td>{v.status&&<span className={'tag'+(v.status==='difficult'?' uncertain':'')}>{v.status==='difficult'?tt('nog moeilijk'):v.status==='practised'?tt('opnieuw geoefend'):tt('nieuw')}</span>}</td></tr>)}</tbody></table>
    {!a.is_test&&<p className="muted small-print">{tt('Nieuwe woorden staan ook als voorstel in de Woordenlijst; woorden die nog moeilijk zijn, krijgen voorrang bij flashcards en spelletjes.')}</p>}
    {!a.is_test&&<button className="button small secondary" onClick={()=>void addWords()}><Plus size={14}/> {tt("Aangevinkte woorden naar de woordenlijst")}</button>}</>}

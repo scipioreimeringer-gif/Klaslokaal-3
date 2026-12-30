@@ -8,10 +8,8 @@ import {canvasText, subjectCode, type StudentCtx} from './context';
 import {formatDialogue, isStudentOnly, mergeSpeakers, studentLines, speakingTime, unknownLines} from '../transcript';
 import {parseUtterances, wordCount, errorsOf, type Topic, type HistoryItem, type RawChunk} from '../analysis/core';
 import {runPipeline, PIPELINE_VERSION, type Ask, type Store, type AnalysisV2, type Stage} from '../analysis/pipeline';
-import {checkReportWords, detectCanvasVocab, vocabSources} from './vocab';
+import {detectCanvasVocab} from './vocab';
 import {lessonGoalNotes, withNote} from '../teacherNotes';
-import {fromRecording, vocabUnit} from '../vocab/unit';
-import {grammarLabel} from '../vocab/grammar';
 import {publishable} from '../analysis/catchup';
 import {applyMemory} from './memory';
 import {normTerm} from '../vocab/core';
@@ -191,7 +189,7 @@ export async function runAnalysisJob(db: SupabaseClient, analysisId: string, opt
     paused = res.state === 'paused';
     // v60: the student's AI memory learns from this report (no extra AI call; idempotent; never fails the analysis)
     if (res.state === 'done' && res.doc && !test && publishable(res.doc)) await applyMemory(db, student.id, analysisId, a.lesson_date, res.doc).catch(() => undefined);
-    if (res.state === 'done' && res.doc && !test) await syncVocabulary(db, student, res.doc, {token: opts.token, userId: opts.userId, ui: opts.ui, lessonDate: a.lesson_date, lessonId: a.lesson_id || null, known: knownWords}).catch(() => undefined); // never fails the analysis
+    if (res.state === 'done' && res.doc && !test) await syncVocabulary(db, student, res.doc, {userId: opts.userId, ui: opts.ui, lessonDate: a.lesson_date, lessonId: a.lesson_id || null, known: knownWords}).catch(() => undefined); // never fails the analysis
   } catch (e) {
     // v72: never turn a published report into 'failed' because a re-analysis broke
     const {data: cur} = await db.from('lesson_analyses').select('status').eq('id', analysisId).maybeSingle();
@@ -203,35 +201,12 @@ export async function runAnalysisJob(db: SupabaseClient, analysisId: string, opt
   // continue in a fresh invocation (Vercel time limit) — resumes from the stored parts/draft
   if (paused) await fetch(`${opts.origin}/api/ai/analyze`, {method: 'POST', headers: {'Content-Type': 'application/json', Authorization: `Bearer ${opts.token}`}, body: JSON.stringify({resumeId: analysisId, uiLang: opts.ui})}).catch(() => undefined);
 }
-/** After a (non-test) analysis: new words → suggestions for the teacher; words the student found difficult → flagged
- *  (priority in flashcards and games; never "mastered"); new typed words on the canvas → suggestions too. */
-async function syncVocabulary(db: SupabaseClient, student: StudentCtx, doc: AnalysisV2, o: {token?: string; userId: string; ui: string; lessonDate: string; lessonId: string | null; known: string[]}) {
-  const known = new Set(o.known.map(normTerm)); const subject = subjectCode(student);
-  // v46 phase 2: words go straight into the ONE central word list (no duplicates, linked to this lesson); the teacher can
-  // still edit or delete them. Words the student needed in a (certain) mistake are added too, marked difficult.
-  const lang = /^[a-z]{2}$/.test(subject) ? subject : null;
-  // v113: only words and fixed expressions (lib/vocab/unit); an expression is stored with its label, so it is shown and
-  // recognised as one in the word list and never mistaken for a loose sentence
-  const label = grammarLabel({pos: 'expression'}, o.ui === subject ? 'en' : o.ui, subject);
-  const unitOf = (term: string, kind?: string) => { const u = vocabUnit(term, {lang, pos: kind}); return {kind: u === 'expression' ? 'expression' as const : 'word' as const, ...(u === 'expression' ? {pos: label} : {})}; };
-  // v113: the canvas is the main source (always); words from the recording only when the teacher keeps that on, and strictly
-  const meta = o.token ? (await db.auth.getUser(o.token).then(r => r.data.user?.user_metadata, () => null)) : null;
-  const useRec = (await vocabSources(db, student.id, meta as Record<string, unknown> | null)).reports;   // v148: per student
-  const base = {p_student: student.id, p_lesson_date: o.lessonDate, p_lesson_id: o.lessonId};
-  // v148: dictionary form, word forms and combinations taken apart, like words from the canvas (one small check per report)
-  const recWords = await checkReportWords(db, student, (useRec ? fromRecording(doc.vocabulary || [], {lang, known, key: normTerm}) : []).map(v => ({term: v.term, translation: v.translation, difficult: v.status === 'difficult', ...unitOf(v.term, v.kind)})), o);
-  const merged = await db.rpc('vocab_merge', {...base, p_source: 'ai', p_items: recWords});
-  if (!merged.error) {
-    const errWords = !useRec ? [] : (doc.errors || []).filter(e => e.word && e.certainty === 'certain' && !e.later && vocabUnit(e.word, {lang}) !== 'phrase' && e.word.trim().split(/\s+/).length <= 3).map(e => ({term: e.word!, translation: e.word_en || '', difficult: true, ...unitOf(e.word!)}));
-    if (errWords.length) await db.rpc('vocab_merge', {...base, p_source: 'error', p_items: await checkReportWords(db, student, errWords, o)});
-    await detectCanvasVocab(db, student, {userId: o.userId, ui: o.ui, lessonDate: o.lessonDate, lessonId: o.lessonId});
-    return;
-  }
-  // database update v47 not run yet: the previous behaviour (suggestions for the teacher)
-  for (const v of doc.vocabulary || []) {
-    if (v.status === 'difficult' && known.has(normTerm(v.term))) await db.from('vocab_items').update({difficult: true, due_at: new Date().toISOString(), updated_at: new Date().toISOString()}).eq('student_id', student.id).ilike('term', v.term.replace(/[%_\\]/g, '\\$&'));
-    else if (!known.has(normTerm(v.term)) && vocabUnit(v.term, {lang, pos: v.kind}) !== 'phrase') await db.from('vocab_suggestions').insert({student_id: student.id, term: v.term.slice(0, 120), translation: v.translation.slice(0, 300), kind: /\s/.test(v.term.trim()) ? 'expression' : 'word', lang: subject.length === 2 ? subject : null, origin: 'analysis', lesson_date: o.lessonDate, lesson_id: o.lessonId});
-  }
+/** After a (non-test) analysis. v240 (owner): a recording gives NO new words any more; they come from the canvas. A word that is
+ *  already in the list and that the student found hard in this lesson gets priority in flashcards and games (never "mastered"). */
+async function syncVocabulary(db: SupabaseClient, student: StudentCtx, doc: AnalysisV2, o: {userId: string; ui: string; lessonDate: string; lessonId: string | null; known: string[]}) {
+  const known = new Set(o.known.map(normTerm)), at = new Date().toISOString();
+  const hard = [...(doc.vocabulary || []).filter(v => v.status === 'difficult').map(v => v.term), ...(doc.errors || []).filter(e => e.word && e.certainty === 'certain' && !e.later).map(e => e.word!)];
+  for (const term of new Set(hard.filter(x => known.has(normTerm(x))))) await db.from('vocab_items').update({difficult: true, due_at: at, updated_at: at}).eq('student_id', student.id).ilike('term', term.replace(/[%_\\]/g, '\\$&'));
   await detectCanvasVocab(db, student, {userId: o.userId, ui: o.ui, lessonDate: o.lessonDate, lessonId: o.lessonId});
 }
 export {PIPELINE_VERSION};
