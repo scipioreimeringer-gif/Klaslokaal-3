@@ -52,8 +52,9 @@ export type Suggestion = Candidate & {pos: string; grammar?: Grammar | null; see
 export type Page = {id?: string; title: string; html: string};
 
 const BATCH = 40, MAX_PER_PAGE = 600;
-/** No AI needed: every candidate is an explicit "term = translation" pair of at most 3 words without digits. */
-const obvious = (c: Candidate[], lang?: string) => lang !== 'nl' /* v148: Dutch words need their forms */ && c.length > 0 && c.every(x => vocabUnit(x.term, {lang}) !== 'phrase' &&  x.reason === 'pair' && x.translation && words(x.term).length <= 3 && !/\d/.test(x.term));
+/** No AI needed: every candidate is an explicit "term = translation" pair of at most 3 words without digits.
+ *  v226: a piece of a sentence between them (em quais estados = in which states) costs no AI call either: it goes to the teacher. */
+const obvious = (c: Candidate[], lang?: string) => lang !== 'nl' /* v148: Dutch words need their forms */ && c.length > 0 && c.every(x => !isLooseGroup(x.term, lang) && x.reason === 'pair' && x.translation && words(x.term).length <= 3 && !/\d/.test(x.term));
 const cap = (v: unknown, n = 80) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
 
 /** All languages of the platform use the Latin script. */
@@ -96,7 +97,7 @@ export async function detectPages(pages: Page[], opts: {existing: string[]; scan
     const cands = merged.filter(c => { const k = normTerm(c.term); if (onlyNames(c.term, opts.names || [])) return false; if (all.some(a => normTerm(a.term) === k)) return false; if (have.has(k)) { known++; return !!opts.enrich?.has(k); } return true; })
       .slice(0, opts.maxCandidates || MAX_PER_PAGE);
     let kept: Suggestion[] = [];
-    if (cands.length && obvious(cands, opts.targetCode) && !opts.enrich?.size) kept = cands.map(c => ({...c, pos: ''}));
+    if (cands.length && obvious(cands, opts.targetCode) && !opts.enrich?.size) for (const c of cands) if (vocabUnit(c.term, {lang: opts.targetCode}) === 'phrase') review.push(c); else kept.push({...c, pos: ''});
     else for (let i = 0; i < cands.length; i += BATCH) { const part = cands.slice(i, i + BATCH); if (part.some(c => !loose(c, opts.targetCode))) aiCalls++; const r = await checkBatch(part, opts); kept = [...kept, ...r.kept]; review.push(...r.review); }
     all = [...all, ...kept]; hashes.push({hash, found: kept.length});
   }
