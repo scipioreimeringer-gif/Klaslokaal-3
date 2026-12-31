@@ -48,7 +48,7 @@ jobs:
           # still goes to TestFlight, only without push messages.
           app=build/App.xcarchive/Products/Applications/App.app; sed 's/<string>upload</<string>export</' ios/ExportOptions.plist > build/try.plist
           if [ "$(node push-capability.mjs)" = on ] && bash push-sign.sh "$app" && export_app build/try.plist build/try \
-            && unzip -q build/try/*.ipa -d build/ipa && codesign -d --entitlements - --xml build/ipa/Payload/App.app 2>/dev/null | grep -q aps-environment
+            && unzip -q build/try/*.ipa -d build/ipa && [[ "$(codesign -d --entitlements - --xml build/ipa/Payload/App.app)" == *aps-environment* ]]
           then echo '::notice title=push::Push messages are in this build'
           else echo '::warning title=push::This build has no push messages'; bash push-sign.sh "$app" off; fi
           export_app ios/ExportOptions.plist build/export
