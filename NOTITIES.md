@@ -724,7 +724,7 @@ Wens eigenaar: meldingen voor een les die eraan komt, om een les te plannen en v
 
 ## v238 — Openingsscherm en soepel van pagina naar pagina (wens eigenaar 30 december 2026)
 
-- Bij het openen kwamen er vier verschillende beelden na elkaar (wit, donkergroen met een draaicirkel, licht, een pagina vol draaicirkels). Nu is er één openingsscherm (`components/Splash.tsx`): het logo, de naam eronder, en daarna meteen een gevulde pagina. (Hoe lang het blijft staan: zie v243.)
+- Bij het openen kwamen er vier verschillende beelden na elkaar (wit, donkergroen met een draaicirkel, licht, een pagina vol draaicirkels). Nu is er één openingsscherm (`components/Splash.tsx`): het logo, de naam eronder, en daarna meteen een gevulde pagina. (Hoe lang het blijft staan: zie v244.)
 - De iPhone tekent zelf hetzelfde logo op dezelfde plek (`LaunchScreen.storyboard`, `LaunchLogo`). Dat beeld blijft staan tot de pagina het logo heeft overgenomen (`@capacitor/splash-screen`, nieuw pakket van Capacitor zelf). Eerst verdween het na 4 seconden vanzelf; op een heel trage nagebootste iPhone gaf dat een leeg scherm, dus nu wacht het op de pagina.
 - Elke pagina bouwde zijn eigen menu, bovenbalk en onderbalk opnieuw op. Die blijven nu staan (`NavHost` in `components/Nav.tsx`, in `app/layout.tsx`); alleen de pagina wisselt. Het klaslokaal, de openbare pagina's en het inloggen doen hier niet aan mee. Een nieuwe pagina met menu: zet het adres in `HOSTED`.
 - Terug naar een pagina die al eens open was: die staat er meteen, met wat er de vorige keer stond, en wordt stil ververst (`lib/keep.ts`). Alleen in het geheugen, per account, en leeg zodra iemand anders inlogt. De eerste keer dat een pagina opent, moet hij nog laden.
@@ -769,7 +769,16 @@ Wens eigenaar: meldingen voor een les die eraan komt, om een les te plannen en v
 - In de iPhone-app was het stuk achter de klok een witte strook. Nu loopt het scherm door tot boven: de bovenste balk heeft geen eigen kleur meer, en wat omhoog schuift vervaagt achter de klok zodat de tijd leesbaar blijft (`.main:before`). Alleen in de app.
 - Geen SQL en geen nieuwe AI-aanroepen. De iPhone-app heeft een nieuwe build nodig.
 
-## v243 — Het openingsscherm laat je niet wachten (vraag eigenaar 31 december 2026)
+## v243 — Huiswerk uit de dagelijkse oefeningen, juiste datum en eerlijker nakijken (melding eigenaar 30 december 2026)
+
+- **Datum:** de taak "Huiswerk nakijken" had een zelfbedachte deadline van drie dagen na het inleveren (23 december werd 26 december). Nu staat er "Gemaakt: 23 december" en geen deadline (`made` in `lib/tasks.ts`; ook dashboard en bel).
+- **Huiswerk:** "Nieuw huiswerk geven" kiest vaste zinnen van de dagelijkse oefeningen (`lib/homework/daily.ts`, `components/DailyHomework.tsx`). De docent kiest hoogstens 4 onderwerpen en 5, 10 of 15 zinnen; de lesfouten staan vooraan. Elke zin kan eruit of vervangen worden. Geen AI. De leerling maakt het in het scherm van de dagelijkse oefeningen en kan later verder. In de opdracht staat het nummer van de zin (`wx`), dus een verbeterde zin is ook in wachtend huiswerk verbeterd.
+- Ouder huiswerk en eigen concepten van de AI blijven werken. Een taal zonder vaste zinnen houdt de oude maker. "Zelf typen" en "Zelf extra oefenen" van de leerling zijn niet veranderd.
+- **Nakijken:** `otherClause` en `laterRight` (`lib/homework/fair.ts`), `isFormTopic` en `nearAnswer` (`lib/nearly.ts`). Staat een antwoord op fout terwijl het nu goed of bijna goed is, dan ziet de docent dat met een knop; bewaarde cijfers veranderen niet vanzelf. De leestekst bij een open vraag staat nu ook bij de docent.
+- De opdracht aan de AI die open antwoorden nakijkt, heeft een regel erbij: bij een leesvraag telt de inhoud.
+- Geen SQL. Test: `tests/unit/v243.test.mjs`; geven, maken, herladen en nakijken nagespeeld in zes talen met nagemaakte gegevens. Echte AI niet getest.
+
+## v244 — Het openingsscherm laat je niet wachten (vraag eigenaar 31 december 2026)
 
 - Het logo hield het laden niet op, maar bleef staan voor een pagina die er al was: in de app minstens 1,3 seconde, en overal tot 1,5 seconde voor de cijfers. De vaste tijd is weg en het wachten op cijfers is hooguit 0,3 seconde (`components/Splash.tsx`). Cijfers die later komen, vullen zich in op de pagina zelf.
 - De beweging van het logo en het verdwijnen zijn korter. Geen SQL en geen AI. De iPhone-app heeft een nieuwe build nodig.

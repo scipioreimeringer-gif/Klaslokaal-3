@@ -12,7 +12,7 @@ export const GAME_LABEL: Record<string, string> = {flashcards: 'Flashcards', qui
 export type Verdict = 'correct' | 'accent' | 'near' | 'wrong' | null;
 export type SItem = {prompt?: string; given?: string; answer?: string; topic?: string | null; result?: string | null; auto?: string | null; /** the right spelling of an almost right answer */ spelling?: string};
 export type Session = {id: string; kind: string; score: number; total: number; created_at: string; assignment_id: string | null; details: {day?: string; by?: string; title?: string; items?: SItem[]} | null};
-export type Assignment = {id: string; student_id: string; title: string; instructions: string; published_at: string | null; created_at: string; origin?: string | null; due_at?: string | null; exercises?: {title?: string; sections?: {topic?: string | null}[]; items?: unknown[]} | null};
+export type Assignment = {id: string; student_id: string; title: string; instructions: string; published_at: string | null; created_at: string; origin?: string | null; due_at?: string | null; exercises?: {title?: string; sections?: {topic?: string | null; instruction?: string; /** v243: the text the questions are about */ passage?: string}[]; items?: unknown[]} | null};
 export type Submission = {id: string; assignment_id: string; answer: string; submitted_at: string; file_path: string | null; file_name: string | null; teacher_feedback: string | null; feedback_published_at: string | null};
 
 /** Who started a practice session. Only what is stored: an older game says nothing, so it is 'unknown'. */

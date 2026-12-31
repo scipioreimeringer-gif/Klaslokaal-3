@@ -412,14 +412,14 @@ export function Match({deck,ctx,onDone}:{deck:Card[];ctx:Ctx;onDone:(s:string)=>
 }
 
 /** homework/self-made exercise sets (unchanged) */
-async function saveSession(studentId:string,kind:string,score:number,total:number,started:number,details:unknown,assignmentId?:string|null){
+export async function saveSession(studentId:string,kind:string,score:number,total:number,started:number,details:unknown,assignmentId?:string|null){
  const db=supabase()!;const {data:{user}}=await db.auth.getUser();if(!user)return;
  await db.from('practice_sessions').insert({student_id:studentId,user_id:user.id,kind,score,total,duration_seconds:Math.round((Date.now()-started)/1000),details,assignment_id:assignmentId||null});
 }
 
 /* ========================= Exercises (AI) ========================= */
 export type ExerciseItem={type:'multiple_choice'|'fill_in'|'translate'|'conjugate'|'correct_error'|'make_sentence'|'write'|'reading'|'order';prompt:string;passage:string;options:string[];answer:string;accept:string[];explanation:string;
- /* v64 */ block?:number;topic?:string|null;open?:boolean};
+ /* v64 */ block?:number;topic?:string|null;open?:boolean;/** v243: a fixed sentence of the daily exercises (lib/homework/daily.ts) */wx?:string};
 export type ExerciseSection={title:string;instruction:string;example:string;passage:string;topic:string|null;start:number;/* v110 */why?:Why[]};
 export type PlanEntry={i:number;role:string;type:string;count:number;topic:string|null};
 export type ExerciseSet={title:string;items:ExerciseItem[];sections?:ExerciseSection[];/* v66 */plan?:PlanEntry[];level?:string;minutes?:number;focus?:string;/* v236: the language of the exercises */lang?:string};
