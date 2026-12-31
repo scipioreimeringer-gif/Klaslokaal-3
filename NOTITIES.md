@@ -897,6 +897,11 @@ Wens eigenaar: meldingen voor een les die eraan komt, om een les te plannen en v
 - Een nieuwe soort melding: ook in `NOTE_GROUP`, `NOTE_CHOICES`, `pushText` en `note_group` (SQL).
 - Test: `tests/db/v256.test.mjs`, `tests/unit/v256.test.mjs`, en nagespeeld in de browser met een nagemaakte iPhone-app. Nog niet getest: een echt pushbericht op een echte iPhone.
 
+## v257b — Effecten in het klaslokaal zonder stem (wens eigenaar 31 december 2026)
+
+- De stem die de tekst van een effect uitsprak is weg, in alle zes talen. Het geluid van het effect, het muziekje per taal, de animatie en de tekst op het scherm blijven. Het muziekje begint nu kort na het effect in plaats van na de stem.
+- De stembestanden in `public/legacy/sfx/` en het maken ervan (`scripts/effect-sounds/`) zijn verwijderd. Geen SQL, geen AI. Test: `tests/unit/v251.test.mjs`. De iPhone-app heeft een nieuwe build nodig.
+
 ## v257 — Eén doorlopend laadscherm bij de dagelijkse oefeningen (wens eigenaar 31 december 2026)
 
 - Het laadscherm begon drie keer: op de kaart bij Oefenen, bij het openen van de pagina en bij het klaarzetten van de oefeningen. Nu is er één (`components/OneWait.tsx`), om de hele pagina heen. Elke stap meldt alleen dat hij wacht (`useOneWait`); het scherm blijft staan tot niets meer wacht. Een nieuwe stap die moet laden, gebruikt `Waiting` en krijgt dus nooit een eigen laadscherm.

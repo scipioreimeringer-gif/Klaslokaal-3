@@ -7,16 +7,16 @@ const html = read('public/legacy/index.html'), block = html.slice(html.indexOf('
 const P = JSON.parse(read('scripts/effect-sounds/phrases.json')), LANGS = ['nl', 'pt', 'en', 'es', 'fr', 'de'];
 const fn = (src, name) => { const i = src.indexOf('function ' + name + '('); let d = 0, j = src.indexOf('{', i); do { if (src[j] === '{') d++; if (src[j] === '}') d--; j++; } while (d); return src.slice(i, j); };
 
-test('every effect has a phrase and a voice in all six languages, a sound, and every language has a tune', () => {
+test('every effect has a phrase in all six languages and a sound, and every language has a tune', () => {
   assert.deepEqual(JSON.parse(block.match(/var P = (\{.*?\});/)[1]), P);
   const files = new Set(readdirSync(at('public/legacy/sfx/'))), want = new Set(LANGS.map(l => `tune-${l}.mp3`));
   for (const [k, row] of Object.entries(P)) {
-    assert.equal(row.length, 7, k); assert.ok(row.every(x => x.trim()), k); assert.match(block, new RegExp(`\\b${k}:\\{v:`), k);
-    want.add(`fx-${k}.mp3`); for (const l of LANGS) want.add(`${l}-${k}.mp3`);
+    assert.equal(row.length, 7, k); assert.ok(row.every(x => x.trim()), k); assert.match(block, new RegExp(`\\b${k}:\\{`), k);
+    want.add(`fx-${k}.mp3`);
   }
-  assert.deepEqual([...files].sort(), [...want].sort());
+  assert.deepEqual([...files].sort(), [...want].sort());   // v257: no voices (owner's wish)
   for (const f of files) { const n = statSync(at('public/legacy/sfx/' + f)).size; assert.ok(n > 1500 && n < 60000, f + ' ' + n); }
-  assert.ok(existsSync(at('scripts/effect-sounds/README.md')));   // voices and licences
+  assert.ok(existsSync(at('scripts/effect-sounds/README.md')));
 });
 
 test('known phrases follow the lesson language, own texts stay as typed, the two kinds of applause stay apart', () => {
