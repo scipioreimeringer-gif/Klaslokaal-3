@@ -119,7 +119,7 @@ test('homework player: a correct rewrite or translation that differs from the mo
   assert.match(src, /\(isOpen\(it\)&&answers\[i\]\.trim\(\)\)\|\|recheck\(it,i\)/);
   assert.match(src, /items:open\.map\(\(\{it,i\}\)=>\(\{type:it\.type,topic:it\.topic\|\|'',accept:it\.accept\|\|\[\]/);
   const route = read('app/api/ai/exercises/route.ts');
-  assert.match(route, /TASK: Record<string, string> = \{correct_error: 'correction', translate: 'translation'\}/);
+  assert.match(route, /TASK: Record<string, string> = \{correct_error: 'correction', translate: 'translation', reading: 'reading'\}/);
   assert.match(route, /task "correction"/);
 });
 

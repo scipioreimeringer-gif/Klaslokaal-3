@@ -3243,6 +3243,10 @@ html:is(.in-app,.has-session) :is(.auth-wrap:has(>.loader),.lp-wait){background:
 .fact-show{min-width:44px;padding:0 8px;border:0;background:none;color:inherit;font:inherit;cursor:pointer}.fact-show:focus-visible{outline:2px solid var(--teal-500);outline-offset:2px;border-radius:8px}
 @media(max-width:700px){.compact-ws .facts-grid:has(>.fact-money){grid-template-columns:repeat(4,minmax(0,1fr))}
  .compact-ws .fact-money{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:0 7px;margin-top:10px;padding-top:10px}.compact-ws .fact+.fact-money{border-left:0;border-top:1px solid var(--line)}}
+/* v243: homework of the daily exercises */
+.dh-pick{display:grid;gap:12px;justify-items:start}.dh-pick h4,.dh-pick p{margin:0}.dh-pick .chipbar{margin:0}.dh-pick .gram-pick button,.dh-pick .gram-errs button{min-height:40px}.dh-pick .gram-errs{width:100%}
+.dh-list{margin:0;padding:0;list-style:none;display:grid;gap:8px;counter-reset:dh}.dh-list li{counter-increment:dh;display:flex;gap:8px;align-items:flex-start;padding:10px 12px;border-radius:14px;border:1px solid #d9eee9;background:#fbfdfd}.dh-list li::before{content:counter(dh)".";font-weight:700;min-width:22px}.dh-list li .grow{min-width:0;display:grid;gap:3px;overflow-wrap:anywhere}.dh-list p{margin:0}.dh-list .iconbtn{flex:none}
+.wk-later{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:6px 0 0;font-weight:600;color:#0d5c63}
 
 /* v245: pull the page down to refresh it (components/PullRefresh.tsx). The browser's own way loads the whole site again, so that one is off. */
 @media(max-width:900px){html:has(.pull){overscroll-behavior-y:contain}.in-app:has(.pull){overscroll-behavior:none}}
