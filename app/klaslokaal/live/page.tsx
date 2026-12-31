@@ -60,7 +60,7 @@ import {GamesPanel} from '../../../components/Games';
 import {usePhoto} from '../../../components/Avatar';
 import {supabase} from '../../../lib/supabase';
 import {useQueryParam} from '../../../lib/useQuery';
-import {createStudentBridge,createTeacherBridge} from '../../../lib/classroomBridge';
+import {createStudentBridge,createTeacherBridge,createTestBridge,TEST_ROOM,type RoomRow} from '../../../lib/classroomBridge';
 import {isMissingMigration,loadStudents,MIGRATION_HINT,type StudentRecord} from '../../../lib/data';
 import {t, getLang, isLang, locale} from '../../../lib/i18n';
 import {useLanguage} from '../../../components/I18n';
@@ -68,7 +68,7 @@ import {childOf,forChild,isForKid,lessonKids,type FamilyRow} from '../../../lib/
 import {useMyLanguageCards} from '../../../components/Languages';
 import {Flag} from '../../../components/Flag';
 import {NextLessonPanel} from '../../../components/Agenda';
-import {startText,useNextStarts} from '../../../components/useNextStarts';
+import {nextStarts,startText,useNextStarts} from '../../../components/useNextStarts';
 import {LESSON_COLUMNS,type Lesson} from '../../../lib/lessons';
 import {languageName,relationLanguage} from '../../../lib/languages';
 
@@ -85,6 +85,11 @@ async function findLesson(db:ReturnType<typeof supabase>&{},sid:string,param:str
  const now=Date.now();const r=await db.from('lessons').select(LESSON_COLUMNS).in('student_id',ids).neq('status','cancelled').lte('starts_at',new Date(now+60*60e3).toISOString()).gte('ends_at',new Date(now-15*60e3).toISOString()).order('starts_at').limit(5);
  return r.error?null:((r.data||[]) as Lesson[]).map(own).find(Boolean)||null;
 }
+/** v249: the student menu at the top left of the classroom: who has a lesson first stands on top. */
+async function roomRows(teacherId:string):Promise<RoomRow[]>{const rows=(await loadStudents(supabase()!,{teacherId})).data.filter(s=>!s.archived_at),next=await nextStarts(rows).catch(()=>new Map<string,string>());
+ return [...rows].sort((a,b)=>(next.get(a.id)||'9').localeCompare(next.get(b.id)||'9')||a.name.localeCompare(b.name)).map(s=>({id:s.id,name:s.name,sub:[s.subject,s.level].filter(Boolean).join(' · '),next:next.get(s.id)?startText(next.get(s.id)!):''}))}
+/** v249: the name of the test classroom at the connection server: made up on this device, so nobody can guess it. */
+function testRoom(){const k='teachy-test-room';try{const v=localStorage.getItem(k);if(v)return v;const n='test'+crypto.randomUUID().replace(/-/g,'');localStorage.setItem(k,n);return n}catch{return 'test'+crypto.randomUUID().replace(/-/g,'')}}
 type Kin=FamilyRow&{email:string};
 /** The profiles this account may see, once per classroom (the timer looks every minute). */
 const kin=new Map<string,Promise<Kin[]>>();
@@ -113,7 +118,13 @@ function LiveRoom({studentId,lessonParam,asParam,panel,canvasOnly}:{studentId:st
  const [kids,setKids]=useState<{id:string;name:string}[]>([]);const carry=useRef('');const direct=useRef('');
  const prefsReady=useClassroomPrefs(); // v74: personal video settings per account and role
   useEffect(()=>{if(!user)return;let cancelled=false;setRoom(null);setReady(false);setError('');setKids([]);void(async()=>{
-  const db=supabase()!;const r=await db.from('students').select('id,teacher_id,user_id,name,email,subject,notes,goals,homework,history,level,lesson_language,about,room_code').eq('id',studentId).maybeSingle();
+  const db=supabase()!;const goRoom={list:()=>roomRows(user.id),open:(id:string)=>canvasOnly?router.push('/klaslokaal/live?student='+encodeURIComponent(id)+'&modus=canvas'):goKid(id)};
+  if(studentId===TEST_ROOM){
+   if(!canTeach){setError(t("Geen toegang tot dit klaslokaal."));return}
+   const name=t('Testlokaal'),b=createTestBridge(db,name);b.rooms=goRoom;b.uiLang=getLang();b.teacherName=String(user.user_metadata?.full_name||'').trim()||String(user.email||'').split('@')[0];
+   b.ui={setLang:(l:string)=>{if(isLang(l))setLangRef.current(l)},back:()=>router.push('/'),dashboard:()=>router.push('/'),assistant:()=>setAssistOpen(true)};window.teachyBridge=b;
+   setLessonRef(null);direct.current=carry.current;carry.current='';setRoom({student:{id:TEST_ROOM,name,teacher_id:user.id,user_id:null,room_code:testRoom()} as unknown as StudentRecord,as:'teacher'});setReady(true);return}
+  const r=await db.from('students').select('id,teacher_id,user_id,name,email,subject,notes,goals,homework,history,level,lesson_language,about,room_code').eq('id',studentId).maybeSingle();
   if(cancelled)return;
   if(r.error){setError(isMissingMigration(r.error)?t(MIGRATION_HINT):r.error.message);return}
   if(!r.data){setError(t("Deze les bestaat niet of je hebt er geen toegang toe."));return}
@@ -133,7 +144,7 @@ function LiveRoom({studentId,lessonParam,asParam,panel,canvasOnly}:{studentId:st
   window.teachyBridge.teacherName=as==='teacher'?(String(user.user_metadata?.full_name||'').trim()||String(user.email||'').split('@')[0]):(studentLinks.find(x=>x.id===s.id)?.teacher_name||'');
   {const tb=window.teachyBridge as unknown as {lessonStartsAt?:string|null;lessonEndsAt?:string|null};tb.lessonStartsAt=lesson?.starts_at||null;tb.lessonEndsAt=lesson?.ends_at||null;}
   window.teachyBridge.ui={setLang:(l:string)=>{if(isLang(l))setLangRef.current(l)},back:()=>router.push(as==='teacher'?'/leerlingen?student='+s.id:'/mijn-profiel?student='+s.id),dashboard:()=>router.push('/'),privateNotes:as==='teacher'?()=>setPrivOpen(o=>!o):undefined,assistant:()=>setAssistOpen(true),games:()=>frameCall('__klasTab','games','user')};
-  if(as==='teacher')try{localStorage.setItem('teachy-last-room',s.id)}catch{/* private mode */}   // v115: the top-right Klaslokaal button opens this room next time
+  if(as==='teacher')window.teachyBridge.rooms=goRoom;
   direct.current=carry.current;carry.current='';setRoom({student:s,as});setReady(true);
   // v131: brothers/sisters on the same account: one click to the other one
   if(as==='teacher'&&!canvasOnly&&s.user_id){const k=await db.from('students').select('id,name,teacher_id,curriculum_subject,subject,lesson_language').eq('teacher_id',user.id).eq('user_id',s.user_id).is('archived_at',null);
@@ -142,7 +153,7 @@ function LiveRoom({studentId,lessonParam,asParam,panel,canvasOnly}:{studentId:st
  })();return()=>{cancelled=true}},[studentId,lessonParam,asParam,user?.id,canTeach,mode,router]);
  useEffect(()=>()=>{delete window.teachyBridge},[]);
  // v131: the teacher in the lesson tells where; the family's own screen follows to the same child, camera and microphone as they were
- const goKid=useCallback((id:string)=>{try{const d=frameDoc();const off=(b:string)=>!!d?.getElementById(b)?.classList.contains('off');carry.current=d?.getElementById('leaveBtn')?.hidden===false?`&direct=1${off('camBtn')?'&cam=0':''}${off('micBtn')?'&mic=0':''}`:''}catch{carry.current=''}router.push('/klaslokaal/live?student='+id)},[router]);
+ const goKid=useCallback((id:string)=>{try{const d=frameDoc();const off=(b:string)=>!!d?.getElementById(b)?.classList.contains('off');carry.current=d?.getElementById('leaveBtn')?.hidden===false?`&direct=1${off('camBtn')?'&cam=0':''}${off('micBtn')?'&mic=0':''}`:''}catch{carry.current=''}router.push(id===TEST_ROOM?'/klaslokaal/live':'/klaslokaal/live?student='+encodeURIComponent(id))},[router]);
  const roomId=room?.student.id,roomAs=room?.as,sharedAccount=!!studentLinks.find(l=>l.id===roomId)?.child;
  useEffect(()=>{if(!ready||!roomId||canvasOnly)return;const db=supabase()!;
   if(roomAs==='teacher'){if(kids.length<2)return;let last=0;const here=()=>{if(frameDoc()?.getElementById('leaveBtn')?.hidden!==false||Date.now()-last<40e3)return;last=Date.now();void db.rpc('room_here',{p_student:roomId}).then(()=>{},()=>{})};const i=setInterval(here,1000);return()=>clearInterval(i)}
@@ -150,7 +161,7 @@ function LiveRoom({studentId,lessonParam,asParam,panel,canvasOnly}:{studentId:st
  },[ready,roomId,roomAs,kids,sharedAccount,canvasOnly,goKid]);
  // the classroom shows the two names next to each other in its top bar
  useEffect(()=>{if(!ready||kids.length<2)return;const f=document.querySelector('iframe.live-frame') as HTMLIFrameElement|null;try{(f?.contentWindow as unknown as {__klasKids?:(k:{id:string;name:string}[],go:(id:string)=>void)=>void}|null)?.__klasKids?.(kids,goKid)}catch{/* next load */}},[ready,kids,frameLoads,goKid]);
- useEffect(()=>{if(!ready||!room)return;const i=setInterval(()=>{const tb=window.teachyBridge as unknown as {lessonStartsAt?:string|null;lessonEndsAt?:string|null}|undefined;if(!tb)return;void findLesson(supabase()!,room.student.id,lessonParam).then(l=>{if(l&&window.teachyBridge){tb.lessonStartsAt=l.starts_at;tb.lessonEndsAt=l.ends_at||null}})},60000);return()=>clearInterval(i)},[ready,room,lessonParam]);
+ useEffect(()=>{if(!ready||!room||room.student.id===TEST_ROOM)return;const i=setInterval(()=>{const tb=window.teachyBridge as unknown as {lessonStartsAt?:string|null;lessonEndsAt?:string|null}|undefined;if(!tb)return;void findLesson(supabase()!,room.student.id,lessonParam).then(l=>{if(l&&window.teachyBridge){tb.lessonStartsAt=l.starts_at;tb.lessonEndsAt=l.ends_at||null}})},60000);return()=>clearInterval(i)},[ready,room,lessonParam]);
  // v36: mount point for the games inside the classroom's work panel (re-attached after every classroom reload)
  useEffect(()=>{if(!ready)return;let stop=false;setGamesHost(null);const attach=()=>{if(stop)return;const el=(document.querySelector('iframe.live-frame') as HTMLIFrameElement|null)?.contentDocument?.getElementById('gamesHost');if(!el){setTimeout(attach,400);return}
   const fd=el.ownerDocument;if(!fd.querySelector('style[data-app-fonts]')){const fs=fd.createElement('style');fs.setAttribute('data-app-fonts','');fs.textContent=fontFaces();fd.head.appendChild(fs)}
@@ -177,12 +188,13 @@ function LiveRoom({studentId,lessonParam,asParam,panel,canvasOnly}:{studentId:st
    {prefsReady&&<iframe key={s.id+room.as+(canvasOnly?'-cv':'')} title={t("Klaslokaal ")+s.name} src={src} allow="camera; microphone; display-capture; fullscreen; autoplay" className="live-frame" onLoad={()=>setFrameLoads(n=>n+1)}/>}
    {/* v68: the lesson topics (add, remove, mark as covered, observation) in the teacher's existing side panel */}
    {privOpen&&room.as==='teacher'&&<aside className="live-private"><button className="iconbtn" aria-label={t("Sluiten")} onClick={()=>setPrivOpen(false)}><X size={16}/></button><LessonTopics studentId={s.id} lessonId={lessonRef?.id||null} lessonDate={lessonRef?.day||new Date().toLocaleDateString('en-CA')}/><PrivateNotes studentId={s.id}/></aside>}
-   {assistOpen&&<div className="live-assistant"><AssistantPanel studentId={s.id} onClose={()=>setAssistOpen(false)}/></div>}
+   {assistOpen&&<div className="live-assistant"><AssistantPanel studentId={s.id===TEST_ROOM?null:s.id} onClose={()=>setAssistOpen(false)}/></div>}
    {/* always mounted: receives the game state even while closed (the student's panel opens when a game starts) */}
-   <GamesPanel studentId={s.id} role={room.as} open={gamesOpen||!!gamesHost} mount={gamesHost} onOpen={()=>{if(gamesHost)frameCall('__klasTab','games','content');else setGamesOpen(true)}} onClose={()=>{if(gamesHost)frameCall('__klasToggle','games',false);else setGamesOpen(false)}}/>
+   {s.id!==TEST_ROOM&&<GamesPanel studentId={s.id} role={room.as} open={gamesOpen||!!gamesHost} mount={gamesHost} onOpen={()=>{if(gamesHost)frameCall('__klasTab','games','content');else setGamesOpen(true)}} onClose={()=>{if(gamesHost)frameCall('__klasToggle','games',false);else setGamesOpen(false)}}/>}
   </div>
  </main>;
 }
 
-function Live(){const studentId=useQueryParam('student');const lesson=useQueryParam('lesson');const als=useQueryParam('als');const panel=useQueryParam('paneel');const modus=useQueryParam('modus');/* v101: ?modus=canvas = only the Canvas, no lesson (teacher) */return studentId?<LiveRoom studentId={studentId} lessonParam={lesson} asParam={als} panel={panel} canvasOnly={modus==='canvas'}/>:<Picker/>}
+/** v249 (owner): a teacher who opens the classroom comes in the test classroom and picks the student at the top left. */
+function Live(){const {mode,canTeach}=useAuth();const studentId=useQueryParam('student')||(mode==='teacher'&&canTeach?TEST_ROOM:null);const lesson=useQueryParam('lesson');const als=useQueryParam('als');const panel=useQueryParam('paneel');const modus=useQueryParam('modus');/* v101: ?modus=canvas = only the Canvas, no lesson (teacher) */return studentId?<LiveRoom studentId={studentId} lessonParam={lesson} asParam={als} panel={panel} canvasOnly={modus==='canvas'}/>:<Picker/>}
 export default function LivePage(){return <Suspense fallback={<div className="live-page"><div className="loader"/></div>}><Live/></Suspense>}

@@ -694,4 +694,12 @@ window.KLAS_I18N = {
 "Camera uitzetten":["Turn the camera off","Desligar a câmera","Apagar la cámara","Couper la caméra","Kamera ausschalten"],
 "Camera aanzetten":["Turn the camera on","Ligar a câmera","Encender la cámara","Activer la caméra","Kamera einschalten"],
 "Mijn eigen beeld tonen":["Show my own picture","Mostrar minha própria imagem","Mostrar mi propia imagen","Afficher ma propre image","Mein eigenes Bild anzeigen"],
-"Er zijn nog geen slides":["There are no slides yet","Ainda não há slides","Todavía no hay diapositivas","Il n’y a pas encore de diapositives","Es gibt noch keine Folien"]};
+"Er zijn nog geen slides":["There are no slides yet","Ainda não há slides","Todavía no hay diapositivas","Il n’y a pas encore de diapositives","Es gibt noch keine Folien"],
+"Andere leerling kiezen":["Choose another student", "Escolher outro aluno", "Elegir otro alumno", "Choisir un autre élève", "Anderen Schüler wählen"],
+"Zoek een leerling":["Search for a student", "Buscar um aluno", "Buscar un alumno", "Chercher un élève", "Schüler suchen"],
+"Testlokaal":["Test classroom", "Sala de teste", "Aula de prueba", "Salle de test", "Testraum"],
+"Zonder leerling, er wordt niets bewaard":["Without a student, nothing is saved", "Sem aluno, nada é salvo", "Sin alumno, no se guarda nada", "Sans élève, rien n’est enregistré", "Ohne Schüler, nichts wird gespeichert"],
+"Leerlingen laden...":["Loading students...", "Carregando alunos...", "Cargando alumnos...", "Chargement des élèves...", "Schüler werden geladen..."],
+"De leerlingen konden niet laden.":["The students could not be loaded.", "Não foi possível carregar os alunos.", "No se pudieron cargar los alumnos.", "Impossible de charger les élèves.", "Die Schüler konnten nicht geladen werden."],
+"Geen leerling gevonden":["No student found", "Nenhum aluno encontrado", "No se encontró ningún alumno", "Aucun élève trouvé", "Kein Schüler gefunden"],
+"Dit is je testlokaal. Kies linksboven een leerling voor een les.":["This is your test classroom. Choose a student at the top left for a lesson.", "Esta é a sua sala de teste. Escolha um aluno no canto superior esquerdo para uma aula.", "Esta es tu aula de prueba. Elige un alumno arriba a la izquierda para una clase.", "Ceci est votre salle de test. Choisissez un élève en haut à gauche pour un cours.", "Das ist dein Testraum. Wähle oben links einen Schüler für eine Stunde."]};

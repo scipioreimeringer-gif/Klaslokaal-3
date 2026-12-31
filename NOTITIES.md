@@ -782,3 +782,10 @@ Wens eigenaar: meldingen voor een les die eraan komt, om een les te plannen en v
 
 - Het logo hield het laden niet op, maar bleef staan voor een pagina die er al was: in de app minstens 1,3 seconde, en overal tot 1,5 seconde voor de cijfers. De vaste tijd is weg en het wachten op cijfers is hooguit 0,3 seconde (`components/Splash.tsx`). Cijfers die later komen, vullen zich in op de pagina zelf.
 - De beweging van het logo en het verdwijnen zijn korter. Geen SQL en geen AI. De iPhone-app heeft een nieuwe build nodig.
+
+## v249 — Testlokaal, leerling kiezen linksboven en een mooiere balk (wens eigenaar 31 december 2026)
+
+- De knop "Klaslokaal" van de docent opent niet meer het lokaal van de laatste leerling, maar het **testlokaal** (`/klaslokaal/live` zonder leerling). Camera, microfoon, canvas, bord, bestanden en scherm delen werken er. Er is geen leerling, dus er wordt niets in de database gelezen of bewaard en niemand kan binnenkomen (`createTestBridge` in `lib/classroomBridge.ts`). Opnemen, notities, AI, spelletjes en de leerlinglink staan daar uit. "Les starten" bij een leerling of in de agenda opent nog steeds meteen dat lokaal. Voor een leerling verandert er niets.
+- Linksboven in elk klaslokaal is de naam een knop met de lijst van leerlingen: testlokaal bovenaan, dan wie het eerst les heeft. Vanaf 8 leerlingen met een zoekveld. Wie al in de les was, gaat meteen mee naar het andere lokaal; een camera of microfoon die uit stond, blijft uit. Is er een leerling verbonden, dan vraagt het klaslokaal eerst of je wilt wisselen.
+- De balk onderaan bestaat uit drie witte blokken met gekleurde iconen. Alleen opmaak (blok v249 in `public/legacy/index.html`); het kleine telefoonscherm van de leerling (`body.sp`) is niet veranderd. Op smallere schermen vallen de woorden bij de iconen weg.
+- Geen SQL en geen AI. Test: `tests/unit/v249.test.mjs`, `tests/db/bridge.test.mjs`, en docent en leerling in twee browservensters met nagemaakte camera's. De iPhone-app heeft een nieuwe build nodig.

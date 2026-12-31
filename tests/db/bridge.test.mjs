@@ -17,7 +17,7 @@ execFileSync(process.execPath, [path.join(root, 'node_modules', 'typescript', 'b
   'lib/classroomMapping.ts', 'lib/classroomBridge.ts', 'lib/data.ts',
   '--outDir', out, '--module', 'commonjs', '--target', 'es2020', '--skipLibCheck', '--esModuleInterop', '--strict', '--rewriteRelativeImportExtensions'], {cwd: root, stdio: 'inherit'});
 const require = createRequire(import.meta.url);
-const {createTeacherBridge, createStudentBridge} = require(path.join(out, 'classroomBridge.js'));
+const {createTeacherBridge, createStudentBridge, createTestBridge, TEST_ROOM} = require(path.join(out, 'classroomBridge.js'));
 const {loadStudentBundle} = require(path.join(out, 'data.js'));
 
 let passes = 0, failures = 0;
@@ -117,6 +117,13 @@ ok(s2onA.lessons.length === 0 && s2onA.state === null && s2onA.recordings.length
 const sBr = createStudentBridge(fakeSupabase(pg, S1), {studentId: A, studentName: 'Student A'});
 let refused = false; try { await sBr.put('board:' + A, {}); } catch { refused = true; }
 ok(refused && (await sBr.get('board:' + A)) === null, 'student-side classroom never writes storage');
+
+console.log('\n=== Test classroom (v249) ===');
+const never = new Proxy({}, {get: (_, k) => { throw new Error('database used: ' + String(k)); }});
+const tb = createTestBridge(never, 'Testlokaal'), tn = await tb.get('notes');
+ok(tb.test && tn.sel === TEST_ROOM && tn.students.length === 1 && tn.students[0].id === TEST_ROOM, 'only its own made-up student: otherwise the classroom opens the first real one and saves there');
+await tb.put('notes', tn); await tb.put('canvas:' + TEST_ROOM, {pages: []}); await tb.put('board:' + A, {list: []});
+ok(await tb.get('canvas:' + TEST_ROOM) === null && (await tb.uploadRecording(new Blob(['x']), {})).ok === false && !tb.presence && !tb.words && !tb.uploadCanvasImage, 'nothing is read, stored, uploaded or counted as a lesson');
 
 console.log('\n=== Recording upload ===');
 const meta = {durationSeconds: 61.4, teacherConsentAt: new Date().toISOString(), studentConsentAt: new Date().toISOString()};

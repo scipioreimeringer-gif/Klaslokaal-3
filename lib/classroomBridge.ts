@@ -48,6 +48,10 @@ export type TeachyBridge = {
   /** Why there is (no) TURN: ok, missing, invalid, no_turn, http_401/403/404/500, error. Never contains credentials. */
   iceStatus?(): string;
   switchStudent(id: string): void;
+  /** v249 teacher only: the student menu at the top left. open() goes to the classroom of that student (or TEST_ROOM). */
+  rooms?: {list(): Promise<RoomRow[]>; open(id: string): void};
+  /** v249: the test classroom: nobody else can come in and nothing is stored. */
+  test?: boolean;
   /** v58: lessonDate / lessonId are fixed when the recording STARTS (a recording saved later, e.g. after the tab was
    *  closed, keeps its own lesson); without them: today and the lesson of this classroom session. */
   uploadRecording(blob: Blob, meta: {durationSeconds: number; teacherConsentAt: string; studentConsentAt: string; aiTeacherAt?: string | null; aiStudentAt?: string | null; lessonDate?: string | null; lessonId?: string | null; /** v200: the file holds only the student's microphone */ studentOnly?: boolean}, tracks?: RecordingTracks): Promise<{ok: boolean; error?: string; analysis?: string}>;
@@ -73,6 +77,9 @@ export type TeachyBridge = {
   /** Photo of the other participant (signed URL or Google photo), shown in the classroom top bar. */
   peerAvatar?: string;
 };
+/** v249: a row of the student menu at the top left of the classroom (teacher). id TEST_ROOM = the test classroom. */
+export type RoomRow = {id: string; name: string; sub: string; next: string};
+export const TEST_ROOM = 'test';
 export type RecordingTracks = {teacher?: Blob | null; student?: Blob | null};
 export type TranslateResult = {translation: string; expression: string | null; expression_translation: string | null; note: string; target: string};
 
@@ -158,6 +165,8 @@ function fetchIceServers(db: SupabaseClient, studentId: string) {
   })().catch(() => { icePromise = null; iceStatusValue = 'error'; return []; });
   return icePromise;
 }
+async function libraryList(db: SupabaseClient) { const r = await loadLibrary(db); if (r.error && !r.missing) throw new Error(r.error); return r.rows.filter(i => i.pdf_path).map(i => ({id: i.id, subject: i.subject, level: i.level, no: i.lesson_no, title: i.title, path: i.pdf_path!, topic: i.shared ? topicInfo(topicOfLesson(i.subject, i.level, i.lesson_no))?.titles[getLang()] || '' : ''})); }
+async function libraryPdf(db: SupabaseClient, path: string) { const r = await db.storage.from('library').download(path); return r.error ? null : r.data; }
 export function createTeacherBridge(db: SupabaseClient, opts: {teacherId: string; userId: string; studentId: string; studentName: string; lessonId?: string | null; lessonStartsAt?: string | null; onSwitch: (id: string) => void}): TeachyBridge {
   let snap: Record<string, string> = {};
   let allowed = new Set<string>();
@@ -288,9 +297,9 @@ export function createTeacherBridge(db: SupabaseClient, opts: {teacherId: string
     },
     translate: translator(db),
     ...canvasImages(db, opts.studentId),
-    library: async () => { const r = await loadLibrary(db); if (r.error && !r.missing) throw new Error(r.error); return r.rows.filter(i => i.pdf_path).map(i => ({id: i.id, subject: i.subject, level: i.level, no: i.lesson_no, title: i.title, path: i.pdf_path!, topic: i.shared ? topicInfo(topicOfLesson(i.subject, i.level, i.lesson_no))?.titles[getLang()] || '' : ''})); },
+    library: () => libraryList(db),
     libraryStart: async () => { const r = await db.from('students').select('*').eq('id', opts.studentId).maybeSingle(); const s = r.data as Parameters<typeof subjectOf>[0] & {level?: string | null} | null; return s ? {subject: subjectOf(s), level: s.level || 'A1'} : null; },
-    libraryPdf: async path => { const r = await db.storage.from('library').download(path); return r.error ? null : r.data; },
+    libraryPdf: path => libraryPdf(db, path),
     tidy: blocks => postJson(db, '/api/ai/tidy', {studentId: opts.studentId, blocks}),
     words: wordBoard(db, {studentId: opts.studentId, lessonId: opts.lessonId || null, ui: getLang, today: localDate,
       subject: () => (subject ||= (async () => { const r = await db.from('students').select('*').eq('id', opts.studentId).maybeSingle(); if (r.error || !r.data) { subject = null; return 'nl'; } return subjectOf(r.data as Parameters<typeof subjectOf>[0]); })())}),
@@ -322,6 +331,24 @@ export function createTeacherBridge(db: SupabaseClient, opts: {teacherId: string
       await saveNotes(current);
       return `${lessonsAdded} lessen, ${boards} whiteboards en ${canvases} canvassen geïmporteerd.` + (skipped ? ` ${skipped} leerling(en) uit de back-up niet herkend en overgeslagen.` : '');
     },
+  };
+}
+
+/**
+ * v249: the test classroom. The classroom page expects a student, so it gets one that only exists here: no student, board,
+ * canvas, recording or lesson is read from or written to the database, and nobody gets the link.
+ */
+export function createTestBridge(db: SupabaseClient, name: string): TeachyBridge {
+  const only = async () => { throw new Error(t('Dit kan niet in het testlokaal')); };
+  return {
+    version: 1, role: 'teacher', test: true, studentId: TEST_ROOM, studentName: name, liveUrl: siteOrigin() + '/klaslokaal/live',
+    async get(key) { return parseKey(key)?.kind === 'notes' ? {students: [{id: TEST_ROOM, name, level: '', goal: '', about: '', lessonLanguage: 'nl'}], lessons: {}, sel: TEST_ROOM} : null; },
+    async put() { /* nothing is stored */ },
+    async token(force?: boolean) { return freshToken(db, !!force); },
+    iceServers: async () => [], iceStatus: () => 'ok',
+    switchStudent() {}, uploadRecording: async () => ({ok: false, error: t('Dit kan niet in het testlokaal')}),
+    library: async () => libraryList(db), libraryPdf: path => libraryPdf(db, path),
+    translate: translator(db), tidy: only, previewImport: async () => [], importBackup: only,
   };
 }
 
