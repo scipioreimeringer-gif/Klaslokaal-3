@@ -6,7 +6,7 @@ import {relations} from './db';
 test('student navigation: exactly the main items, no separate Taken', async ({page}) => {
   await page.goto('/');
   const nav = page.locator('aside .navlinks a');
-  for (const l of ['Overzicht', 'Oefenen', 'Voortgang', 'Agenda', 'Klaslokaal']) await expect(nav.filter({hasText: l}).first()).toBeVisible();
+  for (const l of ['Dashboard', 'Oefenen', 'Voortgang', 'Agenda', 'Klaslokaal']) await expect(nav.filter({hasText: l}).first()).toBeVisible();
   for (const l of ['Taken', 'Huiswerk', 'Mijn lessen']) await expect(nav.filter({hasText: l})).toHaveCount(0);
   // v231: the lessons are in the agenda; v173: teachers and payments have their own page
   for (const l of ['Mijn docenten', 'Betalingen', 'Instellingen']) await expect(nav.filter({hasText: l}).first()).toBeVisible();
