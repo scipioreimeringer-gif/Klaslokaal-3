@@ -121,6 +121,12 @@ export function planningError(msg: string) {
   const na = msg.match(/NOT_AVAILABLE\s+(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2})/);
   if (na) return t('Je docent is op {0} niet beschikbaar.', `${fmtDay(na[1], {weekday: 'short', day: 'numeric', month: 'short'})} ${na[2]}`);
   if (/NO_AVAILABILITY/.test(msg)) return t('Je docent heeft nog geen beschikbaarheid ingesteld.');
+  // v249: proposals
+  if (/NO_CREDIT/.test(msg)) return t('Je hebt niet genoeg betaalde lessen over. Stuur een voorstel.');
+  if (/REQUEST_TWICE/.test(msg)) return t('Je hebt dit moment al voorgesteld.');
+  if (/REQUEST_LIMIT/.test(msg)) return t('Je hebt al 10 open voorstellen. Wacht op antwoord of trek er een in.');
+  if (/REQUEST_GONE/.test(msg)) return t('Dit voorstel is al beantwoord of ingetrokken.');
+  if (/REQUEST_PAST/.test(msg)) return t('Dit moment is al voorbij.');
   if (/TOO_SOON/.test(msg)) return t('Boek minstens een uur van tevoren.');
   if (/Invalid time zone/.test(msg)) return t('Ongeldige tijdzone.');
   if (/Invalid duration/.test(msg)) return t('Kies een lesduur tussen 10 minuten en 8 uur.');

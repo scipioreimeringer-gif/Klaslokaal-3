@@ -1158,6 +1158,9 @@ details.danger-zone>summary h3{font-size:14px;color:var(--ink-2)}
 .avail-slots{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .avail-slot{display:inline-flex;align-items:center;gap:4px}
 .avail-slot .field{width:auto;padding:4px 6px;min-height:0;font-size:13px}
+.book-credit{display:flex;align-items:center;gap:8px;margin:0;padding:10px 12px;border-radius:12px;background:var(--teal-50);font-size:14px;font-weight:600}.book-credit svg{flex-shrink:0}.book-credit.ask{background:#fff4dc}
+.lesson-reqs{margin:0 0 14px}.lesson-reqs h2{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:17px}.lesson-reqs ul{list-style:none;margin:0;padding:0}
+.lesson-reqs li{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line,#e6ecef)}.lesson-reqs li .grow{flex:1 1 190px;min-width:0}.lesson-reqs li b,.lesson-reqs li small{display:block}.lesson-reqs li.declined{opacity:.7}
 .slot-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:6px}
 .slot{border:1px solid #bfe5dc;background:#fff;border-radius:10px;padding:8px 0;font:inherit;font-weight:650;cursor:pointer}
 .slot:hover{background:var(--teal-50)}.slot.on{background:var(--teal-500);border-color:var(--teal-500);color:#fff}
@@ -2053,7 +2056,7 @@ html:has(.pub){scroll-behavior:smooth}
 .agenda-item.can-drag:active{cursor:grabbing}
 .agenda-item.dragging{opacity:.45}
 .agenda-day.drop{border-color:var(--teal-500);background:var(--teal-100);box-shadow:inset 0 0 0 2px var(--teal-500)}
-.agenda-moved{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:10px;max-width:min(560px,calc(100vw - 24px));background:#fff;border:1px solid var(--line);border-left:4px solid var(--teal-500);border-radius:12px;padding:10px 12px;box-shadow:0 8px 28px rgba(10,50,60,.18);font-size:14px}
+.agenda-moved{position:fixed;width:max-content;left:50%;bottom:24px;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:10px;max-width:min(560px,calc(100vw - 24px));background:#fff;border:1px solid var(--line);border-left:4px solid var(--teal-500);border-radius:12px;padding:10px 12px;box-shadow:0 8px 28px rgba(10,50,60,.18);font-size:14px}
 
 /* v111: calmer agenda — one sheet with hairlines, the person's name first, today as a filled dot */
 .agenda-bar{margin-bottom:14px}.agenda-bar .chipbar{margin:0;gap:2px;padding:3px;border-radius:12px;background:#e3f0ed}

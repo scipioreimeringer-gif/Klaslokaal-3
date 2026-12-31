@@ -16,6 +16,7 @@ export type TeacherInput = {
   upcomingLessons: {student_id: string; starts_at: string; status: string}[];          // next 14 days
   submissions: {id: string; assignment_id: string; title: string; student_id: string; submitted_at: string; feedback_published_at: string | null}[];
   failedReports: {id: string; student_id: string; lesson_date: string}[];
+  /* v249 (optional) */ requests?: {id: string; student_id: string; starts_at: string}[];
   /* v61 payments (optional) */ payments?: {id: string; student_id: string; ends_at: string; payment_status: string | null}[];
   packages?: {id: string; student_id: string; remaining: number; mode?: string | null; newest: boolean}[];
 };
@@ -40,6 +41,8 @@ export function teacherTasks(d: TeacherInput, now: number, tz: string): Task[] {
       priority: waited > 2 * DAY ? 'high' : 'normal', due: null, made: s.submitted_at,   // v243: no deadline of our own (it said 26 December for homework of 23 December)
       href: `/leerlingen?student=${enc(s.student_id)}&tab=huiswerk&werk=homework:${enc(s.assignment_id)}`, action: 'Nakijken', done: false, studentId: s.student_id});
   }
+  for (const r of d.requests || []) if (Date.parse(r.starts_at) > now) out.push({key: 'request:' + r.id, source: 'auto', role: 'teacher', title: 'Lesvoorstel van {0} beantwoorden', arg: name(r.student_id), priority: 'high', due: null,
+    href: '/agenda?voorstel=' + enc(r.id), action: 'Bekijken', done: false, studentId: r.student_id});
   for (const a of d.failedReports) out.push({key: 'report:' + a.id, source: 'auto', role: 'teacher', title: 'AI-lesverslag mislukt', detail: `${name(a.student_id)} · ${a.lesson_date}`,
     priority: 'normal', due: null, href: `/leerlingen?student=${enc(a.student_id)}&tab=analyses`, action: 'Bekijken', done: false, studentId: a.student_id});
   // active students (with an account) without a planned lesson in the next 14 days — once per week
