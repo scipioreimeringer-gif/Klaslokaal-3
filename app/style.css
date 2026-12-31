@@ -3205,7 +3205,7 @@ html.oef-keys :is(.is-focus .route,.start){top:var(--oef-t,0);bottom:auto;height
 
 /* v238: the opening screen. The logo stands exactly where the iPhone draws it (LaunchScreen.storyboard: 112 points, in the middle, #DDF4EF) */
 .splash{display:none}
-html:is(.in-app,.has-session) .splash{display:block;position:fixed;inset:0;z-index:1000;background:#ddf4ef;transition:opacity .36s ease}
+html:is(.in-app,.has-session) .splash{display:block;position:fixed;inset:0;z-index:1000;background:#ddf4ef;transition:opacity .2s ease}
 .splash:before{content:"";position:absolute;inset:0;background:radial-gradient(75% 42% at 50% 46%,#fff 0,rgba(255,255,255,0) 100%)}
 .splash-logo,.splash-name,.splash-wait{position:absolute;left:0;right:0;top:50%;text-align:center}
 .splash-logo{height:112px;margin-top:-56px}.splash-logo svg{display:block;margin:auto}
@@ -3213,12 +3213,12 @@ html:is(.in-app,.has-session) .splash{display:block;position:fixed;inset:0;z-ind
 .splash-wait{display:flex;justify-content:center;gap:7px;margin-top:118px}.splash-wait i{width:7px;height:7px;border-radius:9px;background:#0b7a72;opacity:.25}
 .splash.out{opacity:0;pointer-events:none}
 @media(prefers-reduced-motion:no-preference){
- .splash:before{animation:fade .5s ease both}
- .splash-logo{animation:spUp .6s .12s cubic-bezier(.3,1.3,.5,1) both}@keyframes spUp{from{transform:none}to{transform:translateY(-22px)}}
- .splash-name{animation:spName .5s .3s ease-out both}@keyframes spName{from{opacity:0;transform:translateY(12px)}}
- .splash-dot{animation:spDot .6s .55s ease-in-out}.splash-dot.two{animation-delay:.66s}@keyframes spDot{40%{transform:translateY(-34px)}75%{transform:translateY(6px)}}
+ .splash:before{animation:fade .3s ease both}
+ .splash-logo{animation:spUp .35s cubic-bezier(.3,1.3,.5,1) both}@keyframes spUp{from{transform:none}to{transform:translateY(-22px)}}
+ .splash-name{animation:spName .3s .08s ease-out both}@keyframes spName{from{opacity:0;transform:translateY(12px)}}
+ .splash-dot{animation:spDot .5s .3s ease-in-out}.splash-dot.two{animation-delay:.38s}@keyframes spDot{40%{transform:translateY(-34px)}75%{transform:translateY(6px)}}
  /* only when it takes long */
- .splash-wait{animation:fade .4s 1.7s ease both}.splash-wait i{animation:spWait 1.1s ease-in-out infinite}.splash-wait i:nth-child(2){animation-delay:.14s}.splash-wait i:nth-child(3){animation-delay:.28s}@keyframes spWait{40%{opacity:1}}
+ .splash-wait{animation:fade .3s .9s ease both}.splash-wait i{animation:spWait 1.1s ease-in-out infinite}.splash-wait i:nth-child(2){animation-delay:.14s}.splash-wait i:nth-child(3){animation-delay:.28s}@keyframes spWait{40%{opacity:1}}
 }
 /* under the opening screen the old waiting pictures stay empty, so it fades into the page and not into another spinner */
 html:is(.in-app,.has-session) :is(.auth-wrap:has(>.loader),.lp-wait){background:radial-gradient(75% 42% at 50% 46%,#fff 0,rgba(255,255,255,0) 100%),#ddf4ef}
