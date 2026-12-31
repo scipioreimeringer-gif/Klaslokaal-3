@@ -8,7 +8,7 @@ import {NL_WORDS} from './bankNlWords.ts';
 import {ptWordExercise, PT_WORDS} from './bankPt.ts';
 import type {Exercise} from './check.ts';
 import {pickDaily} from './daily.ts';
-import {fixedWord, type FixedLang, type WordRow} from './fixed.ts';
+import {fixedWord, looseAnswers, type FixedLang, type WordRow} from './fixed.ts';
 import {FIXED_LANGS} from './langs.ts';
 import {bankLevel} from './levelWords.ts';
 import {hash, type Combo, type Wrong} from './plan.ts';
@@ -24,7 +24,9 @@ const DAY = 864e5, minus = (day: string, n: number) => new Date(Date.parse(day) 
 export type OwnWord = {id: string; term: string; translation: string; status?: string | null; source?: string | null; pos?: string | null; created_at?: string | null};
 
 /* ---- one exercise for a word ---- */
-const NL: FixedLang = {lang: 'nl', rules: {}, rows: [], words: NL_WORDS, approved: NL_WORDS.map(b => b.nr), verb: () => '', names: {}, allows: () => false, same: () => [], forms: () => [], slips: () => [], small: /^(de|het|een) /, common: new Set()};
+/** v248: words with the same meaning that fit the same sentence. With another first letter than the one on the screen: "Goede zin, maar …". */
+const SAME_NL: Record<string, string[]> = {televisie: ['tv'], boterham: ['broodje'], blad: ['blaadje'], moeder: ['mama'], vader: ['papa'], oma: ['grootmoeder'], opa: ['grootvader'], patat: ['friet'], koelkast: ['ijskast'], bruiloft: ['trouwerij'], gemeentehuis: ['stadhuis'], verjaardagsfeest: ['verjaardagsfeestje', 'verjaardag'], lang: ['groot'], sollicitatiegesprek: ['gesprek'], kassabon: ['bon']};
+const NL: FixedLang = {lang: 'nl', rules: {}, rows: [], words: NL_WORDS, approved: NL_WORDS.map(b => b.nr), verb: () => '', names: {}, allows: () => false, same: w => SAME_NL[w] || [], forms: () => [], slips: () => [], small: /^(de|het|een) /, common: new Set()};
 const LEAD: Record<string, string> = {nl: 'In het Nederlands: ___', pt: 'Em português: ___', en: 'In English: ___', es: 'En español: ___', de: 'Auf Deutsch: ___', fr: 'En français\u00a0: ___'};
 const rowsOf = (lang: string): WordRow[] => (lang === 'nl' ? NL_WORDS : FIXED_LANGS[lang] ? FIXED_LANGS[lang].words.filter(b => FIXED_LANGS[lang].approved.includes(b.nr)) : []);
 /** The word itself, without the article: "de kaas" is asked as "kaas". */
@@ -47,7 +49,7 @@ export function wordExercise(lang: string, w: OwnWord): Exercise | null {
   }
   const word = core(w.term);
   if (!LEAD[lang] || !meaning || word.length > 40 || word.split(' ').length > 5 || /[/;,()[\]…]|\.\.|\d/.test(word)) return null;
-  return {vocab_id: w.id, term: w.term.slice(0, 200), topic: null, form: 'word', variant: 'los-1', sentence: LEAD[lang], instruction: 'Schrijf het woord bij deze betekenis.', cue: meaning, hints: [], options: [], answers: [[word]], forms: [], extra: {meaning, meant: true, first: true, alone: false}, notes: [{k: '{0} = {1}', a: [w.term, translation]}]};
+  return {vocab_id: w.id, term: w.term.slice(0, 200), topic: null, form: 'word', variant: 'los-1', sentence: LEAD[lang], instruction: 'Schrijf het woord bij deze betekenis.', cue: meaning, hints: [], options: [], answers: lang === 'nl' ? looseAnswers(w.term) : [[word]], forms: [], extra: {meaning, meant: true, first: true, alone: false}, notes: [{k: '{0} = {1}', a: [w.term, translation]}]};
 }
 
 /* ---- which words today ---- */

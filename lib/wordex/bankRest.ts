@@ -41,7 +41,7 @@ const ROWS = `401|personal|A1|{ik} kom uit Brazilië.|ik;hij
 433|going|A2|{Gaan} jullie in de zomer kamperen?|gaan
 434|going|A2|Volgend jaar {}.|gaan;we;trouwen
 435|going|A2|Ik {}.|ga;straks;een film;kijken||ga een film kijken straks
-436|going|A2|Mijn dochter {}.|gaat;morgen;haar kamer;opruimen||gaat haar kamer morgen opruimen
+436|going|A2|Mijn dochter {}.|gaat;morgen;haar kamer;opruimen||gaat haar kamer morgen opruimen;gaat haar kamer opruimen morgen
 437|gladly|A1|Ik drink {graag} koffie.|graag;leuk
 438|gladly|A1|Mijn zus leest {graag}.|graag;leuk
 439|gladly|A1|We eten {graag} vis.|graag;leuk
@@ -79,17 +79,17 @@ const ROWS = `401|personal|A1|{ik} kom uit Brazilië.|ik;hij
 471|diminutive|A2|In het dorp is een gezellig {winkeltje}.|winkel
 472|diminutive|A2|Er ligt een {balletje} onder de bank.|bal
 473|placeorder|A2|Ik {}.|ga;morgen;met de trein;naar Utrecht||ga morgen naar Utrecht met de trein;ga met de trein morgen naar Utrecht;ga met de trein naar Utrecht morgen
-474|placeorder|A2|We {}.|fietsen;elke dag;samen;naar school||fietsen samen elke dag naar school
+474|placeorder|A2|We {}.|fietsen;elke dag;samen;naar school||fietsen samen elke dag naar school;fietsen samen naar school elke dag
 475|placeorder|A2|Mijn zus {}.|werkt;op maandag;altijd;thuis||werkt altijd op maandag thuis;werkt altijd thuis op maandag
-476|placeorder|A2|Mijn man {}.|brengt;'s ochtends;de kinderen;naar school||brengt de kinderen 's ochtends naar school
-477|placeorder|A2|We {}.|gaan;in juli;met de auto;naar Spanje||gaan in juli naar Spanje met de auto;gaan met de auto in juli naar Spanje;gaan met de auto naar Spanje in juli
-478|placeorder|A2|De kinderen {}.|spelen;vanmiddag;buiten;in de tuin||spelen vanmiddag in de tuin buiten
+476|placeorder|A2|Mijn man {}.|brengt;'s ochtends;de kinderen;naar school||brengt de kinderen 's ochtends naar school;brengt de kinderen naar school 's ochtends
+477|placeorder|A2|We {}.|gaan;in juli;met de auto;naar Spanje||gaan in juli naar Spanje met de auto;gaan met de auto in juli naar Spanje;gaan met de auto naar Spanje in juli;gaan naar Spanje met de auto in juli;gaan naar Spanje in juli met de auto
+478|placeorder|A2|De kinderen {}.|spelen;vanmiddag;buiten;in de tuin||spelen vanmiddag in de tuin buiten;spelen buiten in de tuin vanmiddag
 479|placeorder|A2|Mijn ouders {}.|komen;zondag;met de bus;naar ons||komen zondag naar ons met de bus
-480|placeorder|A2|Mijn vriendin {}.|zit;elke avond;alleen;op de bank||zit alleen elke avond op de bank;zit elke avond op de bank alleen
+480|placeorder|A2|Mijn vriendin {}.|zit;elke avond;alleen;op de bank||zit alleen elke avond op de bank;zit elke avond op de bank alleen;zit alleen op de bank elke avond
 481|placeorder|B1|Ik {}.|loop;na het eten;snel;naar huis||loop snel na het eten naar huis;loop snel naar huis na het eten
 482|placeorder|B1|Ik {}.|eet;om twaalf uur;met mijn collega's;in de kantine||eet om twaalf uur in de kantine met mijn collega's;eet met mijn collega's om twaalf uur in de kantine;eet met mijn collega's in de kantine om twaalf uur;eet in de kantine met mijn collega's om twaalf uur
-483|placeorder|B1|Mijn collega {}.|gaat;iedere ochtend;op de fiets;naar zijn werk||gaat iedere ochtend naar zijn werk op de fiets;gaat op de fiets iedere ochtend naar zijn werk
-484|placeorder|B1|Mijn broer {}.|vliegt;volgende week;met zijn vriendin;naar Lissabon||vliegt volgende week naar Lissabon met zijn vriendin;vliegt met zijn vriendin volgende week naar Lissabon;vliegt met zijn vriendin naar Lissabon volgende week
+483|placeorder|B1|Mijn collega {}.|gaat;iedere ochtend;op de fiets;naar zijn werk||gaat iedere ochtend naar zijn werk op de fiets;gaat op de fiets iedere ochtend naar zijn werk;gaat op de fiets naar zijn werk iedere ochtend
+484|placeorder|B1|Mijn broer {}.|vliegt;volgende week;met zijn vriendin;naar Lissabon||vliegt volgende week naar Lissabon met zijn vriendin;vliegt met zijn vriendin volgende week naar Lissabon;vliegt met zijn vriendin naar Lissabon volgende week;vliegt naar Lissabon met zijn vriendin volgende week
 485|modalpast|A2|Ik {kon} gisteren niet komen.|kunnen
 486|modalpast|A2|Mijn zus {kon} gisteren haar sleutels niet vinden.|kunnen
 487|modalpast|A2|Ik {moest} gisteren tot acht uur werken.|moeten
@@ -161,7 +161,7 @@ const ROWS = `401|personal|A1|{ik} kom uit Brazilië.|ik;hij
 553|progressive|B1|Ik {}.|ben;een brief;aan het schrijven
 554|progressive|B1|De buren {}.|zijn;de muur;aan het verven
 555|progressive|B1|Mijn zus {}.|zit;een boek;te lezen
-556|progressive|B1|Mijn oma {}.|ligt;op de bank;te slapen
+556|progressive|B1|Mijn oma {}.|ligt;op de bank;te slapen||ligt te slapen op de bank
 557|letting|B1|Ik laat mijn haar {knippen}.|knippen;geknipt;te knippen
 558|letting|B1|We laten de auto {repareren}.|repareren;gerepareerd;te repareren
 559|letting|B1|Ik heb mijn jas laten {maken}.|maken;gemaakt;te maken
@@ -170,7 +170,7 @@ const ROWS = `401|personal|A1|{ik} kom uit Brazilië.|ik;hij
 562|letting|B1|Mijn vader laat zijn ogen {controleren}.|controleren;gecontroleerd;te controleren
 563|letting|B1|{laat} me met rust.|laat;laten|1
 564|letting|B1|{laten} we naar huis gaan.|laten;laat|1
-565|letting|B1|Ik {}.|laat;morgen;mijn fiets;maken||laat mijn fiets morgen maken
+565|letting|B1|Ik {}.|laat;morgen;mijn fiets;maken||laat mijn fiets morgen maken;laat mijn fiets maken morgen
 566|letting|B1|Mijn zus {}.|laat;haar huis;schilderen
 567|letting|B1|We {}.|laten;de kinderen;buiten;spelen
 568|letting|B1|Mijn ouders {}.|laten;een nieuwe keuken;maken
@@ -314,7 +314,7 @@ const ROWS = `401|personal|A1|{ik} kom uit Brazilië.|ik;hij
 706|passivemodal|B2|Vertrouwelijke stukken mogen niet {worden} gedeeld.|worden;hebben;werden
 707|passivemodal|B2|De deur {}.|moet;op slot;worden gedaan||moet op slot gedaan worden
 708|passivemodal|B2|Het pakket {}.|kan;morgen;worden opgehaald||kan morgen opgehaald worden
-709|passivemodal|B2|De fietsen {}.|mogen;hier;niet;worden gezet||mogen hier niet gezet worden
+709|passivemodal|B2|De fietsen {}.|mogen;hier;niet;worden gezet||mogen hier niet gezet worden;mogen niet hier worden gezet;mogen niet hier gezet worden
 710|passivemodal|B2|{men} verwacht dat de rente volgend jaar verder daalt.|men;er;hun|1
 711|passivemodal|B2|Zonder pasje kom {je} het gebouw niet in.|je;er;men|1
 712|passivemodal|B2|In deze sector kent {men} elkaar al jaren.|men;er;jullie|1

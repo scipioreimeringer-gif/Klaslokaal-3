@@ -92,6 +92,13 @@ export function combine(lists: Task[][], dismissed: Iterable<string>): Task[] {
   return [...seen.values()];
 }
 
+/** v244: ticks of this visit that a list, loaded before they were saved, does not know yet. saved = when the save was finished (0 = still busy). */
+export type Marks = Map<string, {done: boolean; saved: number}>;
+export function withMarks(list: Task[], marks: Marks, loadedFrom: number): Task[] {
+  for (const [k, m] of marks) if (m.saved && m.saved < loadedFrom) marks.delete(k);       // this list was read after the save: the database is right
+  return marks.size ? sortTasks(list.map(t => { const m = marks.get(t.key); return m && m.done !== t.done ? {...t, done: m.done} : t; })) : list;
+}
+
 const RANK: Record<Priority, number> = {high: 0, normal: 1, low: 2};
 const when = (t: Task) => (t.due || t.made ? Date.parse((t.due || t.made)!) : Number.MAX_SAFE_INTEGER);
 export function sortTasks(list: Task[]) {

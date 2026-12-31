@@ -25,7 +25,7 @@ const ROWS = `2001|A1|Ik lees een {boek} over dieren.
 2019|A1|We hebben geen melk meer. Ik ga naar de {supermarkt}.
 2020|A1|In de les moet je veel Nederlands {praten}.
 2021|A1|Zullen we pizza eten? Goed {idee}!
-2022|A1|Het kind slaapt met een {knuffel} in bed.
+2022|A1|Het kind slaapt met een {knuffel} in bed.|*
 2023|A1|Een {koe} geeft melk.
 2024|A1|Mijn {familie} woont in Brazilië: mijn ouders, mijn ooms en mijn tantes.
 2025|A1|Ik kan mijn telefoon niet vinden. Wil je me helpen {zoeken}?
@@ -47,7 +47,7 @@ const ROWS = `2001|A1|Ik lees een {boek} over dieren.
 2041|A1|Onze {buurman} woont in het huis naast ons.
 2042|A1|Ik eet brood bij het {ontbijt}, om acht uur 's ochtends.
 2043|A1|We gaan niet met de trein, maar met de {auto}.
-2044|A1|Op vakantie slapen we in een {hotel}.
+2044|A1|We slapen in een {hotel} met vijf sterren.
 2045|A1|Ons {huis} heeft vier kamers.
 2046|A1|De {lucht} is blauw. Er zijn geen wolken.
 2047|A1|Ik ben {blij}, want ik heb morgen een dag vrij.
@@ -87,7 +87,7 @@ const ROWS = `2001|A1|Ik lees een {boek} over dieren.
 2081|A1|Deze tas is zwaar. Kun je me {helpen}?
 2082|A1|Kun jij al goed {zwemmen}? Het water is hier diep.
 2083|A1|Ik ben blij met mijn nieuwe {baan} bij een groot bedrijf.
-2084|A1|Ik wil vanavond pasta {koken}.
+2084|A1|Ik wil vanavond pasta {koken}.|*
 2085|A1|'s Avonds kijken we naar een film op de {televisie}.
 2086|A1|Ik ga naar de winkel, want ik wil een jas {kopen}.
 2087|A1|Hij is een goede {vriend} van mij. Ik ken hem al tien jaar.
@@ -121,7 +121,7 @@ const ROWS = `2001|A1|Ik lees een {boek} over dieren.
 2115|A1|Wil je koffie of {thee}?
 2116|A1|Ik ben moe. Ik ga naar {bed}.
 2117|A1|Ik wil mijn tanden poetsen, maar waar is mijn {tandenborstel}?
-2118|A1|Ik woon in een drukke {straat} met veel winkels.
+2118|A1|Ik woon in een drukke {straat} met veel winkels.|*
 2119|A1|De {trein} naar Utrecht vertrekt van spoor vijf.
 2120|A1|Deze {winkel} is op zondag dicht.
 2121|A1|Ze is altijd vrolijk en heeft een mooie {lach}.
@@ -144,20 +144,20 @@ const ROWS = `2001|A1|Ik lees een {boek} over dieren.
 2138|A1|De trein rijdt heel {snel}: 300 kilometer per uur.
 2139|A1|Ik begrijp het niet. Mag ik een {vraag} stellen?
 2140|A1|Een hart is het symbool van de {liefde}.
-2141|A1|Mijn moeder kookt en mijn {vader} doet de afwas.
+2141|A1|Mijn moeder kookt en mijn {vader} doet de afwas.|*
 2142|A1|Er is muziek op het feest. Zullen we {dansen}?
 2143|A1|De {vis} zwemt in het water.
 2144|A1|Om zes uur is het {avondeten} klaar.
 2145|A1|Mijn kamer is heel {klein}. Er past alleen een bed in.
-2146|A1|Ik wil dit boek graag {lezen}.
+2146|A1|Ik wil dit boek graag {lezen}.|*
 2147|A1|Er is iemand bij de {deur}. Doe jij open?
-2148|A1|Ik eet een {boterham} met kaas.
+2148|A1|Ik eet een {boterham} met kaas.|*
 2149|A1|Bah, deze soep is {vies}! Er zit veel te veel zout in.
 2150|A1|Elke ochtend drink ik een kop {koffie}.
 2151|A2|Ik wil graag nieuwe mensen {ontmoeten}, want ik ken hier nog niemand.
 2152|A2|Zeg maar wat je ervan vindt. Je mag {eerlijk} zijn.
 2153|A2|Vandaag is er een grote {kans} op regen.|*
-2154|A2|Kom je zaterdag op mijn {verjaardagsfeest}? Ik word dertig.
+2154|A2|Kom je zaterdag op mijn {verjaardagsfeest}? Ik word dertig.|*
 2155|A2|Ajax speelt vanavond een belangrijke {wedstrijd} tegen PSV.
 2156|A2|Ik heb morgen een {sollicitatiegesprek}. Ik hoop dat ik de baan krijg.
 2157|A2|De {toerist} vraagt de weg naar het museum en maakt overal foto's.
@@ -212,7 +212,7 @@ const ROWS = `2001|A1|Ik lees een {boek} over dieren.
 2206|A2|De acteur staat al twintig jaar op het {toneel}.
 2207|A2|Het was een {spannend} boek. Ik wilde steeds weten hoe het verderging.
 2208|A2|Schrijf het op, anders ga ik het {vergeten}.
-2209|A2|Op vrijdag drinken we na het werk een {borrel} met de collega's.
+2209|A2|Op vrijdag drinken we na het werk een {borrel} met de collega's.|*
 2210|A2|Mijn oma en {opa} zijn al vijftig jaar getrouwd.
 2211|A2|Zet de melk in de {koelkast}, anders wordt hij zuur.
 2212|A2|Mijn {oma} is de moeder van mijn vader.
@@ -242,7 +242,7 @@ const ROWS = `2001|A1|Ik lees een {boek} over dieren.
 2236|A2|Er valt een {blad} van de boom.
 2237|A2|Een {schildpad} draagt zijn huis op zijn rug.
 2238|A2|Elke maand betaal ik 900 euro {huur} voor mijn appartement.
-2239|A2|'s Avonds zitten we op het strand en kijken we naar de {zonsondergang}.
+2239|A2|'s Avonds zitten we op het strand en kijken we naar de {zonsondergang}.|*
 2240|A2|Een {olifant} is groot en grijs en heeft een lange neus.
 2241|A2|Van een {schaap} krijg je wol.
 2242|A2|Ze luistert de hele dag naar {muziek}.
