@@ -762,6 +762,13 @@ Wens eigenaar: meldingen voor een les die eraan komt, om een les te plannen en v
 - Een klaslokaal dat nog openstond vraagt soms nog om woorden; `/api/vocab/detect` geeft dan niets terug en gebruikt geen AI. Die route vult alleen nog Nederlandse woordvormen aan.
 - Geen SQL. Minder AI: het herkennen van canvastekst is weg. Test: `tests/unit/v241.test.mjs`. De iPhone-app heeft een nieuwe build nodig.
 
+## v242 — Knoppen op dezelfde plek (wens eigenaar 31 december 2026)
+
+- Docent en leeromgeving hebben dezelfde plekken, in het menu op de computer en in de balk op de telefoon: Dashboard eerst (bij de leerling heette dat Overzicht) en Agenda als derde, in het midden van de balk. Docent: Dashboard, Leerlingen, Agenda, AI, Meer. Leerling: Dashboard, Oefenen, Agenda, Voortgang, Meer.
+- De AI-assistent zit ook op de pagina van een leerling (knop AI). Daar staat die leerling al gekozen; dat geldt ook voor de knop in de balk als je op die pagina bent.
+- In de iPhone-app was het stuk achter de klok een witte strook. Nu loopt het scherm door tot boven: de bovenste balk heeft geen eigen kleur meer, en wat omhoog schuift vervaagt achter de klok zodat de tijd leesbaar blijft (`.main:before`). Alleen in de app.
+- Geen SQL en geen nieuwe AI-aanroepen. De iPhone-app heeft een nieuwe build nodig.
+
 ## v243 — Het openingsscherm laat je niet wachten (vraag eigenaar 31 december 2026)
 
 - Het logo hield het laden niet op, maar bleef staan voor een pagina die er al was: in de app minstens 1,3 seconde, en overal tot 1,5 seconde voor de cijfers. De vaste tijd is weg en het wachten op cijfers is hooguit 0,3 seconde (`components/Splash.tsx`). Cijfers die later komen, vullen zich in op de pagina zelf.
