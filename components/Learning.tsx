@@ -200,7 +200,8 @@ export function useGameSets(studentId:string|null,lang:string,level:Lvl,seed:num
  const [sessions,setSessions]=useState<SessionRow[]>([]);const [due,setDue]=useState(0);const [failed,setFailed]=useState(false); // v232: a load that breaks off says so, instead of waiting for ever
  const load=useCallback(async()=>{setFailed(false);try{const db=supabase()!;
   // v218: a language without a built-in word list (English, …) plays with the checked words and sentences of its daily exercises
-  if(hasBank(lang))setBank(bankIn(lang,await loadBank(lang),ex,level));else{const g=await import('../lib/wordex/gameBank');addGrammar(lang,g.gameGrammar(lang));setBank(g.gameWords(lang,ex))}
+  const g=lang==='nl'?null:await import('../lib/wordex/gameBank');if(g)addGrammar(lang,g.gameGrammar(lang)); // v253: Portuguese too
+  setBank(hasBank(lang)?bankIn(lang,await loadBank(lang),ex,level):g!.gameWords(lang,ex))
   if(!studentId){setOwn([]);setErrs([]);setSessions([]);return}
   // v232: everything at the same time, not one after the other
   const [r,gl0,s,ps,fk]=await Promise.all([loadVocab(db,studentId),loadGlosses(db,studentId,ex),db.rpc('student_lesson_summaries',{sid:studentId}),db.from('practice_items').select('item_key,streak,due_at').eq('student_id',studentId).like('item_key','err:%').limit(3000),focusKeysOf(db,studentId)]);

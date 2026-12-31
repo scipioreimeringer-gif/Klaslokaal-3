@@ -107,11 +107,11 @@ const PT_PREP: [string, string, string[], string, string[]?][] = [
   ['Eu moro ___ Rio de Janeiro.', 'no', ['em', 'na', 'do'], 'em + o = no'],
   ['Ela gosta ___ música que está tocando agora.', 'da', ['de', 'do', 'na'], 'de + a = da'],
   ['Hoje eu vou ___ cinema.', 'ao', ['do', 'à', 'o'], 'a + o = ao'],
-  ['O livro está ___ mesa.', 'na', ['no', 'em', 'da'], 'em + a = na', ['sobre a', 'em cima da', 'debaixo da', 'embaixo da']],
+  ['O livro está ___ mesa.', 'na', ['no', 'em', 'da'], 'em + a = na', ['sobre a', 'em cima da', 'debaixo da', 'embaixo da', 'sob a', 'ao lado da', 'perto da']],
   ['Eles são ___ Brasil.', 'do', ['de', 'da', 'no'], 'de + o = do'],
   ['Amanhã nós vamos ___ praia.', 'à', ['a', 'na', 'da'], 'a + a = à', ['para a', 'pra']],
   ['O avião chegou ___ aeroporto.', 'ao', ['o', 'do', 'à'], 'a + o = ao'],
-  ['Eu saio ___ escola às cinco.', 'da', ['de', 'na', 'do'], 'de + a = da'],
+  ['Eu saio ___ escola às cinco.', 'da', ['de', 'na', 'do'], 'de + a = da', ['para a', 'pra']],
   ['Eu moro ___ Holanda.', 'na', ['no', 'em', 'da'], 'em + a = na'],
   ['Ele trabalha ___ São Paulo.', 'em', ['no', 'na', 'de'], 'em + São Paulo = em São Paulo'],
   ['Eu gosto muito ___ você.', 'de', ['do', 'da', 'em'], 'gostar de + você = de você'],
@@ -119,7 +119,7 @@ const PT_PREP: [string, string, string[], string, string[]?][] = [
 ];
 // articles, gender, plural
 const PT_ART: [string, string, string[], Note][] = [
-  ['___ problema é difícil.', 'O', ['A', 'Os', 'Um'], {k: T('{0} is mannelijk.'), a: ['problema']}],
+  ['___ problema é difícil.', 'O', ['A', 'Os', 'As'], {k: T('{0} is mannelijk.'), a: ['problema']}],
   ['___ cidade é muito bonita.', 'A', ['O', 'As', 'Um'], {k: T('{0} is vrouwelijk.'), a: ['cidade']}],
   ['Eu tenho dois ___. (irmão)', 'irmãos', ['irmão', 'irmões', 'irmães'], {k: T('Meervoud: {0} → {1}.'), a: ['irmão', 'irmãos']}],
   ['Eu comprei três ___. (pão)', 'pães', ['pãos', 'pões', 'pão'], {k: T('Meervoud: {0} → {1}.'), a: ['pão', 'pães']}],
@@ -266,7 +266,7 @@ const PT_ADV: Adv[] = [
   [B1, 'fill', 'Nós _____ em São Paulo de 2015 a 2019.', ['moramos', 'morávamos'], '(morar)', 'Período fechado no passado: perfeito (o imperfeito também se usa para descrever).', 'morar', 'pretérito perfeito', 'nós'],
   [B1, 'correct', 'Quando eu era criança, eu fui à praia todo verão.', ['Quando eu era criança, eu ia à praia todo verão.', 'Quando eu era criança, ia à praia todo verão.'], '', 'Hábito no passado ("todo verão"): pretérito imperfeito.'],
   [B1, 'correct', 'Ontem eu ia ao cinema e via um filme ótimo.', ['Ontem eu fui ao cinema e vi um filme ótimo.', 'Ontem fui ao cinema e vi um filme ótimo.'], '', 'Ações concluídas num momento definido ("ontem"): pretérito perfeito.'],
-  [B1, 'correct', 'Eu estou cansado porque eu trabalhei muito ontem e eu dormi pouco.', ['Estou cansado porque trabalhei muito ontem e dormi pouco.', 'Eu estou cansado porque trabalhei muito ontem e dormi pouco.'], '', 'Em português o sujeito "eu" costuma ficar implícito quando a forma do verbo já mostra a pessoa; evite repetir.'],
+  [B1, 'correct', 'Eu estou cansado porque eu trabalho muito ontem.', ['Eu estou cansado porque eu trabalhei muito ontem.', 'Estou cansado porque trabalhei muito ontem.', 'Eu estou cansado porque trabalhei muito ontem.', 'Estou cansado porque eu trabalhei muito ontem.'], '', 'Ação concluída ("ontem"): pretérito perfeito.'],
   [B2, 'fill', 'Espero que você _____ bem amanhã.', ['esteja'], '(estar)', 'Depois de "espero que": presente do subjuntivo.', 'estar', 'presente do subjuntivo', 'você'],
   [B2, 'fill', 'É importante que nós _____ cedo.', ['cheguemos'], '(chegar)', 'Expressão impessoal + "que": presente do subjuntivo.', 'chegar', 'presente do subjuntivo', 'nós'],
   [B2, 'fill', 'Talvez eles _____ razão.', ['tenham'], '(ter)', 'Dúvida com "talvez" antes do verbo: subjuntivo.', 'ter', 'presente do subjuntivo', 'eles'],
@@ -283,10 +283,10 @@ const PT_ADV: Adv[] = [
   [C1, 'choose', 'O que significa "fazer vista grossa"?', ['fingir que não viu'], '', '"Fazer vista grossa" = ignorar algo de propósito.', undefined, undefined, undefined, ['fingir que não viu', 'precisar de óculos', 'olhar com atenção']],
   [C1, 'choose', 'O que significa "custar os olhos da cara"?', ['ser muito caro'], '', 'Expressão informal para algo muito caro.', undefined, undefined, undefined, ['ser muito caro', 'ser muito bonito', 'cansar a vista']],
   [C1, 'pick', 'Num e-mail para um cliente que você não conhece:', ['Prezado senhor, gostaria de confirmar a nossa reunião de amanhã.'], '', 'Registro formal: "Prezado(a)", "gostaria de". "E aí", "bora" e "beleza" são muito informais.', undefined, undefined, undefined, ['Prezado senhor, gostaria de confirmar a nossa reunião de amanhã.', 'E aí, beleza? Bora confirmar a reunião de amanhã?']],
-  [C1, 'correct', 'Fazem dois anos que moro aqui.', ['Faz dois anos que moro aqui.', 'Faz dois anos que eu moro aqui.'], '', '"Fazer" indicando tempo decorrido é impessoal: fica no singular.'],
+  [C1, 'correct', 'Fazem dois anos que moro aqui.', ['Faz dois anos que moro aqui.', 'Faz dois anos que eu moro aqui.', 'Há dois anos que moro aqui.', 'Há dois anos que eu moro aqui.', 'Moro aqui há dois anos.', 'Eu moro aqui há dois anos.', 'Moro aqui faz dois anos.'], '', '"Fazer" indicando tempo decorrido é impessoal: fica no singular.'],
   [C1, 'correct', 'Houveram muitos problemas na reunião.', ['Houve muitos problemas na reunião.'], '', '"Haver" no sentido de existir é impessoal: sempre no singular.'],
   [C1, 'correct', 'Se eu ver o Pedro, eu falo com ele.', ['Se eu vir o Pedro, eu falo com ele.', 'Se eu vir o Pedro, falo com ele.'], '', 'Futuro do subjuntivo de "ver" é "vir" (se eu vir), não "ver".'],
-  [C1, 'correct', 'Prefiro mais café do que chá.', ['Prefiro café a chá.'], '', '"Preferir" já expressa comparação: preferir algo a algo (sem "mais" e sem "do que").'],
+  [C1, 'correct', 'Prefiro mais café do que chá.', ['Prefiro café a chá.', 'Eu prefiro café a chá.'], '', '"Preferir" já expressa comparação: preferir algo a algo (sem "mais" e sem "do que").'],
 ];
 const NL_ADV: Adv[] = [
   [B1, 'fill', 'Toen ik binnenkwam, _____ iedereen al aan tafel.', ['zat'], '(zitten)', 'Gisteren / toen: verleden tijd. Zitten is onregelmatig: zat.', 'zitten', 'verleden tijd', 'iedereen'],
@@ -333,7 +333,7 @@ const PT_ADV_ALT: [string, string][] = [
   ['A closed period in the past: perfeito (the imperfeito is also used to describe).', 'Een afgesloten periode in het verleden: perfeito (het imperfeito kan ook, als beschrijving).'],
   ['A habit in the past ("todo verão"): pretérito imperfeito.', 'Een gewoonte in het verleden ("todo verão"): pretérito imperfeito.'],
   ['Completed actions at a definite moment ("ontem"): pretérito perfeito.', 'Afgeronde handelingen op een bepaald moment ("ontem"): pretérito perfeito.'],
-  ['The subject "eu" is usually left out when the verb form already shows the person; avoid repeating it.', 'Je laat "eu" meestal weg als de werkwoordsvorm de persoon al laat zien; herhaal het niet.'],
+  ['A completed action ("ontem"): pretérito perfeito.', 'Een afgeronde handeling ("ontem"): pretérito perfeito.'],
   ['After "espero que": presente do subjuntivo.', 'Na "espero que": presente do subjuntivo.'],
   ['Impersonal expression + "que": presente do subjuntivo.', 'Onpersoonlijke uitdrukking + "que": presente do subjuntivo.'],
   ['Doubt with "talvez" before the verb: subjuntivo.', 'Twijfel met "talvez" vóór het werkwoord: subjuntivo.'],

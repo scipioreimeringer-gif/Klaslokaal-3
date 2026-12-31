@@ -54,7 +54,7 @@ test('own words: with or without the article, and nothing goes to the AI', async
   const own = [{id: 'b', term: 'das Bett', translation: 'het bed'}, {id: 's', term: 'schlafen', translation: 'slapen'}, {id: 'x', term: 'das Einhorn', translation: 'de eenhoorn'}]; assert.deepEqual(pickFixedWords(DE, own, 9, []).map(e => e.vocab_id), ['b', 's']); assert.ok(ownWords('de'));
   for (const w of DE.words) assert.equal(/^(der|die|das) /.test(DE.listed(w.word)), /^[A-ZÄÖÜ]/.test(w.word), w.word);   // every noun on a card has its article
   const l = await wordsForLevel('de', 'A1', [], 30, 's'); assert.ok(l.some(x => /^das /.test(x.term) && x.pos === 'noun')); for (const x of l) assert.ok(wordExercise('de', {id: 'x', ...x}).variant.startsWith('vast-'), x.term);
-  const e = wordExercise('de', own[2]); assert.equal(e.sentence, 'Auf Deutsch: ___'); assert.deepEqual(e.answers, [['Einhorn']]);
+  const e = wordExercise('de', own[2]); assert.equal(e.sentence, 'Auf Deutsch: ___'); assert.deepEqual(e.answers, [['Einhorn'], ['das Einhorn']]);
 });
 test('made-up lessons: every mistake finds its topic, by its own name and by the wide name of the report', () => {
   const dir = path.join(root, 'tests/fixtures/lesfouten'), files = readdirSync(dir).filter(f => /^de\d?\.txt$/.test(f)); assert.equal(files.length, 3); let n = 0; const met = new Set();

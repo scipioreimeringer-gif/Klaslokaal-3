@@ -23,12 +23,30 @@ export function parseRows(lang: string, raw: string): FixedRow[] {
     out.push({fx: lang, nr: Number(nr), topic, level, text, help, nl, also: extra.filter(x => !x.startsWith('~')), good: extra.filter(x => x.startsWith('~')).map(x => x.slice(1)), key: /^[vw]:/.test(help) ? help.slice(2).split(';')[0] : ''}); }
   return out;
 }
-/** v248: the Dutch word or expression without a sentence, as it stands in the list: "een afspraak maken", "zich vergissen", "het valt mee". With and
- *  without the small word in front is right. One noun is asked without its article (de stoeprand → stoeprand). */
-export function looseAnswers(term: string): string[][] {
-  const whole = term.trim().replace(/\s+/g, ' '), word = whole.replace(/^(?:de|het|een|zich) (?=\S)/i, ''), list = word.includes(' ') || /^zich /i.test(whole) ? [whole, word] : [word, whole];
+/** The small word in front of a word in a list, per language. */
+const SMALL: Record<string, RegExp> = {nl: /^(de|het|een|zich) (?=\S)/i, pt: /^(os?|as?|uma?) (?=\S)/i, en: /^(the|an?|to) (?=\S)/i, es: /^(el|los?|las?|una?) (?=\S)/i, de: /^(der|die|das|eine?|sich) (?=\S)/i, fr: /^(les?|la|une?) (?=\S)|^(l['’])(?=\S)/i};
+/** v253: here the small word is part of the expression: "a gente" is not "gente", "um pouco" is not "pouco". */
+const WHOLE: Record<string, Set<string>> = {
+  pt: new Set(['a gente', 'a pé', 'a sós', 'a cavalo', 'a partir', 'a partir de', 'a fim de', 'a prazo', 'a propósito', 'a tempo', 'a cada', 'a menos que', 'a não ser que', 'a princípio', 'a rigor', 'a sério', 'a respeito de', 'o que', 'o quê', 'o qual', 'a qual', 'o mais', 'o mesmo', 'um pouco', 'um pouco de', 'um ao outro', 'uma vez', 'uma vez que', 'uns aos outros']),
+  en: new Set(['a lot', 'a lot of', 'a few', 'a little', 'a bit', 'a couple of', 'the same']),
+  es: new Set(['un poco', 'un poco de', 'una vez', 'lo que', 'lo siento', 'el cual', 'la cual', 'el mismo', 'la verdad']),
+  de: new Set(['ein bisschen', 'ein paar', 'das heißt', 'das stimmt']), fr: new Set(['un peu', 'un peu de', 'la plupart', 'le même']),
+};
+/** v253: the word as it is asked: without the small word of its own language only ("de nada" keeps its de), and an expression as it is. */
+export function coreOf(lang: string, term: string): string {
+  const whole = term.trim().replace(/\s+/g, ' ');
+  return WHOLE[lang]?.has(whole.toLowerCase()) ? whole : whole.replace(SMALL[lang] || /^$/, '');
+}
+/** v248, v253: the word or expression without a sentence, as it stands in the list: "een afspraak maken", "a casa", "uma questão de tempo". With and
+ *  without the small word in front is right. A noun is asked without its article (a calçada → calçada), an expression as it stands in the list. */
+export function looseAnswers(term: string, lang = 'nl', pos?: string | null): string[][] {
+  const whole = term.trim().replace(/\s+/g, ' '), word = coreOf(lang, whole), first = /^(zich|sich) /i.test(whole) || word.includes(' ') && (lang === 'nl' || /^(uma?|una?|an?|eine?|une) /i.test(whole)), list = first ? [whole, word] : [word, whole];
+  // v253: a woman says obrigada, cansada
+  if (/^(pt|es)$/.test(lang) && /^\p{L}+o$/u.test(word) && (pos === 'adjective' || word.toLowerCase() === 'obrigado')) list.push(word.slice(0, -1) + 'a');
   return [...new Set(list)].map(a => [a]);
 }
+/** The sentence in which a word without a sentence of its own is asked. */
+export const LEAD: Record<string, string> = {nl: 'In het Nederlands: ___', pt: 'Em português: ___', en: 'In English: ___', es: 'En español: ___', de: 'Auf Deutsch: ___', fr: 'En français\u00a0: ___'};
 export const parseWords = (raw: string): WordRow[] => raw.split('\n').map(r => { const [nr, level, text, nl, mean, meant, term] = r.split('|'); return {...(term ? {term} : {}), nr: Number(nr), level, text, nl, mean, meant: meant === '*', word: targetOf(text)}; });
 /** The same sentence always gives the same order. */
 const shuffled = (l: string[], nr: number) => l.map(x => ({x, h: hash(nr + x)})).sort((a, b) => a.h - b.h).map(y => y.x);

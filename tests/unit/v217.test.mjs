@@ -47,7 +47,7 @@ test('words: with their article in the list, asked without it, and a sentence ne
   assert.deepEqual(FR.words.map(w => w.nr), Array.from({length: 150}, (_, i) => i + 11801)); assert.equal(new Set(FR.words.map(w => w.word)).size, 150);
   for (const w of FR.words) { const e = wordExercise('fr', {id: 'x', term: w.term || w.word, translation: w.mean}); assert.equal(e?.variant, 'vast-' + w.nr, w.word); assert.equal(judge([w.word], e), 'correct'); }
   const l = await wordsForLevel('fr', 'A1', ['la maison'], 60, 's'); assert.ok(l.some(x => /^(le|la|l') ?/.test(x.term)) && !l.some(x => x.term === 'la maison'));
-  const e = wordExercise('fr', {id: '1', term: "l'arbre", translation: 'de boom'}); assert.deepEqual([e.variant, e.answers, e.cue], ['los-1', [['arbre']], 'boom']);
+  const e = wordExercise('fr', {id: '1', term: "l'arbre", translation: 'de boom'}); assert.deepEqual([e.variant, e.answers, e.cue], ['los-1', [['arbre'], ["l'arbre"]], 'boom']);
   assert.deepEqual(pickFixedWords(FR, [{id: 'p', term: 'le pain', translation: 'brood'}, {id: 'q', term: 'la licorne', translation: 'eenhoorn'}], 9, []).map(x => x.vocab_id), ['p']);
   const i = (id, sentence, a) => ({id, sentence, answers: [[a]], vocab_id: null, topic: null, form: 'word'}); assert.deepEqual(hideAnswers([i('a', "L'eau est ___.", 'froide'), i('b', "Un verre d'___.", 'eau')]).map(x => x.id), ['b', 'a']);
 });

@@ -460,15 +460,15 @@ export function ptExercise(b: Pt): Exercise {
 }
 
 /* ---- vocabulary: one sentence for a word of the built-in list, used for the learner's own words. No AI. */
-// nr | level | sentence with {word} | Dutch
-const WORD_ROWS = `6001|A1|Eu durmo em uma {cama} grande.|Ik slaap in een groot bed.
+// nr | level | sentence with {word} | Dutch | * = another word starts with the same letter and fits too, so the meaning stays
+const WORD_ROWS = `6001|A1|Eu durmo em uma {cama} grande.|Ik slaap in een groot bed.|*
 6002|A1|Minha {casa} tem três quartos.|Mijn huis heeft drie slaapkamers.
 6003|A1|O jantar está na {mesa}.|Het avondeten staat op tafel.
 6004|A1|Fecha a {porta}, por favor.|Doe de deur dicht, alsjeblieft.
 6005|A1|Está frio, fecha a {janela}.|Het is koud, doe het raam dicht.
 6006|A1|Não tenho {dinheiro} para comprar isso.|Ik heb geen geld om dat te kopen.
 6007|A1|Estou doente, vou ao {médico} hoje.|Ik ben ziek, ik ga vandaag naar de dokter.
-6008|A1|Esqueci o {celular} em casa e não posso te ligar.|Ik ben mijn mobiel thuis vergeten en kan je niet bellen.
+6008|A1|Esqueci o {celular} em casa e não posso te ligar.|Ik ben mijn mobiel thuis vergeten en kan je niet bellen.|*
 6009|A1|Hoje não tem nuvens e o {sol} está forte.|Vandaag zijn er geen wolken en de zon is fel.
 6010|A1|Não vamos à praia hoje por causa da {chuva}.|We gaan vandaag niet naar het strand vanwege de regen.
 6011|A1|Meu pai está na {cozinha} fazendo o jantar.|Mijn vader maakt in de keuken het avondeten.
@@ -482,7 +482,7 @@ const WORD_ROWS = `6001|A1|Eu durmo em uma {cama} grande.|Ik slaap in een groot 
 6019|A1|Compro {pão} na padaria.|Ik koop brood bij de bakker.
 6020|A1|Você quer {queijo} no sanduíche?|Wil je kaas op je broodje?
 6021|A1|Quero um {café} expresso, por favor.|Ik wil graag een espresso.
-6022|A1|Quero um {suco} de laranja, por favor.|Ik wil graag een sinaasappelsap.
+6022|A1|Quero um {suco} de laranja, por favor.|Ik wil graag een sinaasappelsap.|*
 6023|A1|Estou com sede, quero um copo de {água}.|Ik heb dorst, ik wil een glas water.
 6024|A1|O bebê toma {leite} antes de dormir.|De baby drinkt melk voor het slapen.
 6025|A1|A criança quer um {sorvete} de chocolate.|Het kind wil een chocolade-ijsje.
@@ -492,25 +492,25 @@ const WORD_ROWS = `6001|A1|Eu durmo em uma {cama} grande.|Ik slaap in een groot 
 6029|A1|Estou lendo um {livro} muito bom.|Ik lees een heel goed boek.
 6030|A1|Minha {aula} de português é às dez.|Mijn Portugese les is om tien uur.
 6031|A1|O {professor} explica a lição aos alunos.|De leraar legt de les uit aan de leerlingen.
-6032|A1|Trabalho o dia todo no {computador}.|Ik werk de hele dag op de computer.
-6033|A1|Meu {carro} está na garagem.|Mijn auto staat in de garage.
+6032|A1|Trabalho o dia todo no {computador}.|Ik werk de hele dag op de computer.|*
+6033|A1|Meu {carro} está na garagem.|Mijn auto staat in de garage.|*
 6034|A1|Espero o {ônibus} no ponto.|Ik wacht op de bus bij de halte.
 6035|A1|O {trem} sai às oito e chega às dez.|De trein vertrekt om acht uur en komt om tien uur aan.
 6036|A1|Vou ao trabalho de {bicicleta}.|Ik ga op de fiets naar mijn werk.
 6037|A1|O {avião} sai do aeroporto às seis.|Het vliegtuig vertrekt om zes uur van het vliegveld.
 6038|A1|No verão a gente vai à {praia} e entra no mar.|In de zomer gaan we naar het strand en de zee in.
-6039|A1|Meu irmão joga {futebol} no sábado.|Mijn broer voetbalt op zaterdag.
+6039|A1|Meu irmão joga {futebol} no sábado.|Mijn broer voetbalt op zaterdag.|*
 6040|A1|Vamos ver um {filme} no cinema.|We gaan een film kijken in de bioscoop.
 6041|A1|Eu gosto de ouvir {música} no carro.|Ik luister graag naar muziek in de auto.
-6042|A1|Minha {mãe} tem dois filhos.|Mijn moeder heeft twee kinderen.
+6042|A1|Minha {mãe} tem dois filhos.|Mijn moeder heeft twee kinderen.|*
 6043|A1|Meu {irmão} e eu temos os mesmos pais.|Mijn broer en ik hebben dezelfde ouders.
 6044|A1|O {bebê} está chorando.|De baby huilt.
 6045|A1|Eu passeio com o {cachorro} todo dia.|Ik ga elke dag wandelen met de hond.
-6046|A1|O {gato} dorme no sofá.|De kat slaapt op de bank.
+6046|A1|O {gato} dorme no sofá.|De kat slaapt op de bank.|*
 6047|A1|O {céu} está azul hoje.|De lucht is vandaag blauw.
 6048|A1|Não quero {comer} agora, estou sem fome.|Ik wil nu niet eten, ik heb geen honger.
 6049|A1|Você quer {beber} um suco?|Wil je een sapje drinken?
-6050|A1|Estou com sono, vou {dormir}.|Ik heb slaap, ik ga slapen.
+6050|A1|Estou com sono, vou {dormir}.|Ik heb slaap, ik ga slapen.|*
 6051|A1|Amanhã eu vou {trabalhar} no escritório.|Morgen ga ik op kantoor werken.
 6052|A1|Quero {morar} no Brasil um dia.|Ik wil ooit in Brazilië wonen.
 6053|A1|Eu gosto de {ler} livros.|Ik lees graag boeken.
@@ -519,10 +519,10 @@ const WORD_ROWS = `6001|A1|Eu durmo em uma {cama} grande.|Ik slaap in een groot 
 6056|A1|Você pode me {ajudar} com a mala?|Kun je me helpen met de koffer?
 6057|A1|Posso {pagar} com cartão?|Kan ik met een kaart betalen?
 6058|A1|Meu sobrinho é {pequeno}, tem só dois anos.|Mijn neefje is klein, hij is pas twee.
-6059|A1|Esse hotel é muito {caro}, não tenho dinheiro para isso.|Dit hotel is erg duur, daar heb ik geen geld voor.
+6059|A1|Esse hotel é muito {caro}, não tenho dinheiro para isso.|Dit hotel is erg duur, daar heb ik geen geld voor.|*
 6060|A1|Meu filho está {doente}, com febre.|Mijn zoon is ziek, hij heeft koorts.
 6061|A2|Todo mês eu pago o {aluguel} do apartamento.|Elke maand betaal ik de huur van het appartement.
-6062|A2|Garçom, a {conta}, por favor.|Ober, de rekening, alstublieft.
+6062|A2|Garçom, a {conta}, por favor.|Ober, de rekening, alstublieft.|*
 6063|A2|Tinha muitos carros na rua, cheguei atrasado por causa do {trânsito}.|Er waren veel auto's op straat, ik was te laat door het verkeer.
 6064|A2|Comprei o remédio na {farmácia}.|Ik heb het medicijn bij de apotheek gekocht.
 6065|A2|Está chovendo, leva o {guarda-chuva}.|Het regent, neem de paraplu mee.
@@ -546,9 +546,9 @@ const WORD_ROWS = `6001|A1|Eu durmo em uma {cama} grande.|Ik slaap in een groot 
 6083|A2|Comprei a {passagem} de ônibus pela internet.|Ik heb het buskaartje via internet gekocht.
 6084|A2|Não posso viajar para o exterior sem {passaporte}.|Ik kan niet naar het buitenland reizen zonder paspoort.
 6085|A2|Meu {vizinho} mora no apartamento ao lado.|Mijn buurman woont in het appartement hiernaast.
-6086|A2|Vamos ao {casamento} da minha prima no sábado.|We gaan zaterdag naar de bruiloft van mijn nicht.
+6086|A2|Vamos ao {casamento} da minha prima no sábado.|We gaan zaterdag naar de bruiloft van mijn nicht.|*
 6087|A2|Tenho muita {saudade} da minha família.|Ik mis mijn familie erg.
-6088|A2|Não posso {esquecer} o aniversário dela.|Ik mag haar verjaardag niet vergeten.
+6088|A2|Não posso {esquecer} o aniversário dela.|Ik mag haar verjaardag niet vergeten.|*
 6089|A2|Não entendi a gramática, você pode {explicar} de novo?|Ik snapte de grammatica niet, kun je het nog eens uitleggen?
 6090|A2|Quero {alugar} um carro nas férias.|Ik wil in de vakantie een auto huren.
 6091|A2|Preciso de um pano para {limpar} a mesa.|Ik heb een doek nodig om de tafel schoon te maken.
@@ -558,15 +558,17 @@ const WORD_ROWS = `6001|A1|Eu durmo em uma {cama} grande.|Ik slaap in een groot 
 6095|A2|Ele mora {sozinho} em um apartamento pequeno.|Hij woont alleen in een klein appartement.
 6096|A2|Estou {nervoso} por causa da entrevista.|Ik ben zenuwachtig voor het gesprek.
 6097|A2|Comer frutas é {saudável}.|Fruit eten is gezond.
-6098|A2|Que filme {chato}! Quase dormi.|Wat een saaie film! Ik viel bijna in slaap.
+6098|A2|Que filme {chato}! Quase dormi.|Wat een saaie film! Ik viel bijna in slaap.|*
 6099|A2|Hoje eu vou {fazer compras} no shopping.|Vandaag ga ik winkelen in het winkelcentrum.
 6100|A2|Acho que tudo vai {dar certo} no final.|Ik denk dat alles uiteindelijk goed komt.`;
-export type PtWord = {nr: number; level: string; text: string; word: string; nl: string};
-export const PT_WORDS: PtWord[] = WORD_ROWS.split('\n').map(r => { const [nr, level, text, nl] = r.split('|'); return {nr: Number(nr), level, text, nl, word: targetOf(text)}; });
+export type PtWord = {nr: number; level: string; text: string; word: string; nl: string; meant: boolean};
+export const PT_WORDS: PtWord[] = WORD_ROWS.split('\n').map(r => { const [nr, level, text, nl, meant] = r.split('|'); return {nr: Number(nr), level, text, nl, meant: meant === '*', word: targetOf(text)}; });
+/** v253: words with the same meaning that fit the same sentence. With another first letter than the one on the screen: "Goede zin, maar …". */
+const SAME_PT: Record<string, string[]> = {bicicleta: ['bike'], cachorro: ['cão'], trânsito: ['tráfego', 'engarrafamento'], sozinho: ['só'], mãe: ['mamãe'], pão: ['pães'], música: ['músicas'], nervoso: ['nervosa'], bebê: ['neném', 'nenê'], beber: ['tomar'], morar: ['viver'], falar: ['conversar'], celular: ['telefone'], cardápio: ['menu'], dinheiro: ['grana']};
 type Own = {id: string; term: string; translation: string; status?: string | null};
 const bare = (s: string) => s.toLowerCase().trim().replace(/^(o|a|os|as|um|uma) /, '').replace(/\s+/g, ' ');
 export function ptWordExercise(b: PtWord, w: Own): Exercise {
-  return {vocab_id: w.id, term: w.term, topic: null, form: 'word', variant: 'vast-' + b.nr, sentence: gapOf(b.text), instruction: 'Vul het ontbrekende woord in.', cue: w.translation.slice(0, 200), hints: [], options: [], answers: [[b.word]], forms: [], extra: {meaning: w.translation.slice(0, 200), alone: false},
+  return {vocab_id: w.id, term: w.term, topic: null, form: 'word', variant: 'vast-' + b.nr, sentence: gapOf(b.text), instruction: 'Vul het ontbrekende woord in.', cue: w.translation.slice(0, 200), hints: [], options: [], answers: [b.word, ...(SAME_PT[b.word] || [])].map(a => [a]), forms: [], extra: {meaning: w.translation.slice(0, 200), alone: false, ...(b.meant ? {meant: true} : {})},
     notes: [{k: '{0} = {1}', a: [w.term, w.translation]}]};
 }
 /** Sentences for the learner's own words: words that are due first, then words without a sentence. A word has one sentence, so

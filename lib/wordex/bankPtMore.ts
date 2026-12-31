@@ -391,7 +391,7 @@ export const ROWS_MORE = `5385|ter|A1|Eu {tenho} uma bicicleta vermelha.|tenho;t
 5732|idiom|B2|Perdi a {hora} e cheguei atrasado.|hora;tempo;dia|Ik versliep me en kwam te laat.
 5733|connadv|C1|O setor industrial encolheu, {ao passo que} o de serviços cresceu.|ao passo que;a fim de que;conquanto|De industrie kromp, terwijl de dienstensector groeide.
 5734|connadv|C1|{Não obstante} as críticas, o projeto foi aprovado.|Não obstante;Conquanto;Porquanto|Ondanks de kritiek werd het project goedgekeurd.
-5735|connadv|C1|A verba foi cortada; {por conseguinte}, as obras pararam.|por conseguinte;não obstante;outrossim|Er werd op het budget gekort; bijgevolg lag de bouw stil.
+5735|connadv|C1|A verba foi cortada; {por conseguinte}, as obras pararam.|por conseguinte;não obstante;conquanto|Er werd op het budget gekort; bijgevolg lag de bouw stil.
 5736|connadv|C1|A sessão foi adiada, {porquanto} não havia quórum.|porquanto;conquanto;contudo|De zitting werd uitgesteld, aangezien er te weinig leden waren.
 5737|connadv|C1|{Conquanto} reconheça o erro, ele não pediu desculpas.|Conquanto;Porquanto;Contudo|Hoewel hij de fout erkent, heeft hij geen excuses gemaakt.
 5738|connadv|C1|O texto é longo; {todavia}, a leitura é agradável.|todavia;por conseguinte;porquanto|De tekst is lang; toch leest hij prettig.
