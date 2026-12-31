@@ -7,7 +7,7 @@ import {usePathname} from 'next/navigation';
 import {useAuth} from './Auth';
 import {PUBLIC_PATHS} from '../lib/legal/site';
 
-/** v244 (wens eigenaar): never in the way. It goes as soon as it is known who is signed in; only when the figures of the first page are almost
+/** v246 (wens eigenaar): never in the way. It goes as soon as it is known who is signed in; only when the figures of the first page are almost
  *  there it waits for them, at most PATIENCE. No minimum time, in the app neither: that hid a page that was already there. */
 const PATIENCE=300,FADE=200;
 const SKIP=/^\/(klaslokaal|uitnodiging|koppelen|login)/;
