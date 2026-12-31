@@ -120,6 +120,8 @@ Code: `lib/wordex/` (generator `plan.ts`, controle `check.ts`, stappen `steps.ts
 - **Goede volgorde met iets na het werkwoord (v237):** *omdat ik wacht op een pakketje* is goed Nederlands. Het telt niet als goed (regel 2 bij Antwoorden), maar ook niet als fout: "Goede zin. Oefen hier de volgorde …". In de bank: `~` voor die volgorde.
 - **Grammaticafouten uit de les (v237):** "Fouten verbeteren" gaat over grammatica. Een ander woord (*maken* / *lezen*) komt daar alleen als de docent de fout goedkeurde. Na elke eigen fout volgt één vaste zin over dezelfde regel (`lib/wordex/sameRule.ts`), ook als dat onderwerp niet is aangevinkt; nooit boven het niveau van de leerling. Een hele ronde over een onderwerp blijft de keuze van de docent.
 - **Verkeerd verstaan is geen fout (v237):** woorden die hetzelfde klinken (*vind* / *vindt*, *mas* / *mais*, *manger* / *mangé*), een los of vast geschreven woord en een woord dat er alleen op lijkt (*peuk* / *boek*) tellen niet als fout van de leerling (`lib/misheard.ts`), tenzij de docent de fout goedkeurde of verbeterde.
+- **Hele uitdrukking (v246):** een uitdrukking zonder vaste zin wordt gevraagd zoals hij in de lijst staat (*een afspraak maken*); zonder *de*, *het*, *een* of *zich* ervoor is hij ook goed. Alleen Nederlands.
+- **Letter beslist niet (v246):** past er in een woordzin nog een gewoon woord met dezelfde eerste letter, dan krijgt de zin een `*` en blijft de betekenis staan.
 - Andere talen krijgen later dezelfde opzet met passende grammatica.
 
 ## Feedbackrondes

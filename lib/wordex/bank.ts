@@ -9,7 +9,7 @@ import {GAPS, gapExercise, type Gap} from './bankGap.ts';
 import {MORE, moreExercise, type More} from './bankMore.ts';
 import {REST, restExercise, type Rest} from './bankRest.ts';
 import {APPROVED_PT, PT_BANK, ptExercise, type Pt} from './bankPt.ts';
-import {fixedExercise, type FixedRow} from './fixed.ts';
+import {fixedExercise, looseAnswers, type FixedRow} from './fixed.ts';
 import {FIXED_LANGS} from './langs.ts';
 import type {TopicCode} from './topics.ts';
 
@@ -39,13 +39,13 @@ const ROWS = `1|inv|A1|Morgen|ik|een nieuwe jas|kopen|koop ik een nieuwe jas|
 20|inv|A2|Morgen|we|de sleutel;van ons nieuwe huis|krijgen|krijgen we de sleutel van ons nieuwe huis|
 21|sub|A2|Ik blijf thuis, omdat|ik|op een pakketje|wachten|ik op een pakketje wacht|~ik wacht op een pakketje
 22|sub|A2|Ik bel je, als|ik|op het station|zijn|ik op het station ben|
-23|sub|A2|We gaan met de trein, omdat|mijn man|vandaag;de auto|hebben|mijn man vandaag de auto heeft|mijn man de auto vandaag heeft
+23|sub|A2|We gaan met de trein, omdat|mijn man|vandaag;de auto|hebben|mijn man vandaag de auto heeft|mijn man de auto vandaag heeft;~mijn man de auto heeft vandaag
 24|sub|A2|Mijn zus zegt dat|ze|een nieuwe baan|hebben|ze een nieuwe baan heeft|
 25|sub|A2|Ik kom wat later, omdat|ik|eerst;de kinderen;naar school|brengen|ik eerst de kinderen naar school breng|ik de kinderen eerst naar school breng
 26|sub|A2|Ik denk dat|de buren|op vakantie|zijn|de buren op vakantie zijn|
-27|sub|A2|We eten vandaag vroeg, omdat|mijn dochter|om zeven uur;zwemles|hebben|mijn dochter om zeven uur zwemles heeft|
+27|sub|A2|We eten vandaag vroeg, omdat|mijn dochter|om zeven uur;zwemles|hebben|mijn dochter om zeven uur zwemles heeft|~mijn dochter zwemles heeft om zeven uur
 28|sub|A2|Ik neem brood mee, als|ik|naar de winkel|gaan|ik naar de winkel ga|
-29|sub|A2|Ik slaap slecht, als|ik|'s avonds;koffie|drinken|ik 's avonds koffie drink|
+29|sub|A2|Ik slaap slecht, als|ik|'s avonds;koffie|drinken|ik 's avonds koffie drink|~ik koffie drink 's avonds
 30|sub|A2|Ik hoor dat|je|een andere baan|zoeken|je een andere baan zoekt|
 31|sub|B1|Ik ga met de fiets naar de stad, omdat|ik|daar;nooit;een parkeerplaats|vinden|ik daar nooit een parkeerplaats vind|
 32|sub|B1|Mijn man kookt vaak, omdat|hij|eerder;thuis|zijn|hij eerder thuis is|
@@ -83,6 +83,7 @@ export function toExercise(b: Any): Exercise {
 /** v208: a sentence in stock follows the bank. Was it rewritten, then the learner gets the new text, and not the old one from the stock. */
 const NOW = new Map<string, Exercise>();
 export function latest<T extends {vocab_id: string | null; topic: string | null; variant: string}>(row: T): T {
+  const old = row as unknown as Exercise; if (old.extra?.first && old.sentence.startsWith('In het Nederlands')) return {...row, answers: looseAnswers(old.term)};   // v246: also what was in stock already
   if (row.vocab_id || !row.variant.startsWith('vast-')) return row;
   if (!NOW.has(row.variant)) { const b = ALL.find(x => 'vast-' + x.nr === row.variant); if (!b) return row; NOW.set(row.variant, toExercise(b)); }
   const e = NOW.get(row.variant)!; return e.topic === row.topic ? {...row, ...e} : row;

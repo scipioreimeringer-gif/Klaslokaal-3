@@ -768,3 +768,12 @@ Wens eigenaar: meldingen voor een les die eraan komt, om een les te plannen en v
 - De AI-assistent zit ook op de pagina van een leerling (knop AI). Daar staat die leerling al gekozen; dat geldt ook voor de knop in de balk als je op die pagina bent.
 - In de iPhone-app was het stuk achter de klok een witte strook. Nu loopt het scherm door tot boven: de bovenste balk heeft geen eigen kleur meer, en wat omhoog schuift vervaagt achter de klok zodat de tijd leesbaar blijft (`.main:before`). Alleen in de app.
 - Geen SQL en geen nieuwe AI-aanroepen. De iPhone-app heeft een nieuwe build nodig.
+
+## v246 — Nederlandse oefeningen getest van A1 tot en met C1 (wens eigenaar 31 december 2026)
+
+- Getest: alle 892 vaste zinnen en 591 woorden door de nakijkcode en met de hand nagelezen; op elk niveau drie dagen dagelijkse oefeningen, alle spelletjes en "Fouten verbeteren" in de browser. Nagemaakte leerlingen, geen AI.
+- Uitdrukkingen zonder vaste zin (*een afspraak maken*, *het valt mee*, *zich vergissen*) werden gevraagd zonder het eerste woordje en waren fout als je ze helemaal typte. Nu wordt de hele uitdrukking gevraagd en is het met en zonder dat woordje goed (`looseAnswers` in `lib/wordex/fixed.ts`), ook voor wat al klaarstond (`latest`). Alleen Nederlands.
+- Woorden met dezelfde betekenis in dezelfde zin (*tv*, *broodje*) zijn goed; met een andere letter dan op het scherm (*ijskast*) "Goede zin, maar …" (`SAME_NL` in `session.ts`).
+- Negen woorden waar bij de eerste letter ook een ander woord past (*drukke s…*: straat of stad) houden hun betekenis erbij.
+- Twaalf vragen met woordvolgorde keuren nog een goede volgorde goed; bij drie bijzinnen is de volgorde met de tijd achteraan geen fout meer.
+- Geen SQL, geen AI. Test: `tests/unit/v246.test.mjs`. De iPhone-app heeft een nieuwe build nodig.

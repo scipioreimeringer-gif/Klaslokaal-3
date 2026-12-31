@@ -113,7 +113,7 @@ const ROWS = `221|plural|A1|Ik heb twee {zussen}.|zus
 325|infinitive|B1|Het is niet makkelijk {om een huis te vinden}.|om;een huis;te;vinden
 326|infinitive|B1|Ik vind het leuk {om voor vrienden te koken}.|om;voor vrienden;te;koken||om te koken voor vrienden
 327|infinitive|B1|Mijn man vergeet vaak {de lamp uit te doen}.|de lamp;uit;te;doen
-328|infinitive|B1|We hopen {volgend jaar te verhuizen}.|volgend jaar;te;verhuizen
+328|infinitive|B1|We hopen {volgend jaar te verhuizen}.|volgend jaar;te;verhuizen||te verhuizen volgend jaar
 329|question|A1|{waar} woon je?|waar;wie
 330|question|A1|{hoe} heet je?|hoe;wat
 331|question|A1|{wie} is die man?|wie;wanneer
