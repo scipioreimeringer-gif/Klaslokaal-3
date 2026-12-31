@@ -3,8 +3,11 @@
 import {useCallback, useEffect, useRef, useState} from 'react';
 import {BookOpen, Flame, Gamepad2, Pencil, Sparkles} from 'lucide-react';
 import {supabase} from '../lib/supabase';
-import {t, locale} from '../lib/i18n';
+import {t, locale, getLang} from '../lib/i18n';
 import {judge} from '../lib/exercise';
+import {laterRight} from '../lib/homework/fair';
+import {dailySet, packAnswer, promptOf} from '../lib/homework/daily';
+import {noteIn} from './ExplainLang';
 import {hwAnswers} from '../lib/homework';
 import {findRow, wrongFirst, type Assignment, type Row, type Session, type Submission, type Verdict, type WorkKind} from '../lib/work';
 import {useQueryParam} from '../lib/useQuery';
@@ -63,17 +66,21 @@ export function useWorkLink(ready: boolean, rows: Row[], load: () => Promise<voi
 export const GoneNotice = () => <p className="notice small" role="status">{t('Dit onderdeel bestaat niet meer. Misschien is het verwijderd.')}</p>;
 
 /* ------------------------------------------------------------------ answers */
-export type Line = {n: number; verdict: Verdict; prompt: string; passage?: string; options?: string[]; given: string; correct: string; note?: string; id?: string; /** v236 */ skipped?: boolean};
+export type Line = {n: number; verdict: Verdict; prompt: string; passage?: string; options?: string[]; given: string; correct: string; note?: string; id?: string; /** v236 */ skipped?: boolean; /** v243: marked wrong before, right (or almost) by the rules of today */ later?: 'correct' | 'near'};
 const OPEN = new Set(['write', 'make_sentence', 'reading']);
 /** The answers of homework or a self-made exercise. */
-export function linesOf(row: Row): Line[] {
+export function linesOf(row: Row, lang = ''): Line[] {
   if (row.kind === 'self') return (row.session?.details?.items || []).map((x, i) => ({n: i, verdict: (x.result as Verdict) || null, prompt: x.prompt || '', given: x.given || '', correct: x.result === 'near' && x.spelling || x.answer || ''}));
   const items = (row.assignment?.exercises?.items || []) as ExerciseItem[]; if (!row.submission || !items.length) return [];
+  const fixed = dailySet(items), secs = row.assignment?.exercises?.sections;
   return hwAnswers(items, row.session?.details as never, row.submission.answer).map((a, i) => {
     const it = items[i]; let v: Verdict = a.result;
     // older submissions have no stored result: closed items are judged here like the player does
     if (!v && !OPEN.has(it.type) && !it.open && a.given && it.answer) { const j = judge(a.given, [it.answer, ...(it.accept || [])]); v = j === 'correct' || j === 'accent' ? j : it.type === 'correct_error' || it.type === 'translate' ? null : 'wrong'; }
-    return {n: i, verdict: v, prompt: it.prompt, passage: it.passage || undefined, options: it.type === 'multiple_choice' ? it.options : undefined, given: a.given, ...(a.skipped ? {skipped: true} : {}), correct: v === 'near' && row.session?.details?.items?.[i]?.spelling || it.answer, note: it.explanation};
+    // v243: homework of the daily exercises: the sentence as it was asked, the explanation in the language of the screen
+    if (fixed) { const e = fixed[i], s = row.session?.details?.items?.[i]; return {n: i, verdict: v, prompt: s?.prompt || promptOf(e, t), options: e.options.length ? e.options : undefined, given: a.given === '—' ? '' : a.given, correct: s?.answer || packAnswer(e.answers[0]), note: e.notes[0] && noteIn(e.notes[0], getLang()) || undefined}; }
+    const later = v === 'wrong' && a.given ? laterRight(it, a.given, lang, secs?.[it.block ?? -1]?.instruction) : null;
+    return {n: i, verdict: v, ...(later ? {later} : {}), prompt: it.prompt, passage: it.passage || (OPEN.has(it.type) && i === items.findIndex(x => x.block === it.block) ? row.assignment?.exercises?.sections?.[it.block ?? -1]?.passage : '') || undefined, options: it.type === 'multiple_choice' ? it.options : undefined, given: a.given, ...(a.skipped ? {skipped: true} : {}), correct: v === 'near' && row.session?.details?.items?.[i]?.spelling || it.answer, note: it.explanation};
   });
 }
 const RESULTS = [['correct', 'Goed'], ['near', 'Bijna goed'], ['wrong', 'Fout']] as const;
@@ -89,6 +96,7 @@ export function Answers({lines, onMark}: {lines: Line[]; onMark?: (l: Line, r: '
     <div className="wk-a"><b className="wk-v">{l.skipped ? t('Overgeslagen') : verdictText(l)}</b><span className="wk-given">{l.skipped ? t('Deze vraag klopte niet en telt niet mee.') : l.given || '—'}</span></div>
     {l.verdict !== 'correct' && l.correct && !l.skipped && <p className="wk-right"><small>{l.verdict === 'near' || l.verdict === 'accent' ? t('De juiste spelling is:') : l.verdict === null ? t('Voorbeeldantwoord:') : t('Juist antwoord')+':'}</small> <b>{l.correct}</b></p>}
     {l.note && l.verdict !== 'correct' && !l.skipped && <p className="muted small">{l.note}</p>}
+    {onMark && l.later && edit !== l.n && <p className="wk-later"><span>{t(l.later === 'near' ? 'Dit antwoord is bijna goed: alleen een schrijffout.' : 'Dit antwoord is ook goed.')}</span> <button type="button" className="button secondary small" disabled={busy} onClick={() => void mark(l, l.later!)}>{t(l.later === 'near' ? 'Bijna goed rekenen' : 'Goed rekenen')}</button></p>}
     {onMark && !l.skipped && (edit === l.n ? <div className="wk-mark" role="group" aria-label={t('Beoordeling aanpassen')}>{RESULTS.map(([k, x]) => <button key={k} type="button" disabled={busy} aria-pressed={k === (l.verdict === 'accent' ? 'near' : l.verdict)} onClick={() => void mark(l, k)}>{t(x)}</button>)}</div>
       : <button type="button" className="linklike small" onClick={() => { setErr(''); setEdit(l.n); }}><Pencil size={13} aria-hidden/> {t('Beoordeling aanpassen')}</button>)}
   </li>)}</ol></>;

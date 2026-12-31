@@ -37,7 +37,7 @@ export function Bell(){
    <Link className="bell-all" href="/meldingen" onClick={close}>{t('Alle meldingen bekijken')} <ArrowRight size={15}/></Link>
    {mode==='teacher'&&user&&<NotePrefs uid={user.id}/>}
    <h3>{t('Taken')}{todo.length>0&&<span className="chip-count">{todo.length}</span>}</h3>
-   {!state?<div className="loader small"/>:!todo.length?<p className="muted bell-none">{t('Geen open taken.')}</p>:<ul>{todo.slice(0,5).map(x=><li key={x.key}><Link href={x.href||'/taken'} className={'bell-row'+(isOverdue(x,now)?' overdue':'')} onClick={close}><span className="bell-ic"><ListTodo size={17}/></span><span className="grow"><strong>{x.source==='manual'?x.title:t(x.title,x.arg??'')}</strong><small>{[x.key.startsWith('plan:')?t(x.detail||''):x.detail,x.due&&when(x.due)].filter(Boolean).join(' · ')}</small></span></Link></li>)}</ul>}
+   {!state?<div className="loader small"/>:!todo.length?<p className="muted bell-none">{t('Geen open taken.')}</p>:<ul>{todo.slice(0,5).map(x=><li key={x.key}><Link href={x.href||'/taken'} className={'bell-row'+(isOverdue(x,now)?' overdue':'')} onClick={close}><span className="bell-ic"><ListTodo size={17}/></span><span className="grow"><strong>{x.source==='manual'?x.title:t(x.title,x.arg??'')}</strong><small>{[x.key.startsWith('plan:')?t(x.detail||''):x.detail,x.due&&when(x.due),x.made&&t('Gemaakt: {0}',when(x.made))].filter(Boolean).join(' · ')}</small></span></Link></li>)}</ul>}
    <Link className="bell-all" href="/taken" onClick={close}>{t('Alle taken')} <ArrowRight size={15}/></Link>
   </div>}
  </div>

@@ -7,7 +7,7 @@ export type TaskRole = 'teacher' | 'student';
 export type Priority = 'high' | 'normal' | 'low';
 export type Task = {
   key: string; source: 'auto' | 'manual'; role: TaskRole; title: string; arg?: string; detail?: string; priority: Priority;
-  due: string | null; href?: string; action?: string; done: boolean; id?: string; studentId?: string | null;
+  due: string | null; /** v243: when it was handed in: shown as that, never as a deadline */ made?: string; href?: string; action?: string; done: boolean; id?: string; studentId?: string | null;
 };
 export type TaskFilter = 'all' | 'today' | 'week' | 'done';
 
@@ -37,7 +37,7 @@ export function teacherTasks(d: TeacherInput, now: number, tz: string): Task[] {
     if (s.feedback_published_at) continue;                                              // feedback given → task closed
     const waited = now - Date.parse(s.submitted_at);
     out.push({key: 'review:' + s.id, source: 'auto', role: 'teacher', title: 'Huiswerk nakijken: {0}', arg: s.title, detail: name(s.student_id),
-      priority: waited > 2 * DAY ? 'high' : 'normal', due: new Date(Date.parse(s.submitted_at) + 3 * DAY).toISOString(),
+      priority: waited > 2 * DAY ? 'high' : 'normal', due: null, made: s.submitted_at,   // v243: no deadline of our own (it said 26 December for homework of 23 December)
       href: `/leerlingen?student=${enc(s.student_id)}&tab=huiswerk&werk=homework:${enc(s.assignment_id)}`, action: 'Nakijken', done: false, studentId: s.student_id});
   }
   for (const a of d.failedReports) out.push({key: 'report:' + a.id, source: 'auto', role: 'teacher', title: 'AI-lesverslag mislukt', detail: `${name(a.student_id)} · ${a.lesson_date}`,
@@ -93,9 +93,10 @@ export function combine(lists: Task[][], dismissed: Iterable<string>): Task[] {
 }
 
 const RANK: Record<Priority, number> = {high: 0, normal: 1, low: 2};
+const when = (t: Task) => (t.due || t.made ? Date.parse((t.due || t.made)!) : Number.MAX_SAFE_INTEGER);
 export function sortTasks(list: Task[]) {
   return [...list].sort((a, b) => Number(a.done) - Number(b.done) || RANK[a.priority] - RANK[b.priority]
-    || (a.due ? Date.parse(a.due) : Infinity) - (b.due ? Date.parse(b.due) : Infinity) || a.title.localeCompare(b.title));
+    || when(a) - when(b) || a.title.localeCompare(b.title));
 }
 
 /** Vandaag = overdue or due today (in the user's zone), plus high priority without a date; Deze week = due before next Monday. */
@@ -104,7 +105,7 @@ export function filterTasks(list: Task[], f: TaskFilter, now: number, tz: string
   const open = list.filter(t => !t.done);
   if (f === 'all') return open;
   const today = dayKey(now, tz), end = f === 'today' ? today : addDays(weekStart(today), 6);
-  return open.filter(t => t.due ? dayKey(t.due, tz) <= end : t.priority === 'high');
+  return open.filter(t => t.made ? f === 'week' || t.priority === 'high' : t.due ? dayKey(t.due, tz) <= end : t.priority === 'high');
 }
 export const badgeCount = (list: Task[], now: number, tz: string) => filterTasks(list, 'today', now, tz).length;
 export const isOverdue = (t: Task, now: number) => !t.done && !!t.due && Date.parse(t.due) < now && !t.key.startsWith('lesson:');
