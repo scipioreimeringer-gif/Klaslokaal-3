@@ -18,5 +18,5 @@ test('the practice screen has no bare spinner while loading, and the spinner kee
   assert.match(read('app/style.css'), /\.is-focus \.route-in \.loader\{flex:none;width:34px/);
   assert.doesNotMatch(read('app/oefenen/dagelijks/page.tsx'), /loader small/);
   const r = read('components/DailyRoute.tsx'); assert.match(r, /<Waiting failed=\{failed\|\|broken\}\/>/);
-  assert.match(read('components/PracticeMode.tsx'), /role="alert"[\s\S]{0,300}\{again\}/);
+  for (const f of ['components/PracticeMode.tsx', 'components/OneWait.tsx']) assert.match(read(f), /role="alert"[\s\S]{0,300}<TryAgain\/>/); // v257: also in the one waiting screen
 });
