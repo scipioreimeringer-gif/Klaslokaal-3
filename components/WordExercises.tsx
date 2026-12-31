@@ -36,7 +36,7 @@ function Hint({name, ex, lang, after}: {name: string; ex: string; lang: string; 
 }
 
 /** One exercise after the other. No AI: the right answers are stored with the exercise. */
-export function WordPlayer({items, lang, studentId, from = 0, onClose, onReport, onAnswer, onEnd}: {items: Row[]; lang: string; studentId: string; /** v160: continue here after a refresh */ from?: number; onClose?: () => void; onReport: (e: Row) => Promise<void>; onAnswer?: (e: Row, mark: Mark, given: string[]) => void; /** v160: instead of the end screen */ onEnd?: () => void}) {
+export function WordPlayer({items, lang, studentId, from = 0, onClose, onReport, onAnswer, onEnd}: {items: Row[]; lang: string; studentId: string; /** v160: continue here after a refresh */ from?: number; onClose?: () => void; /** v243: not with homework */ onReport?: (e: Row) => Promise<void>; onAnswer?: (e: Row, mark: Mark, given: string[]) => void; /** v160: instead of the end screen */ onEnd?: () => void}) {
   const [ex, setEx] = useExplainLang(lang, studentId), [i, setI] = useState(from), [given, setGiven] = useState<string[]>([]), [mark, setMark] = useState<Mark | null>(null), [score, setScore] = useState(0), [reported, setReported] = useState(false), [helped, setHelped] = useState(0), [near, setNear] = useState<Note | null>(null);
   const raw = items[i], q = raw && inOwnLanguage(raw, lang, ex) /* v211: the meaning in the language of the learner */, tx = (k: string, ...a: unknown[]) => tIn(ex, k, ...a);
   const seen = useSeen(); useMoved(i);
@@ -65,13 +65,13 @@ export function WordPlayer({items, lang, studentId, from = 0, onClose, onReport,
       {!done && shown.length > 0 && <p className="we-help" role="status">{shown.map(h => <span key={h.k}>{h.k === 'meaning' ? tx('Betekenis: {0}', h.text) : tx('Eerste letter: {0}', h.text)}</span>)}</p>}
       {!done && <div className="row wrap">{!q.options.length && <button type="submit" className="button" disabled={!ready}>{t('Controleren')}</button>}
         {helped < help.length ? <button type="button" className="button secondary" onClick={more}><Lightbulb size={15} aria-hidden/> {help[helped].k === 'word' ? t('Hulp: toon het woord') : t('Hulp')}</button> : <button type="button" className="linklike" onClick={() => { setMark('wrong'); keep(false, []); onAnswer?.(raw, 'wrong', []); }}>{t('Weet ik niet')}</button>}</div>}
-      {done && <div className={'dp-feedback ' + (mark === 'correct' ? 'ok' : 'bad')} role="status"><b>{mark === 'correct' ? tx('Goed!') : mark === 'shown' ? tx('Dit is het woord. Morgen komt het terug.') : tx('Nog niet helemaal.')}</b>
+      {done && <div className={'dp-feedback ' + (mark === 'correct' ? 'ok' : 'bad')} role="status"><b>{mark === 'correct' ? tx('Goed!') : mark === 'shown' && onReport ? tx('Dit is het woord. Morgen komt het terug.') : tx('Nog niet helemaal.')}</b>
         {mark !== 'correct' && <p className="dp-right">{tx('Goed is:')} <b>{filled(q.sentence, q.answers[0])}</b></p>}
         <Listen text={/^los-/.test(q.variant) ? q.term : filled(q.sentence, (mark === 'correct' && q.answers.find(a => judge(given, {...asked, answers: [a], extra: {}}) === 'correct')) || q.answers[0])} lang={lang}/>
         {q.form === 'order' && q.answers.length > 1 && <p className="small">{tx('Ook goed:')} {q.answers.filter(a => mark !== 'correct' ? a !== q.answers[0] : judge(given, {...q, answers: [a], extra: {}}) !== 'correct').map(a => filled(q.sentence, a)).join(' · ')}</p>}
         {mark !== 'correct' && <NoteList className="dp-notes" notes={q.notes.slice(0, 1)} ex={ex}/>}
         <button type="button" className="button" autoFocus onClick={next}>{i + 1 < items.length ? <>{t('Doorgaan')} <ArrowRight size={15}/></> : t('Afronden')}</button></div>}
-      <p className="we-report">{reported ? <span className="muted small" role="status">{tx('Gemeld. Je docent bekijkt deze oefening.')}</span> : <button type="button" className="linklike small" onClick={() => void onReport(raw).then(() => setReported(true))}><Flag size={13} aria-hidden/> {tx('Deze oefening klopt niet')}</button>}</p>
+      {onReport && <p className="we-report">{reported ? <span className="muted small" role="status">{tx('Gemeld. Je docent bekijkt deze oefening.')}</span> : <button type="button" className="linklike small" onClick={() => void onReport(raw).then(() => setReported(true))}><Flag size={13} aria-hidden/> {tx('Deze oefening klopt niet')}</button>}</p>}
     </form>
   </div>;
 }

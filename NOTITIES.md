@@ -761,3 +761,12 @@ Wens eigenaar: meldingen voor een les die eraan komt, om een les te plannen en v
 - Huiswerk met woorden van het canvas gebruikt nu ook de woorden die in de woordenlijst zijn getypt (dat ontbrak in v240).
 - Een klaslokaal dat nog openstond vraagt soms nog om woorden; `/api/vocab/detect` geeft dan niets terug en gebruikt geen AI. Die route vult alleen nog Nederlandse woordvormen aan.
 - Geen SQL. Minder AI: het herkennen van canvastekst is weg. Test: `tests/unit/v241.test.mjs`. De iPhone-app heeft een nieuwe build nodig.
+
+## v243 — Huiswerk uit de dagelijkse oefeningen, juiste datum en eerlijker nakijken (melding eigenaar 30 december 2026)
+
+- **Datum:** de taak "Huiswerk nakijken" had een zelfbedachte deadline van drie dagen na het inleveren (23 december werd 26 december). Nu staat er "Gemaakt: 23 december" en geen deadline (`made` in `lib/tasks.ts`; ook dashboard en bel).
+- **Huiswerk:** "Nieuw huiswerk geven" kiest vaste zinnen van de dagelijkse oefeningen (`lib/homework/daily.ts`, `components/DailyHomework.tsx`). De docent kiest hoogstens 4 onderwerpen en 5, 10 of 15 zinnen; de lesfouten staan vooraan. Elke zin kan eruit of vervangen worden. Geen AI. De leerling maakt het in het scherm van de dagelijkse oefeningen en kan later verder. In de opdracht staat het nummer van de zin (`wx`), dus een verbeterde zin is ook in wachtend huiswerk verbeterd.
+- Ouder huiswerk en eigen concepten van de AI blijven werken. Een taal zonder vaste zinnen houdt de oude maker. "Zelf typen" en "Zelf extra oefenen" van de leerling zijn niet veranderd.
+- **Nakijken:** `otherClause` en `laterRight` (`lib/homework/fair.ts`), `isFormTopic` en `nearAnswer` (`lib/nearly.ts`). Staat een antwoord op fout terwijl het nu goed of bijna goed is, dan ziet de docent dat met een knop; bewaarde cijfers veranderen niet vanzelf. De leestekst bij een open vraag staat nu ook bij de docent.
+- De opdracht aan de AI die open antwoorden nakijkt, heeft een regel erbij: bij een leesvraag telt de inhoud.
+- Geen SQL. Test: `tests/unit/v243.test.mjs`; geven, maken, herladen en nakijken nagespeeld in zes talen met nagemaakte gegevens. Echte AI niet getest.

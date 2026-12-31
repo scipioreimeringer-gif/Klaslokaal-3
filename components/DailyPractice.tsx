@@ -72,6 +72,7 @@ export function useDaily(studentId: string, level?: string | null, lang?: string
         .map(e => ({key: `err:${r.id}:${e.id}`.slice(0, 200), original: e.original, corrected: e.corrected, why: e.why, type: e.type, label: e.category, repeats: weight(e.category_key, e.repeats || 1), lesson_date: r.lesson_date})));
     const homework: HwItem[] = ((a.data || []) as {id: string; title: string; origin?: string | null; exercises: {items?: {type: string; prompt: string; options?: string[]; answer?: string; accept?: string[]; explanation?: string}[]} | null}[])
       .flatMap(x => (x.exercises?.items || []).map((it, i) => ({it, i, x})))
+      .filter(({it}) => !(it as {wx?: string}).wx)   // v243: homework of fixed sentences comes back by itself
       .filter(({it}) => ['multiple_choice', 'fill_in', 'conjugate', 'translate'].includes(it.type) && (it.answer || '').trim() && it.prompt)
       .filter(({it, x}) => !skipOld({...it, answer: it.answer!}, lang || '', x.origin)).map(({it, i, x}) => ({it: fairItem({...it, answer: it.answer!}, lang || ''), i, x})) // v236
       .map(({it, i, x}) => ({key: `hw:${x.id}:${i}`, type: it.type, prompt: it.prompt, options: it.options || [], answer: it.answer!.trim(), accept: it.accept || [], explanation: it.explanation || '', label: x.title.slice(0, 60)}));
