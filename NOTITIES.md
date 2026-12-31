@@ -724,7 +724,7 @@ Wens eigenaar: meldingen voor een les die eraan komt, om een les te plannen en v
 
 ## v238 — Openingsscherm en soepel van pagina naar pagina (wens eigenaar 30 december 2026)
 
-- Bij het openen kwamen er vier verschillende beelden na elkaar (wit, donkergroen met een draaicirkel, licht, een pagina vol draaicirkels). Nu is er één openingsscherm (`components/Splash.tsx`): het logo, de naam eronder, en daarna meteen een gevulde pagina. In de app minstens 1,3 seconde; na het inloggen wacht het hooguit 1,5 seconde extra op de cijfers van de eerste pagina.
+- Bij het openen kwamen er vier verschillende beelden na elkaar (wit, donkergroen met een draaicirkel, licht, een pagina vol draaicirkels). Nu is er één openingsscherm (`components/Splash.tsx`): het logo, de naam eronder, en daarna meteen een gevulde pagina. (Hoe lang het blijft staan: zie v246.)
 - De iPhone tekent zelf hetzelfde logo op dezelfde plek (`LaunchScreen.storyboard`, `LaunchLogo`). Dat beeld blijft staan tot de pagina het logo heeft overgenomen (`@capacitor/splash-screen`, nieuw pakket van Capacitor zelf). Eerst verdween het na 4 seconden vanzelf; op een heel trage nagebootste iPhone gaf dat een leeg scherm, dus nu wacht het op de pagina.
 - Elke pagina bouwde zijn eigen menu, bovenbalk en onderbalk opnieuw op. Die blijven nu staan (`NavHost` in `components/Nav.tsx`, in `app/layout.tsx`); alleen de pagina wisselt. Het klaslokaal, de openbare pagina's en het inloggen doen hier niet aan mee. Een nieuwe pagina met menu: zet het adres in `HOSTED`.
 - Terug naar een pagina die al eens open was: die staat er meteen, met wat er de vorige keer stond, en wordt stil ververst (`lib/keep.ts`). Alleen in het geheugen, per account, en leeg zodra iemand anders inlogt. De eerste keer dat een pagina opent, moet hij nog laden.
@@ -785,3 +785,8 @@ Wens eigenaar: meldingen voor een les die eraan komt, om een les te plannen en v
 - Het vakje reageert ook op een klik vlak ernaast en toont een vinkje als je het aanwijst.
 - Een automatische taak wegstrepen verandert het huiswerk of de betaling zelf niet.
 - Geen SQL, geen AI. Test: `tests/unit/v244.test.mjs`. De iPhone-app heeft een nieuwe build nodig.
+
+## v246 — Het openingsscherm laat je niet wachten (vraag eigenaar 31 december 2026)
+
+- Het logo hield het laden niet op, maar bleef staan voor een pagina die er al was: in de app minstens 1,3 seconde, en overal tot 1,5 seconde voor de cijfers. De vaste tijd is weg en het wachten op cijfers is hooguit 0,3 seconde (`components/Splash.tsx`). Cijfers die later komen, vullen zich in op de pagina zelf.
+- De beweging van het logo en het verdwijnen zijn korter. Geen SQL en geen AI. De iPhone-app heeft een nieuwe build nodig.
