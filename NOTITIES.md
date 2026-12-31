@@ -920,3 +920,11 @@ Wens eigenaar: meldingen voor een les die eraan komt, om een les te plannen en v
 - `lib/wordex/example.ts` kiest nu de zin, in alle zes talen: eerst de nagelezen zin van de dagelijkse oefeningen als het woord daarin staat, anders de voorbeeldzin bij een woord dat de docent of leerling zelf heeft toegevoegd, als die helpt. Een vraag over een woord (hoe heet, wat betekent) of een te korte zin telt niet.
 - Is er geen goede zin, dan komt het woord alleen terug op flashcards, in het vertaalspel, de quiz en bij koppelen; de plek in "Zinnen aanvullen" gaat naar een nagelezen zin. Ook op de achterkant van een oefenkaart staat dan geen losse leszin meer.
 - `buildDaily` en `sentenceSet` lezen `example` niet meer om een vraag te maken, alleen `gap`. In de woordenlijst zelf verandert niets. Geen SQL, geen AI. Test: `tests/unit/v259.test.mjs`.
+
+## v261 — Zien hoe goed de verbinding van de leerling is (wens eigenaar 31 december 2026)
+
+- De docent gaat in het klaslokaal met de muis over het beeld van de leerling (telefoon of tablet: tikken, na 8 seconden weer weg) en ziet linksonder: goede, matige of slechte verbinding, of "Verbinding valt weg", met de vertraging en hoeveel er niet aankomt. De leerling ziet dit niet.
+- Gemeten uit de lopende videoverbinding (`getStats`, elke 2 seconden, over de laatste 12). Er wordt niets extra verstuurd of bewaard, en aan de verbinding, camera en opname verandert niets.
+- Grenzen: matig vanaf 3% verlies, 350 ms vertraging of een beeld dat stilstaat; slecht vanaf 8% of 600 ms. Tot 350 ms is goed, want tussen Europa en Brazilië is 200 tot 300 ms gewoon.
+- De meting geldt voor de hele weg tussen beide kanten. Bij matig of slecht staat er daarom bij dat het ook aan het eigen internet kan liggen.
+- Geen SQL, geen AI. Test: `tests/unit/v261.test.mjs`, en in de browser met twee nagemaakte deelnemers en nagebootst verlies (5% en 20%), vertraging en wegvallen. Nog niet getest in een echte les. De iPhone-app heeft een nieuwe build nodig.
