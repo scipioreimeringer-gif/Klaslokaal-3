@@ -9,7 +9,7 @@
 // v106.sql) makes sure there is at most ONE preparation per relation (= learning language) and local day, also with
 // several tabs or devices; the result is stored and reused on refresh, navigation and re-login. A day that already
 // started is never prepared again. When generation fails, the good questions already in the bank are stored as a
-// fallback (the built-in material fills the rest) and one retry is allowed later. Grammar topics the student keeps
+// fallback (the built-in material fills the rest); a second attempt that day uses no AI (v245). Grammar topics the student keeps
 // getting wrong in ANY exercise (practice_items) become targets too.
 import {authUser, askFast, askStrong, enforceLimit, HttpError, jsonError, langName} from '../../../../lib/server/ai';
 import {studentAccess, subjectCode} from '../../../../lib/server/context';
@@ -63,6 +63,8 @@ export async function POST(req: Request) {
       const st = await db.from('daily_prep').select('status,questions').eq('student_id', sid).eq('day', day).maybeSingle();
       return Response.json({status: claim.data, questions: (st.data?.questions || []) as unknown[]});
     }
+    // v245 (owner): the AI is asked once a day at most. The database allows a second attempt after a failure; that one uses what is stored
+    const again = leased ? Number((await db.from('daily_prep').select('attempts').eq('student_id', sid).eq('day', day).maybeSingle()).data?.attempts) > 1 : false;
     const finish = async (ok: boolean, questions: unknown[], generated: number, error: string | null) => {
       if (leased) await db.rpc('finish_daily_prep', {p_student: sid, p_day: day, p_ok: ok, p_questions: questions, p_generated: generated, p_error: error});
     };
@@ -145,7 +147,7 @@ export async function POST(req: Request) {
       || allT.slice(0, wantAi.topic).some(x => !!x.lesson && !fresh('topic', (x.code || x.id)!));
 
     let generated = 0, dropped = 0, failure: string | null = null;
-    if (need && (tTargets.length || eTargets.length || rTarget)) try {
+    if (!again && need && (tTargets.length || eTargets.length || rTarget)) try {
       await enforceLimit(db, user.id, 'exercises', student.id);
       const bank = ((await db.from('vocab_items').select('term,status,due_at,pos,source').eq('student_id', sid).order('updated_at', {ascending: false}).limit(60)).data || []) as {term: string; status: string; pos?: string | null; source?: string | null}[];
       const words = [...new Set([...mat.vocab.filter(t => vocabUnit(t, {lang: subject}) !== 'phrase' && !isForeign(t, subject)).slice(0, 12), ...practisable(markForeign(bank, subject), subject).map(w => w.term)])].filter(Boolean).slice(0, 18); // lesson words first

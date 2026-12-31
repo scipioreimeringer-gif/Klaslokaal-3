@@ -9,6 +9,7 @@ import {PageIcon} from './PageIcon';
 import {supabase} from '../lib/supabase';
 import {t,locale} from '../lib/i18n';
 import {useAuth} from './Auth';
+import {recent} from '../lib/keep';
 import {loadStudents} from '../lib/data';
 import {browserTimeZone,dayKey} from '../lib/lessons';
 import {workTitle} from '../lib/work';
@@ -75,7 +76,7 @@ export function useTasks(){
  const tn=useCallback((sid:string)=>studentLinks.find(x=>x.id===sid)?.teacher_name||'',[studentLinks]);
  useEffect(()=>{const h=()=>setTick(x=>x+1);const m=()=>setSt(s=>s&&{...s,tasks:withMarks(s.tasks,marks,0)});window.addEventListener('teachy-tasks-changed',h);window.addEventListener(MARKED,m);return()=>{window.removeEventListener('teachy-tasks-changed',h);window.removeEventListener(MARKED,m)}},[]);
  useEffect(()=>{if(!user)return;let off=false;
-  if(cache&&cache.uid===user.id&&cache.child===child&&Date.now()-cache.data.at<120e3){setSt(cache.data);return}
+  if(cache&&cache.uid===user.id&&cache.child===child&&recent(cache.data.at,120e3)){setSt(cache.data);return}
   const mine=new Set(forChild(studentLinks,child).map(l=>l.id));
   void loadTasks(user.id,canTeach,tn,new Set(studentLinks.filter(l=>!mine.has(l.id)).map(l=>l.id))).then(l=>{const d={...l,tasks:withMarks(l.tasks,marks,l.at)};cache={uid:user.id,child,data:d};if(!off)setSt(d)},()=>{if(!off)setSt({tasks:[],ready:false,roles:[],at:Date.now()})});return()=>{off=true}},[user?.id,canTeach,tick,child]);// eslint-disable-line react-hooks/exhaustive-deps
  return {state:st,reload:()=>{cache=null;setTick(x=>x+1)}};
