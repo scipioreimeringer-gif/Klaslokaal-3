@@ -21,6 +21,11 @@ import {getLang} from '../lib/i18n';
 import {GOAL_STATUSES,shownStatus,GOAL_STATUS_LABEL,LEVELS,SKILLS,SKILL_LABEL,SUBJECTS,subjectOf,type Goal,type GoalProgress,type GoalStatus} from '../lib/learning';
 import {niceDate} from '../lib/data';
 import {t as tt} from '../lib/i18n';
+import {linePath,topicsOfPoint} from '../lib/curriculum/practise';
+import {lineStats} from '../lib/wordex/line';
+import {TOPICS} from '../lib/wordex/topics';
+import {StateTag,useLineRows} from './LinePractice';
+import {LineResults} from './LineResults';
 
 type Student={id:string;subject:string;level:string|null;lesson_language:string|null;curriculum_subject?:string|null};
 type LessonGoal={id:string;lesson_date:string;goal_id:string|null;custom_title:string|null};
@@ -29,12 +34,13 @@ type Req={id:string;goal_id:string;status:'open'|'accepted'|'declined';lesson_go
 const V71=tt('Voer eerst supabase/v71.sql uit om onderwerpen aan te vragen.');
 const STATUSES=GOAL_STATUSES;   // v64: Nog niet behandeld · In ontwikkeling · Extra oefenen · Beheerst
 type MemRow={kind:string;key:string;label:string;status:string;teacher_status:string|null;lessons_seen:number;clean_lessons:number;first_seen:string|null;last_seen:string|null;last_clean:string|null;hidden:boolean};
+const TOPIC_NAME=new Map(TOPICS.map(x=>[x.code as string,x.title]));
 const today=()=>new Date().toISOString().slice(0,10);
 const V34=tt('Voer eerst supabase/v34.sql uit om het leertraject te gebruiken.');
 const v34Error=(m:string)=>/hidden|title_override|level_override|lesson_refs|target_level|lesson_goals|basis_check|PGRST204|PGRST205/.test(m);
 
 export function LearningPath({student,viewer}:{student:Student;viewer:'teacher'|'student'}){
- const teacher=viewer==='teacher';const lessons=useTopicLessons(teacher);
+ const teacher=viewer==='teacher';const line=useLineRows(student.id);const lessons=useTopicLessons(teacher);
  const [subject,setSubject]=useState(subjectOf(student));const [goals,setGoals]=useState<Goal[]>([]);const [prog,setProg]=useState<Record<string,GoalProgress>>({});
  const [err,setErr]=useState('');const [msg,setMsg]=useState('');const [level,setLevel]=useState(student.level||'A1');const [target,setTarget]=useState<string>('');
  const [q,setQ]=useState('');const [fLevel,setFLevel]=useState('all');const [fSkill,setFSkill]=useState('all');const [fStatus,setFStatus]=useState<'all'|GoalStatus>('all');const [showHidden,setShowHidden]=useState(false);
@@ -43,6 +49,7 @@ export function LearningPath({student,viewer}:{student:Student;viewer:'teacher'|
  const [day,setDay]=useState(today());const [lgoals,setLgoals]=useState<LessonGoal[]>([]);const [lgPick,setLgPick]=useState('');const [lgCustom,setLgCustom]=useState('');
  const [intakeTo,setIntakeTo]=useState(student.level||'A1');const [reqs,setReqs]=useState<Req[]>([]);const [reqOk,setReqOk]=useState(false);
 
+ const lstats=useMemo(()=>lineStats(line.rows||[],subject),[line.rows,subject]);   // v255: how practice goes, per point
  const load=useCallback(async()=>{const db=supabase()!;
   const [g,p,s]=await Promise.all([db.from('curriculum_goals').select('*').eq('subject',subject).order('level').order('sort'),db.from('student_goal_progress').select('*').eq('student_id',student.id),db.from('students').select('level,target_level').eq('id',student.id).maybeSingle()]);
   if(g.error){setErr(/curriculum_goals/.test(g.error.message)||g.error.code==='PGRST205'?tt("Database-update v28 ontbreekt: voer supabase/v28.sql uit."):g.error.message);return}
@@ -116,7 +123,7 @@ export function LearningPath({student,viewer}:{student:Student;viewer:'teacher'|
  const studentActs=(g:Goal,title:string,grammar:boolean)=>{if(teacher)return null;const r=reqOf(g.id);
   return <div className="row wrap nt2-acts lp-sacts">
    {reqOk&&<button type="button" className={'button small '+(r?'':'secondary')} aria-pressed={!!r} disabled={!!r&&r.status!=='open'} onClick={()=>void request(g.id)} title={r?.status==='open'?tt('Klik om de aanvraag in te trekken'):undefined}>{r?<><Check size={13}/> {tt('Aangevraagd')}</>:<><Hand size={13}/> {tt('Graag behandelen')}</>}</button>}
-   {grammar&&<Link className="button small secondary" href={`/oefenen?student=${student.id}&onderwerp=${encodeURIComponent(title)}#zelf`}><Dumbbell size={13}/> {tt('Oefenen')}</Link>}</div>}
+   {grammar&&<Link className="button small secondary" href={topicsOfPoint((g as {code?:string|null}).code).length?linePath(student.id,topicsOfPoint((g as {code?:string|null}).code)):`/oefenen?student=${student.id}&onderwerp=${encodeURIComponent(title)}#zelf`}><Dumbbell size={13}/> {tt('Oefenen')}</Link>}</div>}
  const titleOf=(id:string|null)=>{const x=all.find(a=>a.g.id===id);return x?x.title:''};
  const toggle=(id:string)=>setSel(s=>{const n=new Set(s);if(n.has(id))n.delete(id);else n.add(id);return n});
 
@@ -148,6 +155,9 @@ export function LearningPath({student,viewer}:{student:Student;viewer:'teacher'|
    <details className="fold in" open={!teacher||undefined}><summary><h4>{tt("Per niveau")}</h4></summary><table className="lp-levels"><thead><tr><th>{tt("Niveau")}</th><th>{GOAL_STATUS_LABEL.in_progress}</th><th>{GOAL_STATUS_LABEL.review}</th><th>{GOAL_STATUS_LABEL.mastered}</th><th>{tt("Totaal")}</th></tr></thead>
     <tbody>{levelStats.map(x=><tr key={x.l} className={x.l===level?'current':''}><td><b>{x.l}</b></td><td>{x.p}</td><td>{x.c}</td><td>{x.m}</td><td className="muted">{x.n}</td></tr>)}</tbody></table></details>
   </section>
+
+  {/* v255 (owner): the teacher sees how good the learner is at every point */}
+  {teacher&&<LineResults rows={line.rows} lang={subject}/>}
 
   {/* v71: the student's requests (never planned or covered automatically) */}
   {teacher&&reqs.some(r=>r.status==='open')&&<section className="lp-reqs"><h4><Hand size={15}/> {tt('Aangevraagd door je leerling')}</h4>
@@ -220,6 +230,7 @@ export function LearningPath({student,viewer}:{student:Student;viewer:'teacher'|
        {teacher&&pr?.errors.map(z=><span key={z.key} className="nt2-err">{tt('terugkerende fout: {0} ({1} lessen)',z.label,z.lessons)}{z.last_clean?' · '+tt('daarna goed: {0}',niceDate(z.last_clean)):''}</span>)}
        {teacher&&pr?.advice&&<span className="tag" title={tt('Aanbeveling op basis van lessen en oefenresultaten. Alleen jij stelt de status vast.')}>{tt('Aanbeveling')}: {tt(REC_LABEL[pr.advice])}</span>}
       </div>}
+      {topicsOfPoint(t.code).some(c=>lstats.get(c)?.answered)&&<div className="nt2-meta ln-meta">{topicsOfPoint(t.code).map(c=>lstats.get(c)).filter(s=>!!s?.answered).map(s=><span key={s!.code}>{tt(TOPIC_NAME.get(s!.code)||'')} <StateTag s={s!}/></span>)}</div>}
       {teacher&&p?.note&&<small className="block lp-note">{p.note}</small>}
      </li>})}</ol></details>})}
    {[[tt('Eigen onderwerpen'),shown.filter(x=>!(x.g as {code?:string}).code)],[tt('Overige doelen'),shown.filter(x=>(x.g as {code?:string}).code&&!info(x.g))]].map(([h,list])=>(list as typeof shown).length>0&&<section key={h as string} className="goal-level"><h4>{h as string}</h4><ul>{(list as typeof shown).map(x=><li key={x.g.id} className={'goal st-'+x.status}>{teacher&&<input type="checkbox" checked={sel.has(x.g.id)} onChange={()=>toggle(x.g.id)} aria-label={tt("Selecteren")}/>}<span className="grow"><b>{x.title}</b> <small className="muted">{x.level}</small></span>{teacher?<Sel className="cell" value={x.status} onChange={e=>void patch([x.g.id],{status:e.target.value as GoalStatus})}>{STATUSES.map(st=><option key={st} value={st}>{GOAL_STATUS_LABEL[st]}</option>)}</Sel>:<span className={'gstat gs-'+x.status}>{GOAL_STATUS_LABEL[x.status]}</span>}</li>)}</ul></section>)}</>:

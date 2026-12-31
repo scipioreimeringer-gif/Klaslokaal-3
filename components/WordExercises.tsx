@@ -29,7 +29,7 @@ import {inOwnLanguage} from '../lib/wordex/meanings';
 export type Row = Exercise & {id: string; used_on?: string | null; /** v165: how often the word itself was right in a row (steps.ts) */ right?: number; status: 'active' | 'reported'; reported_by?: string | null; report_note?: string; created_at: string};
 
 /** A hint in brackets; a tap shows what it means in the learner's own language. */
-function Hint({name, ex, lang, after}: {name: string; ex: string; lang: string; after: string}) {
+export function Hint({name, ex, lang, after}: {name: string; ex: string; lang: string; after: string}) {
   const [open, setOpen] = useState(false), own = tIn(ex, name);
   const shown = namesInDutch(lang) ? name : own;
   return <><span className="we-keep"><button type="button" className="we-hint" aria-expanded={open} onClick={() => setOpen(o => !o)}>{shown}</button>{after}</span>{open && <span className="we-hint-text" role="status">{own !== shown ? `${name} = ${own}. ` : ''}{tIn(ex, HINTS[name] || '')}</span>}</>;
