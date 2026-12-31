@@ -8,8 +8,8 @@ import {mixed, type Exercise} from './check.ts';
 import {GAPS, gapExercise, type Gap} from './bankGap.ts';
 import {MORE, moreExercise, type More} from './bankMore.ts';
 import {REST, restExercise, type Rest} from './bankRest.ts';
-import {APPROVED_PT, PT_BANK, ptExercise, type Pt} from './bankPt.ts';
-import {fixedExercise, looseAnswers, type FixedRow} from './fixed.ts';
+import {APPROVED_PT, PT_BANK, PT_WORDS, ptExercise, ptWordExercise, type Pt} from './bankPt.ts';
+import {fixedExercise, LEAD, looseAnswers, type FixedRow} from './fixed.ts';
 import {FIXED_LANGS} from './langs.ts';
 import type {TopicCode} from './topics.ts';
 
@@ -83,7 +83,10 @@ export function toExercise(b: Any): Exercise {
 /** v208: a sentence in stock follows the bank. Was it rewritten, then the learner gets the new text, and not the old one from the stock. */
 const NOW = new Map<string, Exercise>();
 export function latest<T extends {vocab_id: string | null; topic: string | null; variant: string}>(row: T): T {
-  const old = row as unknown as Exercise; if (old.extra?.first && old.sentence.startsWith('In het Nederlands')) return {...row, answers: looseAnswers(old.term)};   // v248: also what was in stock already
+  const old = row as unknown as Exercise, lang = old.extra?.first ? Object.keys(LEAD).find(l => LEAD[l] === old.sentence) : '';
+  if (lang) { const now = looseAnswers(old.term, lang); return {...row, answers: [...now, ...(lang === 'nl' ? [] : old.answers.filter(a => a[0].endsWith('a') && a[0].slice(0, -1) + 'o' === now[0][0]))]}; }   // v248, v253: also what was in stock already (a feminine form stays)
+  const word = row.vocab_id && !row.topic && /^vast-6\d{3}$/.test(row.variant) ? PT_WORDS.find(b => 'vast-' + b.nr === row.variant) : null;   // v253: the sentence, the synonyms and whether the meaning stays
+  if (word) { const e = ptWordExercise(word, {id: row.vocab_id!, term: old.term, translation: old.cue}), {meant, ...extra} = old.extra || {}; void meant; return {...row, sentence: e.sentence, answers: e.answers, extra: {...extra, ...(e.extra?.meant && extra.meaning ? {meant: true} : {})}}; }
   if (row.vocab_id || !row.variant.startsWith('vast-')) return row;
   if (!NOW.has(row.variant)) { const b = ALL.find(x => 'vast-' + x.nr === row.variant); if (!b) return row; NOW.set(row.variant, toExercise(b)); }
   const e = NOW.get(row.variant)!; return e.topic === row.topic ? {...row, ...e} : row;

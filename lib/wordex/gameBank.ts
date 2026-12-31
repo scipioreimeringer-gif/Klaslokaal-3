@@ -7,6 +7,7 @@ import {fixedExercise, specOf} from './fixed.ts';
 import {FIXED_LANGS} from './langs.ts';
 import {meaningIn} from './meanings.ts';
 import {hash} from './plan.ts';
+import {APPROVED_PT, PT_BANK, ptExercise} from './bankPt.ts';
 import {topicTitle} from './topics.ts';
 
 /** The words with their meaning in the learner's own language; Dutch when that is the language or the language being learned. */
@@ -23,8 +24,21 @@ const ALSO_FINE = new Set([7266, 7416, 7487, 7493, 7540, 7700, 9264, 9271, 9335,
   11110, 11113, 11286, 11302, 11304, 11306, 11309, 11318, 11320, 11348, 11364, 11366, 11368, 11371, 11372, 11398, 11424, 11426, 11453, 11457, 11496, 11504, 11510, 11511, 11513, 11514, 11515, 11516, 11521, 11593, 11600, 11656, 11708, 11712, 11716, 11720, 11724, 11728, 11729, 11730]);
 /** A capital at the start, after a full stop and where the other person answers (? – C'est). */
 const upper = (s: string) => s.replace(/(^|[.?!] (?:– )?)([¿¡"“]*)(\p{Ll})/gu, (_, x, a, b) => x + a + b.toUpperCase());
+/** v253: Portuguese has a small grammar of its own for the games (lib/grammar.ts), with hardly anything above A2. So its checked sentences of
+ *  the daily exercises come along, with the tense and the person next to the verb. */
+const PT_PERSON = ['eu', 'ele / ela / você', 'nós', 'eles / elas / vocês'], PT_NAME: Partial<Record<string, string>> = {'pt-present': 'presente', 'pt-irregular': 'presente', 'pt-future': 'presente', 'pt-imperative': 'imperativo', 'pt-personalinf': 'infinitivo pessoal', 'pt-plural': 'plural', 'pt-gerund': 'gerúndio', 'pt-passive': 'particípio', 'pt-pluperfect': 'particípio'};
+function ptGrammar(): GItem[] {
+  return PT_BANK.filter(b => APPROVED_PT.includes(b.nr)).flatMap(b => {
+    const e = ptExercise(b), answers = e.answers.map(a => a[0]), choose = e.options.length > 0, tense = PT_NAME[b.topic] || e.hints[0], person = e.form === 'conjugate' && b.pt[1] !== undefined ? b.topic === 'pt-imperative' ? 'você' : PT_PERSON[Number(b.pt[1])] : '';
+    if (answers.includes('–')) return [];
+    const wrong = [...new Set([...e.forms, ...(e.extra?.near || []).map(n => n.a[0])])].filter(f => !answers.includes(f));
+    return [{key: `gr:pt:vast-${b.nr}`, lang: 'pt', level: ['A1', 'A2', 'B1', 'B2', 'C1'].indexOf(b.level) + 1, topic: b.topic, label: topicTitle(b.topic), kind: choose ? 'choose' as const : 'fill' as const, sub: choose ? 'Kies het goede woord.' : '', prompt: e.sentence,
+      hint: choose ? e.options.join(' / ') : `(${[e.cue, tense].filter(Boolean).join(' · ')})`, ...(choose ? {options: e.options} : {}), answers, notes: e.notes, exact: true, ...(person ? {verb: e.cue, tense, person} : {}), ...(wrong.length && !choose ? {wrong} : {})}];
+  });
+}
 /** Sentences to choose or fill in. Left out: putting words in order (other orders can be good) and "no article" (nothing to type). */
 export function gameGrammar(lang: string): GItem[] {
+  if (lang === 'pt') return ptGrammar();
   const L = FIXED_LANGS[lang]; if (!L) return [];
   return L.rows.filter(b => L.approved.includes(b.nr) && !b.help.startsWith('o:')).flatMap(b => {
     const rule = L.rules[b.topic]!, e = fixedExercise(b, L), v = specOf(b, rule), title = topicTitle(b.topic), answers = e.answers.map(a => a[0]);

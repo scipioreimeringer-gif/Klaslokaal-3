@@ -853,3 +853,14 @@ Wens eigenaar: meldingen voor een les die eraan komt, om een les te plannen en v
 - Een ronde bewaart zijn woorden nu zelf (`details.words` in `practice_sessions`), ook woorden uit de oefenbank.
 - Oudere rondes: de eigen woorden worden teruggelezen uit `practice_attempts` (zelfde spel, tijdens die ronde). Woorden uit de oefenbank zijn toen niet bewaard; dat staat erbij.
 - Code: `lib/gameWords.ts`, `components/GameWords.tsx`. Geen SQL, geen AI. Test: `tests/unit/v252.test.mjs`. De iPhone-app heeft een nieuwe build nodig, ook om de nieuwe rondes van leerlingen in de app te bewaren.
+
+## v253 — Portugese oefeningen en spelletjes getest van A1 tot en met C1 (wens eigenaar 31 december 2026)
+
+- Getest: alle 804 vaste zinnen, 446 woorden en 534 vragen van de spelletjes nagelezen; op elk niveau dagelijkse oefeningen, alle spelletjes en "Fouten verbeteren" in de browser. Nagemaakte leerlingen, geen AI. Geen moedertaalspreker heeft meegekeken.
+- Een woord zonder vaste zin mét lidwoord getypt (*a calçada*) was fout. Nu goed, in alle talen (`looseAnswers` en `coreOf` in `lib/wordex/fixed.ts`), ook voor wat al klaarstond (`latest`). In een zin (*na a cama*) is het "Goed woord, maar “a” hoort hier niet bij."; met het verkeerde lidwoord (*o calçada*) "let op het lidwoord" (`extraWord` in `check.ts`).
+- Vaste uitdrukkingen worden heel gevraagd (*a gente*, *a pé*, *de nada*, *uma questão de tempo*); de lijst staat in `WHOLE`. *Obrigada* en *cansada* zijn ook goed.
+- Synoniemen in dezelfde zin (*bike*, *cão*) zijn goed of "Goede zin, maar …" (`SAME_PT`). Bij veertien woorden waar een ander woord met dezelfde letter past (*Minha c…*: casa of cama) blijft de betekenis staan (`*` in `WORD_ROWS`).
+- Spelletjes: de zinnen van de dagelijkse oefeningen doen nu mee (`ptGrammar` in `gameBank.ts`), want boven A2 kwamen bijna alleen makkelijke zinnen langs. Vijf vragen met een tweede goed antwoord of een "fout" die geen fout was, zijn verbeterd.
+- Alle woorden hebben nu een Nederlandse betekenis (`PT_NL` in `meanings.ts`); op B1 en hoger stond Engels tussen het Nederlands, waardoor het goede antwoord opviel. Een betekenis van de docent wordt nooit vervangen. In Spaans, Frans en Duits is een deel van de betekenissen nog Engels.
+- Quiz: het eigen woord valt niet meer op door zijn lidwoord, en een spreekwoord wordt niet meer bij de komma afgekapt.
+- Geen SQL, geen AI. Test: `tests/unit/v253.test.mjs`. De iPhone-app heeft een nieuwe build nodig.

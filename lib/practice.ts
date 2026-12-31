@@ -74,15 +74,16 @@ const meaningsOf = (s: string) => answerVariants(s.replace(/,\s+/g, '; ')).map(x
 /** v67: quiz options — exactly four, all translations (one language), the same word class, a similar form; the
  *  answer at a random position. Fewer than three good distractors → [] (the question is replaced, never shown). */
 export function quizOptions(card: Card, pool: Card[], level: Lvl, seed: number): string[] {
-  const right = firstMeaning(card.meaning), cls = wordClass(card);
+  const right = quizAnswer(card), cls = wordClass(card);
   const mine = meaningsOf(card.meaning), other = (p: Card) => key(p.term) !== key(card.term) && !meaningsOf(p.meaning).some(m => mine.includes(m));   // v218: "to be lost; to be confused": the second meaning is no wrong option
-  const d = pickDistractors({text: right, cls}, pool.filter(p => p.key !== card.key && other(p)).map(p => ({text: p.meaning, cls: wordClass(p)})), seed, OPTIONS[level] - 1);
+  const d = pickDistractors({text: right, cls}, pool.filter(p => p.key !== card.key && other(p)).map(p => ({text: quizAnswer(p), cls: wordClass(p)})), seed, OPTIONS[level] - 1);
   if (d.length < OPTIONS[level] - 1) return [];
   const o = placeAnswer(right, d, seed * 7 + 3);
   return validMc({options: o, answer: right}) ? o : [];
 }
-/** The answer shown for a quiz card (first meaning of a synonym list). */
-export const quizAnswer = (c: Card) => firstMeaning(c.meaning);
+/** The answer shown for a quiz card (first meaning of a synonym list). v253: a noun without its article: "de markt" between "krant" and "droom"
+ *  showed which one was the learner's own word, and so the right one. */
+export const quizAnswer = (c: Pick<Card, 'term' | 'meaning'>) => { const m = firstMeaning(c.meaning); return SMALL_WORD.test(c.term) ? m.replace(/^(?:de|het|the) (?=\S+$)/i, '') : m; };
 
 /** v67: grammar multiple choice of the level (verb forms, hebben/zijn, articles, prepositions, ser/estar, relative
  *  pronouns, idioms …) — only items with exactly four options; the student's weak topics first. */

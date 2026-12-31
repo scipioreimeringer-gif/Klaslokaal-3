@@ -17,7 +17,9 @@ export function singleConcept(term: string, kind?: string | null): boolean {
   return words <= (kind === 'expression' ? 8 : 5);
 }
 /** A translation may list synonyms ("to remember / to recall"); the first one is shown in a quiz option. */
-export const firstMeaning = (s: string) => String(s || '').split(/\s*[\/;]\s*|,\s+/)[0].trim();
+/** v253: "like father, like son" is one meaning: no half of it as an answer. */
+const PROVERB = /^(?!(?:to|the|an?|de|het|een|zich) )(\S+) .*, \1 |^(if|wie|als|spreken is) .*, /i;
+export const firstMeaning = (s: string) => { const one = String(s || '').split(/\s*[\/;]\s*/)[0].trim(); return PROVERB.test(one) ? one : one.split(/,\s+/)[0].trim(); };
 /** All accepted variants of a stored answer ("de fiets / het rijwiel" → both, with and without article). */
 /** v216: the small word in front of a word in a list, for every language of the lessons: der Käse, el queso, le fromage, to eat. */
 export const SMALL_WORD = /^(de|het|een|zich|o|a|os|as|um|uma|the|an|to|der|die|das|ein|eine|sich|el|la|los|las|un|una|le|les|une)\s+|^l['’]/i;

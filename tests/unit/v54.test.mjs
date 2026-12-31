@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {conjugationSet, sentenceSet, correctionSet, wordDeck, quizOptions, idiomQuestions, progressOf, validItem, validCard, levelNum, asLvl, LVLS, DECK, MATCH, OPTIONS} from '../../lib/practice.ts';
+import {conjugationSet, sentenceSet, correctionSet, wordDeck, quizAnswer, quizOptions, idiomQuestions, progressOf, validItem, validCard, levelNum, asLvl, LVLS, DECK, MATCH, OPTIONS} from '../../lib/practice.ts';
 import {grammarBank, describe} from '../../lib/grammar.ts';
 import {loadBank} from '../../lib/wordbank/index.ts';
 import {checkText} from '../../lib/answers.ts';
@@ -71,7 +71,7 @@ test('own material first; bank material marked; variety between rounds', () => {
   assert.equal(d.cards[0].source === 'own' || d.cards[1].source === 'own', true); assert.ok(d.fromBank > 0 && d.cards.filter(c => c.source === 'bank').length === d.fromBank);
   assert.ok(sentenceSet(own, 'pt', 'A2', 10, 1).some(x => x.source === 'own' && x.prompt.includes('_____') && !/praia/.test(x.prompt)));
   const a = conjugationSet('nl', 'A2', 10, 11).map(x => x.key).join(), b = conjugationSet('nl', 'A2', 10, 12345).map(x => x.key).join(); assert.notEqual(a, b);
-  const q = quizOptions(d.cards[0], [...d.cards, ...wordDeck([], banks.pt, 'A2', 20, 9).cards], 'B2', 3); assert.equal(q.length, 4); assert.ok(q.includes(d.cards[0].meaning.split(/\s*[\/;]\s*|,\s+/)[0]));
+  const q = quizOptions(d.cards[0], [...d.cards, ...wordDeck([], banks.pt, 'A2', 20, 9).cards], 'B2', 3); assert.equal(q.length, 4); assert.ok(q.includes(quizAnswer(d.cards[0])));   // v253: without its article
 });
 test('progress per game and per language — Portuguese and Dutch never mixed', () => {
   const rows = [{kind: 'conjugate', score: 8, total: 10, created_at: '2026-11-20T10:00:00Z', details: {lang: 'pt', level: 'A2', wrong: ['fiz', 'fiz']}},

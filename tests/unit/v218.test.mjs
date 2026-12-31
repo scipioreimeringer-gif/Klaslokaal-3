@@ -73,7 +73,7 @@ test('games: a language without its own word list plays with the sentences of it
 });
 test('games: the meanings are in one language, the one of the learner', async () => {
   const bank = await loadBank('pt'), nl = bankIn('pt', bank, 'nl', 'A1');
-  assert.ok(nl !== bank && nl.every(w => w.en)); assert.equal(nl.find(w => w.term === 'o sol')?.en, 'zon'); assert.equal(bankIn('pt', bank, 'en', 'A1'), bank); assert.equal(bankIn('pt', bank, 'nl', 'B2'), bank);
+  assert.ok(nl !== bank && nl.every(w => w.en)); assert.equal(nl.find(w => w.term === 'o sol')?.en, 'zon'); assert.equal(bankIn('pt', bank, 'en', 'A1'), bank); assert.equal(bankIn('pt', bank, 'es', 'B2'), bank);   // v253: Dutch has them all now
 });
 test('games: sentences with two good answers accept both, or do not offer the second', () => {
   const pt = grammarBank('pt'), nl = grammarBank('nl');

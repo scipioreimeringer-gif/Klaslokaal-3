@@ -8,7 +8,7 @@ import {NL_WORDS} from './bankNlWords.ts';
 import {ptWordExercise, PT_WORDS} from './bankPt.ts';
 import type {Exercise} from './check.ts';
 import {pickDaily} from './daily.ts';
-import {fixedWord, looseAnswers, type FixedLang, type WordRow} from './fixed.ts';
+import {coreOf, fixedWord, LEAD, looseAnswers, type FixedLang, type WordRow} from './fixed.ts';
 import {FIXED_LANGS} from './langs.ts';
 import {bankLevel} from './levelWords.ts';
 import {hash, type Combo, type Wrong} from './plan.ts';
@@ -27,7 +27,6 @@ export type OwnWord = {id: string; term: string; translation: string; status?: s
 /** v248: words with the same meaning that fit the same sentence. With another first letter than the one on the screen: "Goede zin, maar …". */
 const SAME_NL: Record<string, string[]> = {televisie: ['tv'], boterham: ['broodje'], blad: ['blaadje'], moeder: ['mama'], vader: ['papa'], oma: ['grootmoeder'], opa: ['grootvader'], patat: ['friet'], koelkast: ['ijskast'], bruiloft: ['trouwerij'], gemeentehuis: ['stadhuis'], verjaardagsfeest: ['verjaardagsfeestje', 'verjaardag'], lang: ['groot'], sollicitatiegesprek: ['gesprek'], kassabon: ['bon']};
 const NL: FixedLang = {lang: 'nl', rules: {}, rows: [], words: NL_WORDS, approved: NL_WORDS.map(b => b.nr), verb: () => '', names: {}, allows: () => false, same: w => SAME_NL[w] || [], forms: () => [], slips: () => [], small: /^(de|het|een) /, common: new Set()};
-const LEAD: Record<string, string> = {nl: 'In het Nederlands: ___', pt: 'Em português: ___', en: 'In English: ___', es: 'En español: ___', de: 'Auf Deutsch: ___', fr: 'En français\u00a0: ___'};
 const rowsOf = (lang: string): WordRow[] => (lang === 'nl' ? NL_WORDS : FIXED_LANGS[lang] ? FIXED_LANGS[lang].words.filter(b => FIXED_LANGS[lang].approved.includes(b.nr)) : []);
 /** The word itself, without the article: "de kaas" is asked as "kaas". */
 const core = (term: string) => term.trim().replace(/\s+/g, ' ').replace(/^(?:(?:de|het|een|zich|the|an?|to|os?|as?|uma?|el|los|las?|una?|der|die|das|eine?|sich|les?|une) (?=\S)|l['’](?=\S))/i, '');
@@ -37,19 +36,19 @@ const bare = (term: string, meaning: string) => meaning.replace(/^(?:(?:de|het|e
 export const clue = (term: string, translation: string) => translation.split(/\s*;\s*/).map(x => x.trim()).filter(x => x && termKey(core(x)) !== termKey(core(term))).map(x => bare(term, x)).join('; ').slice(0, 200);
 const found = new Map<string, Map<string, unknown>>();
 function sentences(lang: string): Map<string, unknown> {
-  if (!found.has(lang)) found.set(lang, new Map(lang === 'pt' ? PT_WORDS.map(b => [termKey(core(b.word)), b]) : rowsOf(lang).flatMap(b => [b.word, ...(FIXED_LANGS[lang]?.same(b.word, '') || [])].map(x => [termKey(core(x)), b] as const))));
+  if (!found.has(lang)) found.set(lang, new Map(lang === 'pt' ? PT_WORDS.map(b => [termKey(coreOf(lang, b.word)), b]) : rowsOf(lang).flatMap(b => [b.word, ...(FIXED_LANGS[lang]?.same(b.word, '') || [])].map(x => [termKey(coreOf(lang, x)), b] as const))));
   return found.get(lang)!;
 }
 /** The fixed sentence for this word; without one (most words of the canvas) the meaning and the first letter. null = nothing to ask. */
 export function wordExercise(lang: string, w: OwnWord): Exercise | null {
-  const translation = w.translation.trim(), meaning = clue(w.term, translation), row = sentences(lang).get(termKey(core(w.term)));
+  const translation = w.translation.trim(), meaning = clue(w.term, translation), row = sentences(lang).get(termKey(coreOf(lang, w.term)));
   if (row) {
     const e = lang === 'pt' ? ptWordExercise(row as Parameters<typeof ptWordExercise>[0], w) : fixedWord(row as WordRow, w, FIXED_LANGS[lang] || NL);
     return {...e, cue: meaning, extra: {alone: false, ...(meaning ? {meaning, ...(e.extra?.meant ? {meant: true} : {})} : {})}, notes: meaning ? e.notes : []};
   }
-  const word = core(w.term);
+  const word = coreOf(lang, w.term);
   if (!LEAD[lang] || !meaning || word.length > 40 || word.split(' ').length > 5 || /[/;,()[\]…]|\.\.|\d/.test(word)) return null;
-  return {vocab_id: w.id, term: w.term.slice(0, 200), topic: null, form: 'word', variant: 'los-1', sentence: LEAD[lang], instruction: 'Schrijf het woord bij deze betekenis.', cue: meaning, hints: [], options: [], answers: lang === 'nl' ? looseAnswers(w.term) : [[word]], forms: [], extra: {meaning, meant: true, first: true, alone: false}, notes: [{k: '{0} = {1}', a: [w.term, translation]}]};
+  return {vocab_id: w.id, term: w.term.slice(0, 200), topic: null, form: 'word', variant: 'los-1', sentence: LEAD[lang], instruction: 'Schrijf het woord bij deze betekenis.', cue: meaning, hints: [], options: [], answers: looseAnswers(w.term, lang, w.pos), forms: [], extra: {meaning, meant: true, first: true, alone: false}, notes: [{k: '{0} = {1}', a: [w.term, translation]}]};
 }
 
 /* ---- which words today ---- */
@@ -68,7 +67,7 @@ export async function wordsForLevel(lang: string, level: string | null | undefin
   const bank: BankItem[] = await loadBank(lang), known = new Set(have.map(x => termKey(core(x)))), levels = ['A1', 'A2', 'B1', 'B2'], from = levels.indexOf(bankLevel(level));
   const list = bank.length ? bank.filter(w => w.cat !== 'saying' && w.cat !== 'proverb').map(w => ({term: w.term, translation: w.en, level: w.level as string, pos: w.cat === 'verb' || w.cat === 'adjective' || w.cat === 'expression' ? w.cat : /^(de|het|os?|as?|der|die|das) /.test(w.term) ? 'noun' : null}))
     : rowsOf(lang).map(b => { const term = FIXED_LANGS[lang]?.listed?.(b.word) || b.word; return {term, translation: b.mean, level: b.level as string, pos: term === b.word ? null : 'noun'}; });
-  const said = (w: {term: string}) => (sentences(lang).has(termKey(core(w.term))) ? 0 : 1);   // words with a sentence first
+  const said = (w: {term: string}) => (sentences(lang).has(termKey(coreOf(lang, w.term))) ? 0 : 1);   // words with a sentence first
   return [...levels.slice(from), ...levels.slice(0, from).reverse()].flatMap(l => list.filter(w => w.level === l && w.translation && !known.has(termKey(core(w.term)))).sort((a, b) => said(a) - said(b) || hash(a.term + seed) - hash(b.term + seed))).filter(w => wordExercise(lang, {id: '', ...w})).slice(0, n).map(({term, translation, pos}) => ({term, translation, pos}));
 }
 

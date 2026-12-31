@@ -256,20 +256,26 @@ function slip(given: string, right: string, forms: string[], verb: boolean): boo
   if (verb && (VOWEL.test(x + y) || /[td]/.test(x + y) && /^en?$/.test(a.slice(a.length - j)))) return false;
   return true;
 }
-type Asked = Pick<Exercise, 'answers' | 'forms' | 'form'> & {sentence?: string; hints?: string[]; cue?: string; extra?: Extra; /** the first letter that is on the screen */ letter?: string};
+type Asked = Pick<Exercise, 'answers' | 'forms' | 'form'> & {term?: string; sentence?: string; hints?: string[]; cue?: string; extra?: Extra; /** the first letter that is on the screen */ letter?: string};
 const strip = (given: string[], e: Asked) => { if (e.form !== 'order' || !e.sentence) return given; const s = normAnswer(e.sentence.split('___')[0]), g = normAnswer(given.join(' ')); return g.startsWith(s + ' ') ? [g.slice(s.length + 1)] : given; };   // word order: the given beginning may be typed again
 /** With the first letter on the screen the learner may type the rest or the whole word. */
-const tries = (given: string[], letter?: string) => (letter && given[0] ? [given, [letter + given[0].trim(), ...given.slice(1)]] : [given]);
+const tries = (given: string[], letter?: string) => (letter && given[0] ? [given, [letter + given[0].trim(), ...given.slice(1)], [letter + ' ' + given[0].trim(), ...given.slice(1)] /* v253: a | gente */] : [given]);
 /** v205: the answer as a whole word, for on the screen: "alar" behind the letter f is "falar". Typed with the letter: as it is. */
 export function whole(given: string[], e: Asked): string[] {
   const all = tries(given, e.letter), right = all.find(g => e.answers.some(a => same(g, a)));
   return right || (e.letter && given[0] && !normAnswer(given[0]).startsWith(normAnswer(e.letter)) ? all[1] : given);
 }
+/** v253: "na casa" for "na ___": the right word with a small word in front that does not belong there; '' = something else. */
+const SMALL = /^(?:(de|het|een|the|an?|to|os?|as?|uma?|el|los|las?|una?|der|die|das|den|eine?|les?|une|zich|sich) |(l['’]))(?=\S)/i;
+function extraWord(given: string[], e: Asked): string {
+  const g = String(given[0] || '').trim().replace(/\s+/g, ' '), m = e.form === 'word' && given.length === 1 ? SMALL.exec(g) : null; if (!m) return '';
+  return e.answers.some(a => a.length === 1 && normAnswer(a[0]) === normAnswer(g.slice(m[0].length))) ? (m[1] || m[2]).toLowerCase() : '';
+}
 export function judge(raw: string[], e: Asked): Mark {
   const given = strip(raw, e), all = tries(given, e.letter), letterOk = (a: string[]) => !e.letter || e.extra?.first /* v248: afspraak maken = een afspraak maken */ || normAnswer(a[0]).startsWith(normAnswer(e.letter));
   if (all.some(g => e.answers.some(a => letterOk(a) && same(g, a)))) return 'correct';
   if (e.form === 'choice') return 'wrong';
-  if (e.answers.some(a => same(given, a)) || e.extra?.near?.some(n => same(given, n.a))) return 'near';
+  if (e.answers.some(a => same(given, a)) || e.extra?.near?.some(n => same(given, n.a)) || extraWord(given, e)) return 'near';
   if (e.form === 'order') { const g = tokens(given.join(' '));   // the right order with one slip in one word
     return e.answers.some(a => { const r = tokens(a.join(' ')), off = r.map((x, i) => (x === g[i] ? -1 : i)).filter(i => i >= 0); return g.length === r.length && off.length === 1 && slip(g[off[0]], r[off[0]], e.forms, true); }) ? 'typo' : 'wrong'; }
   return all.some(g => e.answers.some(a => letterOk(a) && g.length === a.length && a.every((x, i) => (x ? slip(g[i], x, e.forms, e.form === 'conjugate') : !normAnswer(g[i]))))) ? 'typo' : 'wrong';
@@ -277,6 +283,9 @@ export function judge(raw: string[], e: Asked): Mark {
 const TENSE_TEXT: Record<string, string> = {'verleden tijd': 'Goede zin, maar gebruik hier de verleden tijd.', 'tegenwoordige tijd': 'Goede zin, maar gebruik hier de tegenwoordige tijd.', 'voltooide tijd': 'Goede zin, maar gebruik hier de voltooide tijd.'};
 /** What to use instead, for a good sentence that is not the asked one. */
 export function nearText(raw: string[], e: Asked): Note {
+  const small = extraWord(raw, e), own = small && e.extra?.first ? SMALL.exec((e.term || '').trim()) : null;
+  if (own) return {k: 'Goed woord, maar let op het lidwoord: “{0}”.', a: [(own[1] || own[2]).toLowerCase()]};
+  if (small) return {k: 'Goed woord, maar “{0}” hoort hier niet bij.', a: [small]};
   const given = strip(raw, e), hit = e.extra?.near?.find(n => same(given, n.a)), tense = (e.hints || []).find(h => TENSE_TEXT[h]);
   if (hit?.k === 'tense' && tense) return {k: TENSE_TEXT[tense]};
   if (hit?.k === 'tense' && e.hints?.[0]) return e.hints[0] === 'você' ? {k: 'Zo zeggen mensen het vaak, maar gebruik hier de vorm bij você.'} : {k: 'Goede zin, maar gebruik hier de {0}.', a: [e.hints[0]]};   // v197: the tenses of Portuguese have their own names
