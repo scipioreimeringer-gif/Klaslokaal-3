@@ -51,7 +51,6 @@ const router=useRouter();const [open,setOpen]=useState(false);const collapsed=us
  // assignments behind the language), on Overzicht and under the bell. v231 (owner): no Mijn lessen: a lesson that is over opens from the agenda.
  const studentNav=[{href:'/',icon:LayoutDashboard,label:tt('Dashboard')},{href:'/oefenen',icon:Gamepad2,label:tt('Oefenen')},{href:'/agenda',icon:CalendarDays,label:tt('Agenda')},{href:'/voortgang',icon:TrendingUp,label:tt('Voortgang')},{href:'/klaslokaal/live',icon:Video,label:tt('Klaslokaal')},{href:'/bibliotheek',icon:Library,label:tt('Lesmateriaal')}];
  const studentAccount=[{href:'/docenten',icon:UsersRound,label:tt('Mijn docenten')},{href:'/betalingen',icon:Wallet,label:tt('Betalingen')},{href:'/account',icon:Settings,label:tt('Instellingen')}];
- const [roomHref,setRoomHref]=useState('/klaslokaal/live');useEffect(()=>{try{const id=localStorage.getItem('teachy-last-room');if(id&&/^[0-9a-f-]{36}$/i.test(id))setRoomHref('/klaslokaal/live?student='+id)}catch{/* private mode */}},[path]);
  const links=mode==='teacher'?work:studentNav;
  // v228 (owner): a phone has ONE menu, the bar at the bottom. What is in the bar is not repeated under Meer (.in-bar), and there is no menu button in the top bar.
  // v242 (owner): the same places for the teacher and in the learning environment, in the menu and in the bar: Dashboard first, Agenda third (the middle of the bar).
@@ -82,9 +81,9 @@ const router=useRouter();const [open,setOpen]=useState(false);const collapsed=us
     <div className="topbar-actions">{user&&<button type="button" className="iconbtn top-ai" onClick={openAi} title={tt('AI-assistent')} aria-label={tt('AI-assistent openen')}><Sparkles size={19}/></button>}
      {mode==='student'&&<ChildSwitch/>}
      {both&&<div className="mode-switch" role="group" aria-label={tt("Profiel kiezen")}><button aria-pressed={mode==='teacher'} onClick={()=>switchTo('teacher')}><Presentation size={15}/><span>{tt('Docent')}</span></button><button aria-pressed={mode==='student'} onClick={()=>switchTo('student')}><BookOpen size={15}/><span>{tt('Mijn leeromgeving')}</span></button></div>}
-     {/* v115: the classroom is a place you go to, not a page: one button top right (the last student's room; choose
-         another student in the classroom before joining). Not connected until you press Deelnemen. */}
-     {mode==='teacher'&&canTeach&&<Link className="top-room" href={roomHref} onClick={()=>setOpen(false)}><Video size={16}/><span>{tt('Klaslokaal')}</span></Link>}
+     {/* v115: the classroom is a place you go to, not a page: one button top right. v250 (owner): it opens the test
+         classroom; the student is chosen at the top left of the classroom. Not connected until you press Deelnemen. */}
+     {mode==='teacher'&&canTeach&&<Link className="top-room" href="/klaslokaal/live" onClick={()=>setOpen(false)}><Video size={16}/><span>{tt('Klaslokaal')}</span></Link>}
      {/* v149: tasks and notifications together under the bell; chat per student next to it */}
      {/* v238: the key closes an open panel when you go to another page */}<Fragment key={path}>{user&&<ChatButton/>}{user&&<Bell/>}</Fragment>
      <LanguagePicker/>

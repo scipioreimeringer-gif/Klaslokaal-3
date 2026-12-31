@@ -4217,4 +4217,6 @@ export const M: Record<string, [string, string, string, string, string]> = {
  "Bijna goed rekenen": ["Count as almost right", "Contar como quase certo", "Contar como casi bien", "Compter comme presque juste", "Als fast richtig werten"],
  "Dit antwoord is ook goed.": ["This answer is right too.", "Esta resposta também está certa.", "Esta respuesta también es correcta.", "Cette réponse est juste aussi.", "Diese Antwort ist auch richtig."],
  "Dit antwoord is bijna goed: alleen een schrijffout.": ["This answer is almost right: just a spelling mistake.", "Esta resposta está quase certa: só um erro de escrita.", "Esta respuesta está casi bien: solo una falta de ortografía.", "Cette réponse est presque juste : juste une faute d’orthographe.", "Diese Antwort ist fast richtig: nur ein Schreibfehler."],
+ "Testlokaal": ["Test classroom", "Sala de teste", "Aula de prueba", "Salle de test", "Testraum"],
+ "Dit kan niet in het testlokaal": ["This is not possible in the test classroom", "Isto não é possível na sala de teste", "Esto no es posible en el aula de prueba", "Ce n’est pas possible dans la salle de test", "Das geht im Testraum nicht"],
 };

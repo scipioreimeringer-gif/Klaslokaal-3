@@ -3099,7 +3099,7 @@ if(isT){
       cvDoc = null; cvSwitch(db.sel); bdOwner = undefined; boardSwitch(db.sel);
       setSaved("opgeslagen bij deze leerling ✓");
       $("cloudState").textContent = "Alles wordt automatisch opgeslagen in het profiel van " + (bridge().studentName || "deze leerling") + ". Leerlingen beheer je in Lingavio → Leerlingen.";
-      var s = stu(); if(s) toast("Les met " + s.name + ": notities, canvas en borden geladen");
+      var s = stu(); if(s && !bridge().test) toast("Les met " + s.name + ": notities, canvas en borden geladen");
     }).catch(function(e){
       CLOUD.on = false;
       setSaved("niet opgeslagen!");
@@ -6223,7 +6223,7 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
   function setText(el, txt){ if(el && el.textContent !== txt) el.textContent = txt; }
   function fillWait(){
     var n = peerName(), img = wait.querySelector(".v101av img"), ini = wait.querySelector(".v101av b");
-    setText(wait.querySelector(".v101who"), n ? T("Wachten tot {0} deelneemt").replace("{0}", n) : (isT ? T("Wachten op je leerling") : T("Wachten op je docent")));
+    setText(wait.querySelector(".v101who"), br() && br().test ? T("Dit is je testlokaal. Kies linksboven een leerling voor een les.") : n ? T("Wachten tot {0} deelneemt").replace("{0}", n) : (isT ? T("Wachten op je leerling") : T("Wachten op je docent")));
     var w = whenText(), we = wait.querySelector(".v101when"); we.hidden = !w; setText(we.querySelector("span"), w);
     if(okUrl(avatarUrl)){ if(img.getAttribute("src") !== avatarUrl) img.setAttribute("src", avatarUrl); img.hidden = false; ini.hidden = true; }
     else { img.hidden = true; ini.hidden = false; if(n) setText(ini, initials(n)); else if(!ini.querySelector("svg")) ini.innerHTML = SVG("<circle cx=\"12\" cy=\"8\" r=\"4\"/><path d=\"M4 21a8 8 0 0 1 16 0\"/>"); }
@@ -7407,6 +7407,93 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
     "@media(prefers-reduced-motion:reduce){.v240c{transition:none}}"
   ].join("\n");
   document.head.appendChild(css); paint();
+})();
+/* =================================================================== v250: STUDENT MENU AT THE TOP LEFT, TEST CLASSROOM, NEW BOTTOM BAR
+   (owner, 31 Dec) 1. Teacher: the name at the top left is a button. It opens the list of students (who has a lesson first stands on
+   top) with the test classroom above it; a click opens that classroom (bridge.rooms, the app loads the other room). Who was in the
+   lesson with camera on goes along without the camera check, as with brothers and sisters (v131).
+   2. Test classroom (bridge.test): camera, canvas, board and files work; what needs a student is hidden. Nothing is stored.
+   3. The bottom bar: three white islands with coloured icons. Only CSS; the buttons and what they do are unchanged. */
+(function(){
+  var b = SB ? bridge() : null, TEST = !!(b && b.test), title = document.querySelector(".tb-title");
+  function el(tag, cls, txt){ var e = document.createElement(tag); if(cls) e.className = cls; if(txt) e.textContent = txt; return e; }
+
+  if(isT && b && b.rooms && title && title.parentNode){
+    var box = el("div", "v250"), btn = el("button", "v250btn"), nm = el("span", "v250name", b.studentName), pop = el("div", "v250pop"), find = el("input"), ul = el("ul"), rows = null, busy = false, bad = false;
+    btn.type = "button"; btn.title = T("Andere leerling kiezen"); btn.setAttribute("aria-label", T("Andere leerling kiezen") + ": " + b.studentName); btn.setAttribute("aria-expanded", "false"); btn.setAttribute("aria-controls", "v250pop");
+    btn.appendChild(nm); btn.insertAdjacentHTML("beforeend", '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>');
+    pop.id = "v250pop"; pop.hidden = true; find.type = "search"; find.placeholder = T("Zoek een leerling"); find.setAttribute("aria-label", T("Zoek een leerling")); find.hidden = true;
+    pop.appendChild(find); pop.appendChild(ul); box.appendChild(btn); document.body.appendChild(pop); title.parentNode.insertBefore(box, title); document.body.classList.add("v250on");
+    var place = function(){ var r = btn.getBoundingClientRect(); pop.style.top = Math.round(r.bottom + 6) + "px"; pop.style.left = Math.max(10, Math.min(Math.round(r.left), window.innerWidth - pop.offsetWidth - 10)) + "px"; };
+    window.addEventListener("resize", function(){ if(!pop.hidden) place(); });
+    var show = function(v){ pop.hidden = !v; btn.setAttribute("aria-expanded", v ? "true" : "false"); if(!v) return; place(); paint(); load(); if(!mqPhone.matches && !find.hidden) find.focus(); };
+    var go = function(id){
+      if(busy) return; if(id === b.studentId){ show(false); btn.focus(); return; }
+      if(online() && !confirm(T("Wisselen van leerling? De video-verbinding van deze les wordt verbroken."))) return;
+      busy = true; if(REC.on) recStop();
+      Promise.resolve(window.__flushAll ? window.__flushAll() : null).catch(function(){}).then(function(){ b.rooms.open(id); });
+    };
+    var item = function(r){
+      var li = el("li"), x = el("button", "v250it" + (r.id === "test" ? " test" : "")), tx = el("span", "v250tx"), av = el("span", "v250av"); x.type = "button";
+      if(r.id === "test") av.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2.5"/><path d="M16 10.5l5-3v9l-5-3"/></svg>'; else av.textContent = (r.name.trim().charAt(0) || "?").toUpperCase();
+      av.setAttribute("aria-hidden", "true"); tx.appendChild(el("b", "", r.name)); if(r.next || r.sub) tx.appendChild(el("small", r.next ? "next" : "", r.next || r.sub));
+      x.appendChild(av); x.appendChild(tx); if(r.id === b.studentId) x.setAttribute("aria-current", "true"); x.addEventListener("click", function(){ go(r.id); }); li.appendChild(x); return li;
+    };
+    var paint = function(){
+      var q = find.value.trim().toLowerCase(), L = (rows || []).filter(function(r){ return !q || r.name.toLowerCase().indexOf(q) >= 0; }); find.hidden = !rows || rows.length < 8; ul.textContent = "";
+      if(!q && params.get("modus") !== "canvas") ul.appendChild(item({id:"test", name:T("Testlokaal"), sub:T("Zonder leerling, er wordt niets bewaard")}));
+      L.forEach(function(r){ ul.appendChild(item(r)); });
+      if(!L.length) ul.appendChild(el("li", "v250none", T(!rows && !bad ? "Leerlingen laden..." : bad ? "De leerlingen konden niet laden." : q ? "Geen leerling gevonden" : "Nog geen leerlingen")));
+    };
+    var load = function(){ b.rooms.list().then(function(r){ rows = r; bad = false; }, function(){ bad = !rows; }).then(function(){ if(!pop.hidden){ var was = find.hidden; paint(); if(was && !find.hidden && !mqPhone.matches) find.focus(); } }); };
+    /* the camera check lies over the menu: in the test classroom the student can be chosen there too (elsewhere: v115) */
+    var h = $("preTitle"); if(TEST && h){
+      var lab = el("label", "v115"), sel = el("select"); sel.id = "v250pre"; sel.setAttribute("aria-label", T("Klaslokaal van")); lab.appendChild(el("span", "", T("Klaslokaal van"))); lab.appendChild(sel); lab.hidden = true; h.parentNode.insertBefore(lab, h.nextSibling);
+      var opt = function(id, txt){ var o = el("option", "", txt); o.value = id; sel.appendChild(o); };
+      b.rooms.list().then(function(r){ rows = r; opt("test", T("Testlokaal")); r.forEach(function(x){ opt(x.id, x.name + (x.next ? " · " + x.next : "")); }); lab.hidden = !r.length; }, function(){});
+      sel.addEventListener("change", function(){ go(sel.value); });
+    }
+    find.addEventListener("input", paint);
+    find.addEventListener("keydown", function(e){ if(e.key === "Enter" && find.value.trim()){ var f = ul.querySelector("button"); if(f) f.click(); } });
+    btn.addEventListener("click", function(){ show(pop.hidden); });
+    document.addEventListener("pointerdown", function(e){ if(!pop.hidden && !box.contains(e.target) && !pop.contains(e.target)) show(false); });
+    [box, pop].forEach(function(z){ z.addEventListener("keydown", function(e){
+      if(e.key === "Escape" && !pop.hidden){ e.stopPropagation(); show(false); btn.focus(); return; }
+      if((e.key === "ArrowDown" || e.key === "ArrowUp") && !pop.hidden){ var a = Array.prototype.slice.call(ul.querySelectorAll("button")), i = a.indexOf(document.activeElement); e.preventDefault(); if(a.length) a[(i + (e.key === "ArrowDown" ? 1 : a.length - (i < 0 ? 0 : 1))) % a.length].focus(); }
+    }); });
+  }
+
+  document.body.classList.add("v250d");
+  if(TEST) document.body.classList.add("v250test");
+
+  var css = document.createElement("style"), D = "body.v28.v250d:not(.sp) .dock"; css.setAttribute("data-v250", "");
+  css.textContent = [
+    "body.v250on .tb-title{display:none!important}.v250{position:relative;min-width:0}.v250btn{display:flex;align-items:center;gap:6px;max-width:100%;min-height:36px;padding:4px 10px 4px 12px;border:1px solid #cfe5e0;border-radius:11px;background:#f1faf7;color:#0c4853;font:inherit;font-weight:750;font-size:.92rem;cursor:pointer}.v250btn:hover,.v250btn[aria-expanded=true]{background:#dff5ee}.v250btn:focus-visible,.v250it:focus-visible,.v250pop input:focus-visible{outline:2px solid #12a594;outline-offset:1px}",
+    ".v250name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.v250btn svg{flex:none}.v250btn[aria-expanded=true] svg{transform:rotate(180deg)}.tb-left:has(.v131kids) .v250name{display:none}.tb-left:has(.v131kids) .v250btn{padding:4px 9px}",
+    ".v250pop{position:fixed;z-index:400;width:min(330px,calc(100vw - 20px));padding:8px;border:1px solid #dbe9e6;border-radius:16px;background:#fff;color:#13303c;box-shadow:0 18px 46px rgba(6,40,48,.22)}.v250pop[hidden],.v250pop input[hidden]{display:none}.v250pop input{width:100%;box-sizing:border-box;height:42px;margin-bottom:6px;padding:0 12px;border:1px solid #cfe5e0;border-radius:11px;background:#fff;color:inherit;font:inherit;font-size:16px}",
+    ".v250pop ul{list-style:none;margin:0;padding:0;max-height:min(420px,60vh);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}.v250it{display:flex;align-items:center;gap:11px;width:100%;min-height:52px;padding:6px 8px;border:0;border-radius:11px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}.v250it:hover{background:#eef7f5}.v250it[aria-current]{background:#dff5ee}",
+    ".v250av{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#d8efe9;color:#0b5c52;font-weight:750}.v250it.test .v250av{background:#e8e4fb;color:#5a45b8}.v250tx{display:grid;min-width:0}.v250tx b,.v250tx small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.v250tx b{font-weight:700;font-size:15px}.v250tx small{font-size:12.5px;color:#55707a}.v250tx small.next{color:#0b6e63;font-weight:600}.v250none{padding:10px 8px;color:#55707a;font-size:14px}",
+    "@media(max-width:600px){.top .tb-left{gap:5px!important}.v250{flex:1 1 auto;min-width:104px}.v250btn{width:100%;padding:4px 8px 4px 10px;justify-content:space-between}.v101-alone .top .v79pill{display:none!important}}",
+    /* test classroom: only what works without a student */
+    "body.v250test #recBtn,body.v250test #notesBtn,body.v250test #aiMenu,body.v250test #copyLink,body.v250test #v51Link,body.v250test .dock .ai{display:none!important}",
+    /* bottom bar: islands. --c = colour of the icon, --t = its light background */
+    "body.v250d{--i:#fff;--ib:#dfebe8;--ink:#13303c}body.v250d:not(.v84l){--i:#15282c;--ib:#24403e;--ink:#e6eeeb}",
+    D + "{background:none!important;border:0!important;box-shadow:none!important;padding:0 2px!important;gap:10px!important}@media(min-width:701px){" + D + "{overflow:visible!important}}@media(max-width:700px){" + D + "{scrollbar-width:none;gap:8px!important}" + D + " .grp{flex:none}}",
+    D + " .grp{gap:4px!important;padding:5px;border:1px solid var(--ib);border-radius:18px;background:var(--i);box-shadow:0 6px 20px rgba(12,72,83,.1)}",
+    D + " .db{--c:#0d7f74;--t:rgba(18,165,148,.14);gap:8px;min-height:40px!important;height:40px!important;padding:0 12px 0 5px!important;border:0!important;border-radius:13px!important;color:var(--ink)!important;font-weight:650;transition:background-color .15s}",
+    D + " .db>svg," + D + " .popmenu>summary>svg{box-sizing:content-box;flex:none;width:18px!important;height:18px!important;padding:6px;border-radius:10px;background:var(--t);color:var(--c);transition:background-color .15s,color .15s}",
+    D + " .db:hover{background:var(--t)!important}" + D + " .db[aria-pressed=true]{background:var(--t)!important;color:var(--ink)!important;box-shadow:none!important}" + D + " .db[aria-pressed=true]>svg," + D + " .db.live>svg{background:var(--c);color:#fff}",
+    D + " .db:focus{outline:none}" + D + " .db:focus-visible{outline:2px solid #12a594!important;outline-offset:1px}",
+    D + " [data-open=wb]{--c:#7a4fd0;--t:rgba(122,79,208,.13)}" + D + " #v179File{--c:#2568c4;--t:rgba(37,104,196,.12)}" + D + " #v69Share," + D + " [data-open=scr]{--c:#1f8a57;--t:rgba(31,138,87,.13)}" + D + " [data-open=games]{--c:#b86a00;--t:rgba(240,160,40,.18)}" + D + " #notesBtn{--c:#2568c4;--t:rgba(37,104,196,.12)}" + D + " #recBtn{--c:#d0392b;--t:rgba(208,57,43,.12)}" + D + " .ai{--c:#7a4fd0;--t:rgba(122,79,208,.13)}",
+    "body.v250d:not(.v84l) .dock .db{--c:#7fe0cf}body.v250d:not(.v84l) .dock [data-open=wb],body.v250d:not(.v84l) .dock .ai{--c:#c3aefb}body.v250d:not(.v84l) .dock #v179File,body.v250d:not(.v84l) .dock #notesBtn{--c:#9cc5ff}body.v250d:not(.v84l) .dock [data-open=games]{--c:#ffc56b}body.v250d:not(.v84l) .dock #recBtn{--c:#ff9d92}body.v250d:not(.v84l) .dock .db[aria-pressed=true]>svg{color:#10201f}",
+    D + " #micBtn," + D + " #camBtn{width:40px;min-width:40px!important;padding:0!important;justify-content:center;border-radius:50%!important;background:var(--t)!important}" + D + " #micBtn>svg," + D + " #camBtn>svg{padding:0;background:none;width:20px!important;height:20px!important}" + D + " #micBtn:hover," + D + " #camBtn:hover{background:rgba(18,165,148,.26)!important}",
+    D + " #micBtn.off," + D + " #camBtn.off{background:#d0392b!important;color:#fff!important}" + D + " #micBtn.off>svg," + D + " #camBtn.off>svg{color:#fff}" + D + " #micBtn.off:hover," + D + " #camBtn.off:hover{background:#b52e21!important}",
+    D + " #rxBtn{width:40px;min-width:40px!important;padding:0!important;justify-content:center;font-size:20px;background:rgba(255,196,60,.2)!important}" + D + " #rxBtn:hover{background:rgba(255,196,60,.38)!important}",
+    D + "{flex-wrap:nowrap!important}@media(max-width:1380px){" + D + " .grp:not(#tools) .lbl{display:none}" + D + " .grp:not(#tools) .db{min-width:40px!important;padding:0 5px!important;justify-content:center}}@media(max-width:1060px){" + D + " .lbl{display:none!important}" + D + " .db{min-width:40px!important;padding:0 5px!important;justify-content:center}}",
+    D + " .ai>span[aria-hidden]{display:grid;place-items:center;width:30px;height:30px;border-radius:10px;background:var(--t);font-size:16px}" + D + " .db .lbl{font-size:.8rem}",
+    D + " .vsep{margin:8px 2px!important}"
+  ].join("\n");
+  document.head.appendChild(css);
 })();
 })();
 </script>
