@@ -17,20 +17,21 @@ import type {Combo, Word} from '../lib/wordex/plan';
 import {mistakeRound} from '../lib/wordex/sameRule';
 import {ERRORS, planSession, sessionItems, type OwnWord} from '../lib/wordex/session';
 import {readyTopics, topicTitle} from '../lib/wordex/topics';
+import type {Gloss} from '../lib/gloss';
 import {meaningIn} from '../lib/wordex/meanings';
 import type {GameSets} from './Learning';
 import {WordPlayer, type Row} from './WordExercises';
 
-type Vocab = OwnWord & Word & {example: string | null};
+type Vocab = OwnWord & Word & {example: string | null; gloss?: Gloss | null};
 /** Puts today's exercises ready and reads them. Is that not possible, then with what was ready already. */
 export const fillDay = (studentId: string, day: string) => authedPost<{foreign?: string[]; /** v254: the topics of today and the level of their sentences */ plans?: TopicPlan[]}>(supabase()!, '/api/word-exercises/fill', {studentId, day});
 export async function readSession(db: SupabaseClient, studentId: string, lang: string, perDay: number, day: string, /** v232: started already, while the word lists are read */ fill = fillDay(studentId, day)) {
   let problem = '', foreign = new Set<string>(), plans: TopicPlan[] | undefined; try { const f = await fill; foreign = new Set(f.foreign || []); plans = f.plans; } catch (e) { problem = e instanceof Error ? e.message : String(e); }
   const [e, s, c, v] = await Promise.all([db.from('word_exercises').select('*').eq('student_id', studentId).eq('lang', lang).eq('status', 'active').is('used_on', null).limit(1000), db.from('student_topics').select('topic').eq('student_id', studentId),
-    db.from('word_schedule').select('vocab_id,topic,step,due_on,done_at').eq('student_id', studentId).limit(5000), db.from('vocab_items').select('id,term,translation,example,pos,grammar,status,source,created_at').eq('student_id', studentId).not('approved_at', 'is', null).order('created_at', {ascending: false}).limit(3000)]);
+    db.from('word_schedule').select('vocab_id,topic,step,due_on,done_at').eq('student_id', studentId).limit(5000), db.from('vocab_items').select('id,term,translation,example,pos,grammar,status,source,created_at,gloss').eq('student_id', studentId).not('approved_at', 'is', null).order('created_at', {ascending: false}).limit(3000)]);
   const bad = e.error || s.error || c.error || v.error; if (bad) throw new Error(bad.message);
   const words = ((v.data || []) as Vocab[]).filter(w => !foreign.has(w.id)) /* v222: no words of another language */, schedule = (c.data || []) as Combo[], topics: string[] = plans ? plans.map(p => p.topic) : readyTopics((s.data || []).map(x => String(x.topic)), lang), wrong = topics.length ? await loadFocus(db, studentId, words, lang, day) : [];
-  const right = rightOf(schedule), x = sessionItems({items: ((e.data || []) as Row[]).map(latest), words, schedule, topics, perDay, day, seed: studentId, wrong, plans}), row = (y: Row): Row => ({...y, right: right.get(y.vocab_id || '') || 0});   // frozen with the set, so a refresh shows the same help
+  const right = rightOf(schedule), x = sessionItems({items: ((e.data || []) as Row[]).map(latest), words, schedule, topics, perDay, day, seed: studentId, wrong, plans}), gloss = new Map(words.map(w => [w.id, w.gloss])), row = (y: Row): Row => { const tr = !y.topic && gloss.get(y.vocab_id || ''); return {...y, ...(tr ? {extra: {...y.extra, tr}} : {}) /* v258 */, right: right.get(y.vocab_id || '') || 0}; };   // frozen with the set, so a refresh shows the same help
   return {words: x.words.map(row), fresh: x.fresh as Vocab[], grammar: x.grammar.map(g => ({...g, items: g.items.map(row)})), problem};
 }
 /** Today's route, stored at once so that every device has the same one. null = there is nothing to practise, or the day has begun already. */

@@ -1435,8 +1435,10 @@ export function meaningIn(lang: string, term: string, into: string): string {
 const listed = (term: string, old: string) => { const en = ptMore().get(term.trim().toLowerCase())?.[1]; return !!en && en.replace(/\b(the|to) /g, '') === old.replace(/\b(the|to) /g, ''); };
 /** The same exercise with its meaning in the chosen language. Only what is shown changes, never what is right. */
 export function inOwnLanguage<T extends Exercise>(e: T, lang: string, into: string): T {
-  const old = e.extra?.meaning; if (e.topic || e.form !== 'word' || !old || !/^vast-/.test(e.variant || '') && !(lang === 'pt' && e.extra?.first && listed(e.term, old))) return e;
-  const m = meaningIn(lang, e.answers[0]?.[0] || e.term, into) || meaningIn(lang, e.term, into);
+  const old = e.extra?.meaning; if (e.topic || !old) return e;
+  // v258 (owner): the words in brackets are in the chosen language, so the translation of an own word that was stored for that language comes first
+  const tr = String(e.extra?.tr?.['tr_' + into] || '').trim(), list = e.form === 'word' && (/^vast-/.test(e.variant || '') || lang === 'pt' && !!e.extra?.first && listed(e.term, old));
+  const m = list && (meaningIn(lang, e.answers[0]?.[0] || e.term, into) || meaningIn(lang, e.term, into)) || tr;
   if (!m || m.toLowerCase() === (e.answers[0]?.[0] || '').toLowerCase()) return e;   // the same word in both languages would be the answer
   return {...e, cue: e.cue === old ? m : e.cue, extra: {...e.extra, meaning: m}, notes: e.notes.map(n => n.k === '{0} = {1}' ? {...n, a: [n.a?.[0] || e.term, m]} : n)};
 }

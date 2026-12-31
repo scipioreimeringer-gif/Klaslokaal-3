@@ -80,6 +80,7 @@ export function reviewSystem(target: string, level: string, ex = '') {
     'correct: ok=false unless the given sentence is really wrong in the target variety (not merely informal, regional or a matter of style). ' +
     // v108: the explanation and the distractors are checked too
     `ok=false when the explanation is wrong, does not explain THIS answer/error${ex ? `, or is not in ${ex}` : ''};` + ' mc: every distractor must be clearly wrong in this exact sentence (not merely less common). ' +
+    (ex ? `ok=false when the cue is a translation in another language than ${ex}. ` : '') +
     'Names of people are never translated or changed. Be strict but fair.';
 }
 /** Drops rejected questions, adds the alternatives the reviewer found to `accept` (mc with a second correct option is dropped). */
@@ -100,7 +101,7 @@ export function applyReview<T extends GenQ>(qs: T[], items: {index: number; ok: 
   });
   return {keep, dropped};
 }
-export type BankRow = {id: string; topic: string; topic_key: string | null; source: 'topic' | 'error' | 'review'; payload: BankPayload; used_on?: string | null; times_used?: number};
+export type BankRow = {id: string; topic: string; topic_key: string | null; source: 'topic' | 'error' | 'review'; payload: BankPayload; /** v258: the language of the explanation */ explain_lang?: string | null; used_on?: string | null; times_used?: number};
 
 const n = (s: string) => String(s || '').toLowerCase().replace(/[.,!?;:"“”'’¿¡]/g, '').replace(/\s+/g, ' ').trim();
 /** Strict quality gate. Returns the reason when invalid (for tests and logging), null when valid. */
@@ -203,7 +204,7 @@ export function toQuestion(r: BankRow, i: number, lang = ''): Question {
   const tiles = p.kind === 'order' ? orderTiles(p.prompt, p.answer, [...(p.accept || []), ...(p.other || [])], lang, r.id) : null;
   return {id: 'a' + i, kind: p.kind === 'mc' ? 'mc' : p.kind === 'fill' ? 'fill' : p.kind === 'order' ? 'order' : 'correct', source: r.source === 'error' ? 'mistake' : 'grammar', ref: ('gr:tp:' + (p.link || r.topic_key || n(r.topic).slice(0, 60))).slice(0, 190), // v107: a mistake question counts for its learning-line topic // gr: = allowed practice_items key (v48); per TOPIC, so a wrong answer brings the rule back in a new sentence
     label: r.topic, prompt: p.kind === 'order' ? '' : prompt, sub: SUB[p.kind], hint: p.instruction || undefined,
-    options: p.kind === 'mc' ? placed(p.options, r.id) : undefined, answers: [...new Set([p.answer, ...(p.accept || []), ...more])], explain: [p.explanation, p.example ? '→ ' + p.example : ''].filter(Boolean).join(' '), bank: r.id,
+    options: p.kind === 'mc' ? placed(p.options, r.id) : undefined, answers: [...new Set([p.answer, ...(p.accept || []), ...more])], explain: [p.explanation, p.example ? '→ ' + p.example : ''].filter(Boolean).join(' '), bank: r.id, ...(r.explain_lang ? {exl: r.explain_lang} : {}),
     ...(p.conj ? {conj: p.conj} : {}), ...(p.other?.length ? {other: p.other} : {}), ...(tiles ? tiles : {}), ...(p.gloss?.length ? {gloss: p.gloss} : {}), ...(p.otr ? {otr: p.otr} : {})};
 }
 
@@ -334,6 +335,8 @@ export function genSystem(o: {target: string; level: string; guide: string; word
         'fill: always give a cue (base form or translation) unless the gap is an article/preposition/pronoun the instruction names. A cue never repeats a word that already stands in the sentence; for an article gap the instruction says definite or indefinite. order: prompt = all words of the answer scrambled, separated by " / "; accept = every other natural order that also practises the point.',
         'Verb forms: always fill verb (infinitive, meaning in the explanation language, tense name in the explanation language, person).',
         'An object pronoun refers to somebody else than the subject, unless reflexive verbs are the topic (never "Quero me ver hoje"). Fill verb only when the answer itself is a verb form.',
+        // v258: "(us)" and a Portuguese explanation for a learner who chose Dutch
+        `Language check for every question: the learner chose ${o.ex} for all help. A cue that is a translation is in ${o.ex}${o.ex === 'English' ? '' : ', NEVER in English'}; the explanation is in ${o.ex}, never in ${o.target === o.ex ? 'another language' : o.target} (only quoted words are).`,
         `instruction, explanation, cue translations and verb meaning/tense in ${o.ex}; prompt, options, answer, accept, other_correct and example in ${o.target}.`,
   ].join('\n');
 }
