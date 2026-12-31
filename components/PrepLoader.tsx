@@ -5,6 +5,7 @@
 import {useEffect,useState} from 'react';
 import {Sparkles} from 'lucide-react';
 import {t} from '../lib/i18n';
+import {useOneWait} from './OneWait';
 import {waitPct} from '../lib/waitbar';
 
 /** v115: the shared waiting bar (fast to 80 %, then slowly on). done = jump to 100 %. */
@@ -18,8 +19,9 @@ export function WaitBar({fast=6,done=false,label}:{fast?:number;done?:boolean;la
 export const PREP_TEXTS=['Jouw persoonlijke oefeningen voorbereiden…','Grammatica en woordenschat combineren…','Je persoonlijke werkpunten selecteren…','Woorden kiezen die je nodig hebt…'];
 
 export function PrepLoader({compact=false}:{compact?:boolean}){
- const [i,setI]=useState(0);
+ const held=useOneWait(false,45);/* v257: the one waiting screen of the practice mode goes on; the AI gets 40 seconds */const [i,setI]=useState(0);
  useEffect(()=>{const id=setInterval(()=>setI(x=>(x+1)%PREP_TEXTS.length),2800);return()=>clearInterval(id)},[]);
+ if(held)return null;
  return <div className={'prep-loader'+(compact?' compact':'')} role="status" aria-live="polite" aria-busy="true">
   <span className="prep-mark" aria-hidden><span className="prep-ring"/><span className="prep-core"><Sparkles size={compact?18:24}/></span></span>
   <p className="prep-text" key={i}>{t(PREP_TEXTS[i])}</p>
