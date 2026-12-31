@@ -762,6 +762,13 @@ Wens eigenaar: meldingen voor een les die eraan komt, om een les te plannen en v
 - Een klaslokaal dat nog openstond vraagt soms nog om woorden; `/api/vocab/detect` geeft dan niets terug en gebruikt geen AI. Die route vult alleen nog Nederlandse woordvormen aan.
 - Geen SQL. Minder AI: het herkennen van canvastekst is weg. Test: `tests/unit/v241.test.mjs`. De iPhone-app heeft een nieuwe build nodig.
 
+## v242 — Knoppen op dezelfde plek (wens eigenaar 31 december 2026)
+
+- Docent en leeromgeving hebben dezelfde plekken, in het menu op de computer en in de balk op de telefoon: Dashboard eerst (bij de leerling heette dat Overzicht) en Agenda als derde, in het midden van de balk. Docent: Dashboard, Leerlingen, Agenda, AI, Meer. Leerling: Dashboard, Oefenen, Agenda, Voortgang, Meer.
+- De AI-assistent zit ook op de pagina van een leerling (knop AI). Daar staat die leerling al gekozen; dat geldt ook voor de knop in de balk als je op die pagina bent.
+- In de iPhone-app was het stuk achter de klok een witte strook. Nu loopt het scherm door tot boven: de bovenste balk heeft geen eigen kleur meer, en wat omhoog schuift vervaagt achter de klok zodat de tijd leesbaar blijft (`.main:before`). Alleen in de app.
+- Geen SQL en geen nieuwe AI-aanroepen. De iPhone-app heeft een nieuwe build nodig.
+
 ## v243 — Huiswerk uit de dagelijkse oefeningen, juiste datum en eerlijker nakijken (melding eigenaar 30 december 2026)
 
 - **Datum:** de taak "Huiswerk nakijken" had een zelfbedachte deadline van drie dagen na het inleveren (23 december werd 26 december). Nu staat er "Gemaakt: 23 december" en geen deadline (`made` in `lib/tasks.ts`; ook dashboard en bel).

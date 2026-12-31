@@ -2266,7 +2266,7 @@ export const M: Record<string, [string, string, string, string, string]> = {
  "Terug naar Oefenen": ["Back to Practice","Voltar para Praticar","Volver a Practicar","Retour aux exercices","Zurück zum Üben"],
  "Kies een oefening": ["Choose an exercise","Escolha um exercício","Elige un ejercicio","Choisissez un exercice","Wähle eine Übung"],
  "Spelletjes met je woorden en zinnen": ["Games with your words and sentences","Jogos com suas palavras e frases","Juegos con tus palabras y frases","Jeux avec vos mots et vos phrases","Spiele mit deinen Wörtern und Sätzen"],
- "Terug naar Overzicht": ["Back to Overview","Voltar à Visão geral","Volver al Resumen","Retour à l’aperçu","Zurück zur Übersicht"],
+ "Terug naar Dashboard": ["Back to Dashboard","Voltar ao Painel","Volver al Panel","Retour au tableau de bord","Zurück zum Dashboard"],
  "Taalniveau (ingesteld door je docent)": ["Language level (set by your teacher)","Nível de idioma (definido pelo professor)","Nivel de idioma (fijado por tu profesor)","Niveau de langue (fixé par votre enseignant)","Sprachniveau (von deiner Lehrkraft festgelegt)"],
  "Dagen op rij geoefend": ["Days in a row practised","Dias seguidos de prática","Días seguidos practicando","Jours d’affilée d’entraînement","Tage in Folge geübt"],
  "Totale XP": ["Total XP","XP total","XP total","XP total","Gesamt-XP"],

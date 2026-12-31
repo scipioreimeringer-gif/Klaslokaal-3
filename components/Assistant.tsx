@@ -12,8 +12,8 @@ import {t} from '../lib/i18n';
 type Plan={focus:string;warmup:string[];review:string[];activities:{title:string;minutes:number;description:string}[];vocabulary:string[];homework_check:string;goals:string[];data_note:string};
 
 /** The single AI entry point. Opens on demand; never open by default during a lesson. */
-export function AssistantPanel({studentId,onClose}:{studentId?:string|null;onClose:()=>void}){
- const {user,mode,studentLinks,child}=useAuth();const [students,setStudents]=useState<{id:string;name:string}[]>([]);const [sel,setSel]=useState(studentId||'');const [plan,setPlan]=useState<Plan|null>(null);const [busy,setBusy]=useState(false);const [err,setErr]=useState('');
+export function AssistantPanel({studentId,first,onClose}:{studentId?:string|null;/** v242: chosen when it opens, can be changed */first?:string|null;onClose:()=>void}){
+ const {user,mode,studentLinks,child}=useAuth();const [students,setStudents]=useState<{id:string;name:string}[]>([]);const [sel,setSel]=useState(studentId||first||'');const [plan,setPlan]=useState<Plan|null>(null);const [busy,setBusy]=useState(false);const [err,setErr]=useState('');
  const teacher=mode==='teacher';
  useEffect(()=>{if(!user)return;if(teacher)void supabase()!.from('students').select('id,name,archived_at').eq('teacher_id',user.id).order('name').then(({data,error})=>{const rows=(data||[]) as {id:string;name:string;archived_at?:string|null}[];if(error)void supabase()!.from('students').select('id,name').eq('teacher_id',user.id).order('name').then(r=>setStudents((r.data||[]) as {id:string;name:string}[]));else setStudents(rows.filter(r=>!r.archived_at))});else setStudents(forChild(studentLinks,child).map(s=>({id:s.id,name:(s.child?s.child+' · ':'')+(s.subject||s.name)+(s.teacher_name?' — '+s.teacher_name:'')})))},[user?.id,teacher,studentLinks,child]);
  useEffect(()=>{if(students[0]&&(!sel||(!studentId&&!students.some(s=>s.id===sel))))setSel(studentId||students[0].id)},[students,sel,studentId]);
@@ -52,5 +52,6 @@ export function AssistantLauncher(){
  const [open,setOpen]=useState(false);
  useEffect(()=>{const f=()=>setOpen(true);window.addEventListener('teachy-assistant',f);return()=>window.removeEventListener('teachy-assistant',f)},[]);
  // v170: no floating button any more; the button is in the top bar or, on a phone, in the bottom bar (components/Nav.tsx)
- return open?<AssistantPanel onClose={()=>setOpen(false)}/>:null
+ // v242: on the page of a student it opens for that student
+ return open?<AssistantPanel first={new URLSearchParams(window.location.search).get('student')} onClose={()=>setOpen(false)}/>:null
 }

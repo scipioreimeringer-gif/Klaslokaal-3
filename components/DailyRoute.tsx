@@ -140,7 +140,7 @@ function RouteEnd({studentId,lang,r,mode,again,redo,onRedo}:{redo:number;onRedo:
   {!!r.topics?.length&&<div className="dp-list"><h4>{t('Geoefende grammatica')}</h4><ul className="chips">{[...new Set(r.topics)].slice(0,6).map(x=><li key={x}>{x}</li>)}</ul></div>}
   {!!r.words?.length&&<div className="dp-list"><h4>{t('Geoefende woorden')}</h4><ul className="chips">{[...new Set(r.words)].slice(0,10).map(x=><li key={x}>{x}</li>)}</ul></div>}
   <div className="row">{mode==='mixed'?<button className="button" onClick={again}><Shuffle size={15}/> {t('Nog een gemengde oefening')}</button>:<Link className={'button'+(redo?' secondary':'')} href={'/oefenen/dagelijks?student='+encodeURIComponent(studentId)+'&mix=1'}><Shuffle size={15}/> {t('Verder oefenen')}</Link>}
-   <Link className="button secondary" href="/">{t('Terug naar Overzicht')}</Link></div>
+   <Link className="button secondary" href="/">{t('Terug naar Dashboard')}</Link></div>
   {mode==='daily'&&<p className="muted small">{t('Morgen staan er nieuwe oefeningen voor je klaar.')}</p>}
   {mode==='daily'&&<Reminder/>}
  </div>
