@@ -6,7 +6,9 @@ import {Sel} from './Dropdown';
 import {Select,Initials} from './Select';
 import Link from 'next/link';
 import {LessonTopics} from './LessonTopics';
-import {Check,CalendarClock,CalendarDays,CalendarPlus,ChevronLeft,ChevronRight,Clock,Video,X,Repeat,Sparkles,Mic,FileText,ClipboardList,Pencil,Ban,Presentation,GraduationCap,UserRound,Plus,Trash2} from 'lucide-react';
+import {Package,Check,CalendarClock,CalendarDays,CalendarPlus,ChevronLeft,ChevronRight,Clock,Video,X,Repeat,Sparkles,Mic,FileText,ClipboardList,Pencil,Ban,Presentation,GraduationCap,UserRound,Plus,Trash2} from 'lucide-react';
+import {LessonRequests} from './LessonRequests';
+import {bookingMode,creditText} from '../lib/requests';
 import {mergeAgenda,applyFilter,readFilter,overlaps,spreadByDay,dragInfo,movedStart,isShort,FILTERS,PERSONAL_COLUMNS,type AgendaItem,type AgendaKind,type AgendaFilter,type PersonalEvent} from '../lib/agenda';
 import {preplyClashes} from '../lib/gcal/import';
 import {googleTemplateUrl,outlookUrl,icsFile,type ExtraItem} from '../lib/gcal/items';
@@ -253,7 +255,7 @@ export function AgendaView({openNew,newFor,openId,note,openBooking,report,report
  const [add,setAdd]=useState(false);const addRef=useRef<HTMLDivElement>(null);
  // v146: the "Toevoegen" menu closes with a tap next to it or Escape
  useEffect(()=>{if(!add)return;const out=(e:PointerEvent)=>{if(!addRef.current?.contains(e.target as Node))setAdd(false)};const esc=(e:KeyboardEvent)=>{if(e.key==='Escape')setAdd(false)};document.addEventListener('pointerdown',out);document.addEventListener('keydown',esc);return()=>{document.removeEventListener('pointerdown',out);document.removeEventListener('keydown',esc)}},[add]);
-const [avail,setAvail]=useState(false);const [booking,setBooking]=useState(!!openBooking);
+const [avail,setAvail]=useState(false);const [booking,setBooking]=useState(!!openBooking);const [asked,setAsked]=useState(0);
  const [gState,setGState]=useState<LinkState|null>(null),[pState,setPState]=useState<LinkState|null>(null),[aState,setAState]=useState<LinkState|null>(null);
  const learnRels=[...relations.values()].filter(r=>learnerIds.has(r.id));
  const readers=learnRels.map(r=><LessonBook key={r.id+again} studentId={r.id} tz={tz} onBook={onBook}/>);
@@ -275,6 +277,8 @@ const [avail,setAvail]=useState(false);const [booking,setBooking]=useState(!!ope
   {multi&&<div className="agenda-filters chipbar" role="group" aria-label={t('Filter')}>{filters.map(f=>{const I=f==='all'?CalendarDays:KIND_ICON[f];return <button key={f} className={'af-'+f} aria-pressed={shown===f} onClick={()=>setFilter(f)}><I size={14} aria-hidden/> {f==='all'?t('Alles'):f==='teach'?t('Ik geef les'):f==='learn'?t('Ik volg les'):t('Persoonlijk')}</button>})}</div>}</div>
   {!ready&&<div className="notice">{t('De agenda is nog niet ingesteld: voer supabase/v30.sql uit.')}</div>}
   {error&&<div className="notice">{error}</div>}
+  {/* v249: proposals of learners without paid lessons left */}
+  {loaded&&<LessonRequests learnerIds={learnerIds} tz={tz} refresh={asked} onPlanned={changed} who={(sid,learner)=>{const r=relations.get(sid);const lang=r?relationLanguage(r):'';return learner?{name:teacherName(sid)||t('Docent'),userId:r?.teacher_id,lang}:{name:r?.name||t('Leerling'),userId:r?.user_id,lang}}}/>}
   <div className="agenda-bar">
    <div className="row"><button className="iconbtn" aria-label={t('Vorige')} title={t('Vorige')} onClick={()=>setAnchor(shift(anchor,view,-1))}><ChevronLeft size={18}/></button><button className="button small secondary" onClick={()=>setAnchor(today)}>{t('Vandaag')}</button><button className="iconbtn" aria-label={t('Volgende')} title={t('Volgende')} onClick={()=>setAnchor(shift(anchor,view,1))}><ChevronRight size={18}/></button><strong className="agenda-title">{title}</strong></div>
    <div className="chipbar" role="group" aria-label={t('Weergave')}>{(['day','week','month'] as View[]).map(v=><button key={v} aria-pressed={view===v} onClick={()=>setV(v)}>{v==='day'?t('Dag'):v==='week'?t('Week'):t('Maand')}</button>)}</div>
@@ -327,7 +331,8 @@ const [avail,setAvail]=useState(false);const [booking,setBooking]=useState(!!ope
   {pform&&(pform.block||pform.event?.kind==='block'?<BlockForm initial={pform.event} tz={tz} onClose={()=>setPform(null)} onSaved={()=>{setPform(null);changed()}}/>
    :<PersonalForm initial={pform.event} day={pform.day} tz={tz} busy={items} onClose={()=>setPform(null)} onSaved={()=>{setPform(null);changed()}}/>)}
   {avail&&<AvailabilityForm onClose={()=>setAvail(false)}/>}
-  {booking&&<BookingForm relations={learnRels} teacherName={teacherName} tz={tz} onClose={()=>setBooking(false)} onBooked={()=>{setBooking(false);changed()}}/>}
+  {/* v249: only once the relations are there: opened from the dashboard (?boeken=1) it kept waiting for a teacher */}
+  {booking&&loaded&&<BookingForm relations={learnRels} teacherName={teacherName} tz={tz} onClose={()=>setBooking(false)} onBooked={()=>{setBooking(false);changed()}} onAsked={()=>{setBooking(false);setAsked(n=>n+1);setMoved({text:t('Voorstel verstuurd. Je krijgt een melding als je docent antwoordt.')})}}/>}
   {/* v231 (owner): one folded line under the days; it says what is connected and when a connection stopped (v124: never hidden) */}
   <AgendaFold states={{'Google Calendar':gState,...(canTeach?{Preply:pState}:{}),[t('Apple Agenda')]:aState}}>
   {ready&&<div className="agenda-gcal"><GoogleCalendarPanel onSynced={reload} onState={setGState}/>{canTeach&&<PreplyShield onSynced={reload} onState={setPState}/>}<AppleCalendar onState={setAState}/></div>}
@@ -363,18 +368,24 @@ function BlockForm({initial,tz,onClose,onSaved}:{initial?:PersonalEvent;tz:strin
  </Modal>
 }
 
-function BookingForm({relations,teacherName,tz,onClose,onBooked}:{relations:StudentRecord[];teacherName:(sid:string)=>string;tz:string;onClose:()=>void;onBooked:()=>void}){
+function BookingForm({relations,teacherName,tz,onClose,onBooked,onAsked}:{/** v249: a proposal was sent */onAsked:()=>void;relations:StudentRecord[];teacherName:(sid:string)=>string;tz:string;onClose:()=>void;onBooked:()=>void}){
  const [sid,setSid]=useState(relations[0]?.id||'');const [date,setDate]=useState(()=>dayKey(Date.now()+86400e3,tz));const [minutes,setMinutes]=useState(STANDARD_MINUTES);
  const [slots,setSlots]=useState<string[]|null>(null);const [pick,setPick]=useState('');const [weekly,setWeekly]=useState(false);const [weeks,setWeeks]=useState(4);
  const [msg,setMsg]=useState('');const [saving,setSaving]=useState(false);
  useEffect(()=>{if(!sid||!date)return;let off=false;setSlots(null);setPick('');setMsg('');void supabase()!.rpc('free_slots',{p_student:sid,p_day:date,p_minutes:minutes,p_tz:tz}).then(({data,error})=>{if(off)return;
   if(error){setMsg(/free_slots/.test(error.message)?t('Boeken is nog niet beschikbaar.'):planningError(error.message));setSlots([]);return}
   setSlots(((data||[]) as {starts_at:string}[]).map(r=>r.starts_at))});return()=>{off=true}},[sid,date,minutes,tz]);
- async function book(){if(!pick)return;setSaving(true);setMsg('');const {error}=await supabase()!.rpc('book_lesson',{p_student:sid,p_start:pick,p_minutes:minutes,p_weeks:weekly?weeks:1});setSaving(false);
-  if(error){setMsg(planningError(error.message));return}onBooked()}
+ // v249: someone with more languages starts with the one that has paid lessons left
+ const chosen=useRef(false);useEffect(()=>{if(relations.length<2)return;let off=false;void Promise.all(relations.map(r=>supabase()!.rpc('booking_credit',{p_student:r.id,p_minutes:STANDARD_MINUTES}).then(x=>Number(x.data)||0))).then(n=>{const i=n.findIndex(x=>x>0);if(!off&&!chosen.current&&i>0)setSid(relations[i].id)});return()=>{off=true}},[]);// eslint-disable-line react-hooks/exhaustive-deps
+ // v249 (owner): within the lessons that are paid for a lesson is planned at once, otherwise it is a proposal
+ const [credit,setCredit]=useState<number|null|undefined>(undefined);const count=weekly?weeks:1,how=bookingMode(credit,count),at=pick||date;const [again,setAgain]=useState(0);
+ useEffect(()=>{if(!sid||!at)return;let off=false;void supabase()!.rpc('booking_credit',{p_student:sid,p_minutes:minutes,p_at:at.length>10?at:new Date(localToInstant(at,'12:00',tz)).toISOString()}).then(({data,error})=>{if(!off)setCredit(error?(/booking_credit/.test(error.message)?null:0):Number(data)||0)});return()=>{off=true}},[sid,at,minutes,tz,again]);
+ async function book(){if(!pick||how==='loading')return;setSaving(true);setMsg('');const {error}=await supabase()!.rpc(how==='request'?'request_lesson':'book_lesson',{p_student:sid,p_start:pick,p_minutes:minutes,p_weeks:count});setSaving(false);
+  if(error){setMsg(planningError(error.message));if(/NO_CREDIT/.test(error.message))setAgain(n=>n+1);return}if(how==='request')onAsked();else onBooked()}
  if(!relations.length)return <Modal title={t('Les boeken')} onClose={onClose}><p className="muted">{t('Je bent nog niet gekoppeld aan een docent.')}</p></Modal>;
  return <Modal title={t('Les boeken')} onClose={onClose}>
-  {relations.length>1&&<label className="stack"><span className="label">{t('Bij')}</span><Sel className="field" value={sid} onChange={e=>setSid(e.target.value)}>{relations.map(r=><option key={r.id} value={r.id}>{(teacherName(r.id)||t('Docent'))+' — '+languageName(relationLanguage(r))}</option>)}</Sel></label>}
+  {relations.length>1&&<label className="stack"><span className="label">{t('Bij')}</span><Sel className="field" value={sid} onChange={e=>{chosen.current=true;setSid(e.target.value)}}>{relations.map(r=><option key={r.id} value={r.id}>{(teacherName(r.id)||t('Docent'))+' — '+languageName(relationLanguage(r))}</option>)}</Sel></label>}
+  {credit!=null&&(()=>{const [k,...v]=creditText(credit,count);return <p className={'book-credit'+(how==='request'?' ask':'')} role="status"><Package size={16} aria-hidden/> <span>{t(k,...v)}</span></p>})()}
   <label className="stack"><span className="label">{t('Datum')}</span><input className="field" type="date" value={date} min={dayKey(Date.now(),tz)} onChange={e=>setDate(e.target.value)}/></label>
   <div className="stack"><span className="label">{t('Tijd')}</span>
    {slots===null?<div className="loader small"/>:slots.length?<div className="slot-grid">{slots.map(s=><button key={s} type="button" className={'slot'+(pick===s?' on':'')} aria-pressed={pick===s} onClick={()=>setPick(s)}>{clock(s,tz)}</button>)}</div>
@@ -383,7 +394,7 @@ function BookingForm({relations,teacherName,tz,onClose,onBooked}:{relations:Stud
   {weekly&&<label className="row small">{t('Aantal weken')} <input className="field inline" type="number" min={2} max={12} value={weeks} onChange={e=>setWeeks(Math.max(2,Math.min(12,+e.target.value||2)))}/></label>}
   <details className="agenda-more"><summary>{t('Meer opties')}</summary><div className="stack"><span className="label">{t('Lesduur')}</span><DurationPicker value={minutes} onChange={setMinutes} min={15} max={240} startMs={pick?Date.parse(pick):undefined} tz={tz}/></div></details>
   {msg&&<p className="notice" role="alert">{msg}</p>}
-  <div className="row"><button className="button" disabled={saving||!pick} onClick={()=>void book()}>{saving?t('Opslaan…'):weekly?t('{0} lessen boeken',weeks):t('Les boeken')}</button><button className="button secondary" onClick={onClose}>{t('Annuleren')}</button></div>
+  <div className="row"><button className="button" disabled={saving||!pick||how==='loading'} onClick={()=>void book()}>{saving?t('Opslaan…'):how==='request'?t('Voorstel sturen'):weekly?t('{0} lessen boeken',weeks):t('Les boeken')}</button><button className="button secondary" onClick={onClose}>{t('Annuleren')}</button></div>
  </Modal>
 }
 
