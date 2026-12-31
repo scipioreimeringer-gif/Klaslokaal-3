@@ -778,6 +778,15 @@ Wens eigenaar: meldingen voor een les die eraan komt, om een les te plannen en v
 - De opdracht aan de AI die open antwoorden nakijkt, heeft een regel erbij: bij een leesvraag telt de inhoud.
 - Geen SQL. Test: `tests/unit/v243.test.mjs`; geven, maken, herladen en nakijken nagespeeld in zes talen met nagemaakte gegevens. Echte AI niet getest.
 
+## v245 — Vernieuwen door te trekken, en AI niet dubbel betalen (wens eigenaar 31 december 2026)
+
+- Trek op de telefoon of tablet boven aan een pagina naar beneden: alleen die pagina vraagt de gegevens opnieuw op (ook de tellers van de bel en berichten). De site zelf wordt niet opnieuw geladen en er wordt niets nieuws gemaakt. In de iPhone-app kon je eerst helemaal niet vernieuwen.
+- Niet tijdens de dagelijkse oefeningen, met een open venster of menu, of als er in een veld nog getypte tekst staat (die zou weg zijn).
+- Dagelijkse vragen met AI (alleen voor leerlingen bij wie de woordoefeningen uit staan): die stonden al één keer per dag vast in de database. Na een mislukte poging mocht het nog een keer; dat gebruikt nu alleen wat er al is. Vaste zinnen gebruiken geen AI.
+- Betekenissen van eigen woorden (`/api/vocab/gloss`): een woord waarvoor de AI niets bruikbaars gaf ("hotel" = "hotel", of een uitleg in het Engels) werd bij elk bezoek opnieuw gevraagd. Nu wordt er altijd iets opgeslagen, en twee gelijke vragen tegelijk worden er één.
+- Een nieuwe pagina die bij het openen AI gebruikt, moet het antwoord eerst opslaan: vernieuwen opent de pagina opnieuw.
+- Code: `lib/pull.ts`, `components/PullRefresh.tsx`, `NavHost` in `components/Nav.tsx`. Geen SQL. De iPhone-app heeft een nieuwe build nodig.
+
 ## v246 — Het openingsscherm laat je niet wachten (vraag eigenaar 31 december 2026)
 
 - Het logo hield het laden niet op, maar bleef staan voor een pagina die er al was: in de app minstens 1,3 seconde, en overal tot 1,5 seconde voor de cijfers. De vaste tijd is weg en het wachten op cijfers is hooguit 0,3 seconde (`components/Splash.tsx`). Cijfers die later komen, vullen zich in op de pagina zelf.

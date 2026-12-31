@@ -10,6 +10,7 @@ import {skipOld,type FairItem} from '../lib/homework/fair';
 import {dueIn} from '../lib/homework';
 import {workTitle} from '../lib/work';
 import {answered} from '../lib/nextStep';
+import {recent} from '../lib/keep';
 import {forChild} from '../lib/family';
 import {homeworkHref} from '../lib/notifications';
 import {t} from '../lib/i18n';
@@ -17,7 +18,7 @@ import {t} from '../lib/i18n';
 export type OpenHw={id:string;title:string;student_id:string;due_at:string|null};
 let cache:{key:string;at:number;rows:OpenHw[]}|null=null;const subs=new Set<(r:OpenHw[])=>void>();
 async function load(uid:string,ids:string[]):Promise<OpenHw[]>{
- const key=uid+'|'+ids.join(',');if(cache&&cache.key===key&&Date.now()-cache.at<60e3)return cache.rows;
+ const key=uid+'|'+ids.join(',');if(cache&&cache.key===key&&recent(cache.at,60e3))return cache.rows;
  const db=supabase();if(!db||!ids.length)return [];
  const [a,s]=await Promise.all([db.from('assignments').select('id,title,student_id,due_at,published_at,sections:exercises->sections').in('student_id',ids).not('published_at','is',null).order('created_at',{ascending:false}).limit(100),
   db.from('homework_submissions').select('assignment_id').eq('student_user_id',uid).limit(1000)]);

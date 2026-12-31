@@ -57,7 +57,7 @@ test('daily set: 10 questions = 4 learning-line grammar · 3 own words · 2 appl
 test('generation: only on the student\'s click, one batch, compact context, validated, reused; registration once per day', () => {
   const r = read('app/api/daily/prepare/route.ts');
   assert.equal((r.match(/askFast\(/g) || []).length, 1, 'one AI call per batch');
-  assert.match(r, /if \(need && \(tTargets\.length \|\| eTargets\.length \|\| rTarget\)\)/, 'no call when the bank already has today\'s questions');
+  assert.match(r, /if \(!again && need && \(tTargets\.length \|\| eTargets\.length \|\| rTarget\)\)/, 'no call when the bank already has today\'s questions');
   assert.match(r, /e\.status !== 'rejected' && !e\.later && e\.certainty === 'certain' && e\.kind === 'error'/, 'only certain, teacher-kept mistakes (no style, slips or transcription doubts)');
   assert.match(r, /recommendTopics\(goals,/, 'targets from the personal learning line');
   assert.match(r, /invalidReason\(q, \{forbidden, lang: subject, ex: explain, level, topic/); assert.match(r, /await enforceLimit\(db, user\.id, 'exercises', student\.id\);/);
