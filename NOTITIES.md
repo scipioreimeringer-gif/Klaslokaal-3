@@ -896,3 +896,8 @@ Wens eigenaar: meldingen voor een les die eraan komt, om een les te plannen en v
 - TestFlight: de workflow zet pushberichten zelf aan voor de app-id (`mobile/push-capability.mjs`) en in de handtekening (`mobile/push-sign.sh`). Lukt dat niet, dan gaat de app zonder pushberichten naar TestFlight en staat er een waarschuwing bij de run. Een nieuwe build is nodig.
 - Een nieuwe soort melding: ook in `NOTE_GROUP`, `NOTE_CHOICES`, `pushText` en `note_group` (SQL).
 - Test: `tests/db/v256.test.mjs`, `tests/unit/v256.test.mjs`, en nagespeeld in de browser met een nagemaakte iPhone-app. Nog niet getest: een echt pushbericht op een echte iPhone.
+
+## v257 — Effecten in het klaslokaal zonder stem (wens eigenaar 31 december 2026)
+
+- De stem die de tekst van een effect uitsprak is weg, in alle zes talen. Het geluid van het effect, het muziekje per taal, de animatie en de tekst op het scherm blijven. Het muziekje begint nu kort na het effect in plaats van na de stem.
+- De stembestanden in `public/legacy/sfx/` en het maken ervan (`scripts/effect-sounds/`) zijn verwijderd. Geen SQL, geen AI. Test: `tests/unit/v251.test.mjs`. De iPhone-app heeft een nieuwe build nodig.

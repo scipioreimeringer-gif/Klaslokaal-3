@@ -7501,24 +7501,24 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
   document.head.appendChild(css);
 })();
 /* ==================================================================== v251: EFFECTEN MOOIER, MET EIGEN GELUID PER TAAL
-   - Every effect has a sound, a spoken phrase in the lesson language and (for the festive ones) a short tune of that language:
-     public/legacy/sfx/ (fx-<effect>, <language>-<effect>, tune-<language>), made with scripts/effect-sounds/. Nothing is generated live.
+   - Every effect has a sound and (for the festive ones) a short tune of the lesson language (no voice since v257):
+     public/legacy/sfx/ (fx-<effect>, tune-<language>), made with scripts/effect-sounds/. Nothing is generated live.
    - The message stays {t:"react", e, txt, a, id} plus l (lesson language) and s (sound on). The known phrases follow the lesson
-     language on both sides; own texts of the teacher stay as typed (sound, no voice).
+     language on both sides; own texts of the teacher stay as typed.
    - Own menu: a sheet on the phone, two columns on the laptop. Animations v81 and drawings v82 are reused through small hooks.
    - Sound goes to the speakers only: own AudioContext, not in the microphone stream and not in the recording. */
 (function(){
   var LANGS = ["nl","pt","en","es","fr","de"], NAMES = {nl:"Nederlands", pt:"Português", en:"English", es:"Español", fr:"Français", de:"Deutsch"};
   var P = {"party":["🎉","Goed gedaan!","Muito bem!","Well done!","¡Muy bien!","Bravo !","Gut gemacht!"],"fire":["🔥","Fantastisch!","Fantástico!","Fantastic!","¡Fantástico!","Fantastique !","Fantastisch!"],"check":["✅","Goed zo!","Isso aí!","That's it!","¡Eso es!","C'est ça !","Genau richtig!"],"warn":["⚠️","Let op!","Atenção!","Watch out!","¡Atención!","Attention !","Achtung!"],"applause":["👏","Applaus!","Aplausos!","Round of applause!","¡Un aplauso!","Applaudissements !","Applaus!"],"eyes":["👀","Kijk even","Olha só!","Take a look!","¡Mira!","Regarde !","Schau mal!"],"tip":["💡","Een tip!","Uma dica!","Here's a tip!","¡Un consejo!","Une astuce !","Ein Tipp!"],"fireworks":["🎆","Vuurwerk!","Fogos de artifício!","Fireworks!","¡Fuegos artificiales!","Feu d'artifice !","Feuerwerk!"],"important":["‼️","Belangrijk","Importante!","Important!","¡Importante!","Important !","Wichtig!"],"wait":["✋","Even wachten","Um momento!","Just a moment!","¡Un momento!","Un petit moment !","Moment mal!"],"retry":["🔄","Probeer opnieuw","Tente de novo!","Try again!","¡Inténtalo otra vez!","On recommence !","Versuch es noch mal!"],"understood":["👍","Goed begrepen","Você entendeu!","You got it!","¡Lo has entendido!","Tu as compris !","Gut verstanden!"],"trophy":["🏆","Kampioen!","Show de bola!","Champion!","¡De campeonato!","Victoire !","Meisterhaft!"],"hundred":["💯","Perfect!","Perfeito!","Perfect!","¡Perfecto!","Parfait !","Perfekt!"],"rocket":["🚀","Raketsnel!","Que nem um foguete!","Fast as a rocket!","¡Como un cohete!","Comme une fusée !","Raketenschnell!"],"wow":["🤯","Wauw!","Nossa!","Wow!","¡Increíble!","Incroyable !","Wahnsinn!"],"heart":["❤️","Super!","Adorei!","Love it!","¡Me encanta!","J'adore !","Super!"],"meh":["😐","Prima.","Tá bom.","Fine.","Bueno.","Pas mal.","Passt schon."],"crickets":["🦗","Is daar iemand?","Tem alguém aí?","Anyone there?","¿Hay alguien?","Il y a quelqu'un ?","Ist da jemand?"],"slowclap":["👏","Langzaam applaus","Aplauso lento","Slow clap","Aplauso lento","Applaudissements lents","Langsamer Applaus"],"snail":["🐌","Rustig aan...","Devagar e sempre...","Slow and steady...","Despacito...","Tout doucement...","Immer mit der Ruhe..."],"coffee":["☕","Even pauze","Hora do cafezinho!","Coffee break!","¡Un descanso!","Petite pause !","Kurze Pause!"],"rooster":["🐓","Kukeleku!","Cocoricó!","Cock-a-doodle-doo!","¡Quiquiriquí!","Cocorico !","Kikeriki!"],"duck":["🦆","Kwak kwak!","Quá quá!","Quack quack!","¡Cuac, cuac!","Coin coin !","Quak quak!"],"drum":["🥁","Tromgeroffel...","Rufem os tambores!","Drum roll, please!","¡Redoble de tambores!","Roulement de tambour !","Trommelwirbel, bitte!"],"trombone":["🎺","Jammer!","Que pena!","Too bad!","¡Qué pena!","Dommage !","Schade!"]};   /* [emoji, nl, pt, en, es, fr, de]; the same as scripts/effect-sounds/phrases.json (unit test) */
   var WORD = {tsjirp:["tsjirp","cri-cri","chirp","cri-cri","cri-cri","zirp"], kwak:["kwak","quá","quack","cuac","coin","quak"]};
-  /* v: start of the voice (s) · j: with the tune of the language · g: volume of the effect · c: colours of the text label · x: own animation */
+  /* j: with the tune of the language, starting after so many seconds · g: volume of the effect · c: colours of the text label · x: own animation */
   var FXS = {
-    party:{v:.3,j:1,c:"#7b5cf0,#c04fd0"}, fire:{v:.35,j:1,c:"#e0452c,#d9730d"}, check:{v:.45,c:"#15804a,#0f8f7f"}, warn:{v:.85,g:.8,c:"#ffe3a3,#ffd071",ink:"#5e3c00"},
-    applause:{v:.35,x:"applause",c:"#c2570c,#b7791f"}, eyes:{v:.45,c:"#2563c9,#4a57d6"}, tip:{v:.5,c:"#a86a00,#c2570c"}, fireworks:{v:1.1,g:.85,c:"#5b3fd6,#c2378f"},
-    important:{v:.55,c:"#ffe3a3,#ffd071",ink:"#5e3c00"}, wait:{v:.3,c:"#ffe3a3,#ffd071",ink:"#5e3c00"}, retry:{v:.75,c:"#2563c9,#0f7f9f"}, understood:{v:.45,c:"#15804a,#0f8f7f"},
-    trophy:{v:.55,j:1,c:"#a86a00,#c2570c"}, hundred:{v:.6,j:1,c:"#c8283c,#d6457a"}, rocket:{v:1.25,g:.8,c:"#2563c9,#6a45d9"}, wow:{v:.7,c:"#d9480f,#c8283c"}, heart:{v:.45,c:"#d02f68,#c03fae"},
-    meh:{v:1.15,c:"#56697a,#6a7c8c"}, crickets:{v:2.3,c:"#4c6b1d,#2f6b4a"}, slowclap:{v:1.45,g:1.1,c:"#7a5a3a,#94651f"}, snail:{v:.8,g:.6,c:"#1f7a66,#4c7a3a"}, coffee:{v:1.0,g:.8,c:"#7a4a26,#94651f"},
-    rooster:{v:1.75,x:"rooster",c:"#c8283c,#d9730d"}, duck:{v:1.2,x:"duck",c:"#a86a00,#b8740a"}, drum:{v:.15,g:1.1,x:"drum",c:"#b3283c,#7b3fd0"}, trombone:{v:2.35,x:"trombone",c:"#4a5b8c,#5d4f94"}
+    party:{j:.5,c:"#7b5cf0,#c04fd0"}, fire:{j:.55,c:"#e0452c,#d9730d"}, check:{c:"#15804a,#0f8f7f"}, warn:{g:.8,c:"#ffe3a3,#ffd071",ink:"#5e3c00"},
+    applause:{x:"applause",c:"#c2570c,#b7791f"}, eyes:{c:"#2563c9,#4a57d6"}, tip:{c:"#a86a00,#c2570c"}, fireworks:{g:.85,c:"#5b3fd6,#c2378f"},
+    important:{c:"#ffe3a3,#ffd071",ink:"#5e3c00"}, wait:{c:"#ffe3a3,#ffd071",ink:"#5e3c00"}, retry:{c:"#2563c9,#0f7f9f"}, understood:{c:"#15804a,#0f8f7f"},
+    trophy:{j:.75,c:"#a86a00,#c2570c"}, hundred:{j:.8,c:"#c8283c,#d6457a"}, rocket:{g:.8,c:"#2563c9,#6a45d9"}, wow:{c:"#d9480f,#c8283c"}, heart:{c:"#d02f68,#c03fae"},
+    meh:{c:"#56697a,#6a7c8c"}, crickets:{c:"#4c6b1d,#2f6b4a"}, slowclap:{g:1.1,c:"#7a5a3a,#94651f"}, snail:{g:.6,c:"#1f7a66,#4c7a3a"}, coffee:{g:.8,c:"#7a4a26,#94651f"},
+    rooster:{x:"rooster",c:"#c8283c,#d9730d"}, duck:{x:"duck",c:"#a86a00,#b8740a"}, drum:{g:1.1,x:"drum",c:"#b3283c,#7b3fd0"}, trombone:{x:"trombone",c:"#4a5b8c,#5d4f94"}
   };
   var FUN = ["meh","crickets","slowclap","snail","coffee","rooster","duck","drum","trombone"], CHEER = ["fireworks","trophy","hundred","rocket","wow","heart"];
   function norm(e){ return String(e || "").replace(/\uFE0F/g, "").trim(); }
@@ -7559,17 +7559,17 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
     return bufs[n] = fetch("/legacy/sfx/" + n + ".mp3").then(function(r){ if(!r.ok) throw 0; return r.arrayBuffer(); })
       .then(function(b){ return new Promise(function(ok, no){ c.decodeAudioData(b, ok, no); }); }).catch(function(){ delete bufs[n]; return null; });   /* offline: the effect stays, without this sound */
   }
-  function preload(l){ load("tune-" + l); Object.keys(P).forEach(function(k){ load("fx-" + k); load(l + "-" + k); }); }
+  function preload(l){ load("tune-" + l); Object.keys(P).forEach(function(k){ load("fx-" + k); }); }
   function hush(){ var t = ac ? ac.currentTime : 0; playing.forEach(function(x){ try{ x.g.gain.cancelScheduledValues(t); x.g.gain.setValueAtTime(x.v, t); x.g.gain.linearRampToValueAtTime(0, t + .06); x.s.stop(t + .08); }catch(e){} }); playing = []; }
   function start(buf, at, v){ if(!buf) return; var s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf; g.gain.value = v; s.connect(g); g.connect(out); s.start(at); playing.push({s:s, g:g, v:v}); }
-  function sound(k, l, spoken){
+  function sound(k, l){
     hush(); var c = ctx(), me = ++turn, f = FXS[k], t0 = performance.now(); if(!c || !f) return;
     var ready = c.state === "running" ? Promise.resolve() : Promise.resolve(c.resume()).catch(function(){});
-    Promise.all([load("fx-" + k), spoken ? load(l + "-" + k) : null, f.j ? load("tune-" + l) : null, ready]).then(function(b){
+    Promise.all([load("fx-" + k), f.j ? load("tune-" + l) : null, ready]).then(function(b){
       var late = (performance.now() - t0) / 1000;
       if(me !== turn || c.state !== "running" || late > 1.5) return;   /* replaced by a newer effect, not allowed yet, or too late to fit the picture */
-      var now = c.currentTime + .02, v = f.v || 0;
-      start(b[0], now, f.g || 1); start(b[1], now + v, 1.15); start(b[2], now + v + (b[1] ? b[1].duration - .08 : .2), .75);
+      var now = c.currentTime + .02;
+      start(b[0], now, f.g || 1); start(b[1], now + f.j, .75);
     });
   }
 
@@ -7588,7 +7588,7 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
         t.style.setProperty("--g", f.c); if(f.ink) t.style.setProperty("--gi", f.ink);
         if(uiLang !== m.l){ var tr = document.createElement("div"); tr.className = "v251tr"; tr.textContent = phrase(k, uiLang); if(plain(tr.textContent) !== plain(m.txt)) t.insertAdjacentElement("afterend", tr); }
       }
-      if(m.s !== false){ var sk = k || byEmoji(m.e); if(sk) sound(sk, m.l, !!k); else hush(); if(!isT && !X.got){ X.got = m.l; setTimeout(function(){ preload(m.l); }, 3000); } } else hush();
+      if(m.s !== false){ var sk = k || byEmoji(m.e); if(sk) sound(sk, m.l); else hush(); if(!isT && !X.got){ X.got = m.l; setTimeout(function(){ preload(m.l); }, 3000); } } else hush();
     },
     place: function(pop, btn){
       var r = btn.getBoundingClientRect(), phone = window.innerWidth <= 700, w = phone ? window.innerWidth - 16 : Math.min(660, window.innerWidth - 24);

@@ -1,16 +1,12 @@
 """Makes the sounds of the classroom effects (public/legacy/sfx/*.mp3). No paid service and no samples: effects and tunes
-are calculated here, voices come from free Piper voices (see README.md in this folder).
-Usage: python make.py <folder with the unpacked vits-piper-* voices and sherpa-onnx-whisper-small> [nl,pt]   (needs numpy, scipy, soundfile, sherpa-onnx<2, ffmpeg)"""
-import json, os, subprocess, sys, tempfile
+are calculated here. Usage: python make.py   (needs numpy, scipy, soundfile, ffmpeg)"""
+import os, subprocess, tempfile
 import numpy as np, soundfile as sf
-from scipy.signal import butter, sosfilt, resample_poly
+from scipy.signal import butter, sosfilt
 SR = 44100
 HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, '..', '..', 'public', 'legacy', 'sfx')
 R = np.random.default_rng(7)
 LANGS = ['nl', 'pt', 'en', 'es', 'fr', 'de']
-VOICE = {'nl': 'nl_NL-pim-medium', 'pt': 'pt_BR-faber-medium', 'en': 'en_US-ljspeech-high', 'es': 'es_ES-davefx-medium', 'fr': 'fr_FR-siwis-medium', 'de': 'de_DE-thorsten-medium'}
-# the voice says a few words better when they are written the way they sound
-SAY = {}
 
 def T(d): return np.arange(int(d * SR)) / SR
 def noise(d): return R.standard_normal(int(d * SR))
@@ -175,29 +171,7 @@ def save(name, x, peak=.8, rms=None, br='56k'):
     with tempfile.NamedTemporaryFile(suffix='.wav') as f:
         sf.write(f.name, x, SR); subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', f.name, '-ac', '1', '-b:a', br, '-map_metadata', '-1', os.path.join(OUT, name + '.mp3')], check=True)
 
-def voices(folder, only=LANGS):
-    """Every phrase is spoken a few times, a bit slower each time; the free Whisper model picks the clearest one."""
-    import difflib, re, sherpa_onnx
-    P = json.load(open(os.path.join(HERE, 'phrases.json'), encoding='utf8')); w = os.path.join(folder, 'sherpa-onnx-whisper-small', 'small-'); low = lambda s: re.sub(r'[^\w]', '', s.lower())
-    for i, l in enumerate(LANGS):
-        if l not in only: continue
-        d = os.path.join(folder, 'vits-piper-' + VOICE[l]); vits = sherpa_onnx.OfflineTtsVitsModelConfig(model=f'{d}/{VOICE[l]}.onnx', tokens=f'{d}/tokens.txt', data_dir=f'{d}/espeak-ng-data', noise_scale=.6, noise_scale_w=.7)
-        tts = sherpa_onnx.OfflineTts(sherpa_onnx.OfflineTtsConfig(model=sherpa_onnx.OfflineTtsModelConfig(vits=vits, num_threads=1)))
-        ear = sherpa_onnx.OfflineRecognizer.from_whisper(encoder=w + 'encoder.int8.onnx', decoder=w + 'decoder.int8.onnx', tokens=w + 'tokens.txt', language=l, num_threads=1)
-        for k, row in P.items():
-            best = None
-            for speed in (.8, .72, .86, .66):
-                a = tts.generate(SAY.get((l, k), row[i + 1]), speed=speed); x = resample_poly(np.array(a.samples), SR, a.sample_rate); s = ear.create_stream()
-                s.accept_waveform(16000, np.concatenate([np.zeros(6000), resample_poly(np.array(a.samples), 16000, a.sample_rate), np.zeros(12000)]).astype(np.float32)); ear.decode_stream(s)
-                q = difflib.SequenceMatcher(None, low(s.result.text), low(row[i + 1])).ratio()
-                if best is None or q > best[0]: best = (q, x, s.result.text)
-                if q > .95: break
-            q, x, heard = best; on = np.where(np.abs(x) > .02 * np.abs(x).max())[0]; x = np.concatenate([x[max(0, on[0] - 400):on[-1] + 2500], np.zeros(800)])
-            if q < .8: print(l, k, round(q, 2), '|', row[i + 1], '|', heard, flush=True)
-            save(f'{l}-{k}', filt(x, 90), rms=.17, br='48k')
-
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     for k, f in FX.items(): save('fx-' + k, room(f(), .1, .35) if k not in ('crickets', 'slowclap') else f(), rms=.05 if k == 'crickets' else .11)
     for l in LANGS: save('tune-' + l, room(tune(l), .22, .6), rms=.16, br='64k')
-    if len(sys.argv) > 1: voices(*sys.argv[1:2], sys.argv[2].split(',') if len(sys.argv) > 2 else LANGS)
