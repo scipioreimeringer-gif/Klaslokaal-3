@@ -85,10 +85,10 @@ async function findLesson(db:ReturnType<typeof supabase>&{},sid:string,param:str
  const now=Date.now();const r=await db.from('lessons').select(LESSON_COLUMNS).in('student_id',ids).neq('status','cancelled').lte('starts_at',new Date(now+60*60e3).toISOString()).gte('ends_at',new Date(now-15*60e3).toISOString()).order('starts_at').limit(5);
  return r.error?null:((r.data||[]) as Lesson[]).map(own).find(Boolean)||null;
 }
-/** v249: the student menu at the top left of the classroom: who has a lesson first stands on top. */
+/** v250: the student menu at the top left of the classroom: who has a lesson first stands on top. */
 async function roomRows(teacherId:string):Promise<RoomRow[]>{const rows=(await loadStudents(supabase()!,{teacherId})).data.filter(s=>!s.archived_at),next=await nextStarts(rows).catch(()=>new Map<string,string>());
  return [...rows].sort((a,b)=>(next.get(a.id)||'9').localeCompare(next.get(b.id)||'9')||a.name.localeCompare(b.name)).map(s=>({id:s.id,name:s.name,sub:[s.subject,s.level].filter(Boolean).join(' · '),next:next.get(s.id)?startText(next.get(s.id)!):''}))}
-/** v249: the name of the test classroom at the connection server: made up on this device, so nobody can guess it. */
+/** v250: the name of the test classroom at the connection server: made up on this device, so nobody can guess it. */
 function testRoom(){const k='teachy-test-room';try{const v=localStorage.getItem(k);if(v)return v;const n='test'+crypto.randomUUID().replace(/-/g,'');localStorage.setItem(k,n);return n}catch{return 'test'+crypto.randomUUID().replace(/-/g,'')}}
 type Kin=FamilyRow&{email:string};
 /** The profiles this account may see, once per classroom (the timer looks every minute). */
@@ -195,6 +195,6 @@ function LiveRoom({studentId,lessonParam,asParam,panel,canvasOnly}:{studentId:st
  </main>;
 }
 
-/** v249 (owner): a teacher who opens the classroom comes in the test classroom and picks the student at the top left. */
+/** v250 (owner): a teacher who opens the classroom comes in the test classroom and picks the student at the top left. */
 function Live(){const {mode,canTeach}=useAuth();const studentId=useQueryParam('student')||(mode==='teacher'&&canTeach?TEST_ROOM:null);const lesson=useQueryParam('lesson');const als=useQueryParam('als');const panel=useQueryParam('paneel');const modus=useQueryParam('modus');/* v101: ?modus=canvas = only the Canvas, no lesson (teacher) */return studentId?<LiveRoom studentId={studentId} lessonParam={lesson} asParam={als} panel={panel} canvasOnly={modus==='canvas'}/>:<Picker/>}
 export default function LivePage(){return <Suspense fallback={<div className="live-page"><div className="loader"/></div>}><Live/></Suspense>}

@@ -118,7 +118,7 @@ const sBr = createStudentBridge(fakeSupabase(pg, S1), {studentId: A, studentName
 let refused = false; try { await sBr.put('board:' + A, {}); } catch { refused = true; }
 ok(refused && (await sBr.get('board:' + A)) === null, 'student-side classroom never writes storage');
 
-console.log('\n=== Test classroom (v249) ===');
+console.log('\n=== Test classroom (v250) ===');
 const never = new Proxy({}, {get: (_, k) => { throw new Error('database used: ' + String(k)); }});
 const tb = createTestBridge(never, 'Testlokaal'), tn = await tb.get('notes');
 ok(tb.test && tn.sel === TEST_ROOM && tn.students.length === 1 && tn.students[0].id === TEST_ROOM, 'only its own made-up student: otherwise the classroom opens the first real one and saves there');

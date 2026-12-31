@@ -7,7 +7,7 @@ import {firstStart, perKid} from '../lib/family';
 import {locale} from '../lib/i18n';
 import type {StudentRecord} from '../lib/data';
 
-/** One query, also used by the student menu in the classroom (v249). */
+/** One query, also used by the student menu in the classroom (v250). */
 export const nextStarts = async (rows: StudentRecord[]): Promise<Map<string, string>> => rows.length ? firstStart(perKid(((await supabase()!.from('lessons').select(LESSON_COLUMNS).in('student_id', rows.map(r => r.id)).neq('status', 'cancelled').gte('ends_at', new Date().toISOString()).order('starts_at').limit(200)).data || []) as Lesson[], rows)) : new Map();
 export function useNextStarts(rows: StudentRecord[]): Map<string, string> {
   const [next, setNext] = useState<Map<string, string>>(new Map()), ids = rows.map(r => r.id).sort().join(',');

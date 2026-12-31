@@ -48,9 +48,9 @@ export type TeachyBridge = {
   /** Why there is (no) TURN: ok, missing, invalid, no_turn, http_401/403/404/500, error. Never contains credentials. */
   iceStatus?(): string;
   switchStudent(id: string): void;
-  /** v249 teacher only: the student menu at the top left. open() goes to the classroom of that student (or TEST_ROOM). */
+  /** v250 teacher only: the student menu at the top left. open() goes to the classroom of that student (or TEST_ROOM). */
   rooms?: {list(): Promise<RoomRow[]>; open(id: string): void};
-  /** v249: the test classroom: nobody else can come in and nothing is stored. */
+  /** v250: the test classroom: nobody else can come in and nothing is stored. */
   test?: boolean;
   /** v58: lessonDate / lessonId are fixed when the recording STARTS (a recording saved later, e.g. after the tab was
    *  closed, keeps its own lesson); without them: today and the lesson of this classroom session. */
@@ -77,7 +77,7 @@ export type TeachyBridge = {
   /** Photo of the other participant (signed URL or Google photo), shown in the classroom top bar. */
   peerAvatar?: string;
 };
-/** v249: a row of the student menu at the top left of the classroom (teacher). id TEST_ROOM = the test classroom. */
+/** v250: a row of the student menu at the top left of the classroom (teacher). id TEST_ROOM = the test classroom. */
 export type RoomRow = {id: string; name: string; sub: string; next: string};
 export const TEST_ROOM = 'test';
 export type RecordingTracks = {teacher?: Blob | null; student?: Blob | null};
@@ -335,7 +335,7 @@ export function createTeacherBridge(db: SupabaseClient, opts: {teacherId: string
 }
 
 /**
- * v249: the test classroom. The classroom page expects a student, so it gets one that only exists here: no student, board,
+ * v250: the test classroom. The classroom page expects a student, so it gets one that only exists here: no student, board,
  * canvas, recording or lesson is read from or written to the database, and nobody gets the link.
  */
 export function createTestBridge(db: SupabaseClient, name: string): TeachyBridge {

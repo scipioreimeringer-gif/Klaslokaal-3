@@ -26,7 +26,7 @@ test('classroom: opened from the top-right button; students are chosen in the cl
   const h = read('public/legacy/index.html');
   assert.match(h, /v115: LEERLING KIEZEN VOOR JE BINNENGAAT/); assert.match(h, /if\(!SB \|\| !isT \|\| !ov \|\| !top\) return;/);
   assert.match(h, /top\.dispatchEvent\(new Event\("change"\)\)/, 'uses the existing student switch (saves first, then opens the other room)');
-  assert.doesNotMatch(read('app/klaslokaal/live/page.tsx') + read('components/Nav.tsx'), /teachy-last-room/, 'v249: the button opens the test classroom');
+  assert.doesNotMatch(read('app/klaslokaal/live/page.tsx') + read('components/Nav.tsx'), /teachy-last-room/, 'v250: the button opens the test classroom');
   assert.match(read('public/legacy/i18n.js'), /"Klaslokaal van":\[/);
 });
 test('agenda and payments count with the standard price; the price is asked for at the top', () => {
