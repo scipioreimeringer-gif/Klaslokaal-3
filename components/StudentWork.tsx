@@ -15,6 +15,7 @@ import {FeedbackForm, HomeworkFile} from './HomeworkFeedback';
 import {GameWords} from './GameWords';
 import {WORD_GAMES} from '../lib/gameWords';
 import {TopicAdvice} from './TopicAdvice';
+import {LevelCard} from './LevelCard';
 
 type Filter = 'all' | 'daily' | 'homework' | 'self';
 const FILTERS: [Filter, string][] = [['all', 'Alles'], ['daily', 'Dagelijks'], ['homework', 'Huiswerk'], ['self', 'Zelf geoefend']];
@@ -92,6 +93,6 @@ export function StudentWork({studentId, name, lang, level}: {studentId: string; 
       {show.length ? <ul className="wk-list">{show.map(r => <WorkRow key={r.key} r={r} lang={lang} studentId={studentId} name={name} open={open?.key === r.key} day={open?.key === r.key ? open.day : undefined} onToggle={() => setOpen(open?.key === r.key ? null : {key: r.key})} reload={load} onMsg={setMsg}/>)}</ul>
         : <p className="muted wk-none">{filter === 'all' ? t('{0} heeft nog niets gemaakt.', name) : t('Nog niets bij {0}.', kindText(filter as WorkKind, true))}</p>}
       {list.length > show.length && <button type="button" className="button secondary small" onClick={() => setMore(true)}>{t('Meer tonen')} ({list.length - show.length})</button>}
-    </div><TopicAdvice studentId={studentId} lang={lang} level={level} sessions={d.sessions} name={name} onHomework={topic => { setMsg(''); setFresh({topic, auto: true, n: Date.now()}); }}/></div>
+    </div><div className="wk-side"><LevelCard studentId={studentId} lang={lang} level={level} name={name}/><TopicAdvice studentId={studentId} lang={lang} level={level} sessions={d.sessions} name={name} onHomework={topic => { setMsg(''); setFresh({topic, auto: true, n: Date.now()}); }}/></div></div>
   </section>;
 }
