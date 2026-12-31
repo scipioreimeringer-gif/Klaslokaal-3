@@ -3,7 +3,7 @@
 // read when its content was opened, in whatever way (components/useNotes.ts). The number counts unread notifications only.
 import {useEffect,useRef,useState} from 'react';
 import Link from 'next/link';
-import {Bell as BellIcon,CheckCheck,CheckCircle2,ListTodo,ArrowRight} from 'lucide-react';
+import {Bell as BellIcon,CheckCheck,CheckCircle2,ListTodo,ArrowRight,Settings2} from 'lucide-react';
 import {t,locale} from '../lib/i18n';
 import {browserTimeZone} from '../lib/lessons';
 import {filterTasks,isOverdue} from '../lib/tasks';
@@ -12,7 +12,7 @@ import {useAuth} from './Auth';
 import {useTasks} from './Tasks';
 import {readAll,useNotes} from './useNotes';
 import {NoteRow,useWho} from './NoteRow';
-import {NotePrefs,NotToday} from './BellWork';
+import {NotToday} from './BellWork';
 
 export function Bell(){
  const {user,mode,studentLinks}=useAuth();const [open,setOpen]=useState(false);const ref=useRef<HTMLDivElement>(null);const btn=useRef<HTMLButtonElement>(null);
@@ -35,7 +35,7 @@ export function Bell(){
    {mode==='teacher'&&user&&<NotToday uid={user.id} onGo={close}/>}
    {before.length>0&&<><h4 className="bell-before">{t('Eerder gelezen')}</h4><ul>{before.map(n=><li key={n.id}><NoteRow n={n} who={who(n)} now={now} onGo={close}/></li>)}</ul></>}
    <Link className="bell-all" href="/meldingen" onClick={close}>{t('Alle meldingen bekijken')} <ArrowRight size={15}/></Link>
-   {mode==='teacher'&&user&&<NotePrefs uid={user.id}/>}
+   <Link className="bell-all bell-set" href="/account#meldingen" onClick={close}><Settings2 size={15} aria-hidden/> {t('Welke meldingen wil je krijgen?')}</Link>
    <h3>{t('Taken')}{todo.length>0&&<span className="chip-count">{todo.length}</span>}</h3>
    {!state?<div className="loader small"/>:!todo.length?<p className="muted bell-none">{t('Geen open taken.')}</p>:<ul>{todo.slice(0,5).map(x=><li key={x.key}><Link href={x.href||'/taken'} className={'bell-row'+(isOverdue(x,now)?' overdue':'')} onClick={close}><span className="bell-ic"><ListTodo size={17}/></span><span className="grow"><strong>{x.source==='manual'?x.title:t(x.title,x.arg??'')}</strong><small>{[x.key.startsWith('plan:')?t(x.detail||''):x.detail,x.due&&when(x.due),x.made&&t('Gemaakt: {0}',when(x.made))].filter(Boolean).join(' · ')}</small></span></Link></li>)}</ul>}
    <Link className="bell-all" href="/taken" onClick={close}>{t('Alle taken')} <ArrowRight size={15}/></Link>

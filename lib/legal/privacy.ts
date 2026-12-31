@@ -74,6 +74,7 @@ const en: LegalDoc = {
       ['OpenAI', 'Transcription and AI features (only on request or with consent)', 'Lesson audio, transcripts and text needed for the feature; names replaced where possible'],
       ['Google', 'Google Sign-In and, if connected, Google Calendar', 'See section 3'],
       ['Apple', 'Only if you link Apple Calendar: your lessons in your own calendar', 'Time and language of your lessons; names and the classroom link only if you switch that on. Apple fetches this through a private link that you can stop at any time. Lingavio reads nothing from your Apple calendar'],
+      ['Apple', 'Only if you allow notifications in the iPhone app: messages on your phone', 'A code for your phone, the kind of news (such as “new homework”) and which page opens; no names and no content. You choose the notifications in Settings'],
       ['Metered', 'Relay of the live video call when a direct connection is not possible', 'Encrypted audio/video stream, IP address'],
     ]}, after: [
       'These providers process data on our behalf under their data processing terms and may only use it to provide their service to us.',
@@ -171,6 +172,7 @@ const nl: LegalDoc = {
       ['OpenAI', 'Transcriptie en AI-functies (alleen op verzoek of met toestemming)', 'Lesaudio, transcripties en de tekst die de functie nodig heeft; namen waar mogelijk vervangen'],
       ['Google', 'Inloggen met Google en, als gekoppeld, Google Agenda', 'Zie hoofdstuk 3'],
       ['Apple', 'Alleen als je Apple Agenda koppelt: je lessen in je eigen agenda', 'Tijd en taal van je lessen; namen en de klaslokaallink alleen als je dat aanzet. Apple haalt dit op via een privélink, die je altijd kunt stoppen. Lingavio leest niets uit je Apple-agenda'],
+      ['Apple', 'Alleen als je meldingen toestaat in de iPhone-app: berichten op je telefoon', 'Een code van je telefoon, het soort nieuws (zoals “nieuw huiswerk”) en welke pagina opent; geen namen en geen inhoud. Welke meldingen je krijgt, kies je bij Instellingen'],
       ['Metered', 'Doorgeven van het live videogesprek als een directe verbinding niet lukt', 'Versleutelde audio-/videostroom, IP-adres'],
     ]}, after: [
       'Deze dienstverleners verwerken gegevens in onze opdracht onder hun verwerkersvoorwaarden en mogen ze alleen gebruiken om hun dienst aan ons te leveren.',

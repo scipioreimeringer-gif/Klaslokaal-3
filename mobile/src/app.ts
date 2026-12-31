@@ -2,6 +2,7 @@
 import {App} from '@capacitor/app';
 import {Browser} from '@capacitor/browser';
 import {LocalNotifications} from '@capacitor/local-notifications';
+import {PushNotifications} from '@capacitor/push-notifications';
 import {SplashScreen} from '@capacitor/splash-screen';
 
 // v225: the pages run on behind the clock; app/style.css keeps the content free of it (.in-app).
@@ -36,6 +37,18 @@ void LocalNotifications.addListener('localNotificationActionPerformed', ({notifi
   if (path === '/agenda' || path === '/oefenen') window.location.assign(path);
 });
 
+// v256: a tapped push message: only pages that a notification can be about, on the side (teacher or learner) that it is for.
+void PushNotifications.addListener('pushNotificationActionPerformed', ({notification}) => {
+  const {path, mode} = (notification.data || {}) as {path?: string; mode?: string};
+  if (typeof path !== 'string' || !/^\/(agenda|leerlingen|mijn-profiel)?\?[\w%&=.~!*'()-]*$/.test(path)) return;
+  if (mode === 'teacher' || mode === 'student') try { localStorage.setItem('teachyrooms-mode', mode); } catch { /* the page opens on the side that was open */ }
+  window.location.assign(path);
+});
+let asking: ((token: string | null) => void)[] = [];
+const answer = (token: string | null) => { const all = asking; asking = []; all.forEach(f => f(token)); };
+void PushNotifications.addListener('registration', ({value}) => answer(value));
+void PushNotifications.addListener('registrationError', () => answer(null));
+
 let planning: Promise<void> = Promise.resolve();
 window.LingavioApp = {
   site: SITE, login: LOGIN,
@@ -49,4 +62,5 @@ window.LingavioApp = {
       if (list.length) await LocalNotifications.schedule({notifications: list.map((n, i) => ({id: i + 1, title: n.title, body: n.body, schedule: {at: new Date(n.at)}, extra: {path: n.path}}))});
     }); },
   },
+  push: {token: () => new Promise(done => { asking.push(done); setTimeout(() => answer(null), 15000); void PushNotifications.register().catch(() => answer(null)); })},
 };

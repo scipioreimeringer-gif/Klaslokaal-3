@@ -885,3 +885,14 @@ Wens eigenaar: meldingen voor een les die eraan komt, om een les te plannen en v
 - Een zin met een fout woord wordt alleen getoond waar dat zeker fout is (`clearlyWrong`): Nederlands zin voor zin nagelezen, andere talen strenger beperkt.
 - Opslag: `practice_attempts` met `ref` `wx:vast-<nr>` en `qtype` `line:<vorm>`, bron quiz, sentence of errors (niet daily, dus het niveau van v254 verandert niet), en een ronde in `practice_sessions` als `exercise`.
 - Geen SQL, geen AI. Test: `tests/unit/v255.test.mjs` en in de browser met nagemaakte leerlingen. De iPhone-app heeft een nieuwe build nodig.
+
+## v256 — Zelf kiezen welke meldingen je krijgt, met pushberichten in de iPhone-app (wens eigenaar 31 december 2026)
+
+- Instellingen → Meldingen (ook via de bel): hoe lang voor de les (10 minuten, half uur, 1 uur, 3 uur, 1 dag, 2 dagen; zoveel als je wilt, of geen), herinneringen om te oefenen of een les te plannen, en per soort nieuws aan of uit. De docent en de leerling hebben elk hun eigen lijst (`NOTE_CHOICES` in `lib/notifications.ts`).
+- Wat uit staat, wordt niet gemaakt: niet op de telefoon en niet bij de bel (`note_wanted` in `supabase/v256.sql`). De keuze per soort hoort bij het account; de tijd voor de les en de herinneringen bij de telefoon, want die plant de telefoon zelf (v219).
+- Pushberichten: een nieuwe melding roept vanuit de database (pg_net) `/api/push` aan met alleen haar id. Die route haalt haar één keer op (`push_claim`) en stuurt haar naar Apple (`lib/server/apns.ts`). Geen betaalde dienst, geen AI. In de tekst staan geen namen, titels of scores.
+- `push_devices`: welke iPhone bij welk account hoort. Uitloggen haalt de telefoon eruit, een ander account neemt hem over, account verwijderen wist hem.
+- Nodig in Vercel (Production): `APNS_KEY_ID` en `APNS_KEY` (een sleutel met "Apple Push Notifications service" van developer.apple.com) en de bestaande `SUPABASE_SECRET_KEY`. Zonder sleutel werkt alles behalve de pushberichten.
+- TestFlight: de workflow zet pushberichten zelf aan voor de app-id (`mobile/push-capability.mjs`) en in de handtekening (`mobile/push-sign.sh`). Lukt dat niet, dan gaat de app zonder pushberichten naar TestFlight en staat er een waarschuwing bij de run. Een nieuwe build is nodig.
+- Een nieuwe soort melding: ook in `NOTE_GROUP`, `NOTE_CHOICES`, `pushText` en `note_group` (SQL).
+- Test: `tests/db/v256.test.mjs`, `tests/unit/v256.test.mjs`, en nagespeeld in de browser met een nagemaakte iPhone-app. Nog niet getest: een echt pushbericht op een echte iPhone.

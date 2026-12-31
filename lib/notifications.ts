@@ -7,6 +7,19 @@ export const NOTE_KINDS: readonly string[] = ['lesson_planned', 'lesson_moved', 
 export type Notification = {id: string; student_id: string | null; kind: NoteKind; ref_id: string | null;
   data: {starts_at?: string; from?: string; count?: number; title?: string; /* v170 */ topics?: string[] | null; score?: number; total?: number; day?: string; session?: string; game?: string | null; /* v181: the lesson page in the agenda */ key?: string; /* v175: the homework was deleted */ gone?: boolean}; created_at: string; read_at: string | null};
 
+/** v256: the switch in the settings that a kind belongs to; the database has the same list (note_group in supabase/v256.sql). */
+export const NOTE_GROUP: Record<NoteKind, string> = {lesson_planned: 'lessons', lesson_moved: 'lessons', lesson_cancelled: 'lessons', lesson_request_declined: 'lessons', lesson_request: 'requests', message_new: 'messages',
+  homework_new: 'homework_new', homework_feedback: 'feedback', feedback_lesson: 'feedback', words_added: 'words', daily_done: 'daily', homework_done: 'homework', practice_done: 'practice'};
+/** Which switches there are: per side of the lesson, with the Dutch text. daily, homework and practice are columns of v170, the rest is in `off`. */
+export const NOTE_CHOICES: Record<'teacher' | 'student', [group: string, text: string][]> = {
+  teacher: [['homework', 'Je leerling heeft je huiswerk gemaakt'], ['daily', 'Je leerling heeft de dagelijkse oefeningen gemaakt'], ['practice', 'Je leerling heeft zelf extra geoefend'], ['requests', 'Je leerling stelt een les voor'], ['lessons', 'Een les is gepland, verplaatst of geannuleerd'], ['messages', 'Je hebt een nieuw bericht']],
+  student: [['lessons', 'Een les is gepland, verplaatst of geannuleerd'], ['homework_new', 'Er is nieuw huiswerk'], ['feedback', 'Je docent heeft feedback gegeven'], ['words', 'Er staan nieuwe woorden in je woordenlijst'], ['messages', 'Je hebt een nieuw bericht']]};
+/** v256: the text on the phone. It can be on a locked screen and goes through Apple: no names, titles or scores. */
+export function pushText(n: Pick<Notification, 'kind' | 'data'>): [string, ...(string | number)[]] {
+  const own: Partial<Record<NoteKind, string>> = {daily_done: 'Je leerling heeft de dagelijkse oefeningen gemaakt', homework_done: 'Je leerling heeft je huiswerk gemaakt', practice_done: 'Je leerling heeft zelf extra geoefend', homework_new: 'Er is nieuw huiswerk', homework_feedback: 'Je hebt feedback op je huiswerk', message_new: 'Je hebt een nieuw bericht'};
+  return own[n.kind] ? [own[n.kind]!] : noteText({kind: n.kind, data: {count: n.data.count}});
+}
+
 const ONE = {lesson_planned: 'Nieuwe les gepland', lesson_moved: 'Les verplaatst', lesson_cancelled: 'Les geannuleerd', lesson_request: 'Voorstel voor een les', lesson_request_declined: 'Je voorstel ging niet door'};
 const MORE = {lesson_planned: '{0} nieuwe lessen gepland', lesson_moved: '{0} lessen verplaatst', lesson_cancelled: '{0} lessen geannuleerd', lesson_request: 'Voorstel voor {0} lessen', lesson_request_declined: 'Je voorstel voor {0} lessen ging niet door'};
 /** v170: a student made something: which of the three kinds; null for the other notifications. */
@@ -43,7 +56,7 @@ export function noteHref(n: Pick<Notification, 'kind' | 'ref_id' | 'student_id' 
   return '/agenda?les=' + enc(n.ref_id || '');
 }
 /** v175: the link of a notification in the list. The page that opens reads ?melding= and marks it once the content is there. */
-export const noteLink = (n: Notification) => { const h = noteHref(n); return n.kind === 'message_new' ? h : h + '&melding=' + encodeURIComponent(n.id); };
+export const noteLink = (n: Pick<Notification, 'id' | 'kind' | 'ref_id' | 'student_id' | 'data'>) => { const h = noteHref(n); return n.kind === 'message_new' ? h : h + '&melding=' + encodeURIComponent(n.id); };
 /** One account can be teacher and learner: only what belongs to the profile that is open now. */
 export const notesFor = <T extends Pick<Notification, 'student_id' | 'kind'>>(list: T[], mode: string | null, mine: Set<string>): T[] =>
   list.filter(n => NOTE_KINDS.includes(n.kind) && (mode === 'student') === (!!n.student_id && mine.has(n.student_id)));
