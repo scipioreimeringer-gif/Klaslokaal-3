@@ -1,6 +1,7 @@
 // v196: fixed sentences for the rest of the Dutch grammar, A1 to C1, after the teacher's own learning line (lib/curriculum/nt2.ts;
 // the owner, 28 December 2026: "grammatica gaat toch veel verder dan dit"), and twelve more for plural and prepositions.
 // Written without the AI of the site. Hidden until approved: ready in topics.ts and the numbers in APPROVED (bank.ts).
+import {REST_2} from './bankNl2.ts';
 import {hash} from './plan.ts';
 import {mixed, type Exercise} from './check.ts';
 import type {TopicCode} from './topics.ts';
@@ -500,7 +501,7 @@ const ROWS = `401|personal|A1|{ik} kom uit Brazilië.|ik;hij
 892|preposition|A2|Ik woon al tien jaar {bij} mijn ouders.|bij;naar;uit`;
 export type Rest = {nr: number; topic: TopicCode; level: string; mode: 'choice' | 'type' | 'order'; text: string; key: string; parts: string[]; why: number; also: string[]};
 const NOUN = ['plural', 'diminutive'];
-export const REST: Rest[] = ROWS.split('\n').map(r => { const [nr, topic, level, text, help, why, also] = r.split('|'), parts = help.split(';');
+export const REST: Rest[] = [ROWS, REST_2].join('\n').split('\n').map(r => { const [nr, topic, level, text, help, why, also] = r.split('|'), parts = help.split(';');
   return {nr: Number(nr), topic: ('nl-' + topic) as TopicCode, level, text, mode: text.includes('{}') ? 'order' : parts.length > 1 ? 'choice' : 'type', key: NOUN.includes(topic) ? parts[0] : '', parts, why: Number(why || 0), also: also ? also.split(';') : []}; });
 
 const MEANING = 'Let op wat het woord betekent: {0}.', SAY = 'Zo zeg je het: {0}', PERSON_THING = 'Bij een persoon: een voorzetsel met wie. Bij een ding: waar met het voorzetsel.';

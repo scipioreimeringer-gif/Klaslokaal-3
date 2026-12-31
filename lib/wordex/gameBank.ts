@@ -18,9 +18,9 @@ export function gameWords(lang: string, into: string): BankItem[] {
 /** v215: languages of which the wrong sentences below were read one by one: only there "Fouten verbeteren" gets fixed sentences. */
 const CHECKED = new Set(['en', 'es', 'fr']);
 /** Topics where the other words make a sentence that is not wrong by itself ("however" for "so"): nothing to correct. */
-const MEANT = /-(connector|linking|connadv|condconn|condadv|timeword|question|frequency|negation|indefinite|can|obligation|deduction|pastmodal|phrasal|pastchoice|perfectpast|simplecont|meaningchange|collocation|wordform|reporting|morenegation|concession|register|hypothesis)$/;
+export const MEANT = /-(connector|linking|connadv|condconn|condadv|timeword|question|frequency|negation|indefinite|can|obligation|deduction|pastmodal|phrasal|pastchoice|perfectpast|simplecont|meaningchange|collocation|wordform|reporting|morenegation|concession|register|hypothesis)$/;
 /** The same for single sentences, or where another correction is just as good. */
-const ALSO_FINE = new Set([7266, 7416, 7487, 7493, 7540, 7700, 9264, 9271, 9335, 9345, 9447, 9452, 9453, 9455, 9515, 9526, 9618,
+export const ALSO_FINE = new Set([7266, 7416, 7487, 7493, 7540, 7700, 9264, 9271, 9335, 9345, 9447, 9452, 9453, 9455, 9515, 9526, 9618,
   11110, 11113, 11286, 11302, 11304, 11306, 11309, 11318, 11320, 11348, 11364, 11366, 11368, 11371, 11372, 11398, 11424, 11426, 11453, 11457, 11496, 11504, 11510, 11511, 11513, 11514, 11515, 11516, 11521, 11593, 11600, 11656, 11708, 11712, 11716, 11720, 11724, 11728, 11729, 11730]);
 /** A capital at the start, after a full stop and where the other person answers (? – C'est). */
 const upper = (s: string) => s.replace(/(^|[.?!] (?:– )?)([¿¡"“]*)(\p{Ll})/gu, (_, x, a, b) => x + a + b.toUpperCase());

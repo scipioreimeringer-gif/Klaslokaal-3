@@ -6,6 +6,7 @@ import {comboKey, turnsOf, type Wrong} from './plan.ts';
 import {normAnswer} from '../answers.ts';
 import {mixed, type Exercise} from './check.ts';
 import {GAPS, gapExercise, type Gap} from './bankGap.ts';
+import {NL_2, ORDER_2} from './bankNl2.ts';
 import {MORE, moreExercise, type More} from './bankMore.ts';
 import {REST, restExercise, type Rest} from './bankRest.ts';
 import {APPROVED_PT, PT_BANK, PT_WORDS, ptExercise, ptWordExercise, type Pt} from './bankPt.ts';
@@ -15,7 +16,7 @@ import type {TopicCode} from './topics.ts';
 
 /** The numbers that are on the site: 1-220 approved by the owner ("ik vind alles goed", 27 December 2026); 221-892 put on the site
  *  by the owner to test them there ("zet als alles op main, ik test het daarop", 28 December 2026). A new sentence waits for the owner. */
-export const APPROVED: number[] = [...Array.from({length: 892}, (_, i) => i + 1), ...APPROVED_PT, ...Object.values(FIXED_LANGS).flatMap(l => l.approved)];
+export const APPROVED: number[] = [...Array.from({length: 892}, (_, i) => i + 1), ...Array.from({length: NL_2.to - NL_2.from + 1}, (_, i) => NL_2.from + i) /* v255 */, ...APPROVED_PT, ...Object.values(FIXED_LANGS).flatMap(l => l.approved)];
 // nr | kind | level | begin | subject | parts, in order | infinitive | right answer | also right (; between)
 const ROWS = `1|inv|A1|Morgen|ik|een nieuwe jas|kopen|koop ik een nieuwe jas|
 2|inv|A1|Na het eten|we|altijd;koffie|drinken|drinken we altijd koffie|
@@ -58,7 +59,7 @@ const ROWS = `1|inv|A1|Morgen|ik|een nieuwe jas|kopen|koop ik een nieuwe jas|
 39|sub|B1|Ik wacht hier, totdat|mijn vriendin|klaar|zijn|mijn vriendin klaar is|
 40|sub|B1|We nemen een taxi, als|de laatste trein|al;weg|zijn|de laatste trein al weg is|`;
 export type Fixed = {nr: number; topic: 'nl-inversion' | 'nl-subclause'; level: string; start: string; subject: string; parts: string[]; inf: string; answers: string[]; /** v237: ~ good Dutch, but the verb is not at the end or the person not in front */ near: string[]};
-export const BANK: Fixed[] = ROWS.split('\n').map(r => { const [nr, kind, level, start, subject, parts, inf, right, also] = r.split('|');
+export const BANK: Fixed[] = [ROWS, ORDER_2].join('\n').split('\n').map(r => { const [nr, kind, level, start, subject, parts, inf, right, also] = r.split('|');
   return {nr: Number(nr), topic: kind === 'inv' ? 'nl-inversion' : 'nl-subclause', level, start, subject, parts: parts.split(';'), inf, answers: [right, ...(also ? also.split(';').filter(x => !x.startsWith('~')) : [])], near: also ? also.split(';').filter(x => x.startsWith('~')).map(x => x.slice(1)) : []}; });
 type Any = Fixed | Gap | More | Rest | Pt | FixedRow;
 const ALL: Any[] = [...BANK, ...GAPS, ...MORE, ...REST, ...PT_BANK, ...Object.values(FIXED_LANGS).flatMap(l => l.rows)];
