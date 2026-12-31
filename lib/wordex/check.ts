@@ -266,7 +266,7 @@ export function whole(given: string[], e: Asked): string[] {
   return right || (e.letter && given[0] && !normAnswer(given[0]).startsWith(normAnswer(e.letter)) ? all[1] : given);
 }
 export function judge(raw: string[], e: Asked): Mark {
-  const given = strip(raw, e), all = tries(given, e.letter), letterOk = (a: string[]) => !e.letter || normAnswer(a[0]).startsWith(normAnswer(e.letter));
+  const given = strip(raw, e), all = tries(given, e.letter), letterOk = (a: string[]) => !e.letter || e.extra?.first /* v248: afspraak maken = een afspraak maken */ || normAnswer(a[0]).startsWith(normAnswer(e.letter));
   if (all.some(g => e.answers.some(a => letterOk(a) && same(g, a)))) return 'correct';
   if (e.form === 'choice') return 'wrong';
   if (e.answers.some(a => same(given, a)) || e.extra?.near?.some(n => same(given, n.a))) return 'near';

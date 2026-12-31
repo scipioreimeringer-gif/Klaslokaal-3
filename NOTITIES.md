@@ -778,6 +778,14 @@ Wens eigenaar: meldingen voor een les die eraan komt, om een les te plannen en v
 - De opdracht aan de AI die open antwoorden nakijkt, heeft een regel erbij: bij een leesvraag telt de inhoud.
 - Geen SQL. Test: `tests/unit/v243.test.mjs`; geven, maken, herladen en nakijken nagespeeld in zes talen met nagemaakte gegevens. Echte AI niet getest.
 
+## v244 — Een taak op het dashboard meteen wegstrepen (melding eigenaar 31 december 2026)
+
+- Het vakje bij "Openstaande taken" sloeg wel op, maar daarna werden alle taken opnieuw opgehaald. Dat duurde seconden zonder dat er iets te zien was, dus het vakje leek niets te doen.
+- De taak verdwijnt nu meteen, ook bij de bel en op /taken (`markTask` in `components/Tasks.tsx`). Alleen het opslaan gaat naar de database. Lukt dat niet, dan komt de taak terug met een melding. Onder de lijst staat de weggestreepte taak met "Terugzetten".
+- Het vakje reageert ook op een klik vlak ernaast en toont een vinkje als je het aanwijst.
+- Een automatische taak wegstrepen verandert het huiswerk of de betaling zelf niet.
+- Geen SQL, geen AI. Test: `tests/unit/v244.test.mjs`. De iPhone-app heeft een nieuwe build nodig.
+
 ## v245 — Vernieuwen door te trekken, en AI niet dubbel betalen (wens eigenaar 31 december 2026)
 
 - Trek op de telefoon of tablet boven aan een pagina naar beneden: alleen die pagina vraagt de gegevens opnieuw op (ook de tellers van de bel en berichten). De site zelf wordt niet opnieuw geladen en er wordt niets nieuws gemaakt. In de iPhone-app kon je eerst helemaal niet vernieuwen.
@@ -800,6 +808,15 @@ Wens eigenaar: meldingen voor een les die eraan komt, om een les te plannen en v
 - In het venster van de beschikbaarheid staat bovenaan "Meerdere dagen tegelijk": kies de dagen, zet de tijden één keer en vul ze in. De dagen waarop je nu werkt zijn al gekozen; andere dagen veranderen niet.
 - SQL: `supabase/v247.sql`, na v140. Eerst de SQL, dan de site. Geen AI. De iPhone-app heeft een nieuwe build nodig voor het nieuwe scherm; de tijden zelf kloppen meteen na de SQL.
 - Test: `tests/db/v247.test.mjs`, `tests/unit/v247.test.mjs`.
+
+## v248 — Nederlandse oefeningen getest van A1 tot en met C1 (wens eigenaar 31 december 2026)
+
+- Getest: alle 892 vaste zinnen en 591 woorden door de nakijkcode en met de hand nagelezen; op elk niveau drie dagen dagelijkse oefeningen, alle spelletjes en "Fouten verbeteren" in de browser. Nagemaakte leerlingen, geen AI.
+- Uitdrukkingen zonder vaste zin (*een afspraak maken*, *het valt mee*, *zich vergissen*) werden gevraagd zonder het eerste woordje en waren fout als je ze helemaal typte. Nu wordt de hele uitdrukking gevraagd en is het met en zonder dat woordje goed (`looseAnswers` in `lib/wordex/fixed.ts`), ook voor wat al klaarstond (`latest`). Alleen Nederlands.
+- Woorden met dezelfde betekenis in dezelfde zin (*tv*, *broodje*) zijn goed; met een andere letter dan op het scherm (*ijskast*) "Goede zin, maar …" (`SAME_NL` in `session.ts`).
+- Negen woorden waar bij de eerste letter ook een ander woord past (*drukke s…*: straat of stad) houden hun betekenis erbij.
+- Twaalf vragen met woordvolgorde keuren nog een goede volgorde goed; bij drie bijzinnen is de volgorde met de tijd achteraan geen fout meer.
+- Geen SQL, geen AI. Test: `tests/unit/v248.test.mjs`. De iPhone-app heeft een nieuwe build nodig.
 
 ## v249 — Leerling boekt binnen het betaalde tegoed, anders een voorstel (keuze eigenaar 30 december 2026)
 
