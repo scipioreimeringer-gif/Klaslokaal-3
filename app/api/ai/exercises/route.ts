@@ -133,7 +133,7 @@ export async function POST(req: Request) {
       .sort((a, b) => a.k - b.k).map(x => x.v);
     // v113: words from the lesson canvas by default; words heard in the recordings only when the teacher switches them on
     const fromRec = body.words === 'all';
-    const canvasWords = wordsRanked.filter(v => v.source === 'canvas' && (focus !== 'last_lesson' || !lessonDate || v.lesson_date === lessonDate));
+    const canvasWords = wordsRanked.filter(v => (v.source === 'canvas' || v.source === 'teacher' /* v241: typed in the word list of the canvas */) && (focus !== 'last_lesson' || !lessonDate || v.lesson_date === lessonDate));
     const pool = focus === 'last_lesson' && fromRec && mat.vocab.length ? [...canvasWords, ...mat.vocab.filter(t => vocabUnit(t, {lang: subject}) !== 'phrase').map(t => ({term: t, translation: ''}))]
       : fromRec ? wordsRanked : canvasWords.length >= 6 ? canvasWords : wordsRanked.filter(v => v.source !== 'error');
     const words = pool.filter(w => !AVOID_WORDS.test(w.term)).filter((w, i, a) => a.findIndex(x => x.term.toLowerCase() === w.term.toLowerCase()) === i).slice(0, 24);

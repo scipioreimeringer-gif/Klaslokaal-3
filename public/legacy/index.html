@@ -832,7 +832,6 @@ html[data-theme="dark"] .v53-views button,html[data-theme="dark"] .v53-seg butto
   <button class="btn sm primary" id="joinBtn" type="button">Start de les</button>
   <details class="popmenu" id="aiMenu" data-teacher hidden><summary class="barbtn ai" title="AI-assistent (optioneel)">✨</summary><div class="menu-pop">
     <b class="menu-h">AI-assistent</b>
-    <button type="button" data-ai="tidy">Orden notities op deze pagina</button>
     <button type="button" data-ai="words">Woordenlijst uit deze pagina</button>
     <button type="button" data-ai="report">Lesverslag maken</button>
     <button type="button" data-ai="assistant">Assistent openen (huiswerk, volgende les…)</button>
@@ -878,7 +877,6 @@ html[data-theme="dark"] .v53-views button,html[data-theme="dark"] .v53-seg butto
         <button class="ib" id="cvPageRen" data-teacher type="button" title="Pagina hernoemen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button>
         <button class="ib" id="cvPageDel" data-teacher type="button" title="Pagina verwijderen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         <button class="btn sm" id="aiCanvasWords" data-teacher type="button" title="AI haalt de woorden uit deze pagina en sorteert ze op een nieuwe pagina">✨ Woorden</button>
-        <button class="btn sm sbonly" id="tidyBtn" data-teacher type="button" title="AI maakt een woordenlijst van deze pagina, geordend per woordsoort met grammatica (eerst voorbeeld)" hidden>✨ Woordenlijst</button>
         <button class="ib sbonly" id="tidyUndo" data-teacher type="button" title="Terug naar de versie van vóór het ordenen" hidden>↶</button>
         <button class="btn sm sbonly trbtn" id="trBtn" type="button" aria-pressed="false" title="Vertalen aan/uit: beweeg over een woord (op tablet: tik). Alleen jij ziet de vertaling." hidden>🌐 Vertalen</button>
         <button class="ib" data-cmd="wipe" data-teacher type="button" title="Canvas leegmaken"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button>
@@ -2868,98 +2866,8 @@ if(isT){
   function tidyInline(s){ return tidyEsc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/(^|[\s(])_(.+?)_(?=[\s).,;:!?]|$)/g, "$1<i>$2</i>"); }
   function tidyUndoState(){ var b = $("tidyUndo"); if(b) b.hidden = !(SB && cvDoc && curPage().prev); }
   if(SB){
-    $("tidyBtn").hidden = false;
-    /* v62: the AI button makes ONLY a vocabulary list (no lesson summary): grouped by word class with grammar,
-       from the central word bank (new words are added first; known words reuse their stored grammar). */
-    var VG = [["noun","Zelfstandige naamwoorden"],["verb","Werkwoorden"],["adjective","Bijvoeglijke naamwoorden"],["adverb","Bijwoorden"],["preposition","Voorzetsels"],["conjunction","Voegwoorden"],["expression","Uitdrukkingen en vaste combinaties"],["other","Overige woorden"]];
-    var POSL = {noun:/^(znw|n\.|subst|sust|nom|subst\.)/i, verb:/^(ww|v\.|verbo|verbe|verb)/i, adjective:/^(bnw|adj)/i, adverb:/^(bijw|adv)/i, preposition:/^(vz|prep|präp)/i, conjunction:/^(vw|conj|konj)/i, expression:/^(uitdrukking|expression|express|ausdruck)/i};
-    function vKind(w){ var g = w.grammar || {}; if(g.pos && g.pos !== "sentence") return VG.some(function(x){ return x[0] === g.pos; }) ? g.pos : "other";
-      var p = String(w.pos || ""); for(var k in POSL) if(POSL[k].test(p)) return k; return w.kind === "expression" ? "expression" : "other"; }
-    function vLine(w){
-      var g = w.grammar || {}, k = vKind(w), tr = w.translation ? " — " + w.translation : "", t = g.base || w.term;
-      if(k === "noun") return ((g.article ? g.article + " " : "") + t + (g.gender ? " (" + g.gender + ")" : "") + (g.plural ? " · mv. " + g.plural : "") + tr);
-      /* v65: Dutch verbs (they carry H/Z) — infinitive · past sg / past pl · participle (H/Z), no translation shown
-         (the translation stays stored for flashcards and games) */
-      if(k === "verb" && g.aux) return [t, g.past_sg && g.past_pl ? g.past_sg + " / " + g.past_pl : g.past_sg, g.participle ? g.participle + " (" + g.aux + ")" : ""].filter(Boolean).join(" · ");
-      if(k === "verb"){ var past = g.past_sg ? g.past_sg + (g.past_pl ? " / " + g.past_pl : "") : "";
-        return [t, g.present, past, g.participle ? g.participle + (g.aux ? " (" + g.aux + ")" : "") : ""].filter(Boolean).join(" · ") + (g.separable === "yes" ? " · scheidbaar" : g.separable === "no" ? " · onscheidbaar" : "") + tr + (g.aux === "H/Z" && g.aux_note ? " [" + g.aux_note + "]" : ""); }
-      if(k === "adjective") return [t + (g.inflected ? " / " + g.inflected : ""), g.comparative, g.superlative].filter(Boolean).join(" · ") + tr;
-      return w.term + tr;
-    }
-    function vBlocks(list){
-      var out = [];
-      VG.forEach(function(gr){ var ws = list.filter(function(w){ return vKind(w) === gr[0]; }); if(!ws.length) return;
-        out.push({type:"h", text:gr[1]}); ws.sort(function(a, b){ return (a.grammar && a.grammar.base || a.term).localeCompare(b.grammar && b.grammar.base || b.term); }).forEach(function(w){ out.push({type:"li", text:vLine(w)}); }); });
-      return out;
-    }
-    function saveNow(){ clearTimeout(cvSaveT); persistCv(); try{ if(typeof flushCloud === "function") flushCloud(); }catch(e){} return new Promise(function(r){ setTimeout(r, 1200); }); }
-    $("tidyBtn").addEventListener("click", function(){
-      if(!cvDoc) return; cvNormalize();
-      if(!CV.innerText.trim()){ toast("Deze canvaspagina is nog leeg"); return; }
-      var b = bridge(); if(!b.vocab){ toast("Woordenlijst is niet beschikbaar"); return; }
-      var btn = this, page = cvDoc.cur; busy(btn, true, "Woorden verzamelen...");
-      saveNow().then(function(){ return importPages([page], false); }).then(function(){ return b.vocab({page:page, listOnly:true}); }).then(function(r){
-        var list = (r && r.list) || [];
-        if(!list.length){ toast("Geen woordenschat gevonden op deze pagina"); return; }
-        tidyResult = {blocks:vBlocks(list), title:"Woordenlijst · " + curPage().title};
-        $("tidyPrev").innerHTML = tidyResult.blocks.map(function(x){ return '<div class="' + (x.type === "h" ? "h" : "li") + '">' + tidyEsc(x.text) + "</div>"; }).join("");
-        $("tidyChanges").innerHTML = "<li>" + tidyEsc(list.length + " woorden van deze pagina in de woordenbank") + "</li>";
-        $("tidyOv").hidden = false;
-      }).catch(function(e){ toast((e && e.message) || "Woordenlijst maken mislukt"); }).then(function(){ busy(btn, false); });
-    });
-    /* v62: import into the central word bank — this page or all pages (historical lists); also automatically a
-       while after the teacher stopped typing (never per keystroke; unchanged pages cost nothing: page hash) */
-    /* v65: big historical lists — batch by batch (40 words), every batch saved at once, progress stored on the server
-       (continues after closing the page or switching students), failed batches retried (max 3), the daily limit pauses
-       instead of failing, words that are not vocabulary are listed — never skipped silently */
-    var vocabAutoT = null, vocabBusy = false, vp = null;
-    function vpShow(txt, kind){
-      if(!vp){ vp = document.createElement("div"); vp.className = "vocab-prog"; vp.setAttribute("role", "status"); document.body.appendChild(vp); }
-      vp.className = "vocab-prog" + (kind ? " " + kind : ""); vp.innerHTML = txt; vp.hidden = false;
-    }
-    function vpLine(r, title){
-      var left = Math.max(0, (r.total || 0) - (r.next || 0));
-      return "<b>" + tidyEsc(title) + "</b><span>" + (r.next || 0) + " / " + (r.total || 0) + " verwerkt · " + (r.added || 0) + " nieuw · " + (r.known || 0) + " al aanwezig · " + (r.skipped || 0) + " geen woord · " + left + " te gaan</span>";
-    }
-    function wait(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
-    function importPage(b, i, silent){
-      var waiting = 0;   /* v148: words that wait for the teacher's approval */
-      var title = (cvDoc && cvDoc.pages[i] && cvDoc.pages[i].title) || ("Pagina " + (i + 1));
-      function step(){
-        return b.vocab({action:"batch", page:i}).then(function(r){
-          if(r && r.off){ if(!silent) vpShow("<b>" + tidyEsc(title) + "</b><span>Het canvas staat uit als bron voor nieuwe woorden.</span>", ""); return r; }
-          waiting += (r && r.waiting) || 0;
-          if(!silent || (r && r.total > 40)) vpShow(vpLine(r || {}, title), r && r.done ? "done" : "");
-          if(r && r.done){ if(waiting && vp && !vp.hidden) vp.innerHTML += "<span>Nieuwe woorden wachten in de woordenlijst op je goedkeuring.</span>"; return r; }
-          if(r && r.failed){ vpShow(vpLine(r, title) + "<span class=\"err\">Een deel lukte niet (" + tidyEsc(r.error || "fout") + "). Het gaat de volgende keer automatisch verder.</span>", "err"); return r; }
-          return wait(r && r.retry ? 4000 : 300).then(step);
-        }, function(e){
-          var m = (e && e.message) || String(e);
-          vpShow("<b>" + tidyEsc(title) + "</b><span class=\"err\">" + (/Daglimiet/.test(m) ? "Daglimiet bereikt: de import gaat later vanzelf verder." : tidyEsc(m) + " — de import gaat later vanzelf verder.") + "</span>", "err");
-          throw e;
-        });
-      }
-      return step();
-    }
-    function importPages(list, silent){
-      var b = bridge(); if(!b || !b.vocab || vocabBusy) return Promise.resolve(null);
-      vocabBusy = true;
-      var chain = Promise.resolve(null), last = null;
-      list.forEach(function(i){ chain = chain.then(function(){ return importPage(b, i, silent).then(function(r){ last = r; }); }); });
-      return chain.then(function(){ vocabBusy = false; if(window.__v240words) window.__v240words();   /* v240: new words of the page stand in the list at once */
-        if(last && last.done && vp && !vp.classList.contains("err")){ if(last.skippedTerms && last.skippedTerms.length) vp.innerHTML += "<details><summary>Niet als woord herkend (" + last.skippedTerms.length + ")</summary><p>" + tidyEsc(last.skippedTerms.join(", ")) + "</p></details>"; setTimeout(function(){ if(vp && !vp.querySelector("details[open]")) vp.hidden = true; }, 12000); }
-        return last; }, function(e){ vocabBusy = false; throw e; });
-    }
-    window.__cvVocab = function(all, silent){
-      if(!cvDoc) return;
-      saveNow().then(function(){ return importPages(all ? cvDoc.pages.map(function(_, i){ return i; }) : [cvDoc.cur], !!silent); }).catch(function(){});
-    };
-    /* continue unfinished imports of this student automatically */
-    if(isT && SB) setTimeout(function(){ var b = bridge(); if(!b || !b.vocab) return;
-      b.vocab({action:"pending"}).then(function(r){ var idx = ((r && r.pending) || []).filter(function(x){ return x.status === "running" || x.status === "failed"; }).map(function(x){ return x.page_index; });
-        idx = idx.filter(function(i, k){ return idx.indexOf(i) === k && cvDoc && i < cvDoc.pages.length; });
-        if(idx.length) importPages(idx, false).catch(function(){}); }).catch(function(){}); }, 6000);
-    if(isT && CV) CV.addEventListener("input", function(){ clearTimeout(vocabAutoT); vocabAutoT = setTimeout(function(){ window.__cvVocab(false, true); }, 120000); });
+    /* v241 (owner): text on the canvas is for explaining and gives no words any more; words come from the word list at the top
+       (v240). The button that made a list of a page, the import buttons and the import after typing are gone. */
     $("tidyCancel").addEventListener("click", function(){ $("tidyOv").hidden = true; tidyResult = null; });
     $("tidyApply").addEventListener("click", function(){
       if(!tidyResult || !cvDoc) return;
@@ -3342,13 +3250,12 @@ if(isT){
     $("aiMenu").hidden = false;
     $("aiMenu").querySelectorAll("[data-ai]").forEach(function(btn){ btn.addEventListener("click", function(){
       $("aiMenu").open = false; var a = btn.getAttribute("data-ai");
-      if(a === "tidy"){ setMode("cv"); $("tidyBtn").click(); }
-      else if(a === "words"){ setMode("cv"); $("aiCanvasWords").click(); }
+      if(a === "words"){ setMode("cv"); $("aiCanvasWords").click(); }
       else if(a === "report") $("aiReport").click();
       else if(a === "assistant" && b && b.ui) b.ui.assistant();
     }); });
     /* AI buttons leave the canvas toolbar (kept in the DOM for their handlers) */
-    ["aiCanvasWords", "tidyBtn"].forEach(function(id){ var el = $(id); el.hidden = true; el.classList.add("aihidden"); });
+    ["aiCanvasWords"].forEach(function(id){ var el = $(id); el.hidden = true; el.classList.add("aihidden"); });
   }
   /* canvas toolbar: rarely used commands into a ⋯ menu so everything fits on one row */
   var bar = $("cvBar"), more = document.createElement("details"); more.className = "popmenu"; more.innerHTML = '<summary class="ib" title="Meer canvasopties">⋯</summary><div class="menu-pop"></div>';
@@ -4058,8 +3965,7 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
   if(isT){
     var ai = btn(svg(P.spark) + '<span class="tbtxt">AI</span>', "AI: tekst verwerken, ordenen en woorden halen (alleen docent)", function(b){
       popover(b, function(pop){
-        item(pop, P.file, "Woorden uit deze pagina", function(){ $("aiCanvasWords").click(); }, {hint:"nieuwe pagina met een gesorteerde woordenlijst"});
-        if(SB) item(pop, P.spark, "Pagina ordenen en corrigeren", function(){ $("tidyBtn").click(); }, {hint:"eerst een voorbeeld; niets wordt zomaar vervangen"});
+        item(pop, P.file, "Woorden uit deze pagina", function(){ $("aiCanvasWords").click(); }, {hint:"op een nieuwe pagina; ze komen niet in de woordenlijst"});
       });
     }, "ai-btn");
     ai.setAttribute("aria-haspopup", "menu");
@@ -4123,9 +4029,6 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
       item(pop, P.copy, "Tekst kopiëren", function(){ copy(CV.innerText.trim(), "Tekst van het canvas gekopieerd"); });
       item(pop, P.eraser, "Opmaak verwijderen", function(){ exec("removeFormat"); });
       if(isT){
-        if(SB && window.__cvVocab){ group(pop, "Woordenbank");
-          item(pop, P.copy, "Deze pagina verwerken", function(){ window.__cvVocab(false); });
-          item(pop, P.copy, "Alle Canvas-pagina's verwerken", function(){ window.__cvVocab(true); }); }
         group(pop, "Pagina");
         item(pop, P.pen, "Pagina hernoemen", function(){ $("cvPageRen").click(); });
         item(pop, P.trash, "Pagina verwijderen", function(){ $("cvPageDel").click(); }, {danger:true});
@@ -7429,7 +7332,6 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
   wl.bar.addEventListener("click", function(){
     var v = !wl.isOpen(); wl.open(v); if(!isT) return; if(!v){ hide = false; shown = {}; } paint(); tell(); if(v){ load(); if(!mqPhone.matches) iw.focus(); }
   });
-  window.__v240words = function(){ if(loaded) load(); };
 
   /* ---------------------------------------------------------------- notepad */
   var ta = el("textarea"), last = "", page = "", fullT = 0, MAX = 20000;

@@ -1,27 +1,19 @@
 import {authUser, enforceLimit, HttpError, jsonError, uiLanguage} from '../../../../lib/server/ai';
 import {studentAccess} from '../../../../lib/server/context';
-import {detectCanvasVocab, fillDutchVerbs, importBatch, pendingImports} from '../../../../lib/server/vocab';
+import {fillDutchVerbs} from '../../../../lib/server/vocab';
 
 export const maxDuration = 60;
 
-/** Teacher: recognise new words on this student's canvas → suggestions to review (nothing goes into the list unseen). */
+/** Teacher: the missing forms of words that are in the list already. v241 (owner): text on the canvas gives no words any more; only the
+ *  word list at the top of it does. A classroom that was open before still asks for it: it gets a quiet "nothing". */
 export async function POST(req: Request) {
   try {
     const {db, user} = await authUser(req);
     const body = await req.json().catch(() => ({})) as Record<string, unknown>;
     const {student, role} = await studentAccess(db, user.id, String(body.studentId || ''));
-    if (role !== 'teacher') throw new HttpError(403, 'Alleen de docent kan woorden van het canvas laten herkennen.');
+    if (role !== 'teacher') throw new HttpError(403, 'Alleen de docent kan de woordenlijst aanvullen.');
+    if (body.action !== 'fill') return Response.json({added: 0, known: 0, skipped: 0, total: 0, next: 0, done: true, off: true, pending: [], list: []});
     await enforceLimit(db, user.id, 'vocab', student.id);
-    const ui = await uiLanguage(db, user.id, body.uiLang);
-    // v65: complete the forms of Dutch verbs already in the word list (once, only what is missing)
-    if (body.action === 'fill') return Response.json(await fillDutchVerbs(db, student, {userId: user.id, ui}));
-    // v65: big lists: one batch per request, progress stored (resumable)
-    if (body.action === 'batch' && Number.isInteger(body.page)) return Response.json(await importBatch(db, student, {userId: user.id, ui, page: body.page as number, lessonId: typeof body.lessonId === 'string' ? body.lessonId : null}));
-    if (body.action === 'pending') return Response.json({pending: await pendingImports(db, student.id)});
-    const lessonId =typeof body.lessonId === 'string' && /^[0-9a-f-]{36}$/i.test(body.lessonId) ? body.lessonId : null;
-    // v62: page = one canvas page (index) or all pages; list = also return the grammar word list of that page
-    const page = Number.isInteger(body.page) && (body.page as number) >= 0 && (body.page as number) < 500 ? body.page as number : null;
-    try { return Response.json(await detectCanvasVocab(db, student, {userId: user.id, ui, lessonId, page, list: body.list === true && page !== null, listOnly: body.listOnly === true && page !== null})); }
-    catch (e) { throw new HttpError(400, e instanceof Error ? e.message : String(e)); }
+    return Response.json(await fillDutchVerbs(db, student, {userId: user.id, ui: await uiLanguage(db, user.id, body.uiLang)}));
   } catch (e) { return jsonError(e); }
 }

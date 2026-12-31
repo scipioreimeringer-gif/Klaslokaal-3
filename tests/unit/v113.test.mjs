@@ -87,6 +87,6 @@ test('screens: whole word above the button, practice counted once, one rule on e
   for (const f of ['lib/vocab/detect.ts', 'app/api/vocab/gloss/route.ts', 'app/api/ai/exercises/route.ts', 'app/api/daily/prepare/route.ts', 'app/api/ai/prepare/route.ts', 'components/DailyPractice.tsx', 'components/Learning.tsx', 'components/Games.tsx']) assert.match(read(f), /vocab\/unit|\.\/unit/, f);
 });
 
-test('sources: v240 the canvas only; a recording never gives new words', () => {
-  const r = read('lib/server/analysisRunner.ts'); assert.ok(!/vocab_merge|vocab_suggestions/.test(r)); assert.match(r, /detectCanvasVocab\(db, student/);
+test('sources: v240 a recording never gives new words', () => {
+  const r = read('lib/server/analysisRunner.ts'); assert.ok(!/vocab_merge|vocab_suggestions/.test(r));
 });

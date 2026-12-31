@@ -752,3 +752,12 @@ Wens eigenaar: meldingen voor een les die eraan komt, om een les te plannen en v
 - PeerJS weigert lijsten die op de pagina om het klaslokaal heen gemaakt zijn. Maak een lijst voor de leerling daarom in het klaslokaal zelf (zie `tests/unit/v240.test.mjs`).
 - Code: `lib/classroomWords.ts` en het blok v240 in `public/legacy/index.html`. Test: `tests/unit/v240.test.mjs`, `tests/db/v240.test.mjs`, en docent en leerling in twee browservensters met nagemaakte camera's (computer en telefoonformaat). Niet in een echte les en niet met echte AI getest.
 - Geen SQL. AI: één kleine vertaling per nieuw woord zonder betekenis; de woordcontrole na een lesverslag is weg. De iPhone-app heeft een nieuwe build nodig.
+
+## v241 — Alleen de woordenlijst boven in het canvas geeft woorden (wens eigenaar 31 december 2026)
+
+- Gewone tekst op het canvas is alleen voor uitleg en komt niet meer in de woordenlijst, net als het kladblok, tekeningen en opnames. Dat geldt voor alle leerlingen en alle talen, dus het vinkje per leerling (v148) is weg. Ook weg: het ophalen twee minuten na het typen, na het lesverslag, en de knoppen ervoor in het canvas, de woordenlijst en de spelletjes.
+- "Woorden uit deze pagina" (AI-knop in het canvas) blijft: die maakt alleen een gesorteerde lijst op een nieuwe pagina.
+- Woorden die al in de lijst staan of nog op goedkeuring wachten, blijven. De keuze "eerst goedkeuren / direct toevoegen" is weg, omdat er geen woorden meer door AI gevonden worden.
+- Huiswerk met woorden van het canvas gebruikt nu ook de woorden die in de woordenlijst zijn getypt (dat ontbrak in v240).
+- Een klaslokaal dat nog openstond vraagt soms nog om woorden; `/api/vocab/detect` geeft dan niets terug en gebruikt geen AI. Die route vult alleen nog Nederlandse woordvormen aan.
+- Geen SQL. Minder AI: het herkennen van canvastekst is weg. Test: `tests/unit/v241.test.mjs`. De iPhone-app heeft een nieuwe build nodig.

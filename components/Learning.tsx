@@ -37,7 +37,7 @@ import {ICON,posIcon,posKindOf,POS_GROUP_ORDER,POS_GROUP_TITLE} from '../lib/voc
 import {filterVocab,vocabFacets,vocabGroup,type VocabFilter} from '../lib/vocab/filter';
 import {coreOf,practisable,vocabUnit} from '../lib/vocab/unit';
 import {useAuth} from './Auth';
-import {Suggestions,VocabSources,WordForms} from './VocabApproval';
+import {Suggestions,WordForms} from './VocabApproval';
 import {otherWord} from '../lib/vocab/forms';
 import {t as tt, tIn, translated, locale} from '../lib/i18n';
 
@@ -82,7 +82,7 @@ function PhraseReview({rows,onSaved}:{rows:Phrase[];onSaved:()=>void}){
  </section>
 }
 export function VocabManager({studentId,viewer,lang}:{studentId:string;viewer:'teacher'|'student';lang:string}){
- const [src,setSrc]=useState({canvas:true});const [todo,setTodo]=useState(false);const before=useRef('');
+ const [todo,setTodo]=useState(false);const before=useRef('');
  const [items,setItems]=useState<VocabItem[]|null>(null);const [err,setErr]=useState('');const [q,setQ]=useState('');const [filter,setFilter]=useState<'all'|VocabItem['status']>('all');
  const [term,setTerm]=useState('');const [tr,setTr]=useState('');const [ex,setEx]=useState('');
  const [fx,setFx]=useState<VocabFilter>({lang:'all',pos:'all',level:'all',lesson:'all'});
@@ -133,8 +133,7 @@ export function VocabManager({studentId,viewer,lang}:{studentId:string;viewer:'t
    <button type="button" className="button small" aria-expanded={panel==='add'} onClick={()=>flip('add')}><Plus size={15}/> {tt('Woord toevoegen')}</button>
    <button type="button" className="button small secondary" aria-expanded={panel==='filter'} onClick={()=>flip('filter')}><SlidersHorizontal size={15}/> {tt('Filters')}{nFx>0&&<span className="pl-n">{nFx}</span>}</button>
    <button type="button" className="button small secondary" aria-expanded={panel==='setup'} aria-label={tt('Instellingen')} title={tt('Instellingen')} onClick={()=>flip('setup')}><Settings2 size={16}/></button></div>}
-  {teacher&&<div className="vt-panel" hidden={panel!=='setup'}><VocabSources studentId={studentId} onChange={setSrc}/></div>}
-  {teacher&&<Suggestions quiet={panel!=='setup'} studentId={studentId} lang={lang} canScan={src.canvas} onAdded={()=>{refill();void load()}}/>}
+  {teacher&&<Suggestions quiet={panel!=='setup'} studentId={studentId} lang={lang} onAdded={()=>{refill();void load()}}/>}
   {viewer==='teacher'&&phrases.length>0&&<PhraseReview rows={phrases as Phrase[]} onSaved={()=>void load()}/>}
   {(!teacher||panel==='filter')&&<div className={teacher?'vt-panel':undefined}>
   <div className="chipbar" role="group" aria-label={tt('Woorden of uitdrukkingen')}>{([['all',tt('Alles ({0})',rows.length)],['word',tt('Woorden ({0})',nUnit('word'))],['expression',tt('Uitdrukkingen ({0})',nUnit('expression'))]] as const).map(([k,l])=><button key={k} type="button" aria-pressed={unit===k} onClick={()=>setUnit(k)}>{l}</button>)}</div>

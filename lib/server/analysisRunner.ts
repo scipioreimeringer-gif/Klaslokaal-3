@@ -8,7 +8,6 @@ import {canvasText, subjectCode, type StudentCtx} from './context';
 import {formatDialogue, isStudentOnly, mergeSpeakers, studentLines, speakingTime, unknownLines} from '../transcript';
 import {parseUtterances, wordCount, errorsOf, type Topic, type HistoryItem, type RawChunk} from '../analysis/core';
 import {runPipeline, PIPELINE_VERSION, type Ask, type Store, type AnalysisV2, type Stage} from '../analysis/pipeline';
-import {detectCanvasVocab} from './vocab';
 import {lessonGoalNotes, withNote} from '../teacherNotes';
 import {publishable} from '../analysis/catchup';
 import {applyMemory} from './memory';
@@ -201,12 +200,11 @@ export async function runAnalysisJob(db: SupabaseClient, analysisId: string, opt
   // continue in a fresh invocation (Vercel time limit) — resumes from the stored parts/draft
   if (paused) await fetch(`${opts.origin}/api/ai/analyze`, {method: 'POST', headers: {'Content-Type': 'application/json', Authorization: `Bearer ${opts.token}`}, body: JSON.stringify({resumeId: analysisId, uiLang: opts.ui})}).catch(() => undefined);
 }
-/** After a (non-test) analysis. v240 (owner): a recording gives NO new words any more; they come from the canvas. A word that is
+/** After a (non-test) analysis. v240 (owner): a recording gives NO new words any more; they come from the word list in the canvas. A word that is
  *  already in the list and that the student found hard in this lesson gets priority in flashcards and games (never "mastered"). */
 async function syncVocabulary(db: SupabaseClient, student: StudentCtx, doc: AnalysisV2, o: {userId: string; ui: string; lessonDate: string; lessonId: string | null; known: string[]}) {
   const known = new Set(o.known.map(normTerm)), at = new Date().toISOString();
   const hard = [...(doc.vocabulary || []).filter(v => v.status === 'difficult').map(v => v.term), ...(doc.errors || []).filter(e => e.word && e.certainty === 'certain' && !e.later).map(e => e.word!)];
   for (const term of new Set(hard.filter(x => known.has(normTerm(x))))) await db.from('vocab_items').update({difficult: true, due_at: at, updated_at: at}).eq('student_id', student.id).ilike('term', term.replace(/[%_\\]/g, '\\$&'));
-  await detectCanvasVocab(db, student, {userId: o.userId, ui: o.ui, lessonDate: o.lessonDate, lessonId: o.lessonId});
 }
 export {PIPELINE_VERSION};
