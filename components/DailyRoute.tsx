@@ -28,7 +28,6 @@ import {seedOf} from '../lib/daily';
 import {levelOf} from '../lib/motivation';
 import {planRoute,roundXp,routeProgress,routeMinutes,routeXpMax,ROUND_LABEL,type RouteState,type Round,type RoundKind} from '../lib/route';
 import type {Card,TItem} from '../lib/practice';
-import {WaitBar} from './PrepLoader';
 import {PracticeScreen,toneOf,useSeen,Waiting} from './PracticeMode';
 
 const today=()=>new Date().toLocaleDateString('en-CA');
@@ -168,8 +167,8 @@ export function useDayRoute(studentId:string,lang:string,level?:string|null,prep
 /** The same route card on Oefenen and the language page: not started · in progress · done (green, compact). */
 export function RouteCard({studentId,lang,level}:{studentId:string;lang:string;level?:string|null}){
  const {state,p,streak,rounds,round,minutes,xpMax,href}=useDayRoute(studentId,lang,level);const started=state==='busy';
- /* v115: the waiting bar instead of a spinner (owner: fast to 80 %, then slowly) */
- if(state==='wait')return <section className="sd-card sd-daily sd-wait" role="status"><small>{t('Je oefeningen van vandaag worden klaargezet…')}</small><WaitBar fast={3}/></section>;
+ /* v257 (owner): the waiting bar is only in the exercises themselves; here the card stands ready without one */
+ if(state==='wait')return <section className="sd-card sd-daily sd-wait" aria-busy="true"><div className="sd-daily-top"><span className="sd-daily-ic"><Sparkles size={22}/></span><h2>{t('Dagelijkse oefeningen')}</h2></div></section>;
  if(state==='none')return <section className="sd-card sd-daily"><Sparkles size={20}/><p>{t('Na je eerste lessen staan hier je dagelijkse oefeningen.')}</p></section>;
  if(state==='done')return <section className="sd-card sd-daily done"><CheckCircle2 size={28}/><div><b>{t('Dagdoel bereikt!')}</b><p>⚡ {t('+{0} XP vandaag',p.xp)} · <Flame size={13}/> {t('{0} dagen op rij',streak)}</p><small>{t('Morgen staan er nieuwe oefeningen voor je klaar.')}</small>
   <Link className="button small light" href={href}>{t('Verder oefenen')}</Link></div></section>;
