@@ -8,7 +8,7 @@
 const T = (k: string) => k;
 /** k = fixed interface text (translated) — or, with raw, a text written in language `raw`; alt = the same note in
  *  other explanation languages (v67: feedback follows the chosen explanation language, never a mixed language). */
-export type Note = {k: string; a?: string[]; raw?: string; alt?: Partial<Record<string, string>>};
+export type Note = {k: string; a?: string[]; raw?: string; /** v258: a reason from a lesson report: [language being learned, topic of the exercises] */ own?: [string, string | null]; alt?: Partial<Record<string, string>>};
 export type GItem = {
   key: string; lang: string; level: number; topic: string; label: string;
   kind: 'choose' | 'fill' | 'conjugate' | 'pick' | 'correct' | 'order';   // pick = choose the correct sentence; correct = rewrite a wrong sentence (v54); order = word tiles (v102)

@@ -904,6 +904,16 @@ Wens eigenaar: meldingen voor een les die eraan komt, om een les te plannen en v
 - De kaart op Oefenen staat er meteen, zonder balk. De melding met "Opnieuw proberen" (v232) is gebleven.
 - Geen SQL en geen AI. De iPhone-app heeft een nieuwe build nodig.
 
+## v258 — Hint en uitleg in de gekozen taal (wens eigenaar 31 december 2026)
+- Aanleiding: "Vocês podem ___ ajudar agora? (us)" met Portugese uitleg, terwijl "Uitleg in" op Nederlands stond. De AI-vragen van de dag hielden zich niet altijd aan de taal, en een vraag die al klaarstond veranderde niet mee als de leerling een andere taal koos.
+- `lib/ownText.ts` zet bij het tonen alle hulp in de gekozen taal: het woord tussen haakjes, de opdracht, de uitleg, de betekenis en het onderwerp. Ook voor vragen die al klaarstaan. Wat goed is, verandert niet.
+- Kleine woorden (ons, met, omdat …) staan in een eigen tabel voor zes talen; andere woorden komen uit de bestaande woordenlijsten. Een onbekend woord blijft zoals het is. De vertaling is nooit gelijk aan het antwoord.
+- Staat de uitleg in een andere taal, dan komt de vaste, zelf geschreven regel van het onderwerp ervoor in de plaats (`ruleIn`). Is niet duidelijk welke regel bedoeld is, dan staat er geen uitleg, alleen het voorbeeld.
+- Fouten uit de les ("Fouten verbeteren"): de reden uit het lesverslag is in de lestaal geschreven en gaat op dezelfde manier. Eigen woorden bij de vaste oefeningen gebruiken de vertaling die al bewaard is voor de gekozen taal.
+- `wrongLanguage` (`lib/tidyFill.ts`) herkent meer. De opdracht aan de AI en de controle erna zeggen nu uitdrukkelijk in welke taal de hint moet staan; het aantal aanroepen blijft gelijk.
+- Na het nakijken staat het antwoord in de zin, ook bij deze vragen.
+- Geen SQL. Test: `tests/unit/v258.test.mjs` en in de browser met een nagemaakte leerling, in zes talen. Niet getest: echte AI-vragen. De iPhone-app heeft een nieuwe build nodig.
+
 ## v259 — Een woord alleen in een zin die ervoor gemaakt is (wens eigenaar 31 december 2026)
 
 - Aanleiding: "Como se chama ___?" met als antwoord "feedback". De voorbeeldzin bij een woord is vaak gewoon wat er in de les gezegd werd, of de regel eronder op het canvas. "Zinnen aanvullen" en de dagelijkse vragen haalden het woord daaruit.

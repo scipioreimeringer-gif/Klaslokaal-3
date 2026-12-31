@@ -12,6 +12,12 @@ export function Gapped({text}: {text: string}) {
   return <>{parts.map((p, i) => <Fragment key={i}>{p}{i < parts.length - 1 && <span className="gap"><span className="sr-only">{t('(invulplek)')}</span></span>}</Fragment>)}</>;
 }
 
+/** v258: after the answer the word stands in the sentence; the help in brackets is not needed any more. */
+export function Filled({text, word, ok}: {text: string; word: string; ok: boolean}) {
+  const [a, b] = gapParts(text.replace(/\s*\([^()]*\)\s*$/, ''));
+  return <>{a}<b className={'dp-filled ' + (ok ? 'ok' : 'bad')}>{word}</b>{b}</>;
+}
+
 /** Infinitive – meaning · tense · person, in the explanation language (tr = tIn bound to nothing). */
 export function ConjInfo({conj, lang, ex, tr}: {conj: Conj; lang: string; ex: string; tr: (lang: string, key: string) => string}) {
   const meaning = conj.meaning || verbMeaning(lang, conj.verb, ex);

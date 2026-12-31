@@ -7,14 +7,15 @@ import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import Link from 'next/link';
 import {Flame,Play,CheckCircle2,ArrowRight,Mic,MicOff,RotateCcw,Sparkles,Clock3,PartyPopper,Eye} from 'lucide-react';
 import {supabase} from '../lib/supabase';
-import {t,tIn,locale} from '../lib/i18n';
-import {Gapped,WordTiles,ConjInfo,SpotFix,GlossLine} from './ExerciseBits';
-import {fixEligible,tenseLabel} from '../lib/exercise';
+import {messagesLoaded,t,tIn,locale} from '../lib/i18n';
+import {Gapped,Filled,WordTiles,ConjInfo,SpotFix,GlossLine} from './ExerciseBits';
+import {fixEligible,gapParts,tenseLabel} from '../lib/exercise';
 import {authedPost,foreignWords,loadGlosses,withMeaning} from '../lib/learning';
 import {useExplainLang, ExplainLangSelect, NoteList} from './ExplainLang';
 import {NOT_GRAMMAR} from '../lib/grammarFocus';
 import {focusKeysOf} from '../lib/curriculum/focus';
 import {tidyFill} from '../lib/tidyFill';
+import {inChosen} from '../lib/ownText';
 import {toQuestion,type BankRow} from '../lib/dailyAi';
 import {hintFor,SECOND_CHANCE} from '../lib/feedback';
 import {needsLesson} from '../lib/guess';
@@ -151,7 +152,7 @@ export function DailyPlayer({studentId, level, lang, userId, autoStart = false, 
   useEffect(() => { let off = false; void loadRun(() => off); return () => { off = true; }; }, [loadRun]);
   const qs = extra || run?.questions || [];
   const allRes = useMemo(() => extra ? res : (run?.answers || []).map((ok, n) => ({q: qs[n], ok})).filter(x => x.q), [run, res, qs, extra]);
-  const q = useMemo(() => qs[i] && tidyFill(qs[i], lang, k => tIn(ex, k)), [qs, i, lang, ex]); // v233: also for a day that was planned before
+  const words = messagesLoaded(), q = useMemo(() => qs[i] && tidyFill(inChosen(qs[i], lang, ex, tIn) /* v258 */, lang, k => tIn(ex, k)), [qs, i, lang, ex, words]); // eslint-disable-line react-hooks/exhaustive-deps -- // v233: also for a day that was planned before
   // v221: tap what is wrong and correct only that (no retyping of the whole sentence)
   const spot = !!q && q.kind === 'correct' && fixEligible(q.prompt, q.answers[0]);
   async function start() {
@@ -328,7 +329,7 @@ export function DailyPlayer({studentId, level, lang, userId, autoStart = false, 
       {q.label && q.source !== 'word' && <span className="dp-topic">{q.label}</span>}
       {q.sub && <p className="dp-sub">{spot ? tx('Tik op wat fout is en verbeter alleen dat.') : tx(q.sub)}</p>}
       {q.conj && <ConjInfo conj={q.conj} lang={lang} ex={ex} tr={tIn}/>}
-      {q.prompt && !(spot && !fb) && <p className={'dp-prompt' + (q.kind === 'correct' || q.kind === 'speak' ? ' wrong' : q.kind === 'answer' ? ' ask' : '')}><Gapped text={q.prompt}/></p>}
+      {q.prompt && !(spot && !fb) && <p className={'dp-prompt' + (q.kind === 'correct' || q.kind === 'speak' ? ' wrong' : q.kind === 'answer' ? ' ask' : '')}>{fb && q.kind === 'fill' && gapParts(q.prompt).length === 2 ? <Filled text={q.prompt} word={fb.state === 'wrong' ? q.answers[0] : fb.corrected || (fb.state === 'accent' ? q.answers[0] : given.trim() || q.answers[0])} ok={fb.state !== 'wrong'}/> : <Gapped text={q.prompt}/>}</p>}
       <GlossLine gloss={q.gloss}/>
       {q.hint && <p className="dp-hint">{q.kind === 'fill' && q.source === 'mistake' && !q.bank ? <><s>{q.hint}</s></> : q.hint}</p>}
       {hint !== null && !fb && <div className={'dp-hintbox' + (other ? ' other' : '')} role="status"><b>{other ? tx('Dat is correct — maar niet wat we hier oefenen.') : tx('Bijna! Probeer het nog een keer.')}</b>{hint && <p>{hint}</p>}</div>}

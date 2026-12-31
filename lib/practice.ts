@@ -233,7 +233,7 @@ export function wholeSentence(m: {original: string; corrected: string; said?: st
   return c.trim();
 }
 /** Correcting sentences: own approved mistakes first, then wrong sentences of the level (longer and subtler from B2). */
-export function correctionSet(own: {key: string; original: string; corrected: string; why?: string; later?: boolean; streak?: number; said?: string}[], lang: string, level: Lvl, n: number, seed: number): TItem[] {
+export function correctionSet(own: {key: string; original: string; corrected: string; why?: string; later?: boolean; streak?: number; said?: string; topic?: string}[], lang: string, level: Lvl, n: number, seed: number): TItem[] {
   const r = rng(seed), out: TItem[] = [];
   // v194: what is not known yet first; known once today = at the end · v218: still wrong last time first, then what was never
   // asked, then what was right once, so all mistakes of a lesson get their turn
@@ -241,7 +241,7 @@ export function correctionSet(own: {key: string; original: string; corrected: st
   const open = shuffle(own, r).sort((a, b) => turn(a) - turn(b));
   for (const m of open) { if (out.length >= n) break; const whole = wholeSentence(m), all = whole && own.filter(x => x !== m && x.said === m.said).reduce((t, x) => wholeSentence({...x, said: t}) || t, whole);   // all = the other mistakes of the same sentence corrected too
     if (!whole && !/\s/.test(m.original.trim())) continue;   // v218: one loose word ("kochte") says nothing without its sentence
-    out.push({key: m.key, itemKey: m.key, prompt: m.original, hint: '', answers: [m.corrected, ...new Set([whole, all].filter(Boolean))], notes: m.why ? [{k: m.why}] : [], source: 'own', label: '', ...(whole ? {said: m.said} : {})}); }
+    out.push({key: m.key, itemKey: m.key, prompt: m.original, hint: '', answers: [m.corrected, ...new Set([whole, all].filter(Boolean))], notes: m.why ? [{k: m.why, own: [lang, m.topic || null]}] : [], source: 'own', label: '', ...(whole ? {said: m.said} : {})}); }
   const g = atLevel(lang, level).filter(x => x.kind === 'correct' || (x.kind === 'pick' && x.options?.length === 2 && !x.prompt));
   const orders = atLevel(lang, level).filter(x => x.kind === 'order');
   for (const x of byLevel(g, level, r)) {
