@@ -41,7 +41,7 @@ export function useWork(studentId: string) {
   const load = useCallback(async () => {
     const db = supabase(); if (!db) return;
     const [a, s] = await Promise.all([db.from('assignments').select('id,student_id,title,instructions,published_at,created_at,exercises,origin,due_at').eq('student_id', studentId).order('created_at', {ascending: false}).limit(300),
-      db.from('practice_sessions').select('id,kind,score,total,created_at,assignment_id,details').eq('student_id', studentId).order('created_at', {ascending: false}).limit(600)]);
+      db.from('practice_sessions').select('id,kind,score,total,created_at,duration_seconds,assignment_id,details').eq('student_id', studentId).order('created_at', {ascending: false}).limit(600)]);
     if (a.error || s.error) { setErr(t('Er ging iets mis. Probeer het opnieuw.')); return; }
     const assignments = (a.data || []) as Assignment[], ids = assignments.map(x => x.id);
     const [h, p] = ids.length ? await Promise.all([db.from('homework_submissions').select('id,assignment_id,answer,file_path,file_name,submitted_at,teacher_feedback,feedback_published_at').in('assignment_id', ids).order('submitted_at', {ascending: false}).limit(600),

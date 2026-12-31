@@ -21,6 +21,7 @@ import {hasBank,loadBank,type BankItem} from '../lib/wordbank';
 import {ownMistakes} from '../lib/wordex/mistakes';
 import {withRule} from '../lib/wordex/sameRule';
 import type {TopicCode} from '../lib/wordex/topics';
+import {playedWord,type PlayedWord} from '../lib/gameWords';
 import {logPractice,type Attempt} from '../lib/practiceLog';
 import {useMoved,type Seen} from './PracticeMode';
 import {Listen} from './Listen';
@@ -171,6 +172,7 @@ type GameKind='flashcards'|'quiz'|'typing'|'match'|'sentence'|'conjugate'|'error
 const WHOLE=20;
 const GAME_KINDS:GameKind[]=['flashcards','quiz','typing','match','sentence','conjugate','errors'];
 export type Ctx={studentId:string|null;lang:string;level:Lvl;/* v67: explanation language of the feedback */ex:string;/* v170: who started it: the daily route or (default) the student */by?:'daily'|'student';/* v76: daily route — called once per answered item (v106: flashcards once per card that leaves the round, with its key) */onStep?:(ok:boolean,key?:string)=>void;/* v223: daily route — the answer, to look at once more (now = no feedback in between) */onSeen?:(a:Seen,now?:boolean)=>void};
+/** v252: details.words = what was on the cards, so the teacher can see it (also words of the bank, which are not logged one by one). */
 async function saveGameSession(ctx:Ctx,kind:string,score:number,total:number,started:number,details:Record<string,unknown>,assignmentId?:string|null){
  if(!ctx.studentId)return; // self-study without a teacher: nothing to store results with (no student record)
  const db=supabase()!;const {data:{user}}=await db.auth.getUser();if(!user)return;
@@ -322,7 +324,7 @@ export function Flashcards({deck,ctx,onDone}:{deck:Card[];ctx:Ctx;onDone:(s:stri
   // the repetition changes once per card and round outcome: the first "Nog oefenen" shortens, "Ken ik" after a miss = relearned (1 day)
   recordItem(ctx,v,ok&&!again,{source:'flashcards',result:ok?'self_known':'self_again',qtype:'flash',direction:rev||f.ask!=='Woord → vertaling'?'active':'passive',prompt:f.front,correct:f.back,seconds:(Date.now()-shownAt.current)/1000},{step:leaves,srs:ok?true:again?null:false});
   setRound(next);setFlip(false);shownAt.current=Date.now();busy.current=false;
-  if(!next.queue.length){const score=next.firstKnown.length;await saveGameSession(ctx,'flashcards',score,deck.length,started.current,{wrong:next.left.concat(Object.keys(next.again)).map(x=>byKey.get(x)?.term||'').filter((x,i,a)=>x&&a.indexOf(x)===i)});
+  if(!next.queue.length){const score=next.firstKnown.length;await saveGameSession(ctx,'flashcards',score,deck.length,started.current,{wrong:next.left.concat(Object.keys(next.again)).map(x=>byKey.get(x)?.term||'').filter((x,i,a)=>x&&a.indexOf(x)===i),words:deck.map(c=>playedWord(c.term,c.meaning,next.firstKnown.includes(c.key)))});
    onDone(tt('Flashcards: {0} van {1} gekend',score,deck.length))}}
  if(!v||!f)return null;
  return <GameShell title={tt("Flashcards")} i={seen} n={deck.length} onQuit={()=>onDone('')} intro={tt("Bedenk het antwoord, draai de kaart om en wees eerlijk.")}>
@@ -340,10 +342,10 @@ export function Quiz({deck,pool,extra,ctx,onDone}:{deck:Card[];pool:Card[];extra
  // v67: four options per question (validated); vocabulary and grammar mixed; an invalid question is left out
  const qs=useMemo<QuizQ[]>(()=>shuffle([...deck.map((c,k)=>({key:c.key,card:c,q:c.term,ask:tt('Wat betekent dit?'),options:quizOptions(c,pool,ctx.level,k*31+c.term.length+deck.length),right:quizAnswer(c),source:c.source})),
   ...extra.map(g=>({key:g.key,q:g.prompt,ask:tt(g.sub)+(g.hint&&!g.exact?' '+g.hint:''),options:g.options||[],right:g.answers[0],notes:g.notes,source:'bank' as const,itemKey:g.key,label:g.label}))].filter(x=>(x.options.length===4||x.key.includes(':vast-')&&x.options.length===3)&&x.options.filter(o=>o===x.right).length===1),rng(deck.length*13+extra.length)),[deck,pool,extra,ctx.level]);
- const [i,setI]=useState(0);const [picked,setPicked]=useState<string|null>(null);const score=useRef(0);const started=useRef(Date.now());const wrong=useRef<string[]>([]);
+ const [i,setI]=useState(0);const [picked,setPicked]=useState<string|null>(null);const score=useRef(0);const started=useRef(Date.now());const wrong=useRef<string[]>([]);const played=useRef<PlayedWord[]>([]);
  const v=qs[i];
- function pick(o:string){if(picked)return;setPicked(o);const ok=o===v.right;recordItem(ctx,v.card||{itemKey:v.itemKey,label:v.label},ok,{source:'quiz',qtype:'mc',direction:v.card?'passive':null,prompt:v.q,answer:o,correct:v.right},{notes:v.notes});if(ok)score.current++;else wrong.current.push(v.q)}
- async function next(){setPicked(null);if(i+1>=qs.length){await saveGameSession(ctx,'quiz',score.current,qs.length,started.current,{wrong:wrong.current});onDone(tt('Quiz: {0} van {1} goed',score.current,qs.length))}else setI(i+1)}
+ function pick(o:string){if(picked)return;setPicked(o);const ok=o===v.right;recordItem(ctx,v.card||{itemKey:v.itemKey,label:v.label},ok,{source:'quiz',qtype:'mc',direction:v.card?'passive':null,prompt:v.q,answer:o,correct:v.right},{notes:v.notes});played.current.push(playedWord(v.q,v.right,ok));if(ok)score.current++;else wrong.current.push(v.q)}
+ async function next(){setPicked(null);if(i+1>=qs.length){await saveGameSession(ctx,'quiz',score.current,qs.length,started.current,{wrong:wrong.current,words:played.current});onDone(tt('Quiz: {0} van {1} goed',score.current,qs.length))}else setI(i+1)}
  if(!v)return null;
  return <GameShell title={tt("Meerkeuzequiz")} i={i} n={qs.length} onQuit={()=>onDone('')} intro={tt("Kies het juiste antwoord.")}>
   <div className="quiz-q">{v.ask&&<small className="muted">{v.ask}</small>}<strong><Gapped text={v.q}/></strong><BankTag on={v.source==='bank'}/></div>
@@ -362,10 +364,10 @@ function Feedback({ok,accent,near,right,notes,ex,say}:{/* v211: the language to 
 }
 
 export function Typing({deck,ctx,onDone}:{deck:Card[];ctx:Ctx;onDone:(s:string)=>void}){
- const [i,setI]=useState(0);const [val,setVal]=useState('');const [res,setRes]=useState<null|'correct'|'accent'|'wrong'>(null);const score=useRef(0);const started=useRef(Date.now());const wrong=useRef<string[]>([]);const inp=useRef<HTMLInputElement>(null);
+ const [i,setI]=useState(0);const [val,setVal]=useState('');const [res,setRes]=useState<null|'correct'|'accent'|'wrong'>(null);const score=useRef(0);const started=useRef(Date.now());const wrong=useRef<string[]>([]);const played=useRef<PlayedWord[]>([]);const inp=useRef<HTMLInputElement>(null);
  const v=deck[i];const L=levelNum(ctx.level);
- async function submit(e:React.FormEvent){e.preventDefault();if(res){setRes(null);setVal('');if(i+1>=deck.length){await saveGameSession(ctx,'typing',score.current,deck.length,started.current,{wrong:wrong.current});onDone(tt('Vertaalspel: {0} van {1} goed',score.current,deck.length))}else{setI(i+1);setTimeout(()=>inp.current?.focus(),0)}return}
-  if(!val.trim())return;const r=checkText(val,answerVariants(v.term));setRes(r);const ok=r!=='wrong';recordItem(ctx,v,ok,{source:'typing',qtype:'type',direction:'active',prompt:v.meaning,answer:val,correct:v.term,accepted:answerVariants(v.term)});if(ok)score.current++;else wrong.current.push(v.term)}
+ async function submit(e:React.FormEvent){e.preventDefault();if(res){setRes(null);setVal('');if(i+1>=deck.length){await saveGameSession(ctx,'typing',score.current,deck.length,started.current,{wrong:wrong.current,words:played.current});onDone(tt('Vertaalspel: {0} van {1} goed',score.current,deck.length))}else{setI(i+1);setTimeout(()=>inp.current?.focus(),0)}return}
+  if(!val.trim())return;const r=checkText(val,answerVariants(v.term));setRes(r);const ok=r!=='wrong';recordItem(ctx,v,ok,{source:'typing',qtype:'type',direction:'active',prompt:v.meaning,answer:val,correct:v.term,accepted:answerVariants(v.term)});played.current.push(playedWord(v.term,v.meaning,ok));if(ok)score.current++;else wrong.current.push(v.term)}
  return <GameShell title={tt("Vertaalspel")} i={i} n={deck.length} onQuit={()=>onDone('')} intro={tt("Schrijf het woord in de taal die je leert.")}>
   <form className="drill-card" onSubmit={e=>void submit(e)}><div className="drill-q"><small className="muted">{tt("Schrijf in de doeltaal")}</small><strong>{v.meaning}</strong>{L<=1&&!res&&<small className="muted">{tt('Begint met "{0}"',v.term.replace(SMALL_WORD,'').charAt(0))}</small>}{v.example&&res&&<small className="muted">{v.example}</small>}<BankTag on={v.source==='bank'}/></div>
    <div className="row"><input ref={inp} autoFocus className="field grow" aria-label={tt('Jouw antwoord')} autoComplete="off" autoCapitalize="off" spellCheck={false} value={val} readOnly={!!res} onChange={e=>setVal(e.target.value)}/><button className="button" type="submit" disabled={!res&&!val.trim()}>{res?tt("Volgende"):tt("Controleer")}</button></div>
@@ -375,14 +377,14 @@ export function Typing({deck,ctx,onDone}:{deck:Card[];ctx:Ctx;onDone:(s:string)=
 
 export function TypeGame({title,intro,kind,items,ctx,onDone,long:all,conj}:{title:string;intro:string;kind:string;items:TItem[];ctx:Ctx;onDone:(s:string)=>void;long?:boolean;conj?:boolean}){
  const [near,setNear]=useState<string|null>(null); // v170: right grammar, one spelling slip
- const [i,setI]=useState(0);const [val,setVal]=useState('');const [res,setRes]=useState<null|'correct'|'accent'|'wrong'>(null);const score=useRef(0);const started=useRef(Date.now());const wrong=useRef<string[]>([]);const inp=useRef<HTMLInputElement&HTMLTextAreaElement>(null);
+ const [i,setI]=useState(0);const [val,setVal]=useState('');const [res,setRes]=useState<null|'correct'|'accent'|'wrong'>(null);const score=useRef(0);const started=useRef(Date.now());const wrong=useRef<string[]>([]);const played=useRef<PlayedWord[]>([]);const inp=useRef<HTMLInputElement&HTMLTextAreaElement>(null);
  const it=items[i];const long=!!all&&!it?.rule; // v237: a sentence about the rule has a gap
  const norm=(s:string)=>conj?bareForm(s):long?s.replace(/[.,!?;:"“”'’¿¡]/g,'').replace(/\s+/g,' ').trim():s;
- async function submit(e:React.FormEvent){e.preventDefault();if(res){setRes(null);setVal('');if(i+1>=items.length){await saveGameSession(ctx,kind,score.current,items.length,started.current,{wrong:wrong.current,own:items.filter(x=>x.source==='own').length,bank:items.filter(x=>x.source==='bank').length});onDone(tt('{0}: {1} van {2} goed',title,score.current,items.length))}else{setI(i+1);setTimeout(()=>inp.current?.focus(),0)}return}
-  if(!val.trim())return;const said=normAnswer(val),form=it as FormItem,c0=form.wrong?.some(w=>normAnswer(w)===said)||long&&said===normAnswer(it.prompt)?'wrong':checkText(norm(val),it.answers.map(norm)),r0=c0==='wrong'&&long&&norm(val).toLowerCase()!==norm(it.prompt).toLowerCase()&&sameAnswer(val,it.answers,ctx.lang)?'correct':c0/* v218: "we" for "wij", "does not" for "doesn't" */,nr=r0==='wrong'&&!conj&&!form.exact?nearAnswer(val,it.answers,{type:long?'correct':'fill',topic:it.vocabId?null:it.label,prompt:it.prompt}):null,r=nr?'correct':r0;setNear(nr);setRes(r);const ok=r!=='wrong';recordItem(ctx,it,ok,{result:nr?'near':undefined,source:kind as Attempt['source'],qtype:long?'correct':'fill',direction:it.vocabId?'active':null,prompt:it.prompt,answer:val,correct:it.answers[0],accepted:it.answers.slice(1),hint:it.hint,explanation:it.explain},{notes:it.notes});if(ok)score.current++;else wrong.current.push(it.answers[0])}
+ async function submit(e:React.FormEvent){e.preventDefault();if(res){setRes(null);setVal('');if(i+1>=items.length){await saveGameSession(ctx,kind,score.current,items.length,started.current,{wrong:wrong.current,words:played.current,own:items.filter(x=>x.source==='own').length,bank:items.filter(x=>x.source==='bank').length});onDone(tt('{0}: {1} van {2} goed',title,score.current,items.length))}else{setI(i+1);setTimeout(()=>inp.current?.focus(),0)}return}
+  if(!val.trim())return;const said=normAnswer(val),form=it as FormItem,c0=form.wrong?.some(w=>normAnswer(w)===said)||long&&said===normAnswer(it.prompt)?'wrong':checkText(norm(val),it.answers.map(norm)),r0=c0==='wrong'&&long&&norm(val).toLowerCase()!==norm(it.prompt).toLowerCase()&&sameAnswer(val,it.answers,ctx.lang)?'correct':c0/* v218: "we" for "wij", "does not" for "doesn't" */,nr=r0==='wrong'&&!conj&&!form.exact?nearAnswer(val,it.answers,{type:long?'correct':'fill',topic:it.vocabId?null:it.label,prompt:it.prompt}):null,r=nr?'correct':r0;setNear(nr);setRes(r);const ok=r!=='wrong';recordItem(ctx,it,ok,{result:nr?'near':undefined,source:kind as Attempt['source'],qtype:long?'correct':'fill',direction:it.vocabId?'active':null,prompt:it.prompt,answer:val,correct:it.answers[0],accepted:it.answers.slice(1),hint:it.hint,explanation:it.explain},{notes:it.notes});played.current.push(playedWord(it.prompt,it.answers[0],ok));if(ok)score.current++;else wrong.current.push(it.answers[0])}
  // v194: "Deze fout ken ik": counts like a right answer; the right sentence is shown, so the learner can check
  const mine=!!it?.itemKey?.startsWith('err:');
- function known(){if(!it||res)return;setNear(null);setRes('correct');score.current++;recordItem(ctx,it,true,{result:'self_known',source:kind as Attempt['source'],qtype:long?'correct':'fill',prompt:it.prompt,correct:it.answers[0]})}
+ function known(){if(!it||res)return;setNear(null);setRes('correct');score.current++;played.current.push(playedWord(it.prompt,it.answers[0],true));recordItem(ctx,it,true,{result:'self_known',source:kind as Attempt['source'],qtype:long?'correct':'fill',prompt:it.prompt,correct:it.answers[0]})}
  if(!it)return null;
  const fix=!!long&&fixEligible(it.prompt,it.answers[0]); // v221: tap what is wrong instead of typing the sentence again
  const [verb,tense,person]=conj?it.hint.split(' · '):[];const cj=it.conj||(conj&&verb&&tense&&person?{verb,tense,person}:null); // v102: + meaning in the translation language
@@ -400,7 +402,7 @@ export function TypeGame({title,intro,kind,items,ctx,onDone,long:all,conj}:{titl
 export function Match({deck,ctx,onDone}:{deck:Card[];ctx:Ctx;onDone:(s:string)=>void}){
  const right=useMemo(()=>shuffle(deck.map(d=>d.meaning),rng(deck.length*97+deck[0].term.length)).filter((x,i,a)=>a.indexOf(x)===i),[deck]);
  const [sel,setSel]=useState<string|null>(null);const [matched,setMatched]=useState<string[]>([]);const [flash,setFlash]=useState('');const mistakes=useRef(0);const started=useRef(Date.now());const wrongs=useRef<string[]>([]);
- function pickRight(t:string){if(!sel)return;const v=deck.find(d=>d.key===sel)!;const ok=v.meaning===t;recordItem(ctx,v,ok,{source:'match',qtype:'match',direction:'passive',prompt:v.term,answer:t,correct:v.meaning});if(ok){const m=[...matched,v.key];setMatched(m);setSel(null);if(m.length===deck.length){void saveGameSession(ctx,'match',Math.max(0,deck.length-mistakes.current),deck.length,started.current,{mistakes:mistakes.current,wrong:wrongs.current}).then(()=>onDone(tt('Woorden koppelen klaar met {0} fout(en)',mistakes.current)))}}else{mistakes.current++;wrongs.current.push(v.term);setFlash(t);setTimeout(()=>setFlash(''),500)}}
+ function pickRight(t:string){if(!sel)return;const v=deck.find(d=>d.key===sel)!;const ok=v.meaning===t;recordItem(ctx,v,ok,{source:'match',qtype:'match',direction:'passive',prompt:v.term,answer:t,correct:v.meaning});if(ok){const m=[...matched,v.key];setMatched(m);setSel(null);if(m.length===deck.length){void saveGameSession(ctx,'match',Math.max(0,deck.length-mistakes.current),deck.length,started.current,{mistakes:mistakes.current,wrong:wrongs.current,words:deck.map(c=>playedWord(c.term,c.meaning,!wrongs.current.includes(c.term)))}).then(()=>onDone(tt('Woorden koppelen klaar met {0} fout(en)',mistakes.current)))}}else{mistakes.current++;wrongs.current.push(v.term);setFlash(t);setTimeout(()=>setFlash(''),500)}}
  const doneMeanings=deck.filter(d=>matched.includes(d.key)).map(d=>d.meaning);
  // v95: from A2 the meaning is a short explanation in the new language; the translation is there as help when really needed
  const helpOf=useMemo(()=>new Map(deck.filter(d=>d.help).map(d=>[d.meaning,d.help!])),[deck]);const [showHelp,setShowHelp]=useState(false);
