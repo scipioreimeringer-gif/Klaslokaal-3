@@ -193,7 +193,7 @@ export async function POST(req: Request) {
     const ownPicks = pickOwn(rows, plan, day, right), rest = plan.mode === 'teacher' ? 0 : want.topic - ownPicks.length;
     const picks = [...ownPicks, ...pickBank(errRows(), errWant, day, preferErr, right, errPer), ...pickBank(aiRows(), {...want, topic: rest, error: 0}, day, prefer, right)];
     await Promise.all(picks.map(q => db.from('practice_questions').update({used_on: day, times_used: (q.times_used || 0) + 1}).eq('id', q.id)));
-    const questions = picks.map(({id, topic, topic_key, source, payload}) => ({id, topic, topic_key, source, payload}));
+    const questions = picks.map(({id, topic, topic_key, source, payload, explain_lang}) => ({id, topic, topic_key, source, payload, explain_lang: explain_lang || explain}));
     await finish(!failure, questions, generated, failure);
     return Response.json({status: failure ? 'failed' : 'ready', questions, generated, dropped});
     } catch (e) { await finish(false, [], 0, (e instanceof Error ? e.message : 'error').slice(0, 200)); throw e; }
