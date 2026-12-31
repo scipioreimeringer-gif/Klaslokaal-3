@@ -844,3 +844,5 @@ Wens eigenaar: meldingen voor een les die eraan komt, om een les te plannen en v
 - De donkere plaat achter een effect is een zachte schaduw geworden die niet meer afgesneden wordt aan de rand van het scherm.
 - Code: blok v251 in `public/legacy/index.html`, met kleine haakjes in v77 en v81. Het bericht heeft `l` (lestaal) en `s` (geluid) erbij. Geluid gaat alleen naar de luidspreker (eigen AudioContext), niet in de microfoon of de opname.
 - Geluiden: `public/legacy/sfx/` (2 MB, geladen per taal), gemaakt met `scripts/effect-sounds/`. Geen betaalde dienst. Geen SQL, geen AI. Test: `tests/unit/v251.test.mjs`. De iPhone-app heeft een nieuwe build nodig.
+- Ook in deze versie: `tests/db/v45.test.mjs` gebruikt datums in 2099. Met vaste datums in december 2026 faalde de test vanaf 31 december vanzelf.
+- Nog te doen na het live zetten: een keer proberen in een echte les met twee mensen en op een echte iPhone (met de stille stand aan en uit).
