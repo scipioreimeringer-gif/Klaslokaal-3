@@ -7,7 +7,7 @@ import {pickVoice, spoken} from '../lib/speech';
 
 const synth = () => (typeof window !== 'undefined' && 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window ? window.speechSynthesis : null);
 /** The list of voices often comes a moment after the page. */
-function useVoice(lang: string) {
+export function useVoice(lang: string) {
   const [voice, setVoice] = useState<SpeechSynthesisVoice | null>(() => pickVoice(synth()?.getVoices() || [], lang));
   useEffect(() => { const s = synth(); if (!s) return; const read = () => setVoice(pickVoice(s.getVoices(), lang)); read(); s.addEventListener?.('voiceschanged', read); return () => s.removeEventListener?.('voiceschanged', read); }, [lang]);
   return voice;

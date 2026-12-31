@@ -2,6 +2,7 @@
 // the site). A topic is shown only when its sentences are approved: ready in topics.ts and the numbers in APPROVED (bank.ts).
 import {mixed, type Exercise} from './check.ts';
 import {VERBS} from './bankGap.ts';
+import {MORE_2} from './bankNl2.ts';
 import {plainForms, shuffled} from './bankRest.ts';
 import type {TopicCode} from './topics.ts';
 
@@ -187,7 +188,7 @@ const ROWS = `221|plural|A1|Ik heb twee {zussen}.|zus
 399|er|B1|Ik heb {er} geen zin in.|er;het
 400|er|B1|{er} is iets mis met mijn telefoon.|er;het`;
 export type More = {nr: number; topic: TopicCode; level: string; text: string; key: string; help: string[]; why: number; /** v237: other right orders */ also: string[]};
-export const MORE: More[] = ROWS.split('\n').map(r => { const [nr, topic, level, text, help, why, also] = r.split('|'), l = (help || '').split(';'); return {nr: Number(nr), topic: ('nl-' + topic) as TopicCode, level, text, help: l, key: ['plural', 'comparison', 'imperative', 'reflexive'].includes(topic) ? l[0] : '', why: Number(why || 0), also: also ? also.split(';') : []}; });
+export const MORE: More[] = [ROWS, MORE_2].join('\n').split('\n').map(r => { const [nr, topic, level, text, help, why, also] = r.split('|'), l = (help || '').split(';'); return {nr: Number(nr), topic: ('nl-' + topic) as TopicCode, level, text, help: l, key: ['plural', 'comparison', 'imperative', 'reflexive'].includes(topic) ? l[0] : '', why: Number(why || 0), also: also ? also.split(';') : []}; });
 
 const FORM = 'Vul de goede vorm van het woord in.', VERB = 'Vul de goede vorm in. Gebruik alleen het werkwoord tussen haakjes.', HAVE = ['had', 'hadden', 'was', 'waren', 'heb', 'heeft', 'hebben', 'ben', 'is', 'zijn'];
 const WHY: Partial<Record<TopicCode, string[]>> = {

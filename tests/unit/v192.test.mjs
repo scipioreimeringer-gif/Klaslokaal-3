@@ -148,7 +148,7 @@ test('lesson mistakes: the sentence of the learner never goes to the writer; the
 });
 /* fixed sentences (27 December 2026, the owner: "Ja, vaste zinnen") */
 test('fixed sentences: every row is complete, is right by its own rules and can be answered', () => {
-  assert.equal(BANK.length, 40); assert.equal(new Set(BANK.map(b => b.nr)).size, 40); assert.ok(APPROVED.filter(n => n < 5000 /* v197: Portuguese has its own numbers */).every(n => n >= 1 && n <= 892));
+  assert.equal(BANK.length, 64 /* v255: 24 more */); assert.equal(new Set(BANK.map(b => b.nr)).size, 64); assert.ok(APPROVED.filter(n => n < 5000 /* v197: Portuguese has its own numbers */).every(n => n >= 1 && n <= 892)); const OLD = b => b.nr < 12001; assert.equal(BANK.filter(OLD).length, 40);
   for (const b of BANK) { const e = toExercise(b), cue = e.cue.split(' / '); assert.deepEqual([...cue].sort(), [b.subject, ...b.parts, b.inf].sort(), b.nr); assert.ok(e.sentence.length >= 5 && e.cue.length <= 200);
     for (const a of e.answers) { assert.equal(judge(a, e), 'correct'); const at = b.topic === 'nl-inversion' ? a[0].startsWith(`${e.forms[0]} ${b.subject} `) : a[0].startsWith(b.subject + ' ') && a[0].endsWith(' ' + e.forms[0]); assert.ok(at, `${b.nr} ${a[0]}`); }
     assert.equal(judge([[b.subject, e.forms[0], ...b.parts].join(' ')], e), b.nr === 21 ? 'near' /* v237: "omdat ik wacht op een pakketje" is good Dutch */ : 'wrong', `${b.nr}: the verb in the wrong place`); assert.ok(e.notes[0].a.every(Boolean)); }
@@ -175,8 +175,8 @@ test('fixed sentences: the word of a lesson mistake first, then the own list', (
   assert.equal(first([{topic: 'nl-article', words: ['w2']}])[0], 'bank'); assert.deepEqual(first([]).slice(0, 2).sort(), ['bank', 'strand']);
 });
 test('the other grammar: twelve per topic, one clear answer, hidden until the owner approves it', () => {
-  assert.equal(MORE.length, 180); assert.deepEqual(MORE.map(b => b.nr), Array.from({length: 180}, (_, i) => i + 221)); assert.equal(new Set(MORE.map(b => b.text)).size, 180);
-  const sql = read('supabase/v195.sql'); for (const x of new Set(MORE.map(b => b.topic))) { const t = TOPICS.find(y => y.code === x), nrs = MORE.filter(b => b.topic === x).map(b => b.nr); assert.equal(nrs.length, 12, x); assert.ok(sql.includes(`('${x}', 'nl', '${t.title}'`), x); assert.equal(t.ready, nrs.every(n => APPROVED.includes(n)), `${x}: shown = approved`); }
+  const OLD = MORE.filter(b => b.nr < 12001); /* v255: 104 more, from 12001 */ assert.equal(MORE.length, 284); assert.deepEqual(OLD.map(b => b.nr), Array.from({length: 180}, (_, i) => i + 221)); assert.equal(new Set(MORE.map(b => b.text)).size, 284);
+  const sql = read('supabase/v195.sql'); for (const x of new Set(MORE.map(b => b.topic))) { const t = TOPICS.find(y => y.code === x), nrs = MORE.filter(b => b.topic === x).map(b => b.nr); assert.ok(nrs.length >= 12, x); assert.ok(sql.includes(`('${x}', 'nl', '${t.title}'`), x); assert.equal(t.ready, nrs.every(n => APPROVED.includes(n)), `${x}: shown = approved`); }
   for (const b of MORE) { const e = moreExercise(b), a = e.answers[0]; assert.equal(judge(a, e), 'correct', b.text); assert.match(e.sentence, /[.?]$/); assert.equal(e.sentence.split('___').length, 2); assert.ok(e.notes[0].k && !/undefined/.test(JSON.stringify(e.notes)), b.text); assert.ok(e.term.length && e.sentence.length >= 5);
     if (e.options.length) { assert.ok(e.options.includes(a[0]), b.text); for (const o of e.options.filter(x => x !== a[0])) assert.equal(judge([o], e), 'wrong'); if (/^“Let|Let op/.test(e.notes[0].k)) assert.ok(e.notes[0].a[0], b.text); }
     else if (e.form === 'order') { assert.deepEqual(e.cue.split(' / ').sort(), [...b.help].sort()); assert.equal(a[0], b.help.join(' ')); assert.equal(judge([e.cue.replaceAll(' / ', ' ')], e), 'wrong', b.text); }
@@ -192,7 +192,7 @@ test('plural and prepositions: the lesson mistake comes first, today too; the ru
   for (const x of new Set(MORE.map(b => b.topic))) { const c = MORE.filter(b => b.topic === x).map(moreExercise).filter(e => e.options.length); if (c.length) assert.ok(c.filter(e => e.options[0] === e.answers[0][0]).length <= c.length * 0.7, x); }
 });
 test('v196: the rest of the grammar, A1 to C1: twelve per topic, one clear answer, an explanation in every language, hidden until approved', () => {
-  assert.equal(REST.length, 492); assert.deepEqual(REST.map(b => b.nr), Array.from({length: 492}, (_, i) => i + 401)); assert.equal(new Set([...MORE, ...REST].map(b => b.text.includes('{}') ? b.text + b.parts : b.text)).size, 672);
+  assert.equal(REST.length, 769 /* v255: 277 more */); assert.deepEqual(REST.map(b => b.nr).filter(n => n < 12001), Array.from({length: 492}, (_, i) => i + 401)); assert.equal(new Set([...MORE, ...REST].map(b => b.text.includes('{}') ? b.text + b.parts : b.text)).size, 1053);
   const sql = read('supabase/v196.sql'), first = {};
   for (const x of new Set(REST.map(b => b.topic))) { const t = TOPICS.find(y => y.code === x), nrs = [...MORE, ...REST].filter(b => b.topic === x).map(b => b.nr); assert.ok(nrs.length >= 12, x); assert.equal(t.ready, nrs.every(n => APPROVED.includes(n)), x); if (!MORE.some(b => b.topic === x)) assert.ok(sql.includes(`('${x}', 'nl', '${t.title}'`), x); assert.ok(LEVELS.includes(t.level)); }
   assert.ok(TOPICS.every(x => isFixed(x.code)));

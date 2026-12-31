@@ -874,3 +874,14 @@ Wens eigenaar: meldingen voor een les die eraan komt, om een les te plannen en v
 - **Terugkoppeling:** de leerling ziet aan het eind per onderwerp hoe het ging en wat er de volgende keer gebeurt. De docent ziet op het tabblad Huiswerk de kaart "Niveau van de oefeningen": wat er goed gaat op dit niveau, waar de app een stap terug deed, en na twintig antwoorden op het eigen niveau een advies (18 of meer goed: hoger; 8 of minder: lager). Het niveau verandert alleen als de docent tikt.
 - Code: `lib/wordex/adapt.ts`, `lib/wordex/results.ts`, `stockFor` in `session.ts`, `components/LevelCard.tsx`. Het niveau van een zin staat vanaf nu bij het antwoord (`ref` = `wx:vast-<nr>` in `practice_attempts`); antwoorden van daarvoor tellen niet mee in het advies.
 - Geen SQL, geen AI. Test: `tests/unit/v254.test.mjs` (drie weken nagespeeld voor elk onderwerp in zes talen) en in de browser met nagemaakte leerlingen. De iPhone-app heeft een nieuwe build nodig.
+
+## v255 — Oefenen vanuit de leerlijn, met spelvormen per punt (wens eigenaar 31 december 2026)
+
+- Op Oefenen staat de kaart "Oefenen vanuit de leerlijn". De leerling kiest een punt (zoals Bijzinnen) en dan "Alles door elkaar oefenen" of een spelvorm: Kiezen, Goed of fout, Invullen, Zin bouwen, Fout verbeteren, Luister en schrijf (alleen met een stem op het apparaat) en Snelle ronde (60 seconden). Welke vormen er zijn hangt af van het punt.
+- **Afwisseling:** eerst zinnen die nog niet gevraagd zijn, dan wat fout ging, dan wat het langst geleden is. In een gemengde ronde komt een zin terug in een andere vorm dan de vorige keer.
+- **Zinnen:** de vaste zinnen van de dagelijkse oefeningen, in alle zes talen. Voor Nederlands 405 nieuwe (12001 tot en met 12405, `lib/wordex/bankNl2.ts`), geschreven en nagelezen door Claude, nog niet door de docent. Ze komen ook in de dagelijkse oefeningen.
+- **Docent:** tabblad Leerlijn, blok "Hoe gaat het oefenen per punt?": percentage goed van de laatste 20 antwoorden, aantal, richting en wat er fout ging. Hetzelfde staat bij elk punt van de leerlijn. Dagelijkse oefeningen tellen mee.
+- **Koppeling met de leerlijn:** `lib/curriculum/practise.ts` zegt per punt (433 punten) welke oefeningen erbij horen. Links "Oefenen" over een onderwerp openen nu deze gratis oefeningen; zelf laten maken met AI kan nog via `?onderwerp=…&ai=1` en blijft bij onderwerpen zonder vaste zinnen.
+- Een zin met een fout woord wordt alleen getoond waar dat zeker fout is (`clearlyWrong`): Nederlands zin voor zin nagelezen, andere talen strenger beperkt.
+- Opslag: `practice_attempts` met `ref` `wx:vast-<nr>` en `qtype` `line:<vorm>`, bron quiz, sentence of errors (niet daily, dus het niveau van v254 verandert niet), en een ronde in `practice_sessions` als `exercise`.
+- Geen SQL, geen AI. Test: `tests/unit/v255.test.mjs` en in de browser met nagemaakte leerlingen. De iPhone-app heeft een nieuwe build nodig.
