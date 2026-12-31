@@ -17,6 +17,9 @@ import {SideLanguages} from './Languages';
 import {Suspense} from 'react';
 import {t as tt} from '../lib/i18n';
 import {useSideSwipe} from '../lib/sideSwipe';
+import {PullRefresh} from './PullRefresh';
+import {refreshPolled} from './usePolled';
+import {expire} from '../lib/keep';
 
 // v97: the collapsed sidebar is one shared state (localStorage + a class on <html> set before first paint by app/layout.tsx).
 // Every page renders its own <Nav>, so a per-mount useState(false) showed the open sidebar for a frame on each navigation.
@@ -107,6 +110,8 @@ export default function Nav({children,focus}:{children:React.ReactNode;focus?:bo
 const Host=createContext<((focus:boolean)=>void)|null>(null);
 export const HOSTED=/^\/($|(agenda|oefenen|voortgang|leerlingen|leerlijnen|bibliotheek|betalingen|account|docenten|mijn-profiel|meldingen|taken|beheer|portugees)(\/|$))/;
 export function NavHost({children}:{children:React.ReactNode}){
- const {user}=useAuth();const path=usePathname()||'/';const [focus,setFocus]=useState(false);
+ const {user,mode,studentLinks,refresh}=useAuth();const path=usePathname()||'/';const [focus,setFocus]=useState(false);
+ // v245: pulling down starts the page itself again, so it asks the database for what is new. Nothing is made again by AI; the menu stays.
+ const [turn,setTurn]=useState(0);const again=async()=>{if(mode==='student'&&!studentLinks.length)await refresh()/* waiting for a teacher */;expire();refreshPolled();setTurn(n=>n+1)};
  if(!user||!HOSTED.test(path))return <>{children}</>;
- return <Host.Provider value={setFocus}><Frame focus={focus}>{children}</Frame></Host.Provider>}
+ return <Host.Provider value={setFocus}><Frame focus={focus}><PullRefresh key={path} off={focus} onRefresh={again}/><Fragment key={turn}>{children}</Fragment></Frame></Host.Provider>}

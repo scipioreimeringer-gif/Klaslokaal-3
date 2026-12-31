@@ -761,3 +761,12 @@ Wens eigenaar: meldingen voor een les die eraan komt, om een les te plannen en v
 - Huiswerk met woorden van het canvas gebruikt nu ook de woorden die in de woordenlijst zijn getypt (dat ontbrak in v240).
 - Een klaslokaal dat nog openstond vraagt soms nog om woorden; `/api/vocab/detect` geeft dan niets terug en gebruikt geen AI. Die route vult alleen nog Nederlandse woordvormen aan.
 - Geen SQL. Minder AI: het herkennen van canvastekst is weg. Test: `tests/unit/v241.test.mjs`. De iPhone-app heeft een nieuwe build nodig.
+
+## v245 — Vernieuwen door te trekken, en AI niet dubbel betalen (wens eigenaar 31 december 2026)
+
+- Trek op de telefoon of tablet boven aan een pagina naar beneden: alleen die pagina vraagt de gegevens opnieuw op (ook de tellers van de bel en berichten). De site zelf wordt niet opnieuw geladen en er wordt niets nieuws gemaakt. In de iPhone-app kon je eerst helemaal niet vernieuwen.
+- Niet tijdens de dagelijkse oefeningen, met een open venster of menu, of als er in een veld nog getypte tekst staat (die zou weg zijn).
+- Dagelijkse vragen met AI (alleen voor leerlingen bij wie de woordoefeningen uit staan): die stonden al één keer per dag vast in de database. Na een mislukte poging mocht het nog een keer; dat gebruikt nu alleen wat er al is. Vaste zinnen gebruiken geen AI.
+- Betekenissen van eigen woorden (`/api/vocab/gloss`): een woord waarvoor de AI niets bruikbaars gaf ("hotel" = "hotel", of een uitleg in het Engels) werd bij elk bezoek opnieuw gevraagd. Nu wordt er altijd iets opgeslagen, en twee gelijke vragen tegelijk worden er één.
+- Een nieuwe pagina die bij het openen AI gebruikt, moet het antwoord eerst opslaan: vernieuwen opent de pagina opnieuw.
+- Code: `lib/pull.ts`, `components/PullRefresh.tsx`, `NavHost` in `components/Nav.tsx`. Geen SQL. De iPhone-app heeft een nieuwe build nodig.
