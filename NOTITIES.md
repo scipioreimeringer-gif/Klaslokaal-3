@@ -768,3 +768,12 @@ Wens eigenaar: meldingen voor een les die eraan komt, om een les te plannen en v
 - De AI-assistent zit ook op de pagina van een leerling (knop AI). Daar staat die leerling al gekozen; dat geldt ook voor de knop in de balk als je op die pagina bent.
 - In de iPhone-app was het stuk achter de klok een witte strook. Nu loopt het scherm door tot boven: de bovenste balk heeft geen eigen kleur meer, en wat omhoog schuift vervaagt achter de klok zodat de tijd leesbaar blijft (`.main:before`). Alleen in de app.
 - Geen SQL en geen nieuwe AI-aanroepen. De iPhone-app heeft een nieuwe build nodig.
+
+## v247 — Proeflestijden zijn de beschikbaarheid (wens eigenaar 31 december 2026)
+
+- Er was een aparte lijst tijden voor proeflessen. Nu gelden de tijden van "Beschikbaarheid instellen" in de agenda voor leerlingen én voor proeflessen op de website. De pagina Proeflessen toont ze en opent hetzelfde venster.
+- Lessen, Preply en geblokkeerde tijden gaan er nog steeds af, de pauze voor en na een proefles blijft, en "Vrije dagen" blijft alleen voor proeflessen.
+- De tijdzone volgt de beschikbaarheid. De oude proeflestijden blijven opgeslagen (`booking_settings.week`), maar tellen niet meer mee. Bestaande boekingen veranderen niet.
+- In het venster van de beschikbaarheid staat bovenaan "Meerdere dagen tegelijk": kies de dagen, zet de tijden één keer en vul ze in. De dagen waarop je nu werkt zijn al gekozen; andere dagen veranderen niet.
+- SQL: `supabase/v247.sql`, na v140. Eerst de SQL, dan de site. Geen AI. De iPhone-app heeft een nieuwe build nodig voor het nieuwe scherm; de tijden zelf kloppen meteen na de SQL.
+- Test: `tests/db/v247.test.mjs`, `tests/unit/v247.test.mjs`.

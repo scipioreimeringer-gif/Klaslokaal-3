@@ -1158,6 +1158,10 @@ details.danger-zone>summary h3{font-size:14px;color:var(--ink-2)}
 .avail-slots{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .avail-slot{display:inline-flex;align-items:center;gap:4px}
 .avail-slot .field{width:auto;padding:4px 6px;min-height:0;font-size:13px}
+.avail-many{display:grid;gap:10px;padding:14px;margin-bottom:6px;border-radius:14px;background:var(--teal-50)}
+.avail-days{display:flex;flex-wrap:wrap;gap:6px}
+.avail-pick{min-width:46px;min-height:38px;padding:0 10px;border:1px solid #bfe5dc;border-radius:99px;background:#fff;color:inherit;font:inherit;font-size:13.5px;font-weight:650;cursor:pointer;text-transform:capitalize}
+.avail-pick.on{background:var(--teal-500);border-color:var(--teal-500);color:#fff}
 .slot-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:6px}
 .slot{border:1px solid #bfe5dc;background:#fff;border-radius:10px;padding:8px 0;font:inherit;font-weight:650;cursor:pointer}
 .slot:hover{background:var(--teal-50)}.slot.on{background:var(--teal-500);border-color:var(--teal-500);color:#fff}
@@ -2289,7 +2293,7 @@ html body .agenda-title{font-size:19px;font-weight:600}
 .wb-form{display:grid;gap:14px}.wb-form h2,.wb-form h3,.wb-form p{margin:0}.wb-form h3{margin-top:8px}
 .wb-days{display:grid}.wb-days>div{display:grid;grid-template-columns:110px 1fr;gap:12px;align-items:center;padding:9px 0}.wb-days>div+div{border-top:1px solid var(--line)}.wb-days strong{text-transform:capitalize}.wb-days .off strong{color:var(--muted);font-weight:500}
 .wb-times{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
-.wb-time{display:inline-flex;align-items:center;gap:2px;padding-left:12px;border-radius:99px;background:var(--teal-100);color:var(--petrol-800);font-weight:650;font-size:13.5px;font-variant-numeric:tabular-nums}.wb-time.free{background:var(--yellow-100);color:#6b4d08}
+.wb-time{display:inline-flex;align-items:center;gap:2px;padding-left:12px;border-radius:99px;background:var(--teal-100);color:var(--petrol-800);font-weight:650;font-size:13.5px;font-variant-numeric:tabular-nums}.wb-time.fixed{padding:7px 12px}.wb-time.free{background:var(--yellow-100);color:#6b4d08}
 .wb-time button{display:grid;place-items:center;width:32px;height:34px;border:0;border-radius:99px;background:none;opacity:.65}.wb-time button:hover{opacity:1;color:var(--coral-600)}
 .wb-plus{display:grid;place-items:center;width:36px;height:34px;border-radius:99px;border:1.5px dashed var(--line-2);background:none;color:var(--teal-600)}.wb-plus:hover{border-color:var(--teal-500);background:var(--teal-50)}
 .wb-add{display:inline-flex;align-items:center;flex-wrap:wrap;gap:6px}.wb-add .field{width:auto;padding:6px 9px}
