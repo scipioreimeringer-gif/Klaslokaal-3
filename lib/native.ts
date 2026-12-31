@@ -10,6 +10,8 @@ export type NativeApp = {
   /** Google does not allow signing in inside an app's own page: this opens the system's browser sheet. */ open(url: string): Promise<void>;
   /** Messages the phone shows by itself, without a server. plan() replaces everything that was planned before. */
   notices: {allowed(ask: boolean): Promise<boolean>; plan(list: AppNotice[]): Promise<void>};
+  /** v256: the address of this phone for push messages; null when Apple gives none. Not in builds before v256. */
+  push?: {token(): Promise<string | null>};
 };
 declare global { interface Window { LingavioApp?: NativeApp } }
 export const nativeApp = (): NativeApp | null => (typeof window === 'undefined' ? null : window.LingavioApp || null);

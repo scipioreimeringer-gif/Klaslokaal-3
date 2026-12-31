@@ -35,6 +35,7 @@ jobs:
           p=build/App.xcarchive/Products/Applications/App.app
           echo "::notice title=iphone::$(plutil -extract CFBundleIdentifier raw $p/Info.plist) $(plutil -extract CFBundleShortVersionString raw $p/Info.plist) build $(plutil -extract CFBundleVersion raw $p/Info.plist) $(du -sh $p | cut -f1)"
           test -f $p/public/index.html && test -f $p/PrivacyInfo.xcprivacy
+          bash push-sign.sh $p off && bash push-sign.sh $p on && echo '::notice title=push::the app asks for push messages'
         working-directory: mobile
       # starting a simulator hangs now and then on these runners: stop after 25 minutes and try another iPhone once
       - name: Open it and take a picture

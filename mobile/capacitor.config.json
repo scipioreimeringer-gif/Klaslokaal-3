@@ -4,5 +4,5 @@
   "webDir": "www",
   "backgroundColor": "#EAF6F5",
   "ios": {"contentInset": "never", "preferredContentMode": "mobile"},
-  "plugins": {"SplashScreen": {"launchShowDuration": 120000, "launchFadeOutDuration": 0}}
+  "plugins": {"SplashScreen": {"launchShowDuration": 120000, "launchFadeOutDuration": 0}, "PushNotifications": {"presentationOptions": ["banner", "list", "sound"]}}
 }

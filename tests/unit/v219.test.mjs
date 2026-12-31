@@ -8,10 +8,12 @@ const at = (d, h, m = 0) => new Date(2027, 0, d, h, m), now = at(4, 12).getTime(
 const base = {now, settings: FIRST_NOTICES, starts: [], lastEnds: [], learner: true, doneToday: false};
 const of = (l, k) => l.filter(x => x.kind === k).map(x => x.at);
 
+const leads = (l, m) => l.filter(x => x.lead === m).map(x => x.at);
+
 test('a lesson: a day before and half an hour before, and never something in the past', () => {
   const l = planNotices({...base, starts: [iso(at(6, 18)), iso(at(6, 18)), iso(at(5, 9)), iso(at(3, 9))]});
-  assert.deepEqual(of(l, 'soon'), [at(5, 8, 30).getTime(), at(6, 17, 30).getTime()]);
-  assert.deepEqual(of(l, 'day'), [at(5, 18).getTime()], 'the lesson of tomorrow 9:00 is less than a day away');
+  assert.deepEqual(leads(l, 30), [at(5, 8, 30).getTime(), at(6, 17, 30).getTime()]);
+  assert.deepEqual(leads(l, 1440), [at(5, 18).getTime()], 'the lesson of tomorrow 9:00 is less than a day away');
 });
 test('no new lesson: two and nine days after the last one, once for two teachers on the same day', () => {
   assert.deepEqual(of(planNotices({...base, lastEnds: [iso(at(3, 10)), iso(at(3, 15))]}), 'plan'), [at(5, 17).getTime(), at(12, 17).getTime()]);
@@ -31,7 +33,7 @@ test('everything off gives nothing, a full agenda stays under the limit of the i
 });
 test('saved settings: broken or strange values are not used', () => {
   assert.equal(readSettings(null), null); assert.equal(readSettings('{x'), null);
-  assert.deepEqual(readSettings('{"lesson":true,"practice":"25:00"}'), {lesson: true, plan: false, practice: null});
+  assert.deepEqual(readSettings('{"lesson":true,"practice":"25:00"}'), {lesson: [30, 1440], plan: false, practice: null});
   assert.deepEqual(readSettings(JSON.stringify(FIRST_NOTICES)), FIRST_NOTICES);
 });
 test('no names in the messages, and nothing on the website', () => {

@@ -42,5 +42,13 @@ jobs:
           for v in TEAM ISSUER KEY_ID KEY; do [ -n "${!v}" ] || { echo "::error::secret for $v is missing"; exit 1; }; done
           umask 077; key="$RUNNER_TEMP/AuthKey.p8"; trap 'rm -f "$key"' EXIT; printf '%s\n' "$KEY" > "$key"
           plutil -replace teamID -string "$TEAM" ios/ExportOptions.plist
-          xcodebuild -exportArchive -archivePath build/App.xcarchive -exportOptionsPlist ios/ExportOptions.plist -exportPath build/export \
-            -allowProvisioningUpdates -authenticationKeyPath "$key" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER"
+          export_app() { xcodebuild -exportArchive -archivePath build/App.xcarchive -exportOptionsPlist "$1" -exportPath "$2" \
+            -allowProvisioningUpdates -authenticationKeyPath "$key" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER"; }
+          # v256: push messages. First signed without sending, to see that the permission is really in it. If any of this fails, the app
+          # still goes to TestFlight, only without push messages.
+          app=build/App.xcarchive/Products/Applications/App.app; sed 's/<string>upload</<string>export</' ios/ExportOptions.plist > build/try.plist
+          if [ "$(node push-capability.mjs)" = on ] && bash push-sign.sh "$app" && export_app build/try.plist build/try \
+            && unzip -q build/try/*.ipa -d build/ipa && codesign -d --entitlements - --xml build/ipa/Payload/App.app 2>/dev/null | grep -q aps-environment
+          then echo '::notice title=push::Push messages are in this build'
+          else echo '::warning title=push::This build has no push messages'; bash push-sign.sh "$app" off; fi
+          export_app ios/ExportOptions.plist build/export

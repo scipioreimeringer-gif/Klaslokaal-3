@@ -6,7 +6,7 @@ import {PageIcon} from '../../components/PageIcon';
 import {AppleCalendar} from '../../components/AppleCalendar';
 import {GoogleCalendarPanel} from '../../components/GoogleCalendar';
 import {PreplyShield} from '../../components/PreplyShield';
-import {NoticeSettingsCard} from '../../components/AppNotices';
+import {NoteSettingsCard} from '../../components/NoteSettings';
 import {ChoicesCard} from '../../components/PrivacyChoices';
 import {DeleteAccount} from '../../components/DeleteAccount';
 import Nav from '../../components/Nav';
@@ -68,7 +68,7 @@ function Page(){
   {canTeach&&<TeachingLanguages/>}
   {mode==='student'&&<MyLevels/>}
   {mode==='student'&&<section className="card"><h3>{t("Mijn talen")}</h3><p className="muted">{t("Wissel van leertaal onderaan het menu, bij Mijn talen. Je voortgang per taal staat bij Voortgang.")}</p><Link className="button small" href="/voortgang">{t("Naar Voortgang")}</Link></section>}
-  <NoticeSettingsCard/>
+  <NoteSettingsCard/>
   {mode==='student'&&<ChoicesCard/>}
   {teacher&&user&&<section className="card"><h3>{t('Koppelingen')}</h3><div className="agenda-gcal"><GoogleCalendarPanel onSynced={()=>{}}/><PreplyShield onSynced={()=>{}}/><AppleCalendar/></div></section>}
   <section className="card set-links">
