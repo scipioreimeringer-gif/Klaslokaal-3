@@ -14,7 +14,7 @@ test('v228: a phone has one menu, the bar at the bottom', () => {
 test('v228: the top bar scrolls away on a phone, and nothing is readable behind the clock in the app', () => {
   const phone = css.slice(css.indexOf('/* v228'));
   assert.match(phone, /\.topbar\{position:relative\}/);
-  assert.match(phone, /\.in-app \.shell:not\(\.is-focus\)>\.main:before\{[^}]*position:fixed[^}]*height:var\(--sat\)/);
+  assert.match(phone, /\.in-app \.shell:not\(\.is-focus\)>\.main:before\{[^}]*position:fixed[^}]*height:calc\(var\(--sat\)/);
 });
 test('v228: the bar at the bottom stays put at the end of the page in the app', () => {
   assert.match(css, /\.in-app\{overscroll-behavior:none\}/);

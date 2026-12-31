@@ -34,12 +34,12 @@ test('statistics: only measured values, period filter, streaks, words in bank â‰
 test('navigation: teacher groups, six student items, collapsible to icons, build info moved', () => {
   const nav = read('components/Nav.tsx');
   // v115: the classroom left the teacher menu â€” it is the button top right (className top-room)
-  assert.match(nav, /const work=\[\{href:'\/',icon:LayoutDashboard,label:tt\('Dashboard'\)\},\{href:'\/agenda'.*\{href:'\/leerlingen'/);
+  assert.match(nav, /const work=\[\{href:'\/',icon:LayoutDashboard,label:tt\('Dashboard'\)\},\{href:'\/leerlingen'.*\{href:'\/agenda'/);
   assert.match(nav, /className="top-room" href=\{roomHref\}/);
   // v162 (owner): one flat list, no groups that fold open
   for (const g of ['Lesmateriaal', 'Proeflessen', 'Betalingen', 'Instellingen']) assert.ok(nav.includes(`label:tt('${g}')`), g); assert.doesNotMatch(nav, /navgroup|teachy-nav-groups/);
   // v173 (owner): no separate Huiswerk item; v231: no Mijn lessen, the lessons are in the agenda; teachers, payments and settings are Mijn account
-  assert.match(nav, /const studentNav=\[\{href:'\/'.*'Overzicht'.*'\/oefenen'.*'\/agenda'.*'\/voortgang'.*'\/klaslokaal\/live'/);
+  assert.match(nav, /const studentNav=\[\{href:'\/'.*'Dashboard'.*'\/oefenen'.*'\/agenda'.*'\/voortgang'.*'\/klaslokaal\/live'/);
   assert.ok(!/studentNav=\[[^\]]*\/taken/.test(nav), 'no separate Taken item for students');
   assert.match(nav, /title=\{collapsed\?label:undefined\}/, 'tooltips when collapsed');
   assert.ok(!nav.includes('NEXT_PUBLIC_BUILD_SHA') && read('app/account/page.tsx').includes('NEXT_PUBLIC_BUILD_SHA'));
