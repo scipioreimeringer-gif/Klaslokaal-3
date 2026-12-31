@@ -39,9 +39,16 @@ export async function authedPost<T>(db: SupabaseClient, path: string, body: unkn
 
 /** The AI may be making new meanings (up to a minute). It goes on and stores them for the next time; now the stored ones are used (withMeaning). */
 export const GLOSS_WAIT = 4000;
+// v245: going back or refreshing while a request is still running waits for that one, so the AI never makes the same meanings twice
+type Glosses = {glosses?: Record<string, Gloss>; tl?: string};
+const asking = new Map<string, Promise<Glosses>>();
+function askGlosses(db: SupabaseClient, studentId: string, ex: string) {
+  const k = studentId + ':' + ex, p = asking.get(k) || authedPost<Glosses>(db, '/api/vocab/gloss', {studentId, lang: ex}).finally(() => asking.delete(k));
+  asking.set(k, p); return p;
+}
 /** v95: word meanings for practice (stored ones + the missing ones filled once by AI). Never throws: {} when unavailable. */
 export async function loadGlosses(db: SupabaseClient, studentId: string, ex: string): Promise<{glosses: Record<string, Gloss>; tl: string}> {
-  try { const r = await within(authedPost<{glosses?: Record<string, Gloss>; tl?: string}>(db, '/api/vocab/gloss', {studentId, lang: ex}), GLOSS_WAIT, {}); return {glosses: r.glosses || {}, tl: r.tl || ex}; }
+  try { const r = await within(askGlosses(db, studentId, ex), GLOSS_WAIT, {}); return {glosses: r.glosses || {}, tl: r.tl || ex}; }
   catch { return {glosses: {}, tl: ex}; }
 }
 /** v95: what the learner sees as meaning (A1: translation; from A2: meaning in the new language) + the translation as help. */

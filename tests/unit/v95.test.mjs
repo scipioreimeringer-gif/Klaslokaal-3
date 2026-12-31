@@ -47,9 +47,9 @@ test('wiring: games, daily practice, match help, safe without the migration', ()
   assert.doesNotMatch(read('components/DailyPractice.tsx'), /select\('[^']*gloss/, 'the client never selects the new column directly');
 });
 
-test('a translation that only repeats the word is rejected and made again', () => {
+test('a translation that only repeats the word is only used when there is no other one (v245: not made again)', () => {
   const g = read('app/api/vocab/gloss/route.ts');
   assert.match(g, /translation IN \$\{into\} \(never \$\{target\}\)/);
-  assert.match(g, /needsGloss\(x\.gloss, level, tl\) \|\| echo\(/);
-  assert.match(g, /tr: echo\(tr, todo\[i\.index\]\.term\) \? '' : tr/);
+  assert.match(g, /glossItem\(x, a, /);
+  assert.match(read('lib/gloss.ts'), /all\.find\(x => !echo\(x, w\.term\)\) \|\| all\[0\]/);
 });

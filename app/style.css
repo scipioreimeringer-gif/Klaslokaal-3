@@ -3250,3 +3250,10 @@ html:is(.in-app,.has-session) :is(.auth-wrap:has(>.loader),.lp-wait){background:
 .dh-pick{display:grid;gap:12px;justify-items:start}.dh-pick h4,.dh-pick p{margin:0}.dh-pick .chipbar{margin:0}.dh-pick .gram-pick button,.dh-pick .gram-errs button{min-height:40px}.dh-pick .gram-errs{width:100%}
 .dh-list{margin:0;padding:0;list-style:none;display:grid;gap:8px;counter-reset:dh}.dh-list li{counter-increment:dh;display:flex;gap:8px;align-items:flex-start;padding:10px 12px;border-radius:14px;border:1px solid #d9eee9;background:#fbfdfd}.dh-list li::before{content:counter(dh)".";font-weight:700;min-width:22px}.dh-list li .grow{min-width:0;display:grid;gap:3px;overflow-wrap:anywhere}.dh-list p{margin:0}.dh-list .iconbtn{flex:none}
 .wk-later{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:6px 0 0;font-weight:600;color:#0d5c63}
+
+/* v245: pull the page down to refresh it (components/PullRefresh.tsx). The browser's own way loads the whole site again, so that one is off. */
+@media(max-width:900px){html:has(.pull){overscroll-behavior-y:contain}.in-app:has(.pull){overscroll-behavior:none}}
+.pull{position:fixed;z-index:25;top:calc(var(--sat,0px) + 8px);left:50%;width:44px;height:44px;margin-left:-22px;display:grid;place-items:center;border-radius:50%;background:#fff;color:var(--teal,#0f8f80);box-shadow:0 6px 20px rgba(12,72,83,.22);opacity:0;visibility:hidden;pointer-events:none;transform:translateY(-60px)}
+.pull.on{visibility:visible}.pull.back{transition:transform .22s ease-out,opacity .22s ease-out,visibility 0s .22s}
+.pull.busy{opacity:1;visibility:visible;transform:translateY(12px);transition:transform .18s ease-out}
+@media(prefers-reduced-motion:reduce){.pull{transition:none!important}}
