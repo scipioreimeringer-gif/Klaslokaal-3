@@ -808,3 +808,12 @@ Wens eigenaar: meldingen voor een les die eraan komt, om een les te plannen en v
 - In het venster van de beschikbaarheid staat bovenaan "Meerdere dagen tegelijk": kies de dagen, zet de tijden één keer en vul ze in. De dagen waarop je nu werkt zijn al gekozen; andere dagen veranderen niet.
 - SQL: `supabase/v247.sql`, na v140. Eerst de SQL, dan de site. Geen AI. De iPhone-app heeft een nieuwe build nodig voor het nieuwe scherm; de tijden zelf kloppen meteen na de SQL.
 - Test: `tests/db/v247.test.mjs`, `tests/unit/v247.test.mjs`.
+
+## v248 — Nederlandse oefeningen getest van A1 tot en met C1 (wens eigenaar 31 december 2026)
+
+- Getest: alle 892 vaste zinnen en 591 woorden door de nakijkcode en met de hand nagelezen; op elk niveau drie dagen dagelijkse oefeningen, alle spelletjes en "Fouten verbeteren" in de browser. Nagemaakte leerlingen, geen AI.
+- Uitdrukkingen zonder vaste zin (*een afspraak maken*, *het valt mee*, *zich vergissen*) werden gevraagd zonder het eerste woordje en waren fout als je ze helemaal typte. Nu wordt de hele uitdrukking gevraagd en is het met en zonder dat woordje goed (`looseAnswers` in `lib/wordex/fixed.ts`), ook voor wat al klaarstond (`latest`). Alleen Nederlands.
+- Woorden met dezelfde betekenis in dezelfde zin (*tv*, *broodje*) zijn goed; met een andere letter dan op het scherm (*ijskast*) "Goede zin, maar …" (`SAME_NL` in `session.ts`).
+- Negen woorden waar bij de eerste letter ook een ander woord past (*drukke s…*: straat of stad) houden hun betekenis erbij.
+- Twaalf vragen met woordvolgorde keuren nog een goede volgorde goed; bij drie bijzinnen is de volgorde met de tijd achteraan geen fout meer.
+- Geen SQL, geen AI. Test: `tests/unit/v248.test.mjs`. De iPhone-app heeft een nieuwe build nodig.

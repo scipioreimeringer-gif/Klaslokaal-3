@@ -122,6 +122,8 @@ Code: `lib/wordex/` (generator `plan.ts`, controle `check.ts`, stappen `steps.ts
 - **Verkeerd verstaan is geen fout (v237):** woorden die hetzelfde klinken (*vind* / *vindt*, *mas* / *mais*, *manger* / *mangé*), een los of vast geschreven woord en een woord dat er alleen op lijkt (*peuk* / *boek*) tellen niet als fout van de leerling (`lib/misheard.ts`), tenzij de docent de fout goedkeurde of verbeterde.
 - **Huiswerk (v243, wens docent 30 december 2026):** huiswerk van de docent bestaat uit dezelfde vaste zinnen als de dagelijkse oefeningen, zonder AI. Alleen oefeningen die de leerling zelf laat maken, komen van de AI. Eerst zinnen die lijken op een eigen lesfout en die de leerling nog niet had; nooit boven het niveau (tenzij het gekozen onderwerp hoger begint).
 - **Niet te streng nakijken (v243):** na *en* mag de persoon weer vooraan (*Dan klik ik … en ik krijg …*), ook in het Duits. Los of vast schrijven (*uiteten*) of een verkeerde letter in een woord dat al in de zin stond (*keep* / *keer*) is bijna goed. Bij een vraag over een tekst telt de inhoud.
+- **Hele uitdrukking (v248):** een uitdrukking zonder vaste zin wordt gevraagd zoals hij in de lijst staat (*een afspraak maken*); zonder *de*, *het*, *een* of *zich* ervoor is hij ook goed. Alleen Nederlands.
+- **Letter beslist niet (v248):** past er in een woordzin nog een gewoon woord met dezelfde eerste letter, dan krijgt de zin een `*` en blijft de betekenis staan.
 - Andere talen krijgen later dezelfde opzet met passende grammatica.
 
 ## Feedbackrondes
