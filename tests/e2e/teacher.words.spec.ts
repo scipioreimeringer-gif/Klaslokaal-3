@@ -4,8 +4,8 @@ import {relations} from './db';
 
 const id = (n: number) => '00000000-0000-4000-8000-0000000148' + String(n).padStart(2, '0');
 test.setTimeout(75_000);
-test('v148: sources, approve, whole or separate, reject, correct a form; also on a phone', async ({page}) => {
-  const {nl} = await relations(); const decided: {p_id: string; p_accept: boolean; p_items: {term: string; grammar?: {article?: string}}[]}[] = [], sources: object[] = [], prefs: object[] = [], patched: Record<string, unknown>[] = [];
+test('v148: approve, whole or separate, reject, correct a form; also on a phone', async ({page}) => {
+  const {nl} = await relations(); const decided: {p_id: string; p_accept: boolean; p_items: {term: string; grammar?: {article?: string}}[]}[] = [], patched: Record<string, unknown>[] = [];
   const base = {student_id: nl, example: '', lang: 'nl', lesson_date: null, lesson_id: null, created_at: '2026-12-01T10:00:00Z', seen: []};
   const sug = (n: number, o: {term: string; [k: string]: unknown}) => ({...base, id: id(n), translation: 'x', kind: 'word', origin: 'canvas', source_page: 'Les 1', status: 'pending', parts: null, ...o});
   let pending = [sug(1, {term: 'blauw', translation: 'blue', pos: 'bnw.', grammar: {pos: 'adjective', base: 'blauw', inflected: 'blauwe'}}), sug(2, {term: 'de water', translation: 'water', pos: 'znw. · de', grammar: {pos: 'noun', base: 'water', article: 'de', plural: 'waters'}}),
@@ -18,17 +18,14 @@ test('v148: sources, approve, whole or separate, reject, correct a form; also on
     return r.fulfill({json: q.url().includes('rejected') ? rejected : pending}); });
   await page.route('**/rest/v1/rpc/vocab_decide', r => { const b = r.request().postDataJSON(); decided.push(b); pending = pending.filter(x => x.id !== b.p_id); return r.fulfill({json: b.p_items.length}); });
   await page.route('**/rest/v1/vocab_items*', r => { if (r.request().method() === 'PATCH') { patched.push(r.request().postDataJSON()); return r.fulfill({json: []}); } return r.request().method() === 'GET' ? r.fulfill({json: words}) : r.abort(); });
-  for (const [t, a] of [['vocab_sources', sources], ['vocab_prefs', prefs]] as const) await page.route(`**/rest/v1/${t}*`, r => { if (r.request().method() === 'POST') { a.push(r.request().postDataJSON()); return r.fulfill({status: 201, json: []}); } return r.fulfill({json: []}); });
   await page.route('**/api/vocab/detect', r => r.fulfill({json: {updated: 0, remaining: 0}}));
   const shot = async (n: string) => { if (process.env.ZZ_SHOT) await page.screenshot({path: `${process.env.ZZ_SHOT}-woorden-${n}.png`, fullPage: true}); };
   await page.goto(`/leerlingen?student=${nl}&tab=woorden`);
   const tab = page.getByRole('tab', {name: 'Woorden', exact: true}).or(page.getByRole('button', {name: 'Woorden', exact: true})).first(); if (!await page.locator('.vocab-suggest').isVisible().catch(() => false)) await tab.click({timeout: 20_000});
   const box = page.locator('.vocab-suggest').first(); await expect(box.locator('.phrase-list > li')).toHaveCount(4, {timeout: 20_000});
-  // sources and the setting (v230: behind the button Instellingen of the list)
+  // v230: behind the button Instellingen of the list
   await page.locator('.vt').getByRole('button', {name: 'Instellingen'}).click();
-  const canvas = page.getByRole('checkbox', {name: 'Ook woorden halen uit de tekst op het canvas'}); await expect(canvas).toBeChecked(); await expect(page.getByRole('radio', {name: 'eerst goedkeuren'})).toBeChecked();
-  await canvas.uncheck(); await expect(box.getByRole('button', {name: 'Woorden van het canvas herkennen'})).toHaveCount(0); expect(sources[0]).toMatchObject({student_id: nl, from_canvas: false}); await canvas.check();
-  await page.getByRole('radio', {name: 'direct toevoegen'}).check(); await expect.poll(() => prefs.length).toBe(1); expect(prefs[0]).toMatchObject({auto_add: true});
+  await expect(page.getByRole('checkbox', {name: /canvas/})).toHaveCount(0); await expect(page.getByRole('button', {name: /van het canvas/})).toHaveCount(0);   // v241: the word list in the canvas is the only source
   await shot('voorstellen');
   // a wrong article corrected before approving
   const row = (n: number) => box.locator('.phrase-list > li').filter({has: page.locator(`input[value="${pending.find(x => x.id === id(n))!.term}"]`)});

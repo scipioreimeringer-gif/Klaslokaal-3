@@ -134,7 +134,6 @@ function GamesView({studentId,role,open,onOpen,onClose,mount}:Props):ReactNode{
  // default: random words from the bank (a game can start right away); personal words when the language has no bank
  const src:Source=source||(bankOk?'bank':'list');
  const bankPool=useMemo(()=>bankOk?bank!.bankPool(bankLang,{level,cat,minTaboo:kind==='taboo'?taboo:0}).filter(w=>kind==='flash'||bank!.gameBank(w)):[],[bankOk,bank,bankLang,level,cat,kind,taboo]);
- async function scan(){setBusy(true);setMsg('');try{const r=await authedPost<{added:number;scannedPages:number}>(supabase()!,'/api/vocab/detect',{studentId});setMsg(r.added?tt('{0} nieuwe woorden gevonden. Controleer ze hieronder.',r.added):r.scannedPages?tt('Geen nieuwe woorden gevonden op het canvas.'):tt('Het canvas is niet veranderd sinds de vorige keer.'));await loadWords()}catch(e){setMsg(e instanceof Error?e.message:String(e))}setBusy(false)}
  const selection:Selection=src==='lesson'?{mode:'last_lesson'}:sel.mode==='manual'?{mode:'manual',ids:[...manual]}:sel;
  // v113: sentences that wait for the teacher are left out everywhere; 30 Seconds / Taboe only what fits on a card (same rule as the server)
  const usable=useMemo(()=>practisable(words,bankLang).filter(w=>kind==='flash'||describable(w,bankLang)),[words,bankLang,kind]);
@@ -225,8 +224,7 @@ function GamesView({studentId,role,open,onOpen,onClose,mount}:Props):ReactNode{
   </div>
   {!playable&&<p className="gx-note">{src==='bank'?tt('Er zijn maar {0} woorden met deze keuze. Kies een ander niveau of een andere categorie, of speel een kleinere ronde.',avail):tt('Er zijn maar {0} geschikte woorden; een ronde heeft er normaal vijf. Voeg woorden toe in de Woordenlijst of speel een kleinere ronde.',avail)}</p>}
   {kind!=='flash'&&!playable&&avail>0&&<div className="gx-settings"><Select<number> size="sm" label={tt('Woorden per ronde')} value={Math.min(count,avail)} onChange={setCount} options={Array.from({length:avail},(_,i)=>({value:i+1,label:String(i+1)}))}/></div>}
-  <div className="gx-actions"><button className="gx-start" disabled={busy||!avail&&!(canFill&&bankPool.length)} onClick={()=>{if(kind!=='flash'&&!playable)setCount(Math.min(count,avail));void start()}}><Play size={16}/> {tt('Spel starten')}</button>
-   {src!=='bank'&&<button className="gx-ghost" disabled={busy} onClick={()=>void scan()}><Sparkles size={15}/> {tt('Woorden van het canvas ophalen')}</button>}</div>
+  <div className="gx-actions"><button className="gx-start" disabled={busy||!avail&&!(canFill&&bankPool.length)} onClick={()=>{if(kind!=='flash'&&!playable)setCount(Math.min(count,avail));void start()}}><Play size={16}/> {tt('Spel starten')}</button></div>
   {msg&&<p className="muted small" role="status">{msg}</p>}
  </aside>}
  const s=state!;

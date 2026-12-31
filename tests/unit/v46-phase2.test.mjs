@@ -52,8 +52,7 @@ test('report: "Fouten en verbeteringen" grouped with details; student never sees
   assert.match(read('components/LessonReport.tsx'), /<Section n=\{1\} icon=\{XCircle\} title=\{tt\("Fouten en verbeteringen"\)\} tone="coral">/);
   assert.match(read('components/AnalysisV2.tsx'), /<ErrorList doc=\{doc\} teacher onChange=\{errs=>\{const next=\{\.\.\.doc,errors:errs,/, 'saved in the existing analysis (draft + final)');
 });
-test('central word list: canvas words go in via vocab_merge (v240: words of a report no longer do)', () => {
-  assert.match(read('lib/server/vocab.ts'), /db\.rpc\('vocab_merge', \{p_student: student\.id, p_source: 'canvas'/);
+test('central word list: the migration removes nothing', () => {
   const v = read('supabase/v47.sql').replace(/--.*$/gm, '');
   assert.ok(!/\bdelete from\b|\bdrop table\b|\btruncate\b/i.test(v), 'non-destructive');
 });

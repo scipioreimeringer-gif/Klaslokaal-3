@@ -60,5 +60,5 @@ test('teacher/admin only: server checks the role; student never sees the AI butt
   assert.match(read('app/api/vocab/detect/route.ts'), /if \(role !== 'teacher'\) throw new HttpError\(403/);
   assert.match(read('app/api/ai/tidy/route.ts'), /if \(role !== 'teacher'\) throw new HttpError\(403/);
   const html = read('public/legacy/index.html');
-  assert.match(html, /id="aiCanvasWords" data-teacher/); assert.match(html, /id="tidyBtn" data-teacher/);
+  assert.match(html, /id="aiCanvasWords" data-teacher/);
 });

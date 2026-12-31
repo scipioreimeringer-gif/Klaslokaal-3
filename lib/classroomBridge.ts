@@ -61,8 +61,6 @@ export type TeachyBridge = {
   translate(term: string, context: string, target?: string): Promise<TranslateResult>;
   /** Teacher only: AI proposal for a tidier canvas page (preview first, nothing is written). */
   tidy(blocks: {t: string; text: string}[]): Promise<{blocks: {type: 'h' | 'p' | 'li'; text: string}[]; changes: string[]}>;
-  /** v62 teacher only: canvas vocabulary → central word bank. */
-  vocab?(o: {page?: number | null; list?: boolean; listOnly?: boolean; action?: string}): Promise<{added?: number; known?: number; skipped?: number; total?: number; next?: number; done?: boolean; failed?: boolean; retry?: boolean; error?: string; skippedTerms?: string[]; pending?: {page_index: number; status: string}[]; aiCalls?: number; list?: {term: string; translation: string; pos: string | null; kind: string; grammar: Record<string, unknown> | null}[]}>;
   /** v240 teacher only: the word list at the top of the Canvas (the central word list). */
   words?: ReturnType<typeof wordBoard>;
   /** Page-level actions shown in the classroom's own menu (one combined top bar). */
@@ -294,8 +292,6 @@ export function createTeacherBridge(db: SupabaseClient, opts: {teacherId: string
     libraryStart: async () => { const r = await db.from('students').select('*').eq('id', opts.studentId).maybeSingle(); const s = r.data as Parameters<typeof subjectOf>[0] & {level?: string | null} | null; return s ? {subject: subjectOf(s), level: s.level || 'A1'} : null; },
     libraryPdf: async path => { const r = await db.storage.from('library').download(path); return r.error ? null : r.data; },
     tidy: blocks => postJson(db, '/api/ai/tidy', {studentId: opts.studentId, blocks}),
-    // v62: canvas → central word bank (one page or all pages; list = grammar word list of that page)
-    vocab: (o: {page?: number | null; list?: boolean; listOnly?: boolean; action?: string}) => postJson(db, '/api/vocab/detect', {studentId: opts.studentId, lessonId: opts.lessonId || null, page: o.page ?? null, list: !!o.list, listOnly: !!o.listOnly, action: o.action || null}),
     words: wordBoard(db, {studentId: opts.studentId, lessonId: opts.lessonId || null, ui: getLang, today: localDate,
       subject: () => (subject ||= (async () => { const r = await db.from('students').select('*').eq('id', opts.studentId).maybeSingle(); if (r.error || !r.data) { subject = null; return 'nl'; } return subjectOf(r.data as Parameters<typeof subjectOf>[0]); })())}),
     async previewImport(backup) {

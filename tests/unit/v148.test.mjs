@@ -78,10 +78,9 @@ test('canvas text is data: an instruction in it cannot put another word in the l
   assert.ok(isLooseGroup('de regels volgen', 'nl') && !isLooseGroup('het is koud', 'nl') && !isLooseGroup('openbaar vervoer', 'nl'));
 });
 test('names are hidden in every AI call of the word list', () => {
-  const v = read('lib/server/vocab.ts'), calls = v.split('export async function tabooFor')[0].match(/askFast\([^\n]*\{maxTokens[^\n]*/g) || [];
-  assert.ok(calls.length >= 2); for (const c of calls) assert.match(c, /names/);
+  const v = read('lib/server/vocab.ts'), calls = v.split('export async function tabooFor')[0].match(/\{maxTokens[^\n]*/g) || [];
+  assert.ok(calls.length >= 1); for (const c of calls) assert.match(c, /names/);
   assert.ok(!/Lisa/.test(pseudonymizer(['Lisa Voorbeeld']).hide('Lisa zwemt')));
-  assert.match(v, /from_canvas \?\? true/);
 });
 test('forms: the teacher edits them; half a conjugation is not stored; the past follows the two forms', () => {
   assert.deepEqual(formFields('noun', 'nl').map(f => f.key), ['article', 'plural']); assert.deepEqual(formFields('adjective', 'nl').map(f => f.key), ['base', 'inflected']);

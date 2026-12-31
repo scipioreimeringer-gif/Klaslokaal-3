@@ -49,13 +49,11 @@ test('games: one round never repeats a word; 30 Seconds/Taboe only describable w
   assert.ok(ownConjugations(verbs, 'pt', 'A1', 5, 3).every(i => !/^tu /.test(i.prompt)));
 });
 
-test('canvas: modern page menu, word list on a NEW page, import buttons, no AI per keystroke', () => {
+test('canvas: modern page menu, a word list goes on a NEW page', () => {
   const h = read('public/legacy/index.html');
   assert.match(h, /class="pgm-btn" aria-haspopup="menu"/); assert.match(h, /pgMenu\.addEventListener\("mouseenter"/); assert.match(h, /e\.key === "ArrowDown"/);
   assert.match(h, /\.pgm-pop\{position:fixed;z-index:2147483000/, 'never clipped');
   assert.match(h, /created:new Date\(\)\.toISOString\(\), lesson:ls/, 'real dates only');
   assert.match(h, /addPage\(title, html\);   \/\* v62: always a NEW page/);
-  assert.match(h, /"Deze pagina verwerken"/); assert.match(h, /"Alle Canvas-pagina's verwerken"/);
-  assert.match(h, /vocabAutoT = setTimeout\(function\(\)\{ window\.__cvVocab\(false, true\); \}, 120000\)/);
   assert.match(read('supabase/v62.sql'), /grammar = coalesce\(v\.grammar, g\),\s+-- never overwrites/);
 });
