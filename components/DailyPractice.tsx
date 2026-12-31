@@ -314,7 +314,7 @@ export function DailyPlayer({studentId, level, lang, userId, autoStart = false, 
       {!!s.grammar.length && <div className="dp-list"><h4>{t('Nog oefenen')}</h4><ul className="chips">{s.grammar.map(w => <li key={w}>{w}</li>)}</ul></div>}
       {!!s.words.length && <div className="dp-list"><h4>{t('Woorden die extra aandacht nodig hebben')}</h4><ul className="chips">{s.words.map(w => <li key={w}><b>{w}</b></li>)}</ul></div>}
       <div className="row">{wrongQs.length > 0 && <button className="button" onClick={() => { setExtra(wrongQs.map((x, n) => ({...x, id: 'x' + n}))); setI(0); setRes([]); setFb(null); setGiven(''); }}><RotateCcw size={15}/> {t('Fouten opnieuw oefenen')}</button>}
-        <Link className="button secondary" href="/">{t('Terug naar Overzicht')}</Link><Link className="linklike" href="/oefenen">{t('Verder oefenen')}</Link></div>
+        <Link className="button secondary" href="/">{t('Terug naar Dashboard')}</Link><Link className="linklike" href="/oefenen">{t('Verder oefenen')}</Link></div>
     </div>;
   }
   if (!q) return null;

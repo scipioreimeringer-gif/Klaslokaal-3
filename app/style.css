@@ -3098,8 +3098,7 @@ html.oef-keys :is(.is-focus .route,.start){top:var(--oef-t,0);bottom:auto;height
  .side .navlinks :is(a,.side-ai){min-height:44px;font-size:15px}
  .bottomnav button.active{color:#fff;background:rgba(131,217,178,.22)}
  /* the top bar stays at the top of the page and scrolls away */
- .topbar{position:relative}.topbar .top-room{display:none}
- /* v242: no white strip in the app. The top bar has no colour of its own, and what scrolls up fades away softly behind the clock */
+ .topbar{position:relative}/* v242: no white strip in the app. The top bar has no colour of its own, and what scrolls up fades away softly behind the clock */
  .in-app .topbar{background:none;border-color:transparent;backdrop-filter:none;-webkit-backdrop-filter:none}
  .in-app .shell:not(.is-focus)>.main:before{content:"";position:fixed;inset:0 0 auto;z-index:21;height:calc(var(--sat) + 14px);pointer-events:none;background:rgba(228,243,240,.66);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);-webkit-mask-image:linear-gradient(#000 calc(100% - 18px),transparent);mask-image:linear-gradient(#000 calc(100% - 18px),transparent)}
 }
@@ -3184,7 +3183,7 @@ html.oef-keys :is(.is-focus .route,.start){top:var(--oef-t,0);bottom:auto;height
 .vt-table tr.open .cell{border-color:var(--line);background:#fff;padding-block:7px}.vt-open{display:inline-grid;place-items:center;width:40px;height:40px}.vt-table tr.open .vt-open svg{transform:rotate(180deg)}
 .lp-teacher:not(.tools) .nt2-head>input[type=checkbox],.lp-teacher:not(.tools) .goal>input[type=checkbox]{display:none}.lp-teacher .lp-overview{border:0;padding:0}
 @media(max-width:640px){
- .student-head{padding:14px}.student-head h1{font-size:22px}.student-head .ph-id{flex-basis:100%;gap:10px}.student-head .backlink{width:36px}.student-head .ph-actions{display:grid;grid-template-columns:1fr 1fr}.student-head .ph-actions .button{width:100%;justify-content:center;padding-inline:8px}.student-head .ph-actions .button:first-child{grid-column:1/-1;min-height:48px;font-size:16px}.student-head .ph-actions .button:nth-child(3):nth-last-child(2){grid-row:3;grid-column:1/-1}
+ .student-head{padding:14px}.student-head h1{font-size:22px}.student-head .ph-id{flex-basis:100%;gap:10px}.student-head .backlink{width:36px}.student-head .ph-actions .button{width:auto;justify-content:center;padding-inline:8px}.student-head .ph-actions .button:first-child{flex:1 0 100%;min-height:48px;font-size:16px}.student-head .ph-actions .button:nth-child(3):nth-last-child(2){grid-row:3;grid-column:1/-1}
  .compact-ws .card{padding:15px}.compact-ws .fact strong{font-size:17px}.compact-ws .fact span{font-size:12px}
  .vt h3{order:-2;flex-basis:calc(100% - 60px)!important}.vt .button[aria-label]{order:-1}.vt .button:not([aria-label]){flex:1;white-space:nowrap}.pl-next{gap:11px;padding:13px}.pl-next .pl-day{width:52px;height:58px}.pl-next .grow b{font-size:16.5px}.pl-next .grow small{font-size:12.5px}.vocab-add{display:grid;gap:8px}.vocab-add .button{min-height:44px;justify-content:center}
  .vt-table tr{grid-template-columns:minmax(0,1fr) auto;gap:0 8px;padding:9px 0}.vt-table tr td:is(:nth-child(1),:nth-child(2)){grid-column:1}.vt-table td:nth-child(4){display:none}.vt-table td:last-child{grid-column:2;grid-row:1/3}.vt-table tr.open td:is(:nth-child(3),:nth-child(4),:nth-child(5),:nth-child(6)){grid-column:1/-1;grid-row:auto;padding:3px 0}

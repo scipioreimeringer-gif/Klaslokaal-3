@@ -3,7 +3,7 @@ import {useCallback,useEffect,useMemo,useRef,useState,Suspense} from 'react';
 import {Sel} from '../../components/Dropdown';
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
-import {Video,Link2,ArrowLeft,Plus,FileText,UserCheck,UserX,Info,X,UsersRound,Languages as LangIcon,Ticket,Users,Settings2,Mail,NotebookText} from 'lucide-react';
+import {Video,Link2,ArrowLeft,Plus,FileText,UserCheck,UserX,Info,X,UsersRound,Languages as LangIcon,Ticket,Users,Settings2,Mail,NotebookText,Sparkles} from 'lucide-react';
 import {PageIcon} from '../../components/PageIcon';
 import Nav from '../../components/Nav';
 import {useAuth} from '../../components/Auth';
@@ -110,6 +110,7 @@ function StudentsPage(){
       <span className={'ph-link '+(current.user_id?'ok':'wait')} title={current.user_id?t("Gekoppeld aan het account van de leerling."):t("Nog niet gekoppeld. De leerling ziet een uitnodiging zodra hij of zij inlogt met {0}. Je kunt ook een uitnodigingslink sturen.", current.email)}>{current.user_id?<><UserCheck size={13}/> {t("gekoppeld")}</>:<><UserX size={13}/> {t("niet gekoppeld")}</>}</span>}</div></div>
    </div>
    <div className="ph-actions"><Link className="button" href={'/klaslokaal/live?student='+encodeURIComponent(current.id)}><Video size={16}/> {t("Les starten")}</Link><Link className="button secondary" href={canvasHref(current.id)} title={t("Het Canvas van deze leerling openen, zonder les te starten")}><FileText size={16}/> {t("Canvas")}</Link>
+    <button type="button" className="button secondary" title={t('AI-assistent')} aria-label={t('AI-assistent openen')} onClick={()=>window.dispatchEvent(new Event('teachy-assistant'))}><Sparkles size={16}/> {'AI'}</button>
     {!current.user_id&&inviteButton}<button type="button" className="button secondary ph-gear" aria-expanded={setup} aria-controls="student-setup" onClick={()=>setSetup(o=>!o)}><Settings2 size={16}/> {t('Instellingen')}</button></div>
    {(kin.languages.length>0||kin.siblings.length>0)&&<div className="ph-switch" role="group" aria-label={kin.siblings.length?t('Broer of zus'):t('Lestaal')}>{kin.languages.map(x=><button key={x.id} type="button" className="lb-chip" onClick={()=>select(x.id)} title={t('Open de lessen in {0}',languageName(subjectOf(x)))}><Flag code={subjectOf(x)} size={16}/>{languageName(subjectOf(x))}</button>)}{kin.siblings.map(x=><button key={x.id} type="button" className="lb-chip" onClick={()=>select(x.id)}><UsersRound size={14} aria-hidden/>{x.name}</button>)}</div>}
   </header>

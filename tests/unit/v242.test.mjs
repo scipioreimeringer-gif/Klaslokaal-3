@@ -9,10 +9,13 @@ test('v242: Agenda is the third button for the teacher and in the learning envir
   assert.equal(third('work'), '/agenda'); assert.equal(third('studentNav'), '/agenda');
   assert.equal(/const BAR=\[(.*)\]/.exec(nav)[1].split(',')[2], "'/agenda'");
 });
-test('v242: the teacher has the classroom in the bar, AI is under Meer', () => {
-  assert.match(nav, /\[\.\.\.work\.slice\(0,3\),\{href:roomHref,icon:Video,label:tt\('Klaslokaal'\)\}\]/);
-  assert.ok(!nav.slice(nav.indexOf('className="bottomnav"')).includes('openAi'), 'no AI button in the bar');
-  assert.match(nav, /\{user&&<button type="button" className="side-ai"/);
+test('v242: Dashboard is the first button and has one name', () => {
+  for (const x of ['work', 'studentNav']) assert.match(nav, new RegExp(`const ${x}=\\[\\{href:'/',icon:LayoutDashboard,label:tt\\('Dashboard'\\)\\}`));
+});
+test('v242: AI stays in the bar of the teacher and opens for the student whose page it is', () => {
+  assert.match(nav.slice(nav.indexOf('className="bottomnav"')), /mode==='teacher'&&<button type="button" onClick=\{openAi\}/);
+  assert.match(read('components/Assistant.tsx'), /first=\{new URLSearchParams\(window\.location\.search\)\.get\('student'\)\}/);
+  assert.match(read('app/leerlingen/page.tsx'), /new Event\('teachy-assistant'\)/);
 });
 test('v242: no white strip behind the clock in the app, and text there is blurred', () => {
   assert.match(css, /\.in-app \.topbar\{background:none/);
