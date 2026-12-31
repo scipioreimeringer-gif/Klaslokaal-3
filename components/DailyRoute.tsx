@@ -19,6 +19,8 @@ import {Reminder} from './Reminder';
 import {toRedo} from '../lib/wordex/session';
 import {isWx,lastWx} from '../lib/wordex/session';
 import {topicTitle} from '../lib/wordex/topics';
+import {feedbackOf,type After} from '../lib/wordex/adapt';
+import {loadResults} from '../lib/wordex/results';
 import {useStats} from './Progress';
 import {motivationOf,useWeekGoal} from './Motivation';
 import {asLvl} from '../lib/practice';
@@ -98,7 +100,7 @@ export function DailyRoute({studentId,lang,level,userId,mode='daily',autoStart=f
  if(between&&!r.done){const nx=r.rounds[r.cur];return screen(<div className="route-between">
   <CheckCircle2 size={30} className="ok-ic"/><h3>{between.name}: {t('{0} van {1} goed',between.score,between.total)}</h3>
   {between.xp>0&&<p className="xp-earned"><Zap size={15}/> {t('+{0} XP',between.xp)}</p>}
-  <p className="muted">{t('Volgende: {0}',roundName(nx))}</p>
+  <p className="muted">{t('Volgende: {0}',roundName(nx))}</p>{nx.easy&&<p className="small">{t('Dit was de vorige keer lastig. Daarom zitten er makkelijkere oefeningen bij.')}</p>}
   <button className="button big" autoFocus onClick={()=>setBetween(null)}>{t('Volgende ronde')} <ArrowRight size={16}/></button></div>)}
  const redo=r.done&&mode==='daily'&&!r.redone?toRedo<Row>(r):[];
  // v211: the mistakes of today once more, at once. Nothing is stored: the first answer counts and decides when it comes back
@@ -129,6 +131,10 @@ function AutoNext({go}:{go:()=>void}){const once=useRef(false);useEffect(()=>{if
 
 function RouteEnd({studentId,lang,r,mode,again,redo,onRedo}:{redo:number;onRedo:()=>void;studentId:string;lang:string;r:R;mode:'daily'|'mixed';again:()=>void}){
  const {d}=useStats([studentId]);const [goal]=useWeekGoal(lang);const m=useMemo(()=>d?motivationOf(d,goal):null,[d,goal]);
+ /* v254: per topic how it went, and what that means for the next time */
+ const [after,setAfter]=useState<After[]>([]);
+ useEffect(()=>{if(mode!=='daily')return;let off=false;const miss=new Set(r.redo||[]),done=r.rounds.filter(x=>x.kind==='grammar'&&x.topic).map(x=>({topic:x.topic!,oks:((x.items||[]) as Row[]).map(e=>!miss.has(e.id))}));if(!done.length)return;
+  void loadResults(supabase()!,studentId,lang,r.day).then(b=>{if(!off)setAfter(feedbackOf(b,done))}).catch(()=>undefined);return()=>{off=true}},[studentId,lang,mode,r.day,r.rounds,r.redo]);
  const answered=r.res.reduce((a,b)=>a+b.total,0),correct=r.res.reduce((a,b)=>a+b.score,0),xp=r.res.reduce((a,b)=>a+b.xp,0);const lv=m?levelOf(m.xp.total):null;
  return <div className="route-end">
   <PartyPopper size={36} className="dp-party" aria-hidden/>
@@ -137,7 +143,8 @@ function RouteEnd({studentId,lang,r,mode,again,redo,onRedo}:{redo:number;onRedo:
   {lv&&<div className="route-lv"><small>{t('Level {0}',lv.level)} · {t('Nog {0} XP tot level {1}',lv.toNext,lv.level+1)}</small><div className="bar"><span style={{width:(lv.into/lv.need*100)+'%'}}/></div></div>}
   {redo>0&&<div className="route-again"><p>{redo===1?t('Eén oefening ging nog niet goed.'):t('{0} oefeningen gingen nog niet goed.',redo)}</p><button type="button" className="button" autoFocus onClick={onRedo}><RotateCcw size={15} aria-hidden/> {t('Nog een keer doen')}</button></div>}
   {r.redone&&<p className="small" role="status"><CheckCircle2 size={15} className="ok-ic" aria-hidden/> {t('Je hebt je fouten nog een keer geoefend.')}</p>}
-  {!!r.topics?.length&&<div className="dp-list"><h4>{t('Geoefende grammatica')}</h4><ul className="chips">{[...new Set(r.topics)].slice(0,6).map(x=><li key={x}>{x}</li>)}</ul></div>}
+  {after.length>0&&<div className="dp-list route-after"><h4>{t('Zo ging de grammatica')}</h4><ul>{after.map(x=><li key={x.topic}><b>{t(topicTitle(x.topic))}</b> <span className="muted">{t('{0} van {1} goed',x.right,x.total)}</span><small>{t(x.text)}</small></li>)}</ul></div>}
+  {!after.length&&!!r.topics?.length&&<div className="dp-list"><h4>{t('Geoefende grammatica')}</h4><ul className="chips">{[...new Set(r.topics)].slice(0,6).map(x=><li key={x}>{x}</li>)}</ul></div>}
   {!!r.words?.length&&<div className="dp-list"><h4>{t('Geoefende woorden')}</h4><ul className="chips">{[...new Set(r.words)].slice(0,10).map(x=><li key={x}>{x}</li>)}</ul></div>}
   <div className="row">{mode==='mixed'?<button className="button" onClick={again}><Shuffle size={15}/> {t('Nog een gemengde oefening')}</button>:<Link className={'button'+(redo?' secondary':'')} href={'/oefenen/dagelijks?student='+encodeURIComponent(studentId)+'&mix=1'}><Shuffle size={15}/> {t('Verder oefenen')}</Link>}
    <Link className="button secondary" href="/">{t('Terug naar Dashboard')}</Link></div>

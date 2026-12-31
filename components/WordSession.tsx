@@ -8,6 +8,7 @@ import {authedPost} from '../lib/learning';
 import {logPractice} from '../lib/practiceLog';
 import type {Card} from '../lib/practice';
 import type {RouteState} from '../lib/route';
+import type {TopicPlan} from '../lib/wordex/adapt';
 import {latest} from '../lib/wordex/bank';
 import {rightOf} from '../lib/wordex/daily';
 import {filled, type Mark} from '../lib/wordex/check';
@@ -22,15 +23,15 @@ import {WordPlayer, type Row} from './WordExercises';
 
 type Vocab = OwnWord & Word & {example: string | null};
 /** Puts today's exercises ready and reads them. Is that not possible, then with what was ready already. */
-export const fillDay = (studentId: string, day: string) => authedPost<{foreign?: string[]}>(supabase()!, '/api/word-exercises/fill', {studentId, day});
+export const fillDay = (studentId: string, day: string) => authedPost<{foreign?: string[]; /** v254: the topics of today and the level of their sentences */ plans?: TopicPlan[]}>(supabase()!, '/api/word-exercises/fill', {studentId, day});
 export async function readSession(db: SupabaseClient, studentId: string, lang: string, perDay: number, day: string, /** v232: started already, while the word lists are read */ fill = fillDay(studentId, day)) {
-  let problem = '', foreign = new Set<string>(); try { foreign = new Set((await fill).foreign || []); } catch (e) { problem = e instanceof Error ? e.message : String(e); }
+  let problem = '', foreign = new Set<string>(), plans: TopicPlan[] | undefined; try { const f = await fill; foreign = new Set(f.foreign || []); plans = f.plans; } catch (e) { problem = e instanceof Error ? e.message : String(e); }
   const [e, s, c, v] = await Promise.all([db.from('word_exercises').select('*').eq('student_id', studentId).eq('lang', lang).eq('status', 'active').is('used_on', null).limit(1000), db.from('student_topics').select('topic').eq('student_id', studentId),
     db.from('word_schedule').select('vocab_id,topic,step,due_on,done_at').eq('student_id', studentId).limit(5000), db.from('vocab_items').select('id,term,translation,example,pos,grammar,status,source,created_at').eq('student_id', studentId).not('approved_at', 'is', null).order('created_at', {ascending: false}).limit(3000)]);
   const bad = e.error || s.error || c.error || v.error; if (bad) throw new Error(bad.message);
-  const words = ((v.data || []) as Vocab[]).filter(w => !foreign.has(w.id)) /* v222: no words of another language */, schedule = (c.data || []) as Combo[], topics = readyTopics((s.data || []).map(x => String(x.topic)), lang), wrong = topics.length ? await loadFocus(db, studentId, words, lang, day) : [];
-  const right = rightOf(schedule), x = sessionItems({items: ((e.data || []) as Row[]).map(latest), words, schedule, topics, perDay, day, seed: studentId, wrong}), row = (y: Row): Row => ({...y, right: right.get(y.vocab_id || '') || 0});   // frozen with the set, so a refresh shows the same help
-  return {words: x.words.map(row), fresh: x.fresh as Vocab[], grammar: x.grammar.map(g => ({topic: g.topic, items: g.items.map(row)})), problem};
+  const words = ((v.data || []) as Vocab[]).filter(w => !foreign.has(w.id)) /* v222: no words of another language */, schedule = (c.data || []) as Combo[], topics: string[] = plans ? plans.map(p => p.topic) : readyTopics((s.data || []).map(x => String(x.topic)), lang), wrong = topics.length ? await loadFocus(db, studentId, words, lang, day) : [];
+  const right = rightOf(schedule), x = sessionItems({items: ((e.data || []) as Row[]).map(latest), words, schedule, topics, perDay, day, seed: studentId, wrong, plans}), row = (y: Row): Row => ({...y, right: right.get(y.vocab_id || '') || 0});   // frozen with the set, so a refresh shows the same help
+  return {words: x.words.map(row), fresh: x.fresh as Vocab[], grammar: x.grammar.map(g => ({...g, items: g.items.map(row)})), problem};
 }
 /** Today's route, stored at once so that every device has the same one. null = there is nothing to practise, or the day has begun already. */
 export async function startSession(o: {studentId: string; lang: string; perDay: number; day: string; /** v211: the language of the meanings */ ex: string; sets: GameSets; own: {id: string; translation: string}[]; fill?: ReturnType<typeof fillDay>}): Promise<RouteState | null> {
@@ -49,7 +50,7 @@ export function WordRound({items, from, lang, studentId, day, carded, onStep, on
   function answered(e: Row, mark: Mark, given: string[]) {
     const db = supabase()!, ok = mark === 'correct', seconds = (Date.now() - began.current) / 1000; began.current = Date.now(); onStep(ok);
     sending.current = sending.current.then(() => db.rpc('answer_word_exercise', {p_id: e.id, p_ok: mark === 'shown' ? null : ok /* null = the word was shown */, p_answer: given.join(' … ').slice(0, 300), p_day: day})).catch(() => undefined);
-    void logPractice(db, studentId, {source: 'daily', result: ok ? 'correct' : given.length ? 'wrong' : 'unknown', item_kind: e.topic ? 'grammar' : 'word', vocab_id: e.vocab_id, topic: e.topic ? topicTitle(e.topic) : null, qtype: e.form, direction: e.topic ? null : 'active', prompt: [e.sentence, [e.cue, ...e.hints].filter(Boolean).join(', ')].filter(Boolean).join(' · '),
+    void logPractice(db, studentId, {source: 'daily', result: ok ? 'correct' : given.length ? 'wrong' : 'unknown', item_kind: e.topic ? 'grammar' : 'word', vocab_id: e.vocab_id, ref: e.topic && e.variant.startsWith('vast-') ? 'wx:' + e.variant : null /* v254: tells the level of the sentence */, topic: e.topic ? topicTitle(e.topic) : null, qtype: e.form, direction: e.topic ? null : 'active', prompt: [e.sentence, [e.cue, ...e.hints].filter(Boolean).join(', ')].filter(Boolean).join(' · '),
       answer: given.join(' … '), correct: filled(e.sentence, e.answers[0]), accepted: e.answers.slice(1).map(a => a.join(' … ')), seconds, day}, e.topic || ok && carded.has(e.vocab_id || '') ? null : ok).catch(() => undefined);
   }
   return <WordPlayer items={items} lang={lang} studentId={studentId} from={from} onAnswer={answered} onEnd={() => void sending.current.then(onDone)} onReport={async e => { const r = await supabase()!.rpc('report_word_exercise', {p_id: e.id, p_note: ''}); if (r.error) throw new Error(r.error.message); }}/>;
