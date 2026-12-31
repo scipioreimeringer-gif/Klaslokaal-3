@@ -43,28 +43,29 @@ const router=useRouter();const [open,setOpen]=useState(false);const collapsed=us
  const side=useRef<HTMLElement>(null);useSideSwipe(side,open,setOpen);
  // v162 (owner): one flat list for the teacher, nothing folds open. What belongs together is ONE item: v182: the material is
  // one page; connections and the account are under Instellingen. v176: the admin has Accounts beheren here too.
- const work=[{href:'/',icon:LayoutDashboard,label:tt('Dashboard')},{href:'/agenda',icon:CalendarDays,label:tt('Agenda')},{href:'/leerlingen',icon:UsersRound,label:tt('Leerlingen')},{href:'/leerlijnen',icon:Library,label:tt('Lesmateriaal')},{href:'/agenda/proeflessen',icon:Globe,label:tt('Proeflessen')},{href:'/betalingen',icon:Wallet,label:tt('Betalingen')},...(role==='admin'?[{href:'/beheer',icon:ShieldCheck,label:tt('Accounts beheren')}]:[]),{href:'/account',icon:Settings,label:tt('Instellingen')}];
+ const work=[{href:'/',icon:LayoutDashboard,label:tt('Dashboard')},{href:'/leerlingen',icon:UsersRound,label:tt('Leerlingen')},{href:'/agenda',icon:CalendarDays,label:tt('Agenda')},{href:'/leerlijnen',icon:Library,label:tt('Lesmateriaal')},{href:'/agenda/proeflessen',icon:Globe,label:tt('Proeflessen')},{href:'/betalingen',icon:Wallet,label:tt('Betalingen')},...(role==='admin'?[{href:'/beheer',icon:ShieldCheck,label:tt('Accounts beheren')}]:[]),{href:'/account',icon:Settings,label:tt('Instellingen')}];
  // v173 (owner): one place per question. Homework is not a separate item any more: it is in the language (number of open
  // assignments behind the language), on Overzicht and under the bell. v231 (owner): no Mijn lessen: a lesson that is over opens from the agenda.
  const studentNav=[{href:'/',icon:Home,label:tt('Overzicht')},{href:'/oefenen',icon:Gamepad2,label:tt('Oefenen')},{href:'/agenda',icon:CalendarDays,label:tt('Agenda')},{href:'/voortgang',icon:TrendingUp,label:tt('Voortgang')},{href:'/klaslokaal/live',icon:Video,label:tt('Klaslokaal')},{href:'/bibliotheek',icon:Library,label:tt('Lesmateriaal')}];
  const studentAccount=[{href:'/docenten',icon:UsersRound,label:tt('Mijn docenten')},{href:'/betalingen',icon:Wallet,label:tt('Betalingen')},{href:'/account',icon:Settings,label:tt('Instellingen')}];
+ const [roomHref,setRoomHref]=useState('/klaslokaal/live');useEffect(()=>{try{const id=localStorage.getItem('teachy-last-room');if(id&&/^[0-9a-f-]{36}$/i.test(id))setRoomHref('/klaslokaal/live?student='+id)}catch{/* private mode */}},[path]);
  const links=mode==='teacher'?work:studentNav;
  // v228 (owner): a phone has ONE menu, the bar at the bottom. What is in the bar is not repeated under Meer (.in-bar), and there is no menu button in the top bar.
- const bar=mode==='teacher'?work.slice(0,3):BAR.flatMap(h=>studentNav.filter(x=>x.href===h));const inBar=(href:string)=>bar.some(x=>x.href===href);
+ // v242 (owner): Agenda is the third button for the teacher and in the learning environment, in the menu and in the bar. Teacher: the classroom instead of AI.
+ const bar=mode==='teacher'?[...work.slice(0,3),{href:roomHref,icon:Video,label:tt('Klaslokaal')}]:BAR.flatMap(h=>studentNav.filter(x=>x.href===h));const inBar=(href:string)=>bar.some(x=>x.href===href);
  const openAi=()=>window.dispatchEvent(new Event('teachy-assistant'));
  const item=({href,icon:Icon,label}:(typeof work)[number])=><Link className={(active(href)?'active':'')+(inBar(href)?' in-bar':'')} href={href} key={href} title={collapsed?label:undefined} aria-label={label} onClick={()=>setOpen(false)}><Icon size={18}/><span className="nl">{label}</span></Link>;
  const both=canTeach&&studentLinks.length>0;
  const meta=(user?.user_metadata||{}) as {avatar_url?:string;picture?:string};const avatar=meta.avatar_url||meta.picture||'';
- const [roomHref,setRoomHref]=useState('/klaslokaal/live');useEffect(()=>{try{const id=localStorage.getItem('teachy-last-room');if(id&&/^[0-9a-f-]{36}$/i.test(id))setRoomHref('/klaslokaal/live?student='+id)}catch{/* private mode */}},[path]);
  const active=(href:string)=>href==='/'?path==='/':href==='/agenda'?path==='/agenda'||path.startsWith('/agenda/google'):href==='/leerlijnen'?MATERIAL.test(path):path.startsWith(href);
  function switchTo(m:'teacher'|'student'){setMode(m);setOpen(false);router.push('/')}
  const choose=mode==='student'&&family.length>1&&!child&&!/^\/(agenda|account|klaslokaal|betalingen|meldingen)/.test(path);
- const at=bar.findIndex(x=>active(x.href)),spots=bar.length+(user&&mode==='teacher'?2:1);
+ const at=bar.findIndex(x=>active(x.href)),spots=bar.length+1;
  return <div className={'shell'+(collapsed?' side-collapsed':'')+(mode==='teacher'?' is-teacher':'')+(focus&&!choose?' is-focus':'')}>
   <aside ref={side} className={'side'+(open?' open':'')}>
    <div className="side-head"><Link className="brand" href="/" onClick={()=>setOpen(false)}><Logo size={34}/><span>{tt("Lingavio")}</span></Link><button type="button" className="iconbtn side-fold" onClick={()=>persist(!collapsed)} title={collapsed?tt('Menu uitklappen'):tt('Menu inklappen tot iconen')} aria-label={collapsed?tt('Menu uitklappen'):tt('Menu inklappen tot iconen')}>{collapsed?<PanelLeftOpen size={18}/>:<PanelLeftClose size={18}/>}</button></div>
    <div className="navlabel">{mode==='teacher'?tt('Docent'):tt('Mijn leeromgeving')}</div>
-   <nav className="navlinks">{links.map(item)}{user&&mode!=='teacher'&&<button type="button" className="side-ai" onClick={()=>{setOpen(false);openAi()}}><Sparkles size={18}/><span className="nl">{tt('AI-assistent')}</span></button>}</nav>
+   <nav className="navlinks">{links.map(item)}{user&&<button type="button" className="side-ai" onClick={()=>{setOpen(false);openAi()}}><Sparkles size={18}/><span className="nl">{tt('AI-assistent')}</span></button>}</nav>
    {mode!=='teacher'&&<Suspense fallback={null}><SideLanguages onNavigate={()=>setOpen(false)}/></Suspense>}
    {mode!=='teacher'&&<div className="side-account"><div className="navlabel">{tt('Mijn account')}</div><nav className="navlinks" aria-label={tt('Mijn account')}>{studentAccount.map(item)}</nav></div>}
    <div className="sidebottom"><Link className="sideaccount" href="/account" title={tt('Instellingen')} onClick={()=>setOpen(false)}><Avatar className="teacheravatar" userId={user?.id} name={user?.email||'?'} size={34} google={avatar}/><div className="sideuser"><strong>{mode==='teacher'?(role==='admin'?tt("Beheerder"):tt('Docent')):tt('Leerling')}</strong><small>{user?.email||''}</small></div></Link><button className="iconbtn" title={tt('Uitloggen')} aria-label={tt('Uitloggen')} onClick={()=>void supabase()?.auth.signOut()}><LogOut size={17}/></button></div>
@@ -91,7 +92,7 @@ const router=useRouter();const [open,setOpen]=useState(false);const collapsed=us
    <div className="page">{choose?<ChildChooser/>:children}</div>
   </main>
   <AssistantLauncher key={'a'+path}/>
-  <nav className="bottomnav" aria-label={tt("Snelmenu")} style={{'--at':at<0?spots-1:at,'--spots':spots} as React.CSSProperties}><span className="bn-pill" aria-hidden/>{bar.map(({href,icon:Icon,label})=><Link key={href} href={href} className={active(href)?'active':''}><Icon size={20}/><span>{label}</span></Link>)}{/* v170/v228: the AI button never floats over a text: teacher in this bar, student under Meer, computer in the top bar */}{user&&mode==='teacher'&&<button type="button" onClick={openAi} aria-label={tt('AI-assistent openen')}><Sparkles size={20}/><span>{'AI'}</span></button>}<button type="button" aria-expanded={open} className={bar.some(x=>active(x.href))?'':'active'} onClick={()=>setOpen(true)}><Menu size={20}/><span>{tt("Meer")}</span></button></nav>
+  <nav className="bottomnav" aria-label={tt("Snelmenu")} style={{'--at':at<0?spots-1:at,'--spots':spots} as React.CSSProperties}><span className="bn-pill" aria-hidden/>{bar.map(({href,icon:Icon,label})=><Link key={href} href={href} className={active(href)?'active':''}><Icon size={20}/><span>{label}</span></Link>)}{/* v170/v242: the AI button never floats over a text: on a phone under Meer, on a computer in the top bar */}<button type="button" aria-expanded={open} className={bar.some(x=>active(x.href))?'':'active'} onClick={()=>setOpen(true)}><Menu size={20}/><span>{tt("Meer")}</span></button></nav>
  </div>
 }
 const MATERIAL=/^\/(leerlijnen|bibliotheek)/;

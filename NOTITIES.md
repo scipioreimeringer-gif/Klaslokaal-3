@@ -761,3 +761,10 @@ Wens eigenaar: meldingen voor een les die eraan komt, om een les te plannen en v
 - Huiswerk met woorden van het canvas gebruikt nu ook de woorden die in de woordenlijst zijn getypt (dat ontbrak in v240).
 - Een klaslokaal dat nog openstond vraagt soms nog om woorden; `/api/vocab/detect` geeft dan niets terug en gebruikt geen AI. Die route vult alleen nog Nederlandse woordvormen aan.
 - Geen SQL. Minder AI: het herkennen van canvastekst is weg. Test: `tests/unit/v241.test.mjs`. De iPhone-app heeft een nieuwe build nodig.
+
+## v242 — Knoppen op dezelfde plek, Klaslokaal in de balk (wens eigenaar 31 december 2026)
+
+- Agenda is overal de derde knop: bij de docent en in de leeromgeving, in het menu op de computer en in de balk op de telefoon. Docent: Dashboard, Leerlingen, Agenda, Klaslokaal, Meer. Leerling: Overzicht, Oefenen, Agenda, Voortgang, Meer (niet veranderd).
+- Klaslokaal staat bij de docent op de plek van AI en opent de laatste leerling, net als de groene knop rechtsboven. Die knop is er op de telefoon niet meer, op de computer wel. De AI-assistent staat op de telefoon onder Meer.
+- In de iPhone-app was het stuk achter de klok een witte strook. Nu loopt het scherm door tot boven: de bovenste balk heeft geen eigen kleur meer, en wat omhoog schuift vervaagt achter de klok zodat de tijd leesbaar blijft (`.main:before`). Alleen in de app.
+- Geen SQL en geen AI. De iPhone-app heeft een nieuwe build nodig.

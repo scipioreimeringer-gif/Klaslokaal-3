@@ -3097,8 +3097,11 @@ html.oef-keys :is(.is-focus .route,.start){top:var(--oef-t,0);bottom:auto;height
  .navlinks .side-ai{display:flex;align-items:center;gap:10px;width:100%;padding:7px 10px;border:0;border-radius:8px;background:none;color:var(--nav-ink);font:inherit;font-size:13.5px;font-weight:500;text-align:left;cursor:pointer}.navlinks .side-ai svg{flex:none;color:var(--nav-icon);stroke-width:1.75}
  .side .navlinks :is(a,.side-ai){min-height:44px;font-size:15px}
  .bottomnav button.active{color:#fff;background:rgba(131,217,178,.22)}
- /* the top bar stays at the top of the page and scrolls away; in the app a strip in its colour keeps text from behind the clock */
- .topbar{position:relative}.in-app .shell:not(.is-focus)>.main:before{content:"";position:fixed;inset:0 0 auto;z-index:19;height:var(--sat);background:#fbfdfc}
+ /* the top bar stays at the top of the page and scrolls away */
+ .topbar{position:relative}.topbar .top-room{display:none}
+ /* v242: no white strip in the app. The top bar has no colour of its own, and what scrolls up fades away softly behind the clock */
+ .in-app .topbar{background:none;border-color:transparent;backdrop-filter:none;-webkit-backdrop-filter:none}
+ .in-app .shell:not(.is-focus)>.main:before{content:"";position:fixed;inset:0 0 auto;z-index:21;height:calc(var(--sat) + 14px);pointer-events:none;background:rgba(228,243,240,.66);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);-webkit-mask-image:linear-gradient(#000 calc(100% - 18px),transparent);mask-image:linear-gradient(#000 calc(100% - 18px),transparent)}
 }
 @media(max-width:360px){.top-logo{display:none}}
 /* v228: the page does not spring past its end in the app, so the bar at the bottom stays where it is */
