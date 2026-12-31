@@ -778,6 +778,14 @@ Wens eigenaar: meldingen voor een les die eraan komt, om een les te plannen en v
 - De opdracht aan de AI die open antwoorden nakijkt, heeft een regel erbij: bij een leesvraag telt de inhoud.
 - Geen SQL. Test: `tests/unit/v243.test.mjs`; geven, maken, herladen en nakijken nagespeeld in zes talen met nagemaakte gegevens. Echte AI niet getest.
 
+## v244 — Een taak op het dashboard meteen wegstrepen (melding eigenaar 31 december 2026)
+
+- Het vakje bij "Openstaande taken" sloeg wel op, maar daarna werden alle taken opnieuw opgehaald. Dat duurde seconden zonder dat er iets te zien was, dus het vakje leek niets te doen.
+- De taak verdwijnt nu meteen, ook bij de bel en op /taken (`markTask` in `components/Tasks.tsx`). Alleen het opslaan gaat naar de database. Lukt dat niet, dan komt de taak terug met een melding. Onder de lijst staat de weggestreepte taak met "Terugzetten".
+- Het vakje reageert ook op een klik vlak ernaast en toont een vinkje als je het aanwijst.
+- Een automatische taak wegstrepen verandert het huiswerk of de betaling zelf niet.
+- Geen SQL, geen AI. Test: `tests/unit/v244.test.mjs`. De iPhone-app heeft een nieuwe build nodig.
+
 ## v245 — Vernieuwen door te trekken, en AI niet dubbel betalen (wens eigenaar 31 december 2026)
 
 - Trek op de telefoon of tablet boven aan een pagina naar beneden: alleen die pagina vraagt de gegevens opnieuw op (ook de tellers van de bel en berichten). De site zelf wordt niet opnieuw geladen en er wordt niets nieuws gemaakt. In de iPhone-app kon je eerst helemaal niet vernieuwen.

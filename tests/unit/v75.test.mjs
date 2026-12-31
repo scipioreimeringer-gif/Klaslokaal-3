@@ -75,6 +75,6 @@ test('dashboard: header pills, challenge + compact next lesson, journey with XP 
   const sd = read('components/StudentDash.tsx');
   for (const s of ['<Big', 'useDayRoute(', '<NextLessonPanel mode="student" compact only', 'sd-journey', 'XP-levels staan los van je taalniveau', '<WordsCard', '<LineCards', 'ms.slice(0,3)']) assert.ok(sd.includes(s), s);
   assert.match(read('components/Agenda.tsx'), /if\(compact\)return [\s\S]+<UpcomingList rows=\{after\}/, 'following lessons stay in the agenda');
-  assert.match(read('components/Overview.tsx'), /if\(!open\.length\)return null;/, 'tasks card only with open tasks');
+  assert.match(read('components/Overview.tsx'), /if\(!open\.length&&!last\)return null;/, 'tasks card only with open tasks');
   assert.ok(!/SectionLinks/.test(read('components/Nav.tsx')));
 });
