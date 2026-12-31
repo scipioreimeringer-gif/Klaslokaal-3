@@ -20,6 +20,7 @@ import {dayValue,fmtMoney,withTariff,type BillLesson,type Tariff} from '../lib/b
 import {preplyBill,preplyMoney,preplyStudent,type PreplyPrice} from '../lib/preply';
 import {PreplyLessonPrice,PreplyPrices} from './PreplyMoney';
 import {isForKid,lessonKids,lessonName,lessonTeacher,linkName} from '../lib/family';
+import {AvailabilityForm,Modal} from './Availability';
 import {DurationPicker,recentDurations,rememberDuration} from './DurationPicker';
 import {MoneyAmount} from './MoneyAmount';
 import {isOver,isTrialLesson,lessonTone} from '../lib/lessonTone';
@@ -343,11 +344,6 @@ const [avail,setAvail]=useState(false);const [booking,setBooking]=useState(!!ope
 }
 
 /* ---------------- v59: time block (holiday / private), weekly availability, booking by the learner ---------------- */
-function useEsc(onClose:()=>void){useEffect(()=>{const k=(e:KeyboardEvent)=>{if(e.key==='Escape')onClose()};window.addEventListener('keydown',k);return()=>window.removeEventListener('keydown',k)},[onClose])}
-function Modal({title,onClose,children}:{title:string;onClose:()=>void;children:React.ReactNode}){useEsc(onClose);
- return <div className="modal-scrim" onClick={onClose}><div className="modal card lesson-form" role="dialog" aria-modal="true" aria-label={title} onClick={e=>e.stopPropagation()}>
-  <div className="row between"><h3>{title}</h3><button className="iconbtn" aria-label={t('Sluiten')} onClick={onClose}><X size={18}/></button></div>{children}</div></div>}
-
 function BlockForm({initial,tz,onClose,onSaved}:{initial?:PersonalEvent;tz:string;onClose:()=>void;onSaved:()=>void}){
  const today=dayKey(Date.now(),tz);
  const [from,setFrom]=useState(initial?dayKey(initial.starts_at,tz):today);const [to,setTo]=useState(initial?dayKey(Date.parse(initial.ends_at)-1,tz):today);
@@ -369,34 +365,6 @@ function BlockForm({initial,tz,onClose,onSaved}:{initial?:PersonalEvent;tz:strin
   <label className="stack"><span className="label">{t('Omschrijving (optioneel)')}</span><input className="field" value={title} maxLength={200} onChange={e=>setTitle(e.target.value)} placeholder={t('Bijvoorbeeld: vakantie')}/></label>
   {msg&&<p className="notice" role="alert">{msg}</p>}
   <div className="row"><button className="button" disabled={saving} onClick={()=>void save()}>{saving?t('Opslaan…'):t('Opslaan')}</button><button className="button secondary" onClick={onClose}>{t('Annuleren')}</button></div>
- </Modal>
-}
-
-const WEEKDAYS=[1,2,3,4,5,6,7];
-type Slot={start:string;end:string};
-function AvailabilityForm({onClose}:{onClose:()=>void}){
- const tz=browserTimeZone();const [week,setWeek]=useState<Record<number,Slot[]>|null>(null);const [msg,setMsg]=useState('');const [saving,setSaving]=useState(false);
- useEffect(()=>{void supabase()!.from('teacher_availability').select('weekday,start_time,end_time').order('start_time').then(({data,error})=>{
-  if(error){setMsg(/teacher_availability/.test(error.message)?t('Voer eerst supabase/v59.sql uit.'):error.message)}
-  const w:Record<number,Slot[]>={};for(const d of WEEKDAYS)w[d]=[];for(const r of (data||[]) as {weekday:number;start_time:string;end_time:string}[])w[r.weekday].push({start:r.start_time.slice(0,5),end:r.end_time.slice(0,5)});setWeek(w)})},[]);
- const dayName=(d:number)=>new Date(Date.UTC(2024,0,d)).toLocaleDateString(locale(),{weekday:'long',timeZone:'UTC'}); // 1 Jan 2024 = Monday
- function upd(d:number,f:(l:Slot[])=>Slot[]){setWeek(w=>w?{...w,[d]:f(w[d])}:w)}
- async function save(){if(!week)return;const blocks=WEEKDAYS.flatMap(d=>week[d].map(s=>({weekday:d,start:s.start,end:s.end})));
-  if(blocks.some(b=>!b.start||!b.end||b.end<=b.start)){setMsg(t('Elke eindtijd moet na de begintijd liggen.'));return}
-  setSaving(true);const {error}=await supabase()!.rpc('save_availability',{p_tz:tz,p_blocks:blocks});setSaving(false);
-  if(error){setMsg(/save_availability/.test(error.message)?t('Voer eerst supabase/v59.sql uit.'):error.message);return}onClose()}
- return <Modal title={t('Mijn wekelijkse beschikbaarheid')} onClose={onClose}>
-  <p className="muted small">{t('Leerlingen kunnen alleen binnen deze tijden een les boeken. Tijden in {0}.',tz.replace(/_/g,' '))}</p>
-  {!week?<div className="loader small"/>:<div className="avail-week">{WEEKDAYS.map(d=><div key={d} className="avail-day">
-   <strong>{dayName(d)}</strong>
-   <div className="avail-slots">{week[d].length?week[d].map((s,i)=><span key={i} className="avail-slot">
-    <input className="field" type="time" step={900} value={s.start} aria-label={t('Begintijd')} onChange={e=>upd(d,l=>l.map((x,j)=>j===i?{...x,start:e.target.value}:x))}/>–
-    <input className="field" type="time" step={900} value={s.end} aria-label={t('Eindtijd')} onChange={e=>upd(d,l=>l.map((x,j)=>j===i?{...x,end:e.target.value}:x))}/>
-    <button className="iconbtn tiny" aria-label={t('Verwijderen')} title={t('Verwijderen')} onClick={()=>upd(d,l=>l.filter((_,j)=>j!==i))}><X size={14}/></button></span>):<span className="muted small">{t('Niet beschikbaar')}</span>}
-    <button className="iconbtn tiny" aria-label={t('Tijdsblok toevoegen')} title={t('Tijdsblok toevoegen')} onClick={()=>upd(d,l=>[...l,l.length?{start:l[l.length-1].end,end:l[l.length-1].end<'21:00'?String(Math.min(23,+l[l.length-1].end.slice(0,2)+2)).padStart(2,'0')+':00':'23:00'}:{start:'09:00',end:'17:00'}])}><Plus size={14}/></button></div>
-  </div>)}</div>}
-  {msg&&<p className="notice" role="alert">{msg}</p>}
-  <div className="row"><button className="button" disabled={saving||!week} onClick={()=>void save()}>{saving?t('Opslaan…'):t('Opslaan')}</button></div>
  </Modal>
 }
 
