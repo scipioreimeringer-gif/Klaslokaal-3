@@ -710,4 +710,13 @@ window.KLAS_I18N = {
 "Taal van de effecten":["Language of the effects", "Idioma dos efeitos", "Idioma de los efectos", "Langue des effets", "Sprache der Effekte"],
 "Geluid staat aan. Klik om uit te zetten.":["Sound is on. Click to turn it off.", "O som está ligado. Clique para desligar.", "El sonido está activado. Haz clic para apagarlo.", "Le son est activé. Cliquez pour le couper.", "Ton ist an. Klicken zum Ausschalten."],
 "Geluid staat uit. Klik om aan te zetten.":["Sound is off. Click to turn it on.", "O som está desligado. Clique para ligar.", "El sonido está apagado. Haz clic para activarlo.", "Le son est coupé. Cliquez pour l’activer.", "Ton ist aus. Klicken zum Einschalten."],
-"(het confettibudget was op)":["(the confetti budget ran out)", "(a verba do confete acabou)", "(se acabó el presupuesto de confeti)", "(le budget confettis est épuisé)", "(das Konfettibudget war alle)"]};
+"(het confettibudget was op)":["(the confetti budget ran out)", "(a verba do confete acabou)", "(se acabó el presupuesto de confeti)", "(le budget confettis est épuisé)", "(das Konfettibudget war alle)"],
+"Verbinding meten...":["Measuring the connection...", "Medindo a conexão...", "Midiendo la conexión...", "Mesure de la connexion...", "Verbindung wird gemessen..."],
+"Verbinding valt weg":["Connection is dropping", "A conexão está caindo", "La conexión se está cortando", "La connexion se coupe", "Verbindung bricht ab"],
+"Slechte verbinding":["Poor connection", "Conexão ruim", "Mala conexión", "Mauvaise connexion", "Schlechte Verbindung"],
+"Matige verbinding":["Fair connection", "Conexão regular", "Conexión regular", "Connexion moyenne", "Mäßige Verbindung"],
+"Goede verbinding":["Good connection", "Conexão boa", "Buena conexión", "Bonne connexion", "Gute Verbindung"],
+"Vertraging {0} ms":["Delay {0} ms", "Atraso {0} ms", "Retraso {0} ms", "Délai {0} ms", "Verzögerung {0} ms"],
+"{0}% komt niet aan":["{0}% does not arrive", "{0}% não chega", "{0}% no llega", "{0} % n’arrive pas", "{0} % kommt nicht an"],
+"Beeld hapert":["Picture stutters", "A imagem trava", "La imagen se traba", "L’image saccade", "Bild stockt"],
+"Dit kan ook aan je eigen internet liggen.":["This can also be your own internet.", "Também pode ser a sua própria internet.", "También puede ser tu propio internet.", "Cela peut aussi venir de votre propre connexion.", "Das kann auch an deinem eigenen Internet liegen."]};

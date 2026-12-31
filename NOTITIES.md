@@ -918,3 +918,11 @@ Wens eigenaar: meldingen voor een les die eraan komt, om een les te plannen en v
 - `wrongLanguage` (`lib/tidyFill.ts`) herkent meer. De opdracht aan de AI en de controle erna zeggen nu uitdrukkelijk in welke taal de hint moet staan; het aantal aanroepen blijft gelijk.
 - Na het nakijken staat het antwoord in de zin, ook bij deze vragen.
 - Geen SQL. Test: `tests/unit/v258.test.mjs` en in de browser met een nagemaakte leerling, in zes talen. Niet getest: echte AI-vragen. De iPhone-app heeft een nieuwe build nodig.
+
+## v261 — Zien hoe goed de verbinding van de leerling is (wens eigenaar 31 december 2026)
+
+- De docent gaat in het klaslokaal met de muis over het beeld van de leerling (telefoon of tablet: tikken, na 8 seconden weer weg) en ziet linksonder: goede, matige of slechte verbinding, of "Verbinding valt weg", met de vertraging en hoeveel er niet aankomt. De leerling ziet dit niet.
+- Gemeten uit de lopende videoverbinding (`getStats`, elke 2 seconden, over de laatste 12). Er wordt niets extra verstuurd of bewaard, en aan de verbinding, camera en opname verandert niets.
+- Grenzen: matig vanaf 3% verlies, 350 ms vertraging of een beeld dat stilstaat; slecht vanaf 8% of 600 ms. Tot 350 ms is goed, want tussen Europa en Brazilië is 200 tot 300 ms gewoon.
+- De meting geldt voor de hele weg tussen beide kanten. Bij matig of slecht staat er daarom bij dat het ook aan het eigen internet kan liggen.
+- Geen SQL, geen AI. Test: `tests/unit/v261.test.mjs`, en in de browser met twee nagemaakte deelnemers en nagebootst verlies (5% en 20%), vertraging en wegvallen. Nog niet getest in een echte les. De iPhone-app heeft een nieuwe build nodig.

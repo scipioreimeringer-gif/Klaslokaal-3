@@ -7720,6 +7720,92 @@ $("scrStart").addEventListener("click", function(){ if(!screenStream) startShare
   ].join("\n");
   document.head.appendChild(css);
 })();
+
+/* =================================================================== v261: HOW GOOD THE STUDENT'S CONNECTION IS (wish of the owner, 31 Dec 2026)
+   Teacher only. Mouse over the student's picture (touch: a tap) = a small label with bars, a word and the numbers behind it.
+   Measured here from the running call (getStats, every 2 s, over the last 12 s): delay, sound and picture that did not arrive,
+   a picture that stands still. It only reads: no call, track, video element or message is made or changed, nothing is stored.
+   One measurement covers the whole way between the two, so a weak one can also be the teacher's own internet: the label says so. */
+(function(){
+  var vb = $("vbody"), rem = $("remotes"); if(!isT || !vb || !rem) return;
+  var SPAN = 12000, H = {};
+  /* pure: samples {t, got, lost, frz, rtt, jit} → {lvl: 3 good, 2 fair, 1 poor, 0 gone, -1 not known yet, rtt, loss, frz}.
+     A call between Europe and Brazil always has about 200 to 300 ms: that is still a good connection. */
+  function rate(h){
+    if(h.length < 2) return {lvl:-1};
+    var a = h[0], b = h[h.length - 1], got = b.got - a.got, lost = Math.max(0, b.lost - a.lost), loss = got + lost > 0 ? lost / (got + lost) * 100 : 0, frz = Math.max(0, b.frz - a.frz);
+    var r = h.filter(function(x){ return x.rtt !== null; }), rtt = r.length ? r.reduce(function(s, x){ return s + x.rtt; }, 0) / r.length : null, jit = Math.max.apply(null, h.map(function(x){ return x.jit; })), quiet = 0;
+    for(var i = h.length - 1; i > 0 && h[i - 1].got === b.got; i--) quiet = b.t - h[i - 1].t;
+    var lvl = b.got > 0 && quiet >= 3500 ? 0 : loss > 8 || rtt > 600 || jit > 120 || frz > 2.5 ? 1 : loss > 3 || rtt > 350 || jit > 50 || frz > .6 ? 2 : 3;
+    return {lvl:lvl, rtt:rtt, loss:loss, frz:frz};
+  }
+  function read(st){
+    var s = {t:Date.now(), got:0, lost:0, frz:0, rtt:null, jit:0}, sel = "", pair = null, back = null;
+    st.forEach(function(r){ if(r.type === "transport" && r.selectedCandidatePairId) sel = r.selectedCandidatePairId; });
+    st.forEach(function(r){
+      if(r.type === "inbound-rtp"){ s.got += r.packetsReceived || 0; s.lost += r.packetsLost || 0; s.frz += r.totalFreezesDuration || 0; if((r.kind || r.mediaType) === "audio") s.jit = (r.jitter || 0) * 1000; }
+      else if(r.type === "candidate-pair" && (sel ? r.id === sel : (r.nominated || r.selected) && r.state === "succeeded")) pair = r;
+      else if(r.type === "remote-inbound-rtp" && r.roundTripTime > 0) back = r.roundTripTime;
+    });
+    if(pair && pair.currentRoundTripTime > 0) s.rtt = pair.currentRoundTripTime * 1000; else if(back) s.rtt = back * 1000;
+    return s;
+  }
+  function measure(){
+    Object.keys(H).forEach(function(id){ if(!calls[id]) delete H[id]; });
+    Object.keys(calls).forEach(function(id){
+      var pc = calls[id] && calls[id].peerConnection; if(!pc || !pc.getStats) return;
+      var x = H[id]; if(!x || x.pc !== pc) x = H[id] = {pc:pc, h:[]};
+      pc.getStats().then(function(st){
+        var s = read(st), last = x.h[x.h.length - 1]; if(last && s.got < last.got) x.h = [];
+        x.h.push(s); while(x.h.length > 2 && s.t - x.h[0].t > SPAN) x.h.shift();
+        paint();
+      }).catch(function(){});
+    });
+    paint();
+  }
+
+  var tip = document.createElement("div"); tip.className = "v261"; tip.hidden = true; tip.setAttribute("role", "status");
+  tip.innerHTML = '<span class="v261b" aria-hidden="true"><i></i><i></i><i></i></span><span class="v261t"><b></b><small></small><small></small></span>'; vb.appendChild(tip);
+  var line = tip.querySelectorAll("small"), over = null, hideT = 0;
+  function set(el, s){ if(el.textContent !== s) el.textContent = s; if(el.hidden !== !s) el.hidden = !s; }
+  function paint(){
+    if(over && !rem.contains(over)) over = null;
+    if(tip.hidden !== !over) tip.hidden = !over;
+    if(!over) return;
+    var id = Object.keys(calls).filter(function(k){ return k.replace(/[^a-z0-9-]/gi, "") === over.getAttribute("data-p"); })[0], x = H[id], q = x ? rate(x.h) : {lvl:-1};
+    if(x && /disconnected|failed|closed/.test(x.pc.iceConnectionState)) q = {lvl:0};
+    tip.setAttribute("data-q", q.lvl);
+    set(tip.querySelector("b"), T(q.lvl < 0 ? "Verbinding meten..." : ["Verbinding valt weg", "Slechte verbinding", "Matige verbinding", "Goede verbinding"][q.lvl]));
+    var d = []; if(q.lvl > 0){ if(q.rtt !== null) d.push(T("Vertraging {0} ms").replace("{0}", Math.round(q.rtt))); d.push(T("{0}% komt niet aan").replace("{0}", Math.round(q.loss))); if(q.frz > .6) d.push(T("Beeld hapert")); }
+    set(line[0], d.join(" · ")); set(line[1], q.lvl >= 0 && q.lvl < 3 ? T("Dit kan ook aan je eigen internet liggen.") : "");
+    var r = over.getBoundingClientRect(), b = vb.getBoundingClientRect();
+    tip.style.left = Math.round(r.left - b.left + 8) + "px"; tip.style.bottom = Math.round(b.bottom - r.bottom + 8) + "px"; tip.style.maxWidth = Math.max(90, Math.round(r.width - 16)) + "px";
+  }
+  function at(e){ /* by position: labels and icons lie on top of the picture */
+    if(e.target.closest && e.target.closest("#selfV,button")) return null;
+    return Array.prototype.filter.call(rem.querySelectorAll("video"), function(v){ var r = v.getBoundingClientRect(); return e.clientX >= r.left && e.clientX < r.right && e.clientY >= r.top && e.clientY < r.bottom; })[0] || null;
+  }
+  function show(v){ clearTimeout(hideT); if(v !== over){ over = v; paint(); } }
+  vb.addEventListener("pointermove", function(e){ if(e.pointerType === "mouse") show(at(e)); });
+  vb.addEventListener("pointerleave", function(e){ if(e.pointerType === "mouse") show(null); });
+  var down = null;
+  vb.addEventListener("pointerdown", function(e){ down = e.pointerType === "mouse" ? null : {x:e.clientX, y:e.clientY}; });
+  vb.addEventListener("pointerup", function(e){
+    if(!down || Math.abs(e.clientX - down.x) + Math.abs(e.clientY - down.y) > 10) return; down = null;
+    var v = at(e); show(v === over ? null : v); if(over) hideT = setTimeout(function(){ show(null); }, 8000);
+  });
+  setInterval(measure, 2000);
+
+  var css = document.createElement("style"); css.setAttribute("data-v261", "");
+  css.textContent = [
+    ".v261{position:absolute;z-index:6;box-sizing:border-box;display:flex;align-items:flex-start;gap:9px;padding:8px 12px 8px 10px;border-radius:12px;background:rgba(8,24,28,.86);color:#fff;font-size:12px;line-height:1.35;pointer-events:none;--q:#9fb4b8}.v261[hidden],.v261 [hidden]{display:none}",
+    ".v261[data-q='3']{--q:#4fd6a4}.v261[data-q='2']{--q:#ffc857}.v261[data-q='1'],.v261[data-q='0']{--q:#ff8f7d}",
+    ".v261b{flex:none;display:flex;align-items:flex-end;gap:2px;height:15px}.v261b i{width:4px;border-radius:2px;background:rgba(255,255,255,.28)}.v261b i:nth-child(1){height:6px}.v261b i:nth-child(2){height:10px}.v261b i:nth-child(3){height:15px}",
+    ".v261[data-q='1'] i:nth-child(1),.v261[data-q='2'] i:nth-child(-n+2),.v261[data-q='3'] i{background:var(--q)}",
+    ".v261t{display:grid;gap:1px;min-width:0}.v261 b{font-size:13px;font-weight:700;line-height:15px;color:var(--q)}.v261 small{font-size:12px;color:#e3eeec}"
+  ].join("\n");
+  document.head.appendChild(css);
+})();
 })();
 </script>
 </body>
