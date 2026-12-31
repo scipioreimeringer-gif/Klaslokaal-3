@@ -13,6 +13,7 @@ import {BarChart,CHART,ChartCard,LineChart,StatTile} from './Charts';
 import {LearningPath} from './LearningPath';
 import {errorsOf} from '../lib/analysis/core';
 import {errorTrend,type ErrorTrend} from '../lib/errorTrend';
+import {recent} from '../lib/keep';
 import {practiceDays} from '../lib/motivation';
 import {MilestoneList} from './Motivation';
 import {subjectOf} from '../lib/learning';
@@ -26,7 +27,7 @@ const CACHE=new Map<string,{at:number;d:Raw}>();const BUSY=new Map<string,Promis
 /** All stored data needed for the statistics of these relations, loaded once (few columns, no AI). */
 export function useStats(ids:string[]){
  const key=ids.join(',');const hit=CACHE.get(key);const [d,setD]=useState<Raw|null>(hit?hit.d:null)/* v238: older than a minute = shown while it is loaded again */;const [err,setErr]=useState('');
- useEffect(()=>{if(!ids.length){setD(null);return}const c=CACHE.get(key);if(c){setD(c.d);if(Date.now()-c.at<60e3)return}let off=false;const run=BUSY.get(key)||loadStats(key,ids).finally(()=>BUSY.delete(key));BUSY.set(key,run);
+ useEffect(()=>{if(!ids.length){setD(null);return}const c=CACHE.get(key);if(c){setD(c.d);if(recent(c.at,60e3))return}let off=false;const run=BUSY.get(key)||loadStats(key,ids).finally(()=>BUSY.delete(key));BUSY.set(key,run);
   void run.then(r=>{if(off)return;if(r.err)setErr(r.err);setD(r.d)},()=>{if(!off)setErr(t('Er ging iets mis. Probeer het opnieuw.'))});return()=>{off=true}},[key]);// eslint-disable-line react-hooks/exhaustive-deps
  return {d,err};
 }

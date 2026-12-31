@@ -1,18 +1,19 @@
 'use client';
 // v130: trial lessons booked on the teacher's own website. One click on "Betaald" makes a lesson final; a reservation
 // that is not paid in time lapses by itself. All decisions go through checked database functions.
-// v134: one big switch, bookings as cards with the level, times as blocks to tap, payment details optional.
+// v134: one big switch, bookings as cards with the level, payment details optional.
+// v247: the times are the teacher's own availability (components/Availability.tsx); only free days are kept here.
 import {useCallback,useEffect,useState} from 'react';
-import {AlertTriangle,CalendarHeart,Check,Mail,Plus,X,Globe} from 'lucide-react';
+import {AlertTriangle,CalendarHeart,Check,Clock,Mail,Plus,X,Globe} from 'lucide-react';
 import {PageIcon} from './PageIcon';
 import {supabase} from '../lib/supabase';
 import {authFetch} from '../lib/authFetch';
 import {t,locale} from '../lib/i18n';
 import {fmtPrice} from '../lib/billing';
-import {timeZones,browserTimeZone} from '../lib/lessons';
-import {Sel} from './Dropdown';
-import {PAY_LATER,type Block,type BookingSettings} from '../lib/booking/core';
-import {firstSettings,parseBlocks,showBlocks} from '../lib/booking/form';
+import {browserTimeZone} from '../lib/lessons';
+import {AvailabilityForm} from './Availability';
+import {PAY_LATER,type BookingSettings} from '../lib/booking/core';
+import {firstSettings,showBlocks} from '../lib/booking/form';
 
 type Status='pending'|'reported'|'confirmed'|'expired'|'declined'|'cancelled';
 type Booking={id:string;first_name:string;last_name:string;email:string;level:string;goal:string;starts_at:string;ends_at:string;status:Status;payment_due:string;price_cents:number;currency:string;clash:boolean;mail_error:string|null};
@@ -50,23 +51,14 @@ function Row({b,tz,busy,later,onDecide}:{b:Booking;tz:string;busy:boolean;later:
 const DAYS=[1,2,3,4,5,6,7];
 const dayName=(d:number)=>new Date(Date.UTC(2024,0,d)).toLocaleDateString(locale(),{weekday:'long',timeZone:'UTC'}); // 1 Jan 2024 = Monday
 const dateText=(d:string)=>new Date(d+'T00:00:00Z').toLocaleDateString(locale(),{day:'numeric',month:'short',timeZone:'UTC'});
-/** The times of one day as blocks: tap × to remove, "+" to add. */
-function Times({blocks,label,onChange}:{blocks:Block[];label:string;onChange:(b:Block[])=>void}){
- const [add,setAdd]=useState<Block|null>(null);const [bad,setBad]=useState(false);
- const put=()=>{const n=add&&add.s&&add.e?parseBlocks(showBlocks([...blocks,add])):null;if(!n){setBad(true);return}setBad(false);setAdd(null);onChange(n)};
- return <div className="wb-times">
-  {blocks.map(b=><span className="wb-time" key={b.s}>{b.s} – {b.e}<button type="button" aria-label={t('Verwijderen')+': '+label+' '+b.s} onClick={()=>onChange(blocks.filter(x=>x!==b))}><X size={14}/></button></span>)}
-  {!blocks.length&&!add&&<span className="muted small">{t('Gesloten')}</span>}
-  {add?<span className="wb-add"><input className="field" type="time" aria-label={t('Van')} autoFocus value={add.s} onChange={e=>setAdd({...add,s:e.target.value})}/> – <input className="field" type="time" aria-label={t('Tot')} value={add.e} onChange={e=>setAdd({...add,e:e.target.value})}/>
-    <button type="button" className="button small" onClick={put}>{t('Toevoegen')}</button><button type="button" className="iconbtn" aria-label={t('Annuleren')} onClick={()=>{setAdd(null);setBad(false)}}><X size={15}/></button></span>
-   :<button type="button" className="wb-plus" aria-label={t('Tijd toevoegen')+': '+label} title={t('Tijd toevoegen')} onClick={()=>setAdd({s:'',e:''})}><Plus size={15}/></button>}
-  {bad&&<small className="danger-text" role="alert">{t('Deze tijd klopt niet of valt over een andere tijd heen.')}</small>}
- </div>
-}
+type Avail={weekday:number;start_time:string;end_time:string;timezone:string};
 
 function Settings({initial,isNew,setup,waiting,onSaved,children}:{initial:BookingSettings;isNew:boolean;setup:Setup|null;waiting:number;onSaved:()=>void;children:React.ReactNode}){
  const [s,setS]=useState<BookingSettings>(()=>({...initial,payment_info:initial.payment_info===PAY_LATER?'':initial.payment_info}));const [price,setPrice]=useState(String(initial.price_cents/100).replace('.',','));
- const [dirty,setDirty]=useState(false);const [day,setDay]=useState({from:'',to:''});const [busy,setBusy]=useState(false);const [msg,setMsg]=useState('');const zones=timeZones();
+ const [dirty,setDirty]=useState(false);const [day,setDay]=useState({from:'',to:''});const [busy,setBusy]=useState(false);const [msg,setMsg]=useState('');
+ const [avail,setAvail]=useState<Avail[]|null>(null);const [edit,setEdit]=useState(false);
+ const loadAvail=useCallback(async()=>{const {data,error}=await supabase()!.from('teacher_availability').select('weekday,start_time,end_time,timezone').order('start_time');if(error)setMsg(t('Je beschikbaarheid laden is niet gelukt.'));else setAvail((data||[]) as Avail[])},[]);
+ useEffect(()=>{void loadAvail()},[loadAvail]);const tz=avail?.[0]?.timezone||s.timezone;
  const set=<K extends keyof BookingSettings>(k:K,v:BookingSettings[K])=>{setS(o=>({...o,[k]:v}));setDirty(true);setMsg('')};
  async function save(enabled=s.enabled){
   const cents=Math.round(parseFloat(price.replace(',','.'))*100);
@@ -90,8 +82,11 @@ function Settings({initial,isNew,setup,waiting,onSaved,children}:{initial:Bookin
    {setup.server&&s.require_calendar&&!setup.calendar&&<li>{t('Je Preply-agenda is niet gekoppeld of niet leesbaar. Daarom staan er geen tijden op je website.')}</li>}</ul></div>}
   {children}
   <section className="panel wb-form"><h2>{t('Wanneer geef je proeflessen?')}</h2>
-   <p className="muted small">{t('Lessen, Preply en geblokkeerde tijden gaan er vanzelf af.')} {s.buffer_minutes>0&&t('Voor en na elke proefles blijft {0} minuten vrij.',s.buffer_minutes)+' '}{t('Tijdzone')}: {s.timezone.replace(/_/g,' ')}</p>
-   <div className="wb-days">{DAYS.map(d=><div key={d} className={s.week.some(w=>w.d===d)?'':'off'}><strong>{dayName(d)}</strong><Times label={dayName(d)} blocks={s.week.filter(w=>w.d===d)} onChange={b=>set('week',[...s.week.filter(w=>w.d!==d),...b.map(x=>({d,s:x.s,e:x.e}))])}/></div>)}</div>
+   <p className="muted small">{t('Dit zijn dezelfde tijden als je beschikbaarheid in de agenda.')} {t('Lessen, Preply en geblokkeerde tijden gaan er vanzelf af.')} {s.buffer_minutes>0&&t('Voor en na elke proefles blijft {0} minuten vrij.',s.buffer_minutes)+' '}{t('Tijdzone')}: {tz.replace(/_/g,' ')}</p>
+   {!avail?<div className="loader small"/>:<div className="wb-days">{DAYS.map(d=>{const l=avail.filter(a=>a.weekday===d);return <div key={d} className={l.length?'':'off'}><strong>{dayName(d)}</strong>
+    <div className="wb-times">{l.map(a=><span className="wb-time fixed" key={a.start_time}>{a.start_time.slice(0,5)} – {a.end_time.slice(0,5)}</span>)}{!l.length&&<span className="muted small">{t('Gesloten')}</span>}</div></div>})}</div>}
+   <div className="row"><button type="button" className="button small secondary" onClick={()=>setEdit(true)}><Clock size={14}/> {t('Beschikbaarheid instellen')}</button></div>
+   {edit&&<AvailabilityForm onClose={()=>{setEdit(false);void loadAvail()}}/>}
    <h3>{t('Vrije dagen')}</h3>
    <div className="wb-times">{s.exceptions.map((x,i)=><span className="wb-time free" key={x.from+i}>{dateText(x.from)}{x.to!==x.from?' – '+dateText(x.to):''}{x.blocks.length?': '+showBlocks(x.blocks):''}<button type="button" aria-label={t('Verwijderen')+': '+dateText(x.from)} onClick={()=>set('exceptions',s.exceptions.filter((_,j)=>j!==i))}><X size={14}/></button></span>)}{!s.exceptions.length&&<span className="muted small">{t('Geen')}</span>}</div>
    <div className="wb-add"><input className="field" type="date" aria-label={t('Van')} value={day.from} onChange={e=>setDay({from:e.target.value,to:!day.to||day.to<e.target.value?e.target.value:day.to})}/> – <input className="field" type="date" aria-label={t('Tot en met')} value={day.to} min={day.from} onChange={e=>setDay({...day,to:e.target.value})}/>
@@ -104,7 +99,6 @@ function Settings({initial,isNew,setup,waiting,onSaved,children}:{initial:Bookin
     <div className="wb-grid">{num('pay_hours',t('Uren om te betalen'))}{num('pay_before_hours',t('Uiterlijk betaald, uren voor de les'))}{num('min_notice_hours',t('Minimaal vooraf boeken (uren)'))}{num('max_days',t('Maximaal vooruit (dagen)'))}{num('change_hours',t('Gratis wijzigen tot (uren vooraf)'))}{num('minutes',t('Lesduur (minuten)'))}{num('buffer_minutes',t('Pauze voor en na de les (minuten)'))}{num('step_minutes',t('Starttijd elke … minuten'))}
      <label className="stack"><span className="label">{t('Valuta')}</span><input className="field" maxLength={3} value={s.currency} onChange={e=>set('currency',e.target.value.toUpperCase())}/></label>
      <label className="stack"><span className="label">{t('E-mailadres voor meldingen')}</span><input className="field" type="email" value={s.notify_email||''} placeholder={t('Je eigen account')} onChange={e=>set('notify_email',e.target.value)}/></label>
-     <label className="stack"><span className="label">{t('Tijdzone van deze tijden')}</span><Sel className="field" value={s.timezone} onChange={e=>set('timezone',e.target.value)}>{(zones.includes(s.timezone)?zones:[s.timezone,...zones]).map(z=><option key={z} value={z}>{z.replace(/_/g,' ')}</option>)}</Sel></label>
      <label className="stack"><span className="label">{t('Naam in het webadres')}</span><input className="field" value={s.slug} maxLength={40} onChange={e=>set('slug',e.target.value.toLowerCase())}/></label></div>
     <small className="muted">{t('Deze naam koppelt je website aan jouw agenda. Verander hem daarna niet meer.')}</small>
     <label className="row small"><input type="checkbox" checked={s.require_calendar} onChange={e=>set('require_calendar',e.target.checked)}/> {t('Toon geen tijden als mijn Preply-agenda niet gekoppeld is (aanbevolen)')}</label>

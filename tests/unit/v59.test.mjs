@@ -31,6 +31,6 @@ test('simple per role: max two main buttons, filters only with several roles, ad
   assert.match(a, /:isLearner&&<button className="button" onClick=\{\(\)=>setBooking\(true\)\}>/, 'a learner: one clear "Les boeken" button');
   assert.match(a, /<AgendaFold states=[\s\S]*<div className="agenda-more"><h4>\{t\('Meer opties'\)\}<\/h4>/, 'v231: time zone and cancelled lessons are in the fold');
   assert.ok(a.indexOf('<GoogleCalendarPanel') < a.indexOf('className="agenda-more"'), 'v124/v231: the connections come first; the closed line says how they are doing');
-  assert.match(a, /t\('Mijn wekelijkse beschikbaarheid'\)/);
+  assert.match(read('components/Availability.tsx'), /t\('Mijn wekelijkse beschikbaarheid'\)/, 'v247: the availability has its own file, shared with the trial lessons');
   assert.match(a, /rpc\('book_lesson',\{p_student:sid,p_start:pick,p_minutes:minutes,p_weeks:weekly\?weeks:1\}\)/);
 });
