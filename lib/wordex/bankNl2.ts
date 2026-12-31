@@ -18,9 +18,9 @@ export const ORDER_2 = `12001|inv|A1|Vandaag|ik|soep|maken|maak ik soep|
 12014|sub|A2|Mijn zoon zegt dat|hij|de film;leuk|vinden|hij de film leuk vindt|
 12015|sub|A2|We eten buiten, als|de zon|vanavond|schijnen|de zon vanavond schijnt|~vanavond de zon schijnt
 12016|sub|A2|Ik koop een nieuwe telefoon, omdat|mijn oude telefoon|niet meer|werken|mijn oude telefoon niet meer werkt|
-12017|sub|A2|Ik weet dat|je|van muziek|houden|je van muziek houdt|~je houdt van muziek
+12017|sub|A2|Ik weet dat|mijn man|van muziek|houden|mijn man van muziek houdt|
 12018|sub|A2|Ik lach altijd, als|mijn vader|een grap|vertellen|mijn vader een grap vertelt|
-12019|sub|B1|Ik neem de trap, hoewel|de lift|vandaag;gewoon|werken|de lift vandaag gewoon werkt|de lift gewoon werkt vandaag;~vandaag de lift gewoon werkt
+12019|sub|B1|Ik neem de trap, hoewel|de lift|vandaag;gewoon|werken|de lift vandaag gewoon werkt|~de lift gewoon werkt vandaag;~vandaag de lift gewoon werkt
 12020|sub|B1|De docent praat langzaam, zodat|iedereen|haar;goed|begrijpen|iedereen haar goed begrijpt|
 12021|sub|B1|Ik doe het hek dicht, voordat|de hond|de straat op|rennen|de hond de straat op rent|
 12022|sub|B1|Mijn zus maakt het eten, terwijl|haar man|de kinderen;in bad|doen|haar man de kinderen in bad doet|
@@ -54,7 +54,7 @@ export const MORE_2 = `12025|comparison|A2|De groene jas is {duurder} dan de rod
 12049|reflexive|A2|Ik moet {me} haasten, de trein komt zo.|zich haasten
 12050|reflexive|A2|Mijn dochter verheugt {zich} op haar verjaardag.|zich verheugen
 12051|reflexive|A2|We hebben {ons} vergist in het adres.|zich vergissen
-12052|reflexive|A2|Voel je {je} vandaag beter?|zich voelen
+12052|reflexive|A2|Waarom haast jij {je} altijd zo?|zich haasten
 12053|reflexive|A2|Mijn ouders voelen {zich} hier thuis.|zich voelen
 12054|reflexive|B1|Ik bemoei {me} niet met die ruzie.|zich bemoeien
 12055|reflexive|B1|De chauffeur kon {zich} niets van het ongeluk herinneren.|zich herinneren
@@ -115,10 +115,10 @@ export const MORE_2 = `12025|comparison|A2|De groene jas is {duurder} dan de rod
 12110|pluperfect|B1|Voor die dag {was} ik nog nooit in Amsterdam geweest.
 12111|pluperfect|B1|Toen de gasten kwamen, {hadden} we het eten al gemaakt.
 12112|pluperfect|B1|De straat was nat, omdat het {had} geregend.
-12113|passive|B1|De kamers {worden} elke ochtend schoongemaakt.|nu
+12113|passive|B1|De kamer {wordt} elke ochtend schoongemaakt.|nu
 12114|passive|B1|De vergadering {wordt} volgende week gehouden.|nu
 12115|passive|B1|Deze kaas {wordt} in Nederland gemaakt.|nu
-12116|passive|B1|Morgen {worden} de nieuwe stoelen gebracht.|nu
+12116|passive|B1|Morgen {wordt} de nieuwe bank gebracht.|nu
 12117|passive|B1|De dief {werd} gisteren door de politie gepakt.|toen
 12118|passive|B1|Vorige maand {werden} alle leerlingen getest.|toen
 12119|passive|B1|Vroeger {werden} brieven met de hand geschreven.|toen
@@ -270,10 +270,10 @@ export const REST_2 = `12129|personal|A1|{jij} bent mijn beste vriend.|jij;ik
 12264|doubleinf|B1|We {}.|hebben;een uur;moeten;wachten
 12265|indefinite|B1|Ik heb honger, maar er is {niets} in de koelkast.|niets;iets;alles
 12266|indefinite|B1|Er belde vandaag {niemand}. Het was heel rustig.|niemand;iedereen
-12267|indefinite|B1|Kijk, er loopt {iemand} in de tuin!|iemand;niemand
+12267|indefinite|B1|Kijk, er loopt {iemand} in de tuin.|iemand;niemand
 12268|indefinite|B1|Het is overal vol. Ik kan {nergens} parkeren.|nergens;ergens
 12269|indefinite|B1|{alle} winkels zijn vandaag dicht.|alle;alles|1
-12270|indefinite|B1|Bedankt voor {alles}!|alle;alles|1
+12270|indefinite|B1|Bedankt voor {alles}.|alle;alles|1
 12271|indefinite|B1|{elk} huis in deze straat heeft een tuin.|elk;elke|1
 12272|indefinite|B1|Mijn oma belt me {elke} avond.|elk;elke|1
 12273|signal|B1|Mijn auto is kapot. {Daarom} neem ik de trein.|Daarom;Toch;Anders
@@ -300,7 +300,7 @@ export const REST_2 = `12129|personal|A1|{jij} bent mijn beste vriend.|jij;ik
 12294|passiveperf|B1|Mijn ouders {zijn} niet uitgenodigd.|zijn;hebben
 12295|passiveperf|B1|Deze taart is {door} mijn dochter gemaakt.|door;bij
 12296|passiveperf|B1|De rekening {is} nog niet betaald.|is;heeft
-12297|passiveperf|B2|De straat is vorige week {afgesloten}.|afgesloten;afsluiten
+12297|passiveperf|B2|De straat is vorige week {afgesloten}.|afgesloten;afsluiten;afsluit
 12298|reduced|B2|{om} geld te besparen, sluit de bibliotheek op zondag.|om;zonder;na
 12299|reduced|B2|Ze vertrok {zonder} afscheid te nemen, en dat vond iedereen vreemd.|zonder;door;na
 12300|reduced|B2|{door} elke dag te oefenen, leerde hij de taal snel.|door;na;in plaats van

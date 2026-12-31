@@ -61,7 +61,7 @@ export function LinePractice({studentId, lang, level, points}: {studentId: strin
       <button type="button" className="button ln-mix" onClick={() => setPlay({kind: 'mix', n: 0})}><Shuffle size={18} aria-hidden/> {t('Alles door elkaar oefenen')}</button>
       <h3 className="gt-h">{t('Of kies een spelvorm')}</h3>
       <div className="ln-kinds">{kinds.map(k => { const K = KIND[k]; return <button key={k} type="button" className={'ln-kind lk-' + k} onClick={() => setPlay({kind: k, n: 0})}><span className="gt-ic" aria-hidden><K.icon size={22}/></span><span><b>{t(K.title)}</b><small>{t(K.sub)}</small></span></button>; })}</div>
-      <div className="ln-foot"><ExplainLangSelect value={ex} onChange={setEx}/></div>
+      <div className="ln-foot">{studentId && <Link className="linklike" href={'/oefenen?student=' + encodeURIComponent(studentId) + '&onderwerp=' + encodeURIComponent(one.title) + '&ai=1'}>{t('Zelf oefeningen laten maken')}</Link>}<ExplainLangSelect value={ex} onChange={setEx}/></div>
     </section>; }
   const next = nextPoint(lang, level, stats);
   return <section className="card ln-list">
@@ -95,7 +95,7 @@ function LineRound({topic, level, kind, past, voice, lang, ex, studentId, onAnsw
   if (!list.length) return <section className="card"><p>{t('Voor deze spelvorm zijn er nog geen zinnen.')}</p><button type="button" className="button" onClick={onQuit}>{t('Terug')}</button></section>;
   if (over) { const wrong = done.filter(d => !d.ok);
     return <section className="card ln-end" role="status"><span className="ln-cup" aria-hidden><Trophy size={30}/></span><h2>{t('{0} van {1} goed', score, done.length)}</h2><p className="muted">{t(title)}</p>
-      {wrong.length > 0 && <div className="ln-again"><h3>{t('Deze komen terug')}</h3><ul>{wrong.map((d, n) => <li key={n}>{filled(d.q.e.sentence, d.q.e.answers[0])}</li>)}</ul></div>}
+      {wrong.length > 0 && <div className="ln-again"><h3>{t('Deze komen terug')}</h3><ul>{wrong.slice(0, 8).map((d, n) => <li key={n}>{filled(d.q.e.sentence, d.q.e.answers[0])}</li>)}</ul></div>}
       <div className="row wrap ln-btns"><button type="button" className="button" autoFocus onClick={() => onAgain(kind)}>{t('Nog een ronde')} <ArrowRight size={16} aria-hidden/></button><button type="button" className="button secondary" onClick={onQuit}>{t('Andere spelvorm')}</button></div></section>; }
   const q = list[i], K = KIND[q.kind];
   return <section className="card ln-play"><div className="game">
