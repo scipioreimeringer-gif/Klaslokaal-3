@@ -2,21 +2,20 @@
 // v238: the opening screen (wens eigenaar). The iPhone shows the same logo in the same place while the app starts (LaunchScreen.storyboard),
 // so it is one picture: the logo stands there, the name comes up below it, and the first page appears when it is filled. Without it
 // opening went through four different screens. On the website only for somebody with a saved session, and no longer than loading takes.
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useState} from 'react';
 import {usePathname} from 'next/navigation';
 import {useAuth} from './Auth';
-import {nativeApp} from '../lib/native';
 import {PUBLIC_PATHS} from '../lib/legal/site';
 
-/** In the app at least this long, so that it does not flash by; after signing in at most PATIENCE for the figures on the first page. */
-const APP_MIN=1300,SEEN=900/* and this long after the page itself has started, so a slow start still shows the name */,PATIENCE=1500,FADE=380;
+/** v243 (wens eigenaar): never in the way. It goes as soon as it is known who is signed in; only when the figures of the first page are almost
+ *  there it waits for them, at most PATIENCE. No minimum time, in the app neither: that hid a page that was already there. */
+const PATIENCE=300,FADE=200;
 const SKIP=/^\/(klaslokaal|uitnodiging|koppelen|login)/;
 const busy=()=>!!document.querySelector('.page .loader,.page .sd-wait,.auth-wrap .loader');
 export function Splash(){
  const {loading}=useAuth();const path=usePathname()||'/';const [step,setStep]=useState<'on'|'out'|'off'>('on');
- const began=useRef(0);useEffect(()=>{began.current=performance.now()},[]);
- useEffect(()=>{if(loading||step!=='on')return;const until=nativeApp()?Math.max(APP_MIN,began.current+SEEN):0,from=performance.now();
-  const look=setInterval(()=>{const now=performance.now();if(now<until||(busy()&&now-from<PATIENCE))return;clearInterval(look);setStep('out')},60);return()=>clearInterval(look)},[loading,step]);
+ useEffect(()=>{if(loading||step!=='on')return;const from=performance.now();
+  const look=setInterval(()=>{if(busy()&&performance.now()-from<PATIENCE)return;clearInterval(look);setStep('out')},30);return()=>clearInterval(look)},[loading,step]);
  useEffect(()=>{if(step!=='out')return;const id=setTimeout(()=>setStep('off'),FADE);return()=>clearTimeout(id)},[step]);
  if(step==='off'||PUBLIC_PATHS.includes(path)||SKIP.test(path))return null;
  return <div className={'splash'+(step==='out'?' out':'')} aria-hidden="true"><div className="splash-logo">
