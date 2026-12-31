@@ -19,6 +19,7 @@ import {ERRORS, planSession, sessionItems, type OwnWord} from '../lib/wordex/ses
 import {readyTopics, topicTitle} from '../lib/wordex/topics';
 import type {Gloss} from '../lib/gloss';
 import {meaningIn} from '../lib/wordex/meanings';
+import {withSentence} from '../lib/wordex/example';
 import type {GameSets} from './Learning';
 import {WordPlayer, type Row} from './WordExercises';
 
@@ -38,7 +39,7 @@ export async function readSession(db: SupabaseClient, studentId: string, lang: s
 export async function startSession(o: {studentId: string; lang: string; perDay: number; day: string; /** v211: the language of the meanings */ ex: string; sets: GameSets; own: {id: string; translation: string}[]; fill?: ReturnType<typeof fillDay>}): Promise<RouteState | null> {
   const db = supabase()!, x = await readSession(db, o.studentId, o.lang, o.perDay, o.day, o.fill), meaning = new Map(o.own.map(w => [w.id, w.translation])), today = new Set(x.words.map(e => e.vocab_id));
   // new words are first met on a card; the other cards are words that are not asked in the next round
-  const fresh: Card[] = x.fresh.filter(w => w.translation).map(w => ({key: 'v:' + w.id, vocabId: w.id, term: w.term, meaning: meaning.get(w.id) || w.source === 'level' && meaningIn(o.lang, w.term, o.ex) || w.translation, example: w.example || undefined, pos: w.pos || undefined, source: 'own', state: 'new'}));
+  const fresh: Card[] = withSentence(x.fresh.filter(w => w.translation), o.lang).map(w => ({key: 'v:' + w.id, vocabId: w.id, term: w.term, meaning: meaning.get(w.id) || w.source === 'level' && meaningIn(o.lang, w.term, o.ex) || w.translation, example: w.example || undefined, pos: w.pos || undefined, source: 'own', state: 'new'}));
   const flash = [...fresh, ...o.sets.words.cards.filter(c => c.source === 'own' && !today.has(c.vocabId || ''))];
   if (!x.words.length && !x.grammar.length) return null;
   const route = planSession(o.day, {flash, words: x.words, grammar: x.grammar, match: o.sets.pairs.cards, errors: mistakeRound(o.sets.errors, ERRORS, x.grammar.flatMap(g => g.items.map(e => e.variant)))});

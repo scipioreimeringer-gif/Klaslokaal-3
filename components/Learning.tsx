@@ -200,7 +200,7 @@ export function useGameSets(studentId:string|null,lang:string,level:Lvl,seed:num
  const [sessions,setSessions]=useState<SessionRow[]>([]);const [due,setDue]=useState(0);const [failed,setFailed]=useState(false); // v232: a load that breaks off says so, instead of waiting for ever
  const load=useCallback(async()=>{setFailed(false);try{const db=supabase()!;
   // v218: a language without a built-in word list (English, …) plays with the checked words and sentences of its daily exercises
-  const g=lang==='nl'?null:await import('../lib/wordex/gameBank');if(g)addGrammar(lang,g.gameGrammar(lang)); // v253: Portuguese too
+  const [g,{withSentence}]=await Promise.all([lang==='nl'?null:import('../lib/wordex/gameBank'),import('../lib/wordex/example')]);if(g)addGrammar(lang,g.gameGrammar(lang)); // v253: Portuguese too
   setBank(hasBank(lang)?bankIn(lang,await loadBank(lang),ex,level):g!.gameWords(lang,ex))
   if(!studentId){setOwn([]);setErrs([]);setSessions([]);return}
   // v232: everything at the same time, not one after the other
@@ -214,7 +214,7 @@ export function useGameSets(studentId:string|null,lang:string,level:Lvl,seed:num
    .filter(e=>!mistakeRests(st.get(e.key))).map(e=>({...e,streak:st.get(e.key)?.streak,later:(st.get(e.key)?.streak||0)>0&&new Date(st.get(e.key)!.due_at).getTime()>Date.now()})));
   setFocusKeys(fk.focus); // v68: learning-line topics in development / recent lesson topics first
   // v209: the words last: the sets are made (and today's route is planned) as soon as they are there, so the mistakes must be known by then
-  setOwn(practiceOrder(shown).map(i=>({...i,grammar:(i as {grammar?:unknown}).grammar as never}))); // v106: + spaced-repetition fields for the shared word selector
+  setOwn(withSentence(practiceOrder(shown),lang)/* v259: only sentences made for the word */.map(i=>({...i,grammar:(i as {grammar?:unknown}).grammar as never}))); // v106: + spaced-repetition fields for the shared word selector
   const p=await db.from('practice_sessions').select('kind,score,total,created_at,details').eq('student_id',studentId).in('kind',GAME_KINDS).order('created_at',{ascending:false}).limit(300);
   setSessions(p.error?[]:(p.data||[]) as SessionRow[])}catch(e){console.warn('game sets',e);setFailed(true)}},[studentId,lang,ex,level]);
  useEffect(()=>{setOwn(null);void load()},[load]);

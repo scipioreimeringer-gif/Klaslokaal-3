@@ -919,6 +919,13 @@ Wens eigenaar: meldingen voor een les die eraan komt, om een les te plannen en v
 - Na het nakijken staat het antwoord in de zin, ook bij deze vragen.
 - Geen SQL. Test: `tests/unit/v258.test.mjs` en in de browser met een nagemaakte leerling, in zes talen. Niet getest: echte AI-vragen. De iPhone-app heeft een nieuwe build nodig.
 
+## v259 — Een woord alleen in een zin die ervoor gemaakt is (wens eigenaar 31 december 2026)
+
+- Aanleiding: "Como se chama ___?" met als antwoord "feedback". De voorbeeldzin bij een woord is vaak gewoon wat er in de les gezegd werd, of de regel eronder op het canvas. "Zinnen aanvullen" en de dagelijkse vragen haalden het woord daaruit.
+- `lib/wordex/example.ts` kiest nu de zin, in alle zes talen: eerst de nagelezen zin van de dagelijkse oefeningen als het woord daarin staat, anders de voorbeeldzin bij een woord dat de docent of leerling zelf heeft toegevoegd, als die helpt. Een vraag over een woord (hoe heet, wat betekent) of een te korte zin telt niet.
+- Is er geen goede zin, dan komt het woord alleen terug op flashcards, in het vertaalspel, de quiz en bij koppelen; de plek in "Zinnen aanvullen" gaat naar een nagelezen zin. Ook op de achterkant van een oefenkaart staat dan geen losse leszin meer.
+- `buildDaily` en `sentenceSet` lezen `example` niet meer om een vraag te maken, alleen `gap`. In de woordenlijst zelf verandert niets. Geen SQL, geen AI. Test: `tests/unit/v259.test.mjs`.
+
 ## v261 — Zien hoe goed de verbinding van de leerling is (wens eigenaar 31 december 2026)
 
 - De docent gaat in het klaslokaal met de muis over het beeld van de leerling (telefoon of tablet: tikken, na 8 seconden weer weg) en ziet linksonder: goede, matige of slechte verbinding, of "Verbinding valt weg", met de vertraging en hoeveel er niet aankomt. De leerling ziet dit niet.
