@@ -702,4 +702,12 @@ window.KLAS_I18N = {
 "Leerlingen laden...":["Loading students...", "Carregando alunos...", "Cargando alumnos...", "Chargement des élèves...", "Schüler werden geladen..."],
 "De leerlingen konden niet laden.":["The students could not be loaded.", "Não foi possível carregar os alunos.", "No se pudieron cargar los alumnos.", "Impossible de charger les élèves.", "Die Schüler konnten nicht geladen werden."],
 "Geen leerling gevonden":["No student found", "Nenhum aluno encontrado", "No se encontró ningún alumno", "Aucun élève trouvé", "Kein Schüler gefunden"],
-"Dit is je testlokaal. Kies linksboven een leerling voor een les.":["This is your test classroom. Choose a student at the top left for a lesson.", "Esta é a sua sala de teste. Escolha um aluno no canto superior esquerdo para uma aula.", "Esta es tu aula de prueba. Elige un alumno arriba a la izquierda para una clase.", "Ceci est votre salle de test. Choisissez un élève en haut à gauche pour un cours.", "Das ist dein Testraum. Wähle oben links einen Schüler für eine Stunde."]};
+"Dit is je testlokaal. Kies linksboven een leerling voor een les.":["This is your test classroom. Choose a student at the top left for a lesson.", "Esta é a sua sala de teste. Escolha um aluno no canto superior esquerdo para uma aula.", "Esta es tu aula de prueba. Elige un alumno arriba a la izquierda para una clase.", "Ceci est votre salle de test. Choisissez un élève en haut à gauche pour un cours.", "Das ist dein Testraum. Wähle oben links einen Schüler für eine Stunde."],
+"Effecten":["Effects", "Efeitos", "Efectos", "Effets", "Effekte"],
+"Favorieten":["Favourites", "Favoritos", "Favoritos", "Favoris", "Favoriten"],
+"Juichen":["Cheer", "Comemorar", "Celebrar", "Fêter", "Jubeln"],
+"Grappig":["Funny", "Engraçado", "Divertido", "Drôle", "Lustig"],
+"Taal van de effecten":["Language of the effects", "Idioma dos efeitos", "Idioma de los efectos", "Langue des effets", "Sprache der Effekte"],
+"Geluid staat aan. Klik om uit te zetten.":["Sound is on. Click to turn it off.", "O som está ligado. Clique para desligar.", "El sonido está activado. Haz clic para apagarlo.", "Le son est activé. Cliquez pour le couper.", "Ton ist an. Klicken zum Ausschalten."],
+"Geluid staat uit. Klik om aan te zetten.":["Sound is off. Click to turn it on.", "O som está desligado. Clique para ligar.", "El sonido está apagado. Haz clic para activarlo.", "Le son est coupé. Cliquez pour l’activer.", "Ton ist aus. Klicken zum Einschalten."],
+"(het confettibudget was op)":["(the confetti budget ran out)", "(a verba do confete acabou)", "(se acabó el presupuesto de confeti)", "(le budget confettis est épuisé)", "(das Konfettibudget war alle)"]};

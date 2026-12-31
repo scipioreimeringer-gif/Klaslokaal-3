@@ -834,3 +834,13 @@ Wens eigenaar: meldingen voor een les die eraan komt, om een les te plannen en v
 - Linksboven in elk klaslokaal is de naam een knop met de lijst van leerlingen: testlokaal bovenaan, dan wie het eerst les heeft. Vanaf 8 leerlingen met een zoekveld. Wie al in de les was, gaat meteen mee naar het andere lokaal; een camera of microfoon die uit stond, blijft uit. Is er een leerling verbonden, dan vraagt het klaslokaal eerst of je wilt wisselen.
 - De balk onderaan bestaat uit drie witte blokken met gekleurde iconen. Alleen opmaak (blok v250 in `public/legacy/index.html`); het kleine telefoonscherm van de leerling (`body.sp`) is niet veranderd. Op smallere schermen vallen de woorden bij de iconen weg.
 - Geen SQL en geen AI. Test: `tests/unit/v250.test.mjs`, `tests/db/bridge.test.mjs`, en docent en leerling in twee browservensters met nagemaakte camera's. De iPhone-app heeft een nieuwe build nodig.
+
+## v251 — Effecten in het klaslokaal mooier, met eigen geluid per taal (wens eigenaar 31 december 2026)
+
+- Elk effect heeft nu geluid. Dat bestaat uit het effect zelf (krekels, applaus, vuurwerk), een stem die de tekst in de **lestaal** zegt, en bij de feestelijke effecten een kort muziekje van die taal: draaiorgel (nl), samba (pt), fanfare (en), flamenco (es), accordeon (fr), polka (de).
+- De teksten staan in de lestaal, ook bij bewaarde favorieten. Is de taal van het scherm anders, dan staat de betekenis er klein onder. Een eigen tekst van de docent blijft zoals getypt en krijgt wel het geluid, geen stem.
+- Het venster is nieuw: op de telefoon over de hele breedte, op de laptop in twee kolommen, alles met tekst eronder. Bovenaan kies je de taal van de effecten (standaard die van de leerling) en zet je het geluid voor jullie allebei aan of uit (`snd` in `klas-react-t`).
+- Vier nieuwe effecten: haan, eend, tromgeroffel en trombone ("Jammer!"). Applaus en langzaam applaus zijn nu verschillend.
+- De donkere plaat achter een effect is een zachte schaduw geworden die niet meer afgesneden wordt aan de rand van het scherm.
+- Code: blok v251 in `public/legacy/index.html`, met kleine haakjes in v77 en v81. Het bericht heeft `l` (lestaal) en `s` (geluid) erbij. Geluid gaat alleen naar de luidspreker (eigen AudioContext), niet in de microfoon of de opname.
+- Geluiden: `public/legacy/sfx/` (2 MB, geladen per taal), gemaakt met `scripts/effect-sounds/`. Geen betaalde dienst. Geen SQL, geen AI. Test: `tests/unit/v251.test.mjs`. De iPhone-app heeft een nieuwe build nodig.
