@@ -846,3 +846,10 @@ Wens eigenaar: meldingen voor een les die eraan komt, om een les te plannen en v
 - Geluiden: `public/legacy/sfx/` (2 MB, geladen per taal), gemaakt met `scripts/effect-sounds/`. Geen betaalde dienst. Geen SQL, geen AI. Test: `tests/unit/v251.test.mjs`. De iPhone-app heeft een nieuwe build nodig.
 - Ook in deze versie: `tests/db/v45.test.mjs` gebruikt datums in 2099. Met vaste datums in december 2026 faalde de test vanaf 31 december vanzelf.
 - Nog te doen na het live zetten: een keer proberen in een echte les met twee mensen en op een echte iPhone (met de stille stand aan en uit).
+
+## v252 — De docent ziet welke woorden met de spelletjes zijn geoefend (wens eigenaar 31 december 2026)
+
+- Bij "Wat … heeft gemaakt" stond bij Flashcards en andere spelletjes alleen de score. Nu staan de woorden erbij met hun betekenis, en of ze goed gingen of "Nog oefenen". Wat misging staat bovenaan. Eerst acht, met "Alles tonen" de rest. Ook bij de spelletjes na de dagelijkse oefeningen.
+- Een ronde bewaart zijn woorden nu zelf (`details.words` in `practice_sessions`), ook woorden uit de oefenbank.
+- Oudere rondes: de eigen woorden worden teruggelezen uit `practice_attempts` (zelfde spel, tijdens die ronde). Woorden uit de oefenbank zijn toen niet bewaard; dat staat erbij.
+- Code: `lib/gameWords.ts`, `components/GameWords.tsx`. Geen SQL, geen AI. Test: `tests/unit/v252.test.mjs`. De iPhone-app heeft een nieuwe build nodig, ook om de nieuwe rondes van leerlingen in de app te bewaren.

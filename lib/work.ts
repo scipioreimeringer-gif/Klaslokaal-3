@@ -3,6 +3,7 @@
 //   self     = chosen or made by the student · unknown = older games that never stored who started them: never guessed
 import {firstAnswers, type AttemptRow} from './practiceResults.ts';
 import {sessionDay} from './dailyDone.ts';
+import type {PlayedWord} from './gameWords.ts';
 
 export type WorkKind = 'daily' | 'homework' | 'self' | 'unknown';
 export type WorkStatus = 'concept' | 'sent' | 'busy' | 'done';
@@ -11,7 +12,7 @@ export const GAME_LABEL: Record<string, string> = {flashcards: 'Flashcards', qui
 
 export type Verdict = 'correct' | 'accent' | 'near' | 'wrong' | null;
 export type SItem = {prompt?: string; given?: string; answer?: string; topic?: string | null; result?: string | null; auto?: string | null; /** the right spelling of an almost right answer */ spelling?: string};
-export type Session = {id: string; kind: string; score: number; total: number; created_at: string; assignment_id: string | null; details: {day?: string; by?: string; title?: string; items?: SItem[]} | null};
+export type Session = {id: string; kind: string; score: number; total: number; created_at: string; assignment_id: string | null; /** v252 */ duration_seconds?: number | null; details: {day?: string; by?: string; title?: string; items?: SItem[]; /** v252: what was on the cards of a game */ words?: PlayedWord[]} | null};
 export type Assignment = {id: string; student_id: string; title: string; instructions: string; published_at: string | null; created_at: string; origin?: string | null; due_at?: string | null; exercises?: {title?: string; sections?: {topic?: string | null; instruction?: string; /** v243: the text the questions are about */ passage?: string}[]; items?: unknown[]} | null};
 export type Submission = {id: string; assignment_id: string; answer: string; submitted_at: string; file_path: string | null; file_name: string | null; teacher_feedback: string | null; feedback_published_at: string | null};
 
@@ -34,8 +35,8 @@ export function workTitle(title: string | null | undefined, sections?: {topic?: 
 }
 
 /* ------------------------------------------------------------------ the list */
-export type Day = {day: string; score: number; total: number; at: string; games: {kind: string; score: number; total: number}[]};
-export type Row = {key: string; kind: WorkKind; title: string; at: string; score: number; total: number; status: WorkStatus; assignment?: Assignment; submission?: Submission; session?: Session; days?: Day[]; week?: string; rounds?: number; game?: string};
+export type Day = {day: string; score: number; total: number; at: string; games: {kind: string; score: number; total: number}[]; /** v252 */ plays: Session[]};
+export type Row = {key: string; kind: WorkKind; title: string; at: string; score: number; total: number; status: WorkStatus; assignment?: Assignment; submission?: Submission; session?: Session; days?: Day[]; week?: string; rounds?: number; game?: string; /** v252: the rounds themselves */ plays?: Session[]};
 const local = (d: Date) => d.toLocaleDateString('en-CA');
 /** Monday of the week of a calendar day. */
 export function weekOf(day: string): string { const d = new Date(day + 'T12:00:00'); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return local(d); }
@@ -54,14 +55,14 @@ export function workRows(i: {assignments: Assignment[]; submissions: Submission[
     const k = kindOf(s), day = sessionDay(s);
     if (k === 'homework') continue;
     if (k === 'daily') {
-      const w = weekOf(day), m = weeks.get(w) || new Map<string, Day>(); weeks.set(w, m); const d = m.get(day) || {day, score: 0, total: 0, at: '', games: []}; m.set(day, d);
-      if (s.kind === 'daily') { if (!d.at) Object.assign(d, {score: s.score, total: s.total, at: s.created_at}); } else d.games.push({kind: s.kind, score: s.score, total: s.total});
+      const w = weekOf(day), m = weeks.get(w) || new Map<string, Day>(); weeks.set(w, m); const d = m.get(day) || {day, score: 0, total: 0, at: '', games: [], plays: []}; m.set(day, d);
+      if (s.kind === 'daily') { if (!d.at) Object.assign(d, {score: s.score, total: s.total, at: s.created_at}); } else { d.games.push({kind: s.kind, score: s.score, total: s.total}); d.plays.push(s); }
     } else if (s.kind === 'exercise') out.push({key: 'self:' + s.id, kind: 'self', title: workTitle(s.details?.title, null, 'Eigen oefening'), at: s.created_at, score: s.score, total: s.total, status: 'done', session: s});
     else {
       // rounds of one game on one day are one line; games without a known starter are one line per week
       const map = k === 'self' ? games : old, key = k === 'self' ? 'self:' + s.kind + ':' + day : 'unknown:' + weekOf(day);
       const r = map.get(key) || {key, kind: k, title: k === 'self' ? GAME_LABEL[s.kind] || s.kind : 'Spelletjes', at: '', score: 0, total: 0, status: 'done' as const, rounds: 0, ...(k === 'self' ? {game: s.kind} : {week: weekOf(day)})};
-      map.set(key, {...r, at: s.created_at, score: r.score + s.score, total: r.total + s.total, rounds: r.rounds! + 1});
+      map.set(key, {...r, at: s.created_at, score: r.score + s.score, total: r.total + s.total, rounds: r.rounds! + 1, plays: [...(r.plays || []), s]});
     }
   }
   out.push(...games.values(), ...old.values());
