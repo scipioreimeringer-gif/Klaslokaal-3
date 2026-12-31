@@ -835,6 +835,18 @@ Wens eigenaar: meldingen voor een les die eraan komt, om een les te plannen en v
 - De balk onderaan bestaat uit drie witte blokken met gekleurde iconen. Alleen opmaak (blok v250 in `public/legacy/index.html`); het kleine telefoonscherm van de leerling (`body.sp`) is niet veranderd. Op smallere schermen vallen de woorden bij de iconen weg.
 - Geen SQL en geen AI. Test: `tests/unit/v250.test.mjs`, `tests/db/bridge.test.mjs`, en docent en leerling in twee browservensters met nagemaakte camera's. De iPhone-app heeft een nieuwe build nodig.
 
+## v251 — Effecten in het klaslokaal mooier, met eigen geluid per taal (wens eigenaar 31 december 2026)
+
+- Elk effect heeft nu geluid. Dat bestaat uit het effect zelf (krekels, applaus, vuurwerk), een stem die de tekst in de **lestaal** zegt, en bij de feestelijke effecten een kort muziekje van die taal: draaiorgel (nl), samba (pt), fanfare (en), flamenco (es), accordeon (fr), polka (de).
+- De teksten staan in de lestaal, ook bij bewaarde favorieten. Is de taal van het scherm anders, dan staat de betekenis er klein onder. Een eigen tekst van de docent blijft zoals getypt en krijgt wel het geluid, geen stem.
+- Het venster is nieuw: op de telefoon over de hele breedte, op de laptop in twee kolommen, alles met tekst eronder. Bovenaan kies je de taal van de effecten (standaard die van de leerling) en zet je het geluid voor jullie allebei aan of uit (`snd` in `klas-react-t`).
+- Vier nieuwe effecten: haan, eend, tromgeroffel en trombone ("Jammer!"). Applaus en langzaam applaus zijn nu verschillend.
+- De donkere plaat achter een effect is een zachte schaduw geworden die niet meer afgesneden wordt aan de rand van het scherm.
+- Code: blok v251 in `public/legacy/index.html`, met kleine haakjes in v77 en v81. Het bericht heeft `l` (lestaal) en `s` (geluid) erbij. Geluid gaat alleen naar de luidspreker (eigen AudioContext), niet in de microfoon of de opname.
+- Geluiden: `public/legacy/sfx/` (2 MB, geladen per taal), gemaakt met `scripts/effect-sounds/`. Geen betaalde dienst. Geen SQL, geen AI. Test: `tests/unit/v251.test.mjs`. De iPhone-app heeft een nieuwe build nodig.
+- Ook in deze versie: `tests/db/v45.test.mjs` gebruikt datums in 2099. Met vaste datums in december 2026 faalde de test vanaf 31 december vanzelf.
+- Nog te doen na het live zetten: een keer proberen in een echte les met twee mensen en op een echte iPhone (met de stille stand aan en uit).
+
 ## v252 — De docent ziet welke woorden met de spelletjes zijn geoefend (wens eigenaar 31 december 2026)
 
 - Bij "Wat … heeft gemaakt" stond bij Flashcards en andere spelletjes alleen de score. Nu staan de woorden erbij met hun betekenis, en of ze goed gingen of "Nog oefenen". Wat misging staat bovenaan. Eerst acht, met "Alles tonen" de rest. Ook bij de spelletjes na de dagelijkse oefeningen.
