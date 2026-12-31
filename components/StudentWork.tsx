@@ -12,6 +12,8 @@ import {Answers, dayText, dueText, GoneNotice, KindChip, kindText, linesOf, Scor
 import {useSeen, type Seen} from './useNotes';
 import {DueDate, dueStamp, dueValue, HomeworkEditor, NewHomework} from './HomeworkEditor';
 import {FeedbackForm, HomeworkFile} from './HomeworkFeedback';
+import {GameWords} from './GameWords';
+import {WORD_GAMES} from '../lib/gameWords';
 import {TopicAdvice} from './TopicAdvice';
 
 type Filter = 'all' | 'daily' | 'homework' | 'self';
@@ -35,7 +37,7 @@ function DayAnswers({studentId, day, onChanged}: {studentId: string; day: string
 function Days({studentId, days, open, onChanged}: {studentId: string; days: Day[]; open?: string; onChanged: () => void}) {
   const [day, setDay] = useState(open || ''); useEffect(() => { if (open) setDay(open); }, [open]);
   return <ul className="wk-days">{days.map(d => <li key={d.day}><button type="button" aria-expanded={day === d.day} onClick={() => setDay(day === d.day ? '' : d.day)}><span>{dayText(d.day, {weekday: 'long', day: 'numeric', month: 'long'})}</span><Score score={d.score} total={d.total}/><ChevronDown size={16} aria-hidden/></button>
-    {day === d.day && <div className="wk-body"><DayAnswers studentId={studentId} day={d.day} onChanged={onChanged}/>{d.games.length > 0 && <p className="muted small">{t('Daarna geoefend:')} {d.games.map(g => t(GAME_LABEL[g.kind] || g.kind) + ' ' + g.score + '/' + g.total).join(' · ')}</p>}</div>}</li>)}</ul>;
+    {day === d.day && <div className="wk-body"><DayAnswers studentId={studentId} day={d.day} onChanged={onChanged}/>{d.games.length > 0 && <p className="muted small">{t('Daarna geoefend:')} {d.games.map(g => t(GAME_LABEL[g.kind] || g.kind) + ' ' + g.score + '/' + g.total).join(' · ')}</p>}{d.plays.length > 0 && <GameWords studentId={studentId} plays={d.plays.filter(s => WORD_GAMES.includes(s.kind))}/>}</div>}</li>)}</ul>;
 }
 
 /** v175: which notification belongs to the row that is open (the days of a week each have their own). */
@@ -56,8 +58,8 @@ function WorkRow({r, studentId, lang, name, open, day, onToggle, reload, onMsg}:
       <span className="wk-end">{r.status === 'done' ? r.total > 0 ? <Score score={r.score} total={r.total}/> : <span className="wk-st s-done">{t(STATUS_LABEL.done)}</span> : <span className={'wk-st s-' + r.status}>{t(STATUS_LABEL[r.status])}</span>}<ChevronDown size={18} aria-hidden/></span></button>
     {open && <div className="wk-body">
       {r.kind === 'daily' ? <Days studentId={studentId} days={r.days!} open={day} onChanged={() => void reload()}/>
-        : r.kind === 'unknown' ? <p className="muted small">{t('Van deze oudere spelletjes is niet bewaard of ze bij de dagelijkse oefeningen hoorden of zelf gekozen waren.')}</p>
-        : r.game ? <p className="muted small">{t('{0} rondes. Van spelletjes worden geen losse antwoorden getoond.', r.rounds!)}</p>
+        : r.kind === 'unknown' ? <><p className="muted small">{t('Van deze oudere spelletjes is niet bewaard of ze bij de dagelijkse oefeningen hoorden of zelf gekozen waren.')}</p><GameWords studentId={studentId} plays={r.plays!}/></>
+        : r.game ? <>{r.rounds! > 1 && <p className="muted small">{t('{0} rondes', r.rounds!)}</p>}<GameWords studentId={studentId} plays={r.plays!}/></>
         : r.status === 'concept' ? <HomeworkEditor key={a!.id} studentId={studentId} name={name} concept={a!} lang={lang} onDone={m => { onMsg(m); void reload(); }}/>
         : <>
           {a && r.status !== 'done' && <><DueDate key={a.due_at || ''} value={dueValue(a.due_at)} onChange={v => { if (v && v < '2000') return; void supabase()!.from('assignments').update({due_at: dueStamp(v)}).eq('id', a.id).then(({error}) => { onMsg(error ? t('Opslaan is niet gelukt. Probeer het opnieuw.') : v ? t('Inleverdatum opgeslagen.') : t('Inleverdatum verwijderd.')); void reload(); }); }}/>

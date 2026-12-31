@@ -3268,3 +3268,8 @@ html:is(.in-app,.has-session) :is(.auth-wrap:has(>.loader),.lp-wait){background:
 .pull.on{visibility:visible}.pull.back{transition:transform .22s ease-out,opacity .22s ease-out,visibility 0s .22s}
 .pull.busy{opacity:1;visibility:visible;transform:translateY(12px);transition:transform .18s ease-out}
 @media(prefers-reduced-motion:reduce){.pull{transition:none!important}}
+/* v252: the words of a game round, for the teacher */
+.gw{display:grid;gap:10px;justify-items:start}.gw>p{margin:0}
+.gw-list{list-style:none;margin:0;padding:0;width:100%;display:grid;gap:6px;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr))}
+.gw-list li{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;padding:8px 12px;border-left:4px solid #2f9e5b;border-radius:10px;background:#f1f9f4}.gw-list li.miss{border-color:#eda51c;background:#fdf8ea}
+.gw-w{display:grid;min-width:0;overflow-wrap:anywhere}.gw-w small{color:var(--ink-2);font-size:13px}.gw-r{flex:none;font-size:12.5px;font-weight:700;color:#1f7a45}.miss .gw-r{color:#8a5200}

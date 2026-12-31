@@ -834,3 +834,10 @@ Wens eigenaar: meldingen voor een les die eraan komt, om een les te plannen en v
 - Linksboven in elk klaslokaal is de naam een knop met de lijst van leerlingen: testlokaal bovenaan, dan wie het eerst les heeft. Vanaf 8 leerlingen met een zoekveld. Wie al in de les was, gaat meteen mee naar het andere lokaal; een camera of microfoon die uit stond, blijft uit. Is er een leerling verbonden, dan vraagt het klaslokaal eerst of je wilt wisselen.
 - De balk onderaan bestaat uit drie witte blokken met gekleurde iconen. Alleen opmaak (blok v250 in `public/legacy/index.html`); het kleine telefoonscherm van de leerling (`body.sp`) is niet veranderd. Op smallere schermen vallen de woorden bij de iconen weg.
 - Geen SQL en geen AI. Test: `tests/unit/v250.test.mjs`, `tests/db/bridge.test.mjs`, en docent en leerling in twee browservensters met nagemaakte camera's. De iPhone-app heeft een nieuwe build nodig.
+
+## v252 — De docent ziet welke woorden met de spelletjes zijn geoefend (wens eigenaar 31 december 2026)
+
+- Bij "Wat … heeft gemaakt" stond bij Flashcards en andere spelletjes alleen de score. Nu staan de woorden erbij met hun betekenis, en of ze goed gingen of "Nog oefenen". Wat misging staat bovenaan. Eerst acht, met "Alles tonen" de rest. Ook bij de spelletjes na de dagelijkse oefeningen.
+- Een ronde bewaart zijn woorden nu zelf (`details.words` in `practice_sessions`), ook woorden uit de oefenbank.
+- Oudere rondes: de eigen woorden worden teruggelezen uit `practice_attempts` (zelfde spel, tijdens die ronde). Woorden uit de oefenbank zijn toen niet bewaard; dat staat erbij.
+- Code: `lib/gameWords.ts`, `components/GameWords.tsx`. Geen SQL, geen AI. Test: `tests/unit/v252.test.mjs`. De iPhone-app heeft een nieuwe build nodig, ook om de nieuwe rondes van leerlingen in de app te bewaren.
