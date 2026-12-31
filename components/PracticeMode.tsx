@@ -3,13 +3,14 @@
 // keyboard of a phone opens, has one arrow back that asks first, and lets the learner look at the previous answer once more.
 import {createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode} from 'react';
 import {useRouter} from 'next/navigation';
-import {ArrowLeft, Check, History, RotateCcw, X} from 'lucide-react';
+import {ArrowLeft, Check, History, X} from 'lucide-react';
 import {t} from '../lib/i18n';
 import type {Note} from '../lib/grammar';
 import type {RoundKind} from '../lib/route';
 import {Gapped} from './ExerciseBits';
 import {NoteList} from './ExplainLang';
 import {Listen} from './Listen';
+import {TryAgain, useOneWait} from './OneWait';
 import {WaitBar} from './PrepLoader';
 
 /** One answered question, as the learner sees it back. `given` empty = no answer typed (a card, or "Weet ik niet"). */
@@ -81,13 +82,11 @@ export function PracticeScreen({title, sub, ask = '', tone = 'teal', extra, bar,
   </div>;
 }
 
-/** v232: the exercises are on their way. Is it taking long or did it go wrong, then the learner can try again (what was answered is stored). */
+/** v232: the exercises are on their way, or loading them went wrong. v257: in the practice mode the one waiting screen shows it (OneWait). */
 export function Waiting({failed = false}: {failed?: boolean}) {
-  const [slow, setSlow] = useState(false);
-  useEffect(() => { const id = setTimeout(() => setSlow(true), 10_000); return () => clearTimeout(id); }, []);
-  const again = <button type="button" className="button" onClick={() => window.location.reload()}><RotateCcw size={16} aria-hidden/> {t('Opnieuw proberen')}</button>;
-  if (failed) return <div className="route-wait" role="alert"><p>{t('Je oefeningen laden lukte niet.')}</p><p className="small">{t('Kijk of je internet hebt. Wat je al gedaan hebt, blijft bewaard.')}</p>{again}</div>;
-  return <div className="route-wait" role="status"><p>{t('Je oefeningen van vandaag worden klaargezet…')}</p><WaitBar fast={3}/>{slow && <><p className="small">{t('Dit duurt langer dan normaal.')}</p>{again}</>}</div>;
+  if (useOneWait(failed)) return null;
+  if (failed) return <div className="route-wait" role="alert"><p>{t('Je oefeningen laden lukte niet.')}</p><p className="small">{t('Kijk of je internet hebt. Wat je al gedaan hebt, blijft bewaard.')}</p><TryAgain/></div>;
+  return <div className="route-wait" role="status"><p>{t('Je oefeningen van vandaag worden klaargezet…')}</p><WaitBar fast={3}/></div>;
 }
 
 /** Only to look at: nothing here changes the answer or the score. */

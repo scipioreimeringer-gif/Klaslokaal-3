@@ -897,6 +897,13 @@ Wens eigenaar: meldingen voor een les die eraan komt, om een les te plannen en v
 - Een nieuwe soort melding: ook in `NOTE_GROUP`, `NOTE_CHOICES`, `pushText` en `note_group` (SQL).
 - Test: `tests/db/v256.test.mjs`, `tests/unit/v256.test.mjs`, en nagespeeld in de browser met een nagemaakte iPhone-app. Nog niet getest: een echt pushbericht op een echte iPhone.
 
+## v257 — Eén doorlopend laadscherm bij de dagelijkse oefeningen (wens eigenaar 31 december 2026)
+
+- Het laadscherm begon drie keer: op de kaart bij Oefenen, bij het openen van de pagina en bij het klaarzetten van de oefeningen. Nu is er één (`components/OneWait.tsx`), om de hele pagina heen. Elke stap meldt alleen dat hij wacht (`useOneWait`); het scherm blijft staan tot niets meer wacht. Een nieuwe stap die moet laden, gebruikt `Waiting` en krijgt dus nooit een eigen laadscherm.
+- Het tekstballonnetje van het dashboard (`components/Buddy.tsx`) springt tussen de letters. De balk is na anderhalve seconde al op 80%, gaat daarna langzamer en loopt vol zodra de oefening er is. Hij gaat nooit terug. Met "Verminder beweging" aan staat alles stil.
+- De kaart op Oefenen staat er meteen, zonder balk. De melding met "Opnieuw proberen" (v232) is gebleven.
+- Geen SQL en geen AI. De iPhone-app heeft een nieuwe build nodig.
+
 ## v259 — Een woord alleen in een zin die ervoor gemaakt is (wens eigenaar 31 december 2026)
 
 - Aanleiding: "Como se chama ___?" met als antwoord "feedback". De voorbeeldzin bij een woord is vaak gewoon wat er in de les gezegd werd, of de regel eronder op het canvas. "Zinnen aanvullen" en de dagelijkse vragen haalden het woord daaruit.
