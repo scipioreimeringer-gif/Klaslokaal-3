@@ -61,7 +61,7 @@ export function useDaily(studentId: string, level?: string | null, lang?: string
       // definition as Voortgang and the dashboard (lib/motivation practiceDays + lib/progressStats streaks)
       db.from('practice_sessions').select('created_at,total,kind,details').eq('student_id', studentId).order('created_at', {ascending: false}).limit(1500),
     ]);
-    const [gl, wb, foreign] = await Promise.all([loadGlosses(db, studentId, ex), loadBank(lang), foreignWords(db, studentId)]); // v95 · v116: level words of the built-in bank
+    const [gl, wb, foreign, {withSentence}] = await Promise.all([loadGlosses(db, studentId, ex), loadBank(lang), foreignWords(db, studentId), import('../lib/wordex/example')]); // v95 · v116: level words of the built-in bank
     wb.forEach(b => bankById.set('gr:wb:' + b.id, {term: b.term, en: b.en}));
     // v60: AI memory — mistakes of points that need practice across lessons come first; mastered points less often
     const focus = new Map(((mf.error ? [] : mf.data || []) as {key: string; status: string}[]).map(f => [f.key, f.status]));
@@ -76,7 +76,7 @@ export function useDaily(studentId: string, level?: string | null, lang?: string
       .filter(({it}) => ['multiple_choice', 'fill_in', 'conjugate', 'translate'].includes(it.type) && (it.answer || '').trim() && it.prompt)
       .filter(({it, x}) => !skipOld({...it, answer: it.answer!}, lang || '', x.origin)).map(({it, i, x}) => ({it: fairItem({...it, answer: it.answer!}, lang || ''), i, x})) // v236
       .map(({it, i, x}) => ({key: `hw:${x.id}:${i}`, type: it.type, prompt: it.prompt, options: it.options || [], answer: it.answer!.trim(), accept: it.accept || [], explanation: it.explanation || '', label: x.title.slice(0, 60)}));
-    const words = withMeaning(practisable(((v.data || []) as (Word & {source?: string | null})[]).filter(w => !foreign.has(w.id)), lang).filter(w => w.translation || gl.glosses[w.id]), gl, level); // v95: A1 translation, from A2 meaning
+    const words = withSentence(withMeaning(practisable(((v.data || []) as (Word & {source?: string | null})[]).filter(w => !foreign.has(w.id)), lang).filter(w => w.translation || gl.glosses[w.id]), gl, level), lang || ''); /* v259 */ // v95: A1 translation, from A2 meaning
     const sessions = (ps.error ? [] : ps.data || []) as Session[];
     const days = sessions.map(x => x.details?.day || x.created_at.slice(0, 10));
     const inp = {studentId, day, level, lang, words, mistakes, homework, state: (st.error ? [] : st.data || []) as ItemState[], topics: fk.known, focusTopics: fk.focus, bank: wb};

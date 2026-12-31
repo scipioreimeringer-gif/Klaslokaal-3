@@ -18,6 +18,7 @@ import {wordExercise, wordsForLevel} from '../../lib/wordex/session.ts';
 import {DE_ON, HINTS, TOPICS} from '../../lib/wordex/topics.ts';
 import {answerVariants} from '../../lib/quiz.ts';
 import {sentenceSet} from '../../lib/practice.ts';
+import {withSentence} from '../../lib/wordex/example.ts';
 import {M} from '../../lib/i18n/messages.ts';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..'), read = f => readFileSync(path.join(root, f), 'utf8');
 const T = TOPICS.filter(t => t.lang === 'de'), all = DE.rows.map(b => b.nr), ex = s => fixedExercise(DE.rows.find(b => b.text.includes(s)), DE);
@@ -73,7 +74,7 @@ test('every explanation, hint, title and instruction has its translations', () =
 });
 test('games: a German word is also right without its article', () => {
   assert.deepEqual([['der Käse', 'Käse'], ['sich beeilen', 'beeilen'], ['el queso', 'queso'], ["l'eau", 'eau'], ['de kaas', 'kaas'], ['to eat', 'eat']].map(([a, b]) => answerVariants(a).includes(b)), Array(6).fill(true)); assert.ok(!answerVariants('der Käse').includes('das Käse') && !answerVariants('derselbe').includes('selbe'));
-  const [x] = sentenceSet([{id: '1', term: 'der Käse', translation: 'kaas', example: 'Ich esse gern Käse.'}], 'de', 'A2', 5, 1); assert.deepEqual([x.prompt, x.answers], ['Ich esse gern _____.', ['Käse']]);
+  const [x] = sentenceSet(withSentence([{id: '1', term: 'der Harzer Käse', translation: 'kaas', example: 'Ich esse gern Harzer Käse.', source: 'teacher'}], 'de'), 'de', 'A2', 5, 1); assert.deepEqual([x.prompt, x.answers], ['Ich esse gern _____.', ['Harzer Käse']]);
 });
 test('the games of German: nouns with their article, a real person at a verb, no fixed wrong sentences yet', async () => {
   const {gameGrammar, gameWords} = await import('../../lib/wordex/gameBank.ts'), words = gameWords('de', 'en'), items = gameGrammar('de');

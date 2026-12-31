@@ -15,7 +15,7 @@ import {namesInDutch} from '../../lib/wordex/topics.ts';
 const read = f => readFileSync(new URL('../../' + f, import.meta.url), 'utf8');
 
 test('the words come last: the day is planned as soon as they are there, and then the mistakes of the lesson must be known', () => {
-  const s = read('components/Learning.tsx'), from = s.indexOf('export function useGameSets'), load = s.slice(from, s.indexOf('return {sets,own,errs', from)), words = load.indexOf('setOwn(practiceOrder');
+  const s = read('components/Learning.tsx'), from = s.indexOf('export function useGameSets'), load = s.slice(from, s.indexOf('return {sets,own,errs', from)), words = load.indexOf('setOwn(withSentence(practiceOrder');
   assert.ok(words > 0 && load.indexOf('setErrs(ownMistakes(') > 0); assert.ok(words > load.indexOf('setErrs(ownMistakes(')); assert.ok(words > load.indexOf('setFocusKeys((await'));
 });
 

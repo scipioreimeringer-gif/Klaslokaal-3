@@ -896,3 +896,10 @@ Wens eigenaar: meldingen voor een les die eraan komt, om een les te plannen en v
 - TestFlight: de workflow zet pushberichten zelf aan voor de app-id (`mobile/push-capability.mjs`) en in de handtekening (`mobile/push-sign.sh`). Lukt dat niet, dan gaat de app zonder pushberichten naar TestFlight en staat er een waarschuwing bij de run. Een nieuwe build is nodig.
 - Een nieuwe soort melding: ook in `NOTE_GROUP`, `NOTE_CHOICES`, `pushText` en `note_group` (SQL).
 - Test: `tests/db/v256.test.mjs`, `tests/unit/v256.test.mjs`, en nagespeeld in de browser met een nagemaakte iPhone-app. Nog niet getest: een echt pushbericht op een echte iPhone.
+
+## v259 — Een woord alleen in een zin die ervoor gemaakt is (wens eigenaar 31 december 2026)
+
+- Aanleiding: "Como se chama ___?" met als antwoord "feedback". De voorbeeldzin bij een woord is vaak gewoon wat er in de les gezegd werd, of de regel eronder op het canvas. "Zinnen aanvullen" en de dagelijkse vragen haalden het woord daaruit.
+- `lib/wordex/example.ts` kiest nu de zin, in alle zes talen: eerst de nagelezen zin van de dagelijkse oefeningen als het woord daarin staat, anders de voorbeeldzin bij een woord dat de docent of leerling zelf heeft toegevoegd, als die helpt. Een vraag over een woord (hoe heet, wat betekent) of een te korte zin telt niet.
+- Is er geen goede zin, dan komt het woord alleen terug op flashcards, in het vertaalspel, de quiz en bij koppelen; de plek in "Zinnen aanvullen" gaat naar een nagelezen zin. Ook op de achterkant van een oefenkaart staat dan geen losse leszin meer.
+- `buildDaily` en `sentenceSet` lezen `example` niet meer om een vraag te maken, alleen `gap`. In de woordenlijst zelf verandert niets. Geen SQL, geen AI. Test: `tests/unit/v259.test.mjs`.

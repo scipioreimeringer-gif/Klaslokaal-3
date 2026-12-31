@@ -5,6 +5,7 @@
 // empty prompt, "undefined", "null" or a missing answer.
 import {grammarBank, describe, type GItem, type Note} from './grammar.ts';
 import type {BankItem} from './wordbank/types.ts';
+import type {WordGap} from './wordex/example.ts';
 import {answerVariants, firstMeaning, pickDistractors, placeAnswer, singleConcept, SMALL_WORD, validMc, wordClass} from './quiz.ts';
 import {selectWords, wholeBank, type SrsWord, type WordState} from './wordSelect.ts';
 
@@ -20,7 +21,7 @@ export const isLvl = (x: unknown): x is Lvl => (LVLS as unknown[]).includes(x);
 
 export type Gram = {pos?: string; article?: string; plural?: string; past_sg?: string; past_pl?: string; participle?: string; aux?: string; separable?: string; conj_present?: string[]; conj_past?: string[]};
 /** v106: + the shared spaced-repetition fields of vocab_items (lib/wordSelect) */
-export type OwnWord = SrsWord & {id: string; term: string; translation: string; help?: string; example?: string | null; pos?: string | null; level?: string | null; grammar?: Gram | null};
+export type OwnWord = SrsWord & {id: string; term: string; translation: string; help?: string; example?: string | null; /** v259: the checked sentence with the word taken out (wordex/example.ts) */ gap?: WordGap; pos?: string | null; level?: string | null; grammar?: Gram | null};
 export type Card = {key: string; vocabId?: string; term: string; meaning: string; /** v95: translation as help when meaning is a definition */ help?: string; example?: string; pos?: string; source: 'own' | 'bank'; gram?: Gram | null;
   /** v106: new · known · difficult · mastered (own words) */ state?: WordState};
 export type TItem = {key: string; vocabId?: string; itemKey?: string; prompt: string; hint: string; answers: string[]; notes: Note[]; explain?: string; source: 'own' | 'bank'; label: string;
@@ -204,16 +205,13 @@ export function ownConjugations(own: (OwnWord & {grammar?: {pos?: string; conj_p
   return out.filter(validItem);
 }
 
-/** Sentence completion: own example sentences first, then grammar in context (articles, prepositions, ser/estar,
+/** Sentence completion: own words in their checked sentence first (v259: never the raw example of a lesson), then grammar in context (articles, prepositions, ser/estar,
  *  verb forms at the level); the word to fill in is never in the prompt. */
 export function sentenceSet(own: OwnWord[], lang: string, level: Lvl, n: number, seed: number): TItem[] {
   const r = rng(seed), L = levelNum(level), out: TItem[] = [];
-  for (const w of shuffle(own.filter(w => w.example && (!w.level || levelNum(w.level) <= L)), r)) {
+  for (const w of shuffle(own.filter(w => w.gap && (!w.level || levelNum(w.level) <= L)), r)) {
     if (out.length >= Math.ceil(n * 0.6)) break;
-    const t = w.term.replace(SMALL_WORD, '').trim(); if (!t) continue;
-    const re = new RegExp('(^|[^\\p{L}])' + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?=$|[^\\p{L}])', 'iu');
-    if (!re.test(w.example!)) continue;
-    out.push({key: 'v:' + w.id, vocabId: w.id, prompt: w.example!.replace(re, '$1_____'), hint: w.translation || '', answers: [t], notes: [], source: 'own', label: ''});
+    out.push({key: 'v:' + w.id, vocabId: w.id, prompt: w.gap!.prompt.replace(/_{3,}/, '_____'), hint: w.translation || '', answers: w.gap!.answers, notes: [], source: 'own', label: ''});
   }
   const g = atLevel(lang, level).filter(x => (x.kind === 'fill' || x.kind === 'choose') && x.prompt.includes('___') && !x.key.includes(':cj:'));
   const nonVerb = g.filter(x => !VERB_TOPICS.has(x.topic) && !x.tense), verb = g.filter(x => VERB_TOPICS.has(x.topic) || x.tense);

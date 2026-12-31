@@ -10,8 +10,9 @@ import {grammarBank, describe, CONVERSATION, TOPIC_GROUP, type Note} from './gra
 import {categoryKey} from './analysis/core.ts';
 import {selectWords, DAILY_MIX, inLearning, type SrsWord} from './wordSelect.ts';
 import type {BankItem} from './wordbank/types.ts';
+import type {WordGap} from './wordex/example.ts';
 
-export type Word = SrsWord & {id: string; term: string; translation: string; example?: string | null; pos?: string | null; status: string; due_at: string; difficult?: boolean;
+export type Word = SrsWord & {id: string; term: string; translation: string; example?: string | null; /** v259: the checked sentence with the word taken out (wordex/example.ts); without it the word is asked in another way */ gap?: WordGap; pos?: string | null; status: string; due_at: string; difficult?: boolean;
   wrong_count: number; streak: number; last_practiced_at?: string | null; lesson_date?: string | null};
 export type Mistake = {key: string; original: string; corrected: string; why: string; type: string; label: string; repeats: number; lesson_date: string};
 export type HwItem = {key: string; type: string; prompt: string; options: string[]; answer: string; accept: string[]; explanation: string; label: string};
@@ -179,7 +180,7 @@ export function buildDaily(input: {studentId: string; day: string; level?: strin
   const rankG = low.length ? high.flatMap((g, i) => (low[i] ? [g, low[i]] : [g])).concat(low.slice(high.length)) : sortedG;
 
   const nH = input.ai ? 0 : Math.min(rankH.length, 2);
-  const produce = L >= 2 ? Math.min(3, convo.length + Math.min(words.length, 2) + (mistakes.length ? 1 : 0)) : Math.min(2, words.filter(w => w.example).length);
+  const produce = L >= 2 ? Math.min(3, convo.length + Math.min(words.length, 2) + (mistakes.length ? 1 : 0)) : Math.min(2, words.filter(w => w.gap).length);
   const need = {repeats: mistakes.reduce((n, m) => n + m.repeats, 0)};
   // v75: default day = 4 grammar (own learning line) · 3 own words · 2 applications of own mistakes · 1 review; the
   // personal AI questions come first, the built-in material fills what is missing (never invented mistakes)
@@ -226,8 +227,7 @@ export function buildDaily(input: {studentId: string; day: string; level?: strin
       sub: L >= 2 && lang ? 'Schrijf een zin met dit woord in de verleden tijd' : 'Schrijf een korte zin met dit woord', answers: [w.term], explain: w.example ? `${w.term} — ${w.example}` : `${w.term} = ${w.translation}`, topic: 'past_tense'}));
     (restM.length ? restM : []).slice(0, 1).forEach((m, i) => { if (spoken++ < 1) prod.push({id: 'p' + i + 's', kind: 'speak', source: 'mistake', ref: m.key, label: m.label, prompt: m.original, sub: 'Zeg de zin goed', answers: [m.corrected], explain: m.why ? `${m.corrected} — ${m.why}` : m.corrected}); });
   } else {
-    words.filter(w => w.example).slice(0, 2).forEach((w, i) => { const t = w.term.replace(/^(de|het|een|o|a|os|as|um|uma)\s+/i, ''), re = new RegExp('\\b' + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i');
-      if (re.test(w.example!)) prod.push({id: 'p' + i + 'f', kind: 'fill', source: 'word', ref: w.id, dir: 'active', label: w.pos || '', prompt: w.example!.replace(re, '_____'), sub: 'Vul het ontbrekende woord in', hint: w.translation, answers: [t], explain: `${w.term} — ${w.example}`}); });
+    words.filter(w => w.gap).slice(0, 2).forEach((w, i) => { prod.push({id: 'p' + i + 'f', kind: 'fill', source: 'word', ref: w.id, dir: 'active', label: w.pos || '', prompt: w.gap!.prompt.replace(/_{3,}/, '_____'), sub: 'Vul het ontbrekende woord in', hint: w.translation, answers: w.gap!.answers, explain: `${w.term} — ${w.example}`}); });
   }
   qs.push(...shuffle(prod, r).slice(0, mix.p));
   // V: vocabulary — in context first (own example sentence), from A2 rarely a bare translation
@@ -242,10 +242,8 @@ export function buildDaily(input: {studentId: string; day: string; level?: strin
   };
   rankW.filter(w => !usedW.has(w.id)).slice(0, mix.v).forEach((w, i) => {
     const base = {source: 'word' as const, ref: w.id, label: w.pos || '', explain: w.example ? `${w.term} — ${w.example}` : `${w.term} = ${w.translation}`};
-    const t = w.term.replace(/^(de|het|een|o|a|os|as|um|uma)\s+/i, ''), re = new RegExp('\\b' + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i');
-    const hasEx = !!w.example && re.test(w.example);
     const roll = (seedOf(w.id + input.day) % 6), one = singleConcept(w.term), cls = wordClass({term: w.term, meaning: w.translation, pos: w.pos});
-    if (hasEx && (L >= 2 || roll <= 2)) { qs.push({...base, dir: 'active', id: 'v' + i + 'f', kind: 'fill', prompt: w.example!.replace(re, '_____'), sub: 'Vul het ontbrekende woord in', hint: w.translation, answers: [t]}); return; }
+    if (w.gap && (L >= 2 || roll <= 2)) { qs.push({...base, dir: 'active', id: 'v' + i + 'f', kind: 'fill', prompt: w.gap.prompt.replace(/_{3,}/, '_____'), sub: 'Vul het ontbrekende woord in', hint: w.translation, answers: w.gap.answers}); return; }
     const or = one && (L >= 2 || roll % 3 === 0) ? mc4(w.term, cls, 'term', w.id, seedOf(w.term + input.day)) : null;
     if (or) { qs.push({...base, dir: 'passive', id: 'v' + i + 'r', kind: 'mc', prompt: firstMeaning(w.translation), sub: 'Welk woord past?', options: or, answers: [w.term]}); return; }
     const om = one && roll % 2 === 0 ? mc4(firstMeaning(w.translation), cls, 'translation', w.id, seedOf(w.id + input.day)) : null;

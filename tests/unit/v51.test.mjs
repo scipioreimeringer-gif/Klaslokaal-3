@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {withSentence} from '../../lib/wordex/example.ts';
 import {buildDaily, checkAnswer, mixFor, uniqueMistakes} from '../../lib/daily.ts';
 import {grammarBank} from '../../lib/grammar.ts';
 import {dedupeErrors, sameError, groupErrors, errorsOf} from '../../lib/analysis/core.ts';
@@ -12,7 +13,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 const read = f => readFileSync(path.join(root, f), 'utf8');
 const NOW = Date.parse('2026-11-21T09:00:00Z');
 const W = (n, term, tr, ex = '') => ({id: 'w' + n, term, translation: tr, example: ex, pos: '', status: 'new', due_at: '2026-11-20T00:00:00Z', wrong_count: 0, streak: 0, last_practiced_at: null});
-const ptWords = [W(1, 'a praia', 'het strand', 'Nós fomos à praia ontem.'), W(2, 'cansado', 'moe', 'Estou muito cansado hoje.'), W(3, 'o mercado', 'de markt'), W(4, 'a viagem', 'de reis'), W(5, 'sempre', 'altijd')];
+const ptWords = withSentence([W(1, 'a praia', 'het strand', 'Nós fomos à praia ontem.'), W(2, 'cansado', 'moe', 'Estou muito cansado hoje.'), W(3, 'o mercado', 'de markt'), W(4, 'a viagem', 'de reis'), W(5, 'sempre', 'altijd')].map(w => ({...w, source: 'teacher'})), 'pt');
 const M = (n, o, c, label, repeats = 1, extra = {}) => ({key: 'err:a:e' + n, original: o, corrected: c, why: '', type: 'conjugation', label, repeats, lesson_date: '2026-11-19', ...extra});
 const ptMistakes = [M(1, 'Ontem eu vou ao mercado', 'Ontem eu fui ao mercado', 'Pretérito perfeito', 5), M(2, 'Ontem eu vou ao mercado.', 'ontem eu fui ao mercado', 'Pretérito perfeito'), M(3, 'Eu sou cansado', 'Eu estou cansado', 'Ser of estar', 2)];
 const set = (level, lang, extra = {}) => buildDaily({studentId: 's1', day: '2026-11-21', level, lang, words: lang === 'pt' ? ptWords : [], mistakes: lang === 'pt' ? ptMistakes : [], homework: [], state: [], now: NOW, ...extra});
