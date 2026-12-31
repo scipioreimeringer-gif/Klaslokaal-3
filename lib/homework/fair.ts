@@ -7,7 +7,8 @@
 // Used when homework is made (nothing of this gets through) and when homework that is already waiting is shown.
 // Stored homework and stored results are never changed.
 import {ambiguityIssue, gapCount, gapParts, isClassWord} from '../exercise.ts';
-import {normAnswer} from '../answers.ts';
+import {checkText, normAnswer} from '../answers.ts';
+import {nearAnswer} from '../nearly.ts';
 
 export type FairItem = {type: string; prompt: string; options?: string[]; answer: string; accept?: string[]; explanation?: string; passage?: string; topic?: string | null; open?: boolean};
 const tag = (l: string) => String(l || '').slice(0, 2);
@@ -32,10 +33,18 @@ const ABOUT = {test: (s: string) => POINTING.test(s) || /lidwoord|\barticles?\b|
 /** Something in the sentence tells near from far, or which word is meant. */
 const HERE = whole('hier|daar|ginds|here|there|aqui|aquí|acá|ali|alí|lá|allí|allá|ahí|aí|ici|là|là-bas|dort|drüben');
 const PLACE = {test: (s: string) => /\([^)]+\)/.test(s) || HERE.test(s)};
+/** v243: "Dan klik ik op een woord en krijg ik …" = "… en ik krijg …": after "en" the second main clause may start again with the person. */
+const AND: Record<string, [string, string]> = {nl: ['en|of|maar', 'ik|hij|zij|ze|wij|we|jullie'], de: ['und|oder|aber', 'ich|du|er|sie|es|wir|ihr']};
+export function otherClause(answer: string, lang: string): string[] {
+  const w = AND[tag(lang)], s = String(answer || '').trim(); if (!w || /\?$/.test(s)) return [];
+  const who = `(?:${w[1]})`, first = new RegExp(`^(?!${who}\\s)[^,]*?(?<!\\p{L})(?!${who}\\s)\\p{L}+ ${who}(?!\\p{L}).* (?:${w[0]}) `, 'iu'), second = new RegExp(`^(.* (?:${w[0]})) (?!${who} )(\\p{L}+) (${who})(?!\\p{L})(.*)$`, 'iu').exec(s);
+  return first.test(s) && second ? [`${second[1]} ${second[3]} ${second[2]}${second[4]}`] : [];
+}
 /** Other words that make this sentence right too: "Het / Dit / Dat woord is moeilijk." Only right before a noun, without a
  *  pointer in the sentence. When this/that is what is practised, the plain article is not one of them. */
 export function alsoRight(it: FairItem, lang: string, instruction = ''): string[] {
   const l = tag(lang), a = normAnswer(it.answer);
+  if (/^(correct_error|translate|order|make_sentence)$/.test(it.type)) return otherClause(it.answer, lang);
   if (!isGap(it) || it.options?.length || gapCount(it.prompt) !== 1 || PLACE.test(it.prompt)) return [];
   const groups = (SAME[l] || []).filter(g => g.includes(a)); if (!groups.length || a === 'l' || a === 'the' || !ABOUT.test([instruction, it.prompt, it.topic, it.explanation].join(' '))) return [];   // l': cet or cette, the: this or these? the sentence does not say
   const [before, after] = gapParts(it.prompt), next = /^\s*([\p{L}'-]+)/u.exec(after || '')?.[1] || '';
@@ -157,4 +166,13 @@ export function skipOld(it: FairItem, lang: string, origin?: string | null): boo
   if (!isGap(it) || alsoRight(it, lang).length) return false;
   // too easy ("Wij ___ in Utrecht. (wonen)") is still fair: only a gap that several words fit is skipped
   return /^ambiguous/.test(ambiguityIssue({kind: 'fill', prompt: it.prompt, answer: it.answer, options: it.options, instruction: 'x'}, lang) || '');
+}
+
+/** v243: an answer that was marked wrong before, while the rules of today call it right or almost right. The stored mark stays: the
+ *  teacher gets one button. Not for questions about a text: there the content counts. */
+export function laterRight(it: FairItem, given: string, lang: string, instruction = ''): 'correct' | 'near' | null {
+  if (!it.answer || !given.trim() || it.type === 'multiple_choice' || it.type === 'reading' || it.type === 'write') return null;
+  const f = fairItem(it, lang, instruction), all = [f.answer, ...(f.accept || [])], r = checkText(given, all);
+  if (it.type === 'correct_error' && normAnswer(given) === normAnswer(it.prompt)) return null;
+  return r !== 'wrong' ? 'correct' : nearAnswer(given, all, {type: isGap(it) ? 'fill_in' : 'correct', topic: it.topic, prompt: it.prompt}) ? 'near' : null;
 }

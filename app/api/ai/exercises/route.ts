@@ -37,7 +37,7 @@ const BlockOut = z.object({
 type BlockResult = z.infer<typeof BlockOut>;
 const FOCUS: Focus[] = ['auto', 'last_lesson', 'mix', 'developing', 'choose', 'lesson', 'weak', 'review', 'vocab', 'topics'];
 /** v108: closed sentence answers that did not match any stored answer are judged here instead of being marked wrong. */
-const TASK: Record<string, string> = {correct_error: 'correction', translate: 'translation'};
+const TASK: Record<string, string> = {correct_error: 'correction', translate: 'translation', reading: 'reading'};
 const BLOCK_TYPES = ['conjugate', 'fill_in', 'multiple_choice', 'translate', 'correct_error', 'make_sentence', 'transform', 'reading', 'write', 'order'];
 const strip = (s: unknown) => String(s || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
 /* v66 review: one batched AI check of all closed items (natural? unambiguous? one correct answer? level?) — only the
@@ -60,6 +60,7 @@ export async function POST(req: Request) {
       const Fb = z.object({feedback: z.array(z.object({index: z.number(), ok: z.boolean(), near: z.boolean(), spelling: z.string(), good: z.string(), improve: z.string(), example: z.string(), rule: z.string()}))});
       const r = await askFast(Fb, `You check open answers of a ${target} learner (level ${student.level || 'A2'}). Accept every correct formulation (the model answer is only one possibility). ` +
         'v108: task "correction" = the learner rewrites the wrong sentence: ok only when the error is fixed and the sentence is correct (another correct formulation is fine); task "translation" = ok when the meaning is conveyed in correct language (other correct translations are fine). ' +
+        'v243: task "reading" = a question about a text: ok when the content of the answer is right, also in other words than the model answer; a wrong article, ending or capital is no reason for ok = false, put it in improve. ' +
         'v170: near = true only when the learner\'s sentence is completely right for what it practises and has just one small spelling slip (never when spelling, verb forms or endings are practised, never for a grammar mistake); then ok = true and spelling = the learner\'s own sentence with only that slip corrected. Otherwise near = false and spelling = "". ' +
         `For each: ok = correct enough; good = what went well; improve = what can be better (empty if nothing); example = a correct sentence; rule = one short grammar rule. Feedback in ${uiName}, examples in ${target}. Be kind and concrete.`,
         JSON.stringify(items.map((x: object, i: number) => ({index: i, ...x}))), {effort: 'low', maxTokens: 300 + items.length * 220, log: {db, userId: user.id, kind: 'exercises', studentId: student.id}, names: [student.name]});

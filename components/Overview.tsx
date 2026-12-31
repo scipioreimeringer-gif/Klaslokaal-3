@@ -29,7 +29,7 @@ export function TasksMini({role,max=4,title,skip}:{role:TaskRole;max?:number;tit
   {!open.length?<p className="muted small"><CheckCircle2 size={14}/> {t('Je bent helemaal bij.')}</p>:
   <ul className="mini-list">{shown.map(x=>{const over=isOverdue(x,now);return <li key={x.key} className={'p-'+x.priority+(over?' overdue':'')}>
    <button className="mini-check" title={t('Als afgerond markeren')} aria-label={t('Als afgerond markeren')} onClick={()=>void finish(x)}><Check size={14} strokeWidth={3} aria-hidden/></button>
-   <span className="mini-main"><b>{name(x)}</b>{x.due&&<small className={over?'danger-text':'muted'}>{over?<AlertTriangle size={11}/>:<CalendarClock size={11}/>} {due(x.due)}</small>}</span>
+   <span className="mini-main"><b>{name(x)}</b>{x.due&&<small className={over?'danger-text':'muted'}>{over?<AlertTriangle size={11}/>:<CalendarClock size={11}/>} {due(x.due)}</small>}{x.made&&<small className="muted"><CalendarClock size={11}/> {t('Gemaakt: {0}',due(x.made))}</small>}</span>
    {x.href&&<Link className="button small secondary" href={x.href}>{t(x.action||'Openen')}</Link>}
   </li>})}</ul>}
   {open.length>max&&<button className="linklike" onClick={()=>setMore(m=>!m)}>{more?t('Minder tonen'):t('Nog {0} taken tonen',open.length-max)}</button>}
