@@ -7,6 +7,7 @@ import {Sel} from './Dropdown';
 import {getLang, loadMessages, messagesLoaded, NATIVE, t, tIn, type Lang} from '../lib/i18n';
 import {defaultExplainLang, EXPLAIN_LANGS, noteText, type ExplainLang} from '../lib/quiz';
 import type {Note} from '../lib/grammar';
+import {whyIn} from '../lib/ownText';
 
 const keyOf = (learning: string) => 'teachy-explain-' + (String(learning || '').slice(0, 2) || 'x');
 const ok = (v: string | null): v is ExplainLang => !!v && (EXPLAIN_LANGS as readonly string[]).includes(v);
@@ -33,7 +34,7 @@ export function ExplainLangSelect({value, onChange, label = 'Uitleg in'}: {value
 }
 
 /** Feedback notes in the chosen explanation language; notes that exist only in another language are left out. */
-export function noteIn(n: Note, ex: string) { return noteText(n, ex, (l, k, a) => tIn(l, k, ...a)); }
+export function noteIn(n: Note, ex: string) { return n.own ? whyIn(n.k, n.own[0], ex, tIn, n.own[1]) :  noteText(n, ex, (l, k, a) => tIn(l, k, ...a)); }
 export function NoteList({notes, ex, className}: {notes: Note[]; ex: string; className: string}) {
   const list = notes.map(n => noteIn(n, ex)).filter(Boolean);
   return list.length ? <ul className={className}>{list.map((s, k) => <li key={k}>{s}</li>)}</ul> : null;

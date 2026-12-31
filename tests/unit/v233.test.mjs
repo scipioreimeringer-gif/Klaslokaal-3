@@ -69,5 +69,5 @@ test('none of our own fixed sentences repeats a word in brackets or is about the
   console.log(n + ' sentences'); assert.deepEqual(bad, []); assert.ok(n > 3000);
 });
 test('the practice screen uses it for every question', () => {
-  assert.match(readFileSync(new URL('../../components/DailyPractice.tsx', import.meta.url), 'utf8'), /tidyFill\(qs\[i\], lang/);
+  assert.match(readFileSync(new URL('../../components/DailyPractice.tsx', import.meta.url), 'utf8'), /tidyFill\(inChosen\(qs\[i\], lang, ex, tIn\)/);
 });

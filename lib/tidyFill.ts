@@ -75,18 +75,25 @@ export const aboutSelf = (sentence: string, lang: string) => { const s = normAns
 
 // small words that belong to one language only
 const OWN: Record<string, string> = {
-  nl: 'het een van zijn niet je wordt voor met naar omdat deze dit dus hier gebruik gebruiken bij ook als daarom staat hoort na',
-  en: 'the is are use used we with not and because this that after before here so of you it means cannot when',
-  pt: 'não uma você usa usamos usar com porque então depois são isso aqui quando é do da ao',
-  es: 'el los las usa usamos usar con porque entonces después son esto aquí cuando y del una',
-  fr: 'le les est on utilise avec parce donc après sont ici quand et du une pas dans il faut',
-  de: 'der das ist nicht mit wird und weil nach hier wenn man auch steht verwendet deshalb für ein eine',
+  nl: 'het een van zijn niet je wordt voor met naar omdat deze dit dus hier gebruik gebruiken bij ook als daarom staat hoort na en die dat op zich komt naam ervoor erachter vóór werkwoord voornaamwoord lidwoord zin woord vorm enkelvoud meervoud mannelijk vrouwelijk hele juiste goede eerst vaak altijd nooit moet kan heeft hebben krijgt ze hun',
+  en: 'the is are use used we with not and because this that after before here so of you it means cannot when be has have form forms verb pronoun article noun sentence word correct right feminine masculine subject comes goes must always never when who needs in on',
+  pt: 'não uma você usa usamos usar com porque então depois são isso aqui quando é do da ao os as um em no na vem vêm vai fica ficam antes pronome objeto verbo infinitivo sujeito artigo frase palavra feminino masculino singular plural precisa sempre nunca pela pelo para mais esta este',
+  es: 'el los las usa usamos usar con porque entonces después son esto aquí cuando y del una los un en no viene va antes pronombre objeto verbo infinitivo sujeto artículo frase palabra femenino masculino singular plural necesita siempre nunca para más esta este se lo al',
+  fr: 'le les est on utilise avec parce donc après sont ici quand et du une pas dans il faut les un des en vient va avant pronom objet verbe infinitif sujet article phrase mot féminin masculin singulier pluriel toujours jamais pour ce cette se au aux devant être avoir',
+  de: 'der das ist nicht mit wird und weil nach hier wenn man auch steht verwendet deshalb für ein eine den dem im kommt vor pronomen verb infinitiv subjekt artikel satz wort form weiblich männlich singular plural immer nie zum zur sind sein haben hat bei an',
 };
+const wordsOf = (text: string) => normAnswer(String(text || '').replace(/(^|[^\p{L}])(['‘’"“”„«])[^'‘’"“”»]*['‘’"“”»]/gu, '$1 ')).split(' ');
+const own: Record<string, Set<string>> = {}, hits = (w: string[], l: string) => { const s = own[l] ||= new Set(OWN[l].split(' ')); return w.filter(x => s.has(x)).length; };
 /** The language this explanation is surely in instead of the chosen one, or ''. Quoted words are examples and do not count. */
 export function wrongLanguage(text: string, want: string): string {
-  const w = normAnswer(String(text || '').replace(/(^|[^\p{L}])(['‘’"“”„«])[^'‘’"“”»]*['‘’"“”»]/gu, '$1 ')).split(' ');
-  const n = (l: string) => { const s = new Set(OWN[l].split(' ')); return w.filter(x => s.has(x)).length; };
   if (!OWN[tag(want)]) return '';
-  const own = n(tag(want)), [l, c] = Object.keys(OWN).filter(x => x !== tag(want)).map(x => [x, n(x)] as const).sort((a, b) => b[1] - a[1])[0];
-  return c >= 2 && c > own * 2 ? l : '';
+  // v258: words that both languages have ("objeto", "que") tell nothing about the choice between those two
+  const w = wordsOf(text), me = tag(want), set = (l: string) => own[l] ||= new Set(OWN[l].split(' ')), only = (a: string, b: string) => w.filter(x => set(a).has(x) && !set(b).has(x)).length;
+  const [l, c, mine] = Object.keys(OWN).filter(x => x !== me).map(x => [x, only(x, me), only(me, x)] as const).sort((a, b) => (b[1] - b[2]) - (a[1] - a[2]))[0];
+  return c >= 2 && c > mine * 2 ? l : '';
+}
+/** v258: the language of a short reason, or '' when two languages are as likely. */
+export function languageOf(text: string): string {
+  const w = wordsOf(text), [a, b] = Object.keys(OWN).map(x => [x, hits(w, x)] as const).sort((x, y) => y[1] - x[1]);
+  return a[1] > b[1] ? a[0] : '';
 }

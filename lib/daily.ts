@@ -21,7 +21,7 @@ export type QKind = 'mc' | 'fill' | 'correct' | 'flash' | 'write' | 'speak' | 'a
 export type Question = {
   id: string; kind: QKind; source: 'word' | 'mistake' | 'homework' | 'grammar'; ref: string;   // ref = vocab id or practice item key (gr: = built-in grammar)
   /** prompt/hint/options come from the student's own material; sub is a fixed interface text (translated in the UI) */
-  prompt: string; sub?: string; hint?: string; options?: string[]; answers: string[]; explain: string; label: string; flip?: string;
+  prompt: string; sub?: string; hint?: string; options?: string[]; answers: string[]; explain: string; label: string; flip?: string; /** v258: the language the help was made in */ exl?: string;
   /** v51: why the answer is right (and the others wrong): fixed interface texts + forms, translated in the UI */ notes?: Note[];
   /** v51: grammar the free answer should show (checked by the one AI feedback call) */ topic?: string;
   /** v75: id of the validated bank question (lib/dailyAi) */ bank?: string;
