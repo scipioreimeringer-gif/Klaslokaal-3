@@ -23,7 +23,7 @@ export function parseRows(lang: string, raw: string): FixedRow[] {
     out.push({fx: lang, nr: Number(nr), topic, level, text, help, nl, also: extra.filter(x => !x.startsWith('~')), good: extra.filter(x => x.startsWith('~')).map(x => x.slice(1)), key: /^[vw]:/.test(help) ? help.slice(2).split(';')[0] : ''}); }
   return out;
 }
-/** v246: the Dutch word or expression without a sentence, as it stands in the list: "een afspraak maken", "zich vergissen", "het valt mee". With and
+/** v248: the Dutch word or expression without a sentence, as it stands in the list: "een afspraak maken", "zich vergissen", "het valt mee". With and
  *  without the small word in front is right. One noun is asked without its article (de stoeprand → stoeprand). */
 export function looseAnswers(term: string): string[][] {
   const whole = term.trim().replace(/\s+/g, ' '), word = whole.replace(/^(?:de|het|een|zich) (?=\S)/i, ''), list = word.includes(' ') || /^zich /i.test(whole) ? [whole, word] : [word, whole];

@@ -24,7 +24,7 @@ const DAY = 864e5, minus = (day: string, n: number) => new Date(Date.parse(day) 
 export type OwnWord = {id: string; term: string; translation: string; status?: string | null; source?: string | null; pos?: string | null; created_at?: string | null};
 
 /* ---- one exercise for a word ---- */
-/** v246: words with the same meaning that fit the same sentence. With another first letter than the one on the screen: "Goede zin, maar …". */
+/** v248: words with the same meaning that fit the same sentence. With another first letter than the one on the screen: "Goede zin, maar …". */
 const SAME_NL: Record<string, string[]> = {televisie: ['tv'], boterham: ['broodje'], blad: ['blaadje'], moeder: ['mama'], vader: ['papa'], oma: ['grootmoeder'], opa: ['grootvader'], patat: ['friet'], koelkast: ['ijskast'], bruiloft: ['trouwerij'], gemeentehuis: ['stadhuis'], verjaardagsfeest: ['verjaardagsfeestje', 'verjaardag'], lang: ['groot'], sollicitatiegesprek: ['gesprek'], kassabon: ['bon']};
 const NL: FixedLang = {lang: 'nl', rules: {}, rows: [], words: NL_WORDS, approved: NL_WORDS.map(b => b.nr), verb: () => '', names: {}, allows: () => false, same: w => SAME_NL[w] || [], forms: () => [], slips: () => [], small: /^(de|het|een) /, common: new Set()};
 const LEAD: Record<string, string> = {nl: 'In het Nederlands: ___', pt: 'Em português: ___', en: 'In English: ___', es: 'En español: ___', de: 'Auf Deutsch: ___', fr: 'En français\u00a0: ___'};

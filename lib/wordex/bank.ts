@@ -83,7 +83,7 @@ export function toExercise(b: Any): Exercise {
 /** v208: a sentence in stock follows the bank. Was it rewritten, then the learner gets the new text, and not the old one from the stock. */
 const NOW = new Map<string, Exercise>();
 export function latest<T extends {vocab_id: string | null; topic: string | null; variant: string}>(row: T): T {
-  const old = row as unknown as Exercise; if (old.extra?.first && old.sentence.startsWith('In het Nederlands')) return {...row, answers: looseAnswers(old.term)};   // v246: also what was in stock already
+  const old = row as unknown as Exercise; if (old.extra?.first && old.sentence.startsWith('In het Nederlands')) return {...row, answers: looseAnswers(old.term)};   // v248: also what was in stock already
   if (row.vocab_id || !row.variant.startsWith('vast-')) return row;
   if (!NOW.has(row.variant)) { const b = ALL.find(x => 'vast-' + x.nr === row.variant); if (!b) return row; NOW.set(row.variant, toExercise(b)); }
   const e = NOW.get(row.variant)!; return e.topic === row.topic ? {...row, ...e} : row;
