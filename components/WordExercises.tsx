@@ -19,7 +19,7 @@ import {bankFor, isFixed, startsAbove, latest} from '../lib/wordex/bank';
 import {loadFocus, type Focus} from '../lib/wordex/mistakes';
 import {Sel} from './Dropdown';
 import {Gapped} from './ExerciseBits';
-import {bankLevel} from '../lib/wordex/levelWords';
+import {levelName} from '../lib/wordex/adapt';
 import {lengthOf, LENGTHS} from '../lib/wordex/session';
 import {readSession} from './WordSession';
 import {Listen} from './Listen';
@@ -94,9 +94,9 @@ function Exercises({studentId, lang, earlier, onMissing}: {studentId: string; la
       db.from('students').select('level').eq('id', studentId).maybeSingle(), foreignWords(db, studentId)]);   // v222: no words of another language
     if (v.error || s.error || e.error) { onMissing(); return; }
     const picked = readyTopics((s.data || []).map(x => String(x.topic)), lang);
-    setLevel(bankLevel(st.data?.level));
+    setLevel(levelName(st.data?.level));
     // v211: only the level of the learner and the levels with a choice are open; after that the teacher decides
-    if (!unfolded.current) { unfolded.current = true; setOpenLevels(new Set([bankLevel(st.data?.level), ...TOPICS.filter(x => picked.includes(x.code)).map(x => x.level)])); }
+    if (!unfolded.current) { unfolded.current = true; setOpenLevels(new Set([levelName(st.data?.level), ...TOPICS.filter(x => picked.includes(x.code)).map(x => x.level)])); }
     setSize(c.error || p.error ? null : Number(p.data?.per_day) || PER_DAY);   // null = before v160.sql
     setLive(!p.error && !!p.data?.enabled);
     const list = practisable((v.data || []) as (Word & {lang: string | null; source: string | null})[], lang).filter(w => (!w.lang || w.lang === lang) && !foreign.has(w.id));
@@ -142,7 +142,7 @@ function Exercises({studentId, lang, earlier, onMissing}: {studentId: string; la
       <summary><b id={'we-' + g.level}>{g.level}</b> <span className="muted small">{t('{0} onderwerpen', g.list.length)}{n > 0 && <> · <b className="on">{t('{0} gekozen', n)}</b></>}</span></summary>
       <div className="gram-pick" role="group" aria-labelledby={'we-h we-' + g.level}>{g.list.map(x => { const on = topics.includes(x.code);
         return <button key={x.code} type="button" className={on ? 'on' : ''} aria-pressed={on} disabled={!on && full} onClick={() => void toggle(x.code)}>{on && <Check size={14} aria-hidden/>}<span>{t(x.title)}</span></button>; })}</div></details>; })}
-    {!topics.length && <p className="muted small">{t('Niets gekozen: je leerling oefent alleen de woorden.')}</p>}
+    {!topics.length && <p className="muted small">{t('Je hebt geen grammatica gekozen. De app kiest elke dag 2 onderwerpen van niveau {0}.', level)}</p>}
     {wrong.length > 0 && <><h4>{t('Fouten uit de les')}</h4><ul className="gram-errs">{wrong.map(f => { const on = topics.includes(f.topic); return <li key={f.topic}><b>{t(topicTitle(f.topic))}</b> <span className="muted">{f.count}×</span><small>{f.original} → <b>{f.corrected}</b></small>
       {on ? <small className="muted"><Check size={13} aria-hidden/> {t('Komt vaker terug in de oefeningen')}</small> : full ? <small className="muted">{t('Zet eerst een ander onderwerp uit om dit te oefenen.')}</small>
         : <button type="button" className="linklike small" onClick={() => void toggle(f.topic)}><Plus size={13} aria-hidden/> {t('Ook laten oefenen')}</button>}</li>; })}</ul></>}

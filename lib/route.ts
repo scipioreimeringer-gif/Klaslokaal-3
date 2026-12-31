@@ -8,7 +8,7 @@ export const ROUND_LABEL: Record<RoundKind, string> = {daily: 'Dagelijkse oefeni
 /** Minimum items for a meaningful round (match needs at least 3 pairs; MC quiz 4 options). */
 const MIN: Record<RoundKind, number> = {daily: 1, flashcards: 3, conjugate: 3, match: 3, sentence: 2, errors: 2, typing: 3, quiz: 4, words: 1, grammar: 1};
 
-export type Round = {kind: RoundKind; n: number; items: unknown[] | null; /** v207: the grammar topic of this round */ topic?: string};
+export type Round = {kind: RoundKind; n: number; items: unknown[] | null; /** v207: the grammar topic of this round */ topic?: string; /** v254: easier sentences today, because this topic went wrong often */ easy?: boolean};
 export type RouteState = {v: 1; day: string; rounds: Round[]; cur: number; pos: number; res: {score: number; total: number; xp: number}[]; done: boolean};
 
 /** Plan today's rounds from the items that are really available (frozen copies of the decks are stored with the route). */
