@@ -87,6 +87,12 @@ export function mixFor(level: string | null | undefined, max: number, have: {gra
   return got;
 }
 
+/** v254: is the grammar too hard now? Half or more of the last ten practised questions went wrong (at least five). */
+export function tooHard(state: ItemState[]): boolean {
+  const last = state.filter(s => s.item_key.startsWith('gr:') && !s.item_key.startsWith('gr:wb:') && s.last_practiced_at).sort((a, b) => b.last_practiced_at!.localeCompare(a.last_practiced_at!)).slice(0, 10);
+  return last.length >= 5 && last.filter(s => s.streak > 0).length * 2 <= last.length;
+}
+
 /** One unique mistake per correction: the same error from several lessons (or said five times) is practised once,
  *  and its total frequency makes it more important. */
 export function uniqueMistakes(list: Mistake[]): Mistake[] {
@@ -158,14 +164,19 @@ export function buildDaily(input: {studentId: string; day: string; level?: strin
   const gTopic = new Map(bank.map(g => [g.key, g.topic]));
   for (const s of input.state) if (s.item_key.startsWith('gr:') && s.wrong_count > 0) { const t = gTopic.get(s.item_key); if (t) bump(t, Math.min(3, s.wrong_count) * 0.5); }
   const known = new Set([...(input.topics || []), ...weak.keys()]);
-  const rankG = shuffle(bank, r).map(g => { const s = defaultState(g.key);
+  const hard = tooHard(input.state);
+  const sortedG = shuffle(bank, r).map(g => { const s = defaultState(g.key);
     let p = priority({due_at: s.due_at, wrong_count: s.wrong_count, last: s.last_practiced_at, streak: s.streak}, now) + (weak.get(g.topic) || 0) * 1.5;
-    // the student's own level first (A2 = past tenses, ser/estar, contractions …); easier material less often;
-    // from B1, grammar of the level itself only comes in after it appeared in the lessons (mistakes / checklist)
-    p += g.level === Math.max(1, L) ? 1.5 : -0.75 * (Math.max(1, L) - g.level);
+    // v254 (owner): questions of the level the teacher chose. Easier ones only when they went wrong before, or when much goes wrong now
+    // (then one level lower, never more); otherwise they only fill up what is missing
+    const back = s.streak === 0 && s.wrong_count > 0, step = Math.max(1, L) - g.level;
+    p += step <= 0 ? 1.5 : back || hard && step === 1 ? -0.75 * step : -6;
     if (!s.last_practiced_at) p += 1; // v116: never practised before → new material first
     if (L >= 3 && g.level === L && !known.has(g.topic)) p -= 2.5;
     return {g, p}; }).sort((a, b) => b.p - a.p).map(x => x.g);
+  // too hard now: every other question is one level easier, so that the own level stays in the day
+  const low = hard ? sortedG.filter(g => g.level === Math.max(1, L) - 1) : [], high = sortedG.filter(g => !low.includes(g));
+  const rankG = low.length ? high.flatMap((g, i) => (low[i] ? [g, low[i]] : [g])).concat(low.slice(high.length)) : sortedG;
 
   const nH = input.ai ? 0 : Math.min(rankH.length, 2);
   const produce = L >= 2 ? Math.min(3, convo.length + Math.min(words.length, 2) + (mistakes.length ? 1 : 0)) : Math.min(2, words.filter(w => w.example).length);

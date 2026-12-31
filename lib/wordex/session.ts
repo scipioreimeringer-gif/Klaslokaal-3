@@ -6,6 +6,8 @@ import {normAnswer} from '../answers.ts';
 import type {RouteState, Round, RoundKind} from '../route.ts';
 import {NL_WORDS} from './bankNlWords.ts';
 import {ptWordExercise, PT_WORDS} from './bankPt.ts';
+import {easier, share, takeMix, type TopicPlan} from './adapt.ts';
+import {levelOfVariant, numbersAt, pickFixed} from './bank.ts';
 import type {Exercise} from './check.ts';
 import {pickDaily} from './daily.ts';
 import {coreOf, fixedWord, LEAD, looseAnswers, type FixedLang, type WordRow} from './fixed.ts';
@@ -73,7 +75,8 @@ export async function wordsForLevel(lang: string, level: string | null | undefin
 
 /* ---- the sentences of one topic ---- */
 type Stocked = {id: string; vocab_id: string | null; topic: string | null; form: string; variant?: string; status?: string; used_on?: string | null; sentence?: string; answers?: string[][]};
-export function topicOfToday<T extends Stocked>(o: {items: T[]; topic: string; count: number; day: string; seed: string; schedule: Combo[]; wrong?: Wrong[]}): T[] {
+export function topicOfToday<T extends Stocked>(o: {items: T[]; topic: string; count: number; day: string; seed: string; schedule: Combo[]; wrong?: Wrong[]; /** v254: how many sentences of which level */ plan?: TopicPlan}): T[] {
+  if (o.plan) { const {plan, ...x} = o; return takeMix(o.items.filter(e => e.topic === o.topic && !e.used_on && (e.status || 'active') === 'active'), plan, o.count, (items, count) => (count > 0 ? topicOfToday({...x, items, count}) : [])); }
   const mine = o.items.filter(e => e.topic === o.topic && !e.used_on && (e.status || 'active') === 'active');
   const first = pickDaily({items: mine, combos: o.schedule, topics: [o.topic], count: o.count, day: o.day, seed: o.seed, wrong: o.wrong}), has = new Set(first.map(e => e.id));
   return [...first, ...mine.filter(e => !has.has(e.id)).sort((a, b) => hash(a.id + o.seed + o.day) - hash(b.id + o.seed + o.day))].slice(0, o.count);
@@ -81,12 +84,29 @@ export function topicOfToday<T extends Stocked>(o: {items: T[]; topic: string; c
 /** Sentences that may come back because the topic has nothing new left: the longest ago first. */
 export const sentencesBack = (items: Stocked[], topic: string, n: number, day: string) => items.filter(e => e.topic === topic && !e.vocab_id && e.used_on && e.used_on <= minus(day, SENTENCE_REST) && (e.status || 'active') === 'active').sort((a, b) => a.used_on!.localeCompare(b.used_on!)).slice(0, Math.max(0, n)).map(e => e.id);
 
+/** v254: what must be put ready for one topic: sentences of the learner's level, and of one level lower while the topic is hard. What
+ *  waits from an earlier, lower level does not count. Is the own level finished, then what was asked at least a week ago comes back,
+ *  then lower sentences that are new, and at last what was asked two days ago. */
+export function stockFor(o: {old: Stocked[]; plan: TopicPlan; level: string; count: number; extra: number; day: string; wrong?: Wrong[]; list?: {id: string; term: string}[]}): {items: Exercise[]; back: string[]} {
+  const {plan} = o, want = share(plan, o.count), items: Exercise[] = [], back: string[] = [], at = (l: string) => o.old.filter(x => x.topic === plan.topic && levelOfVariant(x.variant) === l);
+  const have = o.old.map(x => x.variant || ''), waits = (l: string) => at(l).filter(x => x.status === 'active' && !x.used_on).length;
+  const fresh = (l: string, n: number) => { if (n < 1) return 0; const x = pickFixed([plan.topic], o.level, Math.ceil(n / 3) * 4, [...have, ...items.map(e => e.variant)], o.wrong || [], numbersAt(plan.topic, l), o.list || []).slice(0, n); items.push(...x); return x.length; };
+  const again = (l: string, n: number, day = o.day) => { const ids = sentencesBack(at(l).filter(x => !back.includes(x.id)), plan.topic, n, day); back.push(...ids); return ids.length; };
+  const week = minus(o.day, 7 - SENTENCE_REST);
+  let short = 0;
+  if (plan.low && want.low) { let n = want.low - waits(plan.low); n -= fresh(plan.low, n + 1); if (n > 0) n -= again(plan.low, n); short += Math.max(0, n); }
+  let n = want.own + short - waits(plan.own); n -= fresh(plan.own, n + o.extra); if (n > 0) n -= again(plan.own, n, week);
+  if (n > 0 && plan.low) n -= Math.max(0, waits(plan.low) - want.low); if (n > 0 && plan.low) n -= fresh(plan.low, n);
+  if (n > 0) n -= again(plan.own, n); if (n > 0 && plan.low) again(plan.low, n);
+  return {items, back};
+}
+
 /* ---- the rounds ---- */
-type Need = {flash: unknown[]; words: unknown[]; grammar: {topic: string; items: unknown[]}[]; match: unknown[]; errors: unknown[]};
+type Need = {flash: unknown[]; words: unknown[]; grammar: {topic: string; items: unknown[]; easy?: boolean}[]; match: unknown[]; errors: unknown[]};
 /** Flashcards → words → grammar (one round per topic) → pairs when there is room → mistakes of the lesson. Empty rounds are left out. */
 export function planSession(day: string, x: Need): RouteState {
-  const round = (kind: RoundKind, items: unknown[], topic?: string): Round[] => (items.length ? [{kind, n: items.length, items, ...(topic ? {topic} : {})}] : []);
-  const flash = x.flash.length > 1 ? round('flashcards', x.flash.slice(0, FLASH)) : [], mistakes = x.errors.filter(e => !(e as {rule?: boolean}).rule).slice(0, ERRORS), last = x.errors.indexOf(x.errors.filter(e => !(e as {rule?: boolean}).rule)[ERRORS]), errors = round('errors', mistakes.length ? x.errors.slice(0, last < 0 ? undefined : last) : []) /* v237: + a sentence about the rule after each mistake */, body = [...round('words', x.words), ...x.grammar.flatMap(g => round('grammar', g.items, g.topic))];
+  const round = (kind: RoundKind, items: unknown[], topic?: string, easy?: boolean): Round[] => (items.length ? [{kind, n: items.length, items, ...(topic ? {topic} : {}), ...(easy ? {easy} : {})}] : []);
+  const flash = x.flash.length > 1 ? round('flashcards', x.flash.slice(0, FLASH)) : [], mistakes = x.errors.filter(e => !(e as {rule?: boolean}).rule).slice(0, ERRORS), last = x.errors.indexOf(x.errors.filter(e => !(e as {rule?: boolean}).rule)[ERRORS]), errors = round('errors', mistakes.length ? x.errors.slice(0, last < 0 ? undefined : last) : []) /* v237: + a sentence about the rule after each mistake */, body = [...round('words', x.words), ...x.grammar.flatMap(g => round('grammar', g.items, g.topic, g.easy))];
   const match = x.match.length > 2 && flash.length + body.length + errors.length < ROUNDS ? round('match', x.match.slice(0, MATCH)) : [];
   return {v: 1, day, rounds: [...flash, ...body, ...match, ...errors], cur: 0, pos: 0, res: [], done: false};
 }
@@ -100,12 +120,13 @@ export function hideAnswers<T extends Stocked>(items: T[]): T[] {
   return out;
 }
 /** Today's exercises out of what is ready: the same for the learner and for the teacher who tries them. */
-export function sessionItems<T extends Stocked>(o: {items: T[]; words: OwnWord[]; schedule: Combo[]; topics: string[]; perDay: number; day: string; seed: string; wrong?: Wrong[]}): {words: T[]; fresh: OwnWord[]; grammar: {topic: string; items: T[]}[]} {
+export function sessionItems<T extends Stocked>(o: {items: T[]; words: OwnWord[]; schedule: Combo[]; topics: string[]; perDay: number; day: string; seed: string; wrong?: Wrong[]; /** v254 */ plans?: TopicPlan[]}): {words: T[]; fresh: OwnWord[]; grammar: {topic: string; items: T[]; easy?: boolean}[]} {
   const size = lengthOf(o.perDay), stock = new Map<string, T>();
   for (const e of o.items) if (e.vocab_id && !e.topic && !e.used_on && (e.status || 'active') === 'active' && !stock.has(e.vocab_id)) stock.set(e.vocab_id, e);
   const w = wordsOfToday({words: o.words.filter(x => stock.has(x.id)), schedule: o.schedule, count: size.words, day: o.day});
   return {words: hideAnswers([...w.due, ...w.fresh].map(x => stock.get(x.id)!).sort((a, b) => hash(a.id + o.day) - hash(b.id + o.day))), fresh: w.fresh,
-    grammar: o.topics.map(topic => ({topic, items: topicOfToday({items: o.items, topic, count: size.grammar, day: o.day, seed: o.seed, schedule: o.schedule, wrong: o.wrong})})).filter(g => g.items.length)};
+    grammar: o.topics.map(topic => { const plan = o.plans?.find(p => p.topic === topic), items = topicOfToday({items: o.items, topic, count: size.grammar, day: o.day, seed: o.seed, schedule: o.schedule, wrong: o.wrong, plan});
+      return {topic, items: plan ? easier(items as (T & Exercise)[], plan) as T[] : items, ...(plan?.hard ? {easy: true} : {})}; }).filter(g => g.items.length)};
 }
 
 /** v211: the exercises of today that went wrong, for one more try at the end. With the most help again: they were not known. */

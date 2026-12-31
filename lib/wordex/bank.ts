@@ -71,6 +71,11 @@ export function bankFor(topic: string, level: string, ok: number[] = APPROVED): 
   const all = ALL.filter(b => b.topic === topic && ok.includes(b.nr)), top = Math.max(1, at(level), Math.min(...all.map(b => at(b.level))));
   return all.filter(b => at(b.level) <= top).sort((a, b) => at(b.level) - at(a.level) || a.nr - b.nr);
 }
+const LEVEL_OF = new Map(ALL.map(b => ['vast-' + b.nr, b.level]));
+/** v254: the level of a fixed sentence itself ("vast-239"); a stored exercise only knows the level the learner had then. */
+export const levelOfVariant = (variant: string | null | undefined): string | null => LEVEL_OF.get(variant || '') || null;
+/** v254: the numbers of the approved sentences of one level, to pick only from those. */
+export const numbersAt = (topic: string, level: string, ok: number[] = APPROVED): number[] => ALL.filter(b => b.topic === topic && b.level === level && ok.includes(b.nr)).map(b => b.nr);
 /** v203: the level where a topic starts, when that is above the level of the learner; otherwise null. */
 export const startsAbove = (topic: string, level: string): string | null => { const low = bankFor(topic, level).at(-1)?.level; return low && at(low) > Math.max(1, at(level)) ? low : null; };
 const verbIn = (b: Fixed) => b.topic === 'nl-inversion' ? b.answers[0].split(' ')[0] : b.answers[0].split(' ').pop()!;

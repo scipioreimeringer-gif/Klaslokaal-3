@@ -865,6 +865,16 @@ Wens eigenaar: meldingen voor een les die eraan komt, om een les te plannen en v
 - Quiz: het eigen woord valt niet meer op door zijn lidwoord, en een spreekwoord wordt niet meer bij de komma afgekapt.
 - Geen SQL, geen AI. Test: `tests/unit/v253.test.mjs`. De iPhone-app heeft een nieuwe build nodig.
 
+## v254 — Oefeningen op het niveau van de leerling, met een stap terug en terugkoppeling (wens eigenaar 31 december 2026)
+
+- Het niveau dat de docent kiest, bepaalt de zinnen. Zinnen die nog klaarstonden van een lager niveau tellen niet meer mee, dus een leerling die van A1 naar A2 gaat krijgt meteen A2. Is het eigen niveau van een onderwerp op, dan komt eerst terug wat een week geleden was, en daarna pas iets makkelijkers.
+- **Stap terug per onderwerp:** minstens drie antwoorden en de helft of meer van de laatste zes fout. Dan is van de drie zinnen er één op het eigen niveau en zijn er twee één niveau lager, nooit meer. Heeft het onderwerp geen lager niveau (Verleden tijd begint op A2), dan krijgen twee zinnen keuzes in plaats van typen. Drie keer achter elkaar goed = terug naar het eigen niveau.
+- **Geen grammatica gekozen:** eerst oefende de leerling dan alleen woorden. Nu kiest de app twee onderwerpen van het niveau: een lastig onderwerp of een onderwerp van een lesfout (hoogstens één), dan wat begonnen is, dan nieuw. Een keuze van de docent gaat altijd voor.
+- **De tien vragen van vroeger** (vaste zinnen uit): een leerling op A2 kreeg ook A1-vragen ("Wij ___ elke dag met de fiets"). Nu alleen nog als er te weinig is, als zo'n vraag eerder fout ging, of als de helft van de laatste tien fout ging (dan om en om). De vragen van de AI zijn niet veranderd.
+- **Terugkoppeling:** de leerling ziet aan het eind per onderwerp hoe het ging en wat er de volgende keer gebeurt. De docent ziet op het tabblad Huiswerk de kaart "Niveau van de oefeningen": wat er goed gaat op dit niveau, waar de app een stap terug deed, en na twintig antwoorden op het eigen niveau een advies (18 of meer goed: hoger; 8 of minder: lager). Het niveau verandert alleen als de docent tikt.
+- Code: `lib/wordex/adapt.ts`, `lib/wordex/results.ts`, `stockFor` in `session.ts`, `components/LevelCard.tsx`. Het niveau van een zin staat vanaf nu bij het antwoord (`ref` = `wx:vast-<nr>` in `practice_attempts`); antwoorden van daarvoor tellen niet mee in het advies.
+- Geen SQL, geen AI. Test: `tests/unit/v254.test.mjs` (drie weken nagespeeld voor elk onderwerp in zes talen) en in de browser met nagemaakte leerlingen. De iPhone-app heeft een nieuwe build nodig.
+
 ## v256 — Zelf kiezen welke meldingen je krijgt, met pushberichten in de iPhone-app (wens eigenaar 31 december 2026)
 
 - Instellingen → Meldingen (ook via de bel): hoe lang voor de les (10 minuten, half uur, 1 uur, 3 uur, 1 dag, 2 dagen; zoveel als je wilt, of geen), herinneringen om te oefenen of een les te plannen, en per soort nieuws aan of uit. De docent en de leerling hebben elk hun eigen lijst (`NOTE_CHOICES` in `lib/notifications.ts`).
