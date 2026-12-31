@@ -11,6 +11,8 @@ import {Answers, dayText, dueText, GoneNotice, KindIcon, kindText, linesOf, Scor
 import {useSeen} from './useNotes';
 import {HomeworkFile} from './HomeworkFeedback';
 import {ExercisePlayer, type ExerciseSet} from './Learning';
+import {DailyHomework} from './DailyHomework';
+import {dailySet} from '../lib/homework/daily';
 import {refreshOpenHomework} from './OpenHomework';
 import {tasksChanged} from './Tasks';
 import {useAuth} from './Auth';
@@ -74,7 +76,8 @@ export function StudentReady({studentId, first, from, lang}: {studentId: string;
       <li><KindIcon kind="daily" size={22}/><span className="grow"><strong>{t('Oefeningen van vandaag')}</strong><small>{now.done ? now.total > 0 ? t('Gemaakt: {0} van {1} goed', now.score, now.total) : t('Gemaakt') : t('Ongeveer 10 vragen, 5 minuten')}</small></span><Link className={'button' + (now.done ? ' secondary' : '')} href={daily + (now.done ? '&mix=1' : '&start=1')}>{now.done ? t('Verder oefenen') : t('Start')}</Link></li>
       {todo.map(r => { const a = r.assignment!, on = play === a.id, name = r.title === 'Huiswerk' ? t(r.title) : r.title; return <li key={a.id} className={on ? 'playing' : ''}><KindIcon kind="homework" size={22}/><span className="grow"><strong>{kindText('homework', false, from)}</strong><small>{name}{a.due_at && ' · ' + t('voor {0}', dueText(a.due_at))}{r.status === 'busy' && ' · ' + t('Bezig')}</small></span>
         <button type="button" className={'button' + (on ? ' secondary' : '')} aria-expanded={on} onClick={() => { setMsg(''); if (on) { setPlay(null); void saving.current.then(load); } else setPlay(a.id); }}>{on ? t('Sluiten') : r.status === 'busy' ? t('Verder') : t('Start')}</button>
-        {on && <div className="wk-play">{a.exercises?.items?.length ? <ExercisePlayer set={{...(a.exercises as unknown as ExerciseSet), title: name}} studentId={studentId} kind="homework" assignmentId={a.id} lang={lang} origin={a.origin} initial={d.busy.get(a.id)} onProgress={x => save(a.id, x)} onFinish={(s, tot, given) => void handIn(a, s, tot, given)}/> : <PlainHomework a={a} userId={user.id} onDone={m => { setPlay(null); void after(m); }}/>}</div>}</li>; })}
+        {on && <div className="wk-play">{dailySet(a.exercises?.items) ? <DailyHomework items={a.exercises!.items!} title={name} lang={lang || ''} studentId={studentId} assignmentId={a.id} initial={d.busy.get(a.id)} onProgress={x => save(a.id, x)} onFinish={(s, tot, given) => void handIn(a, s, tot, given)}/>
+          : a.exercises?.items?.length ? <ExercisePlayer set={{...(a.exercises as unknown as ExerciseSet), title: name}} studentId={studentId} kind="homework" assignmentId={a.id} lang={lang} origin={a.origin} initial={d.busy.get(a.id)} onProgress={x => save(a.id, x)} onFinish={(s, tot, given) => void handIn(a, s, tot, given)}/> : <PlainHomework a={a} userId={user.id} onDone={m => { setPlay(null); void after(m); }}/>}</div>}</li>; })}
       {!todo.length && <li className="quiet"><KindIcon kind="homework" size={22}/><span className="grow"><strong>{kindText('homework', false, from)}</strong><small>{t('Er staat geen huiswerk klaar.')}</small></span></li>}
       <li><KindIcon kind="self" size={22}/><span className="grow"><strong>{t('Zelf extra oefenen')}</strong><small>{t('Kies een oefening')}</small></span><Link className="button secondary" href={'/oefenen?student=' + encodeURIComponent(studentId) + '&zelf=1'}>{t('Kies')}</Link></li>
     </ul>

@@ -98,6 +98,7 @@ export function TasksPage(){
     <div className="task-meta">{both&&<span className={'kind-badge k-'+(x.role==='teacher'?'teach':'learn')}>{x.role==='teacher'?<Presentation size={12}/>:<BookOpen size={12}/>} {x.role==='teacher'?t('Docent'):t('Leerling')}</span>}
      <span className={'prio p-'+x.priority}>{t(PRIO[x.priority])}</span>
      {x.due&&<span className={over?'danger-text':''}>{over?<AlertTriangle size={12}/>:<CalendarClock size={12}/>} {fmtDue(x.due)}</span>}
+     {x.made&&<span><CalendarClock size={12}/> {t('Gemaakt: {0}',fmtDue(x.made))}</span>}
      {x.detail&&<span className="muted">{x.key.startsWith('plan:')?t(x.detail):x.detail}</span>}{x.source==='auto'&&<span className="muted small">{t('automatisch')}</span>}</div></div>
    <div className="task-actions">{x.href&&!x.done&&<Link className="button small secondary" href={x.href}>{t(x.action||'Openen')}</Link>}
     {x.done&&x.source==='auto'&&<button className="iconbtn" title={t('Terugzetten')} aria-label={t('Terugzetten')} onClick={()=>void toggle(x)}><RotateCcw size={15}/></button>}

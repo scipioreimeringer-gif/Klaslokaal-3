@@ -44,8 +44,8 @@ function seenOf(r: Row, student: string): Seen | null {
   if (r.kind !== 'self') return null;
   return r.game ? {student, kinds: ['practice_done'], match: {game: r.game, day: r.key.split(':')[2]}, until: r.at} : {student, kinds: ['practice_done'], ref: r.session!.id};
 }
-function WorkRow({r, studentId, name, open, day, onToggle, reload, onMsg}: {r: Row; studentId: string; name: string; open: boolean; day?: string; onToggle: () => void; reload: () => Promise<void>; onMsg: (m: string) => void}) {
-  const a = r.assignment, el = useRef<HTMLLIElement>(null), lines = useMemo(() => (open ? linesOf(r) : []), [open, r]);
+function WorkRow({r, studentId, lang, name, open, day, onToggle, reload, onMsg}: {r: Row; studentId: string; lang: string; name: string; open: boolean; day?: string; onToggle: () => void; reload: () => Promise<void>; onMsg: (m: string) => void}) {
+  const a = r.assignment, el = useRef<HTMLLIElement>(null), lines = useMemo(() => (open ? linesOf(r, lang) : []), [open, r, lang]);
   const title = r.kind === 'daily' ? t('Week van {0}', dayText(r.week!)) : r.kind === 'unknown' ? t('Spelletjes in de week van {0}', dayText(r.week!)) : r.game ? t(r.title) : r.title === 'Huiswerk' || r.title === 'Eigen oefening' ? t(r.title) : r.title;
   const meta = r.kind === 'daily' ? t('{0} van de 7 dagen geoefend', r.days!.length) : r.kind === 'unknown' ? r.rounds === 1 ? t('1 spelletje') : t('{0} spelletjes', r.rounds!) : r.status === 'done' ? t('Gemaakt: {0}', when(r.at)) : r.status === 'concept' ? t('{0} ziet dit nog niet', name) : t('Verstuurd: {0}', when(a!.published_at!));
   useEffect(() => { if (open && day !== undefined) el.current?.scrollIntoView?.({block: 'start', behavior: 'smooth'}); }, [open, day]);
@@ -58,7 +58,7 @@ function WorkRow({r, studentId, name, open, day, onToggle, reload, onMsg}: {r: R
       {r.kind === 'daily' ? <Days studentId={studentId} days={r.days!} open={day} onChanged={() => void reload()}/>
         : r.kind === 'unknown' ? <p className="muted small">{t('Van deze oudere spelletjes is niet bewaard of ze bij de dagelijkse oefeningen hoorden of zelf gekozen waren.')}</p>
         : r.game ? <p className="muted small">{t('{0} rondes. Van spelletjes worden geen losse antwoorden getoond.', r.rounds!)}</p>
-        : r.status === 'concept' ? <HomeworkEditor key={a!.id} studentId={studentId} name={name} concept={a!} onDone={m => { onMsg(m); void reload(); }}/>
+        : r.status === 'concept' ? <HomeworkEditor key={a!.id} studentId={studentId} name={name} concept={a!} lang={lang} onDone={m => { onMsg(m); void reload(); }}/>
         : <>
           {a && r.status !== 'done' && <><DueDate key={a.due_at || ''} value={dueValue(a.due_at)} onChange={v => { if (v && v < '2000') return; void supabase()!.from('assignments').update({due_at: dueStamp(v)}).eq('id', a.id).then(({error}) => { onMsg(error ? t('Opslaan is niet gelukt. Probeer het opnieuw.') : v ? t('Inleverdatum opgeslagen.') : t('Inleverdatum verwijderd.')); void reload(); }); }}/>
             {a.exercises?.items?.length ? <Answers lines={(a.exercises.items as {prompt: string; answer?: string; options?: string[]; passage?: string}[]).map((x, i) => ({n: i, verdict: null, prompt: x.prompt, passage: x.passage || undefined, options: x.options, given: '', correct: x.answer || ''}))}/> : <p className="pre">{a.instructions}</p>}</>}
@@ -83,11 +83,11 @@ export function StudentWork({studentId, name, lang, level}: {studentId: string; 
     <header className="wk-top"><h2>{t('Wat {0} heeft gemaakt', name)}</h2><button type="button" className="button" onClick={() => { setMsg(''); setFresh(fresh ? null : {n: Date.now()}); }}><Plus size={17} aria-hidden/> {t('Nieuw huiswerk geven')}</button></header>
     {missing && <GoneNotice/>}
     {msg && <p className="notice small" role="status">{msg}</p>}
-    {fresh && <NewHomework key={fresh.n} studentId={studentId} name={name} level={level} topic={fresh.topic} auto={fresh.auto} onClose={() => setFresh(null)} onDone={m => { setMsg(m); setFresh(null); void load(); }}/>}
+    {fresh && <NewHomework key={fresh.n} lang={lang} studentId={studentId} name={name} level={level} topic={fresh.topic} auto={fresh.auto} onClose={() => setFresh(null)} onDone={m => { setMsg(m); setFresh(null); void load(); }}/>}
     <div className={'wk-today' + (now.done ? ' done' : '')}><Flame size={24} aria-hidden/><div>{now.done && now.total > 0 && <b className="wk-big">{now.score}/{now.total}</b>}<strong>{now.done && at ? t('Dagelijkse oefeningen: vandaag gemaakt om {0}', when(at).split(' ').pop()!) : t('Dagelijkse oefeningen: vandaag nog niet gemaakt')}</strong><small>{t('{0} van de laatste 7 dagen geoefend', week.filter(x => x.done).length)}</small></div></div>
     <div className="wk-grid"><div>
       {rows.length > 0 && <div className="chipbar" role="group" aria-label={t('Filter')}>{FILTERS.map(([k, l]) => <button key={k} type="button" aria-pressed={filter === k} onClick={() => { setFilter(k); setMore(false); }}>{t(l)}</button>)}</div>}
-      {show.length ? <ul className="wk-list">{show.map(r => <WorkRow key={r.key} r={r} studentId={studentId} name={name} open={open?.key === r.key} day={open?.key === r.key ? open.day : undefined} onToggle={() => setOpen(open?.key === r.key ? null : {key: r.key})} reload={load} onMsg={setMsg}/>)}</ul>
+      {show.length ? <ul className="wk-list">{show.map(r => <WorkRow key={r.key} r={r} lang={lang} studentId={studentId} name={name} open={open?.key === r.key} day={open?.key === r.key ? open.day : undefined} onToggle={() => setOpen(open?.key === r.key ? null : {key: r.key})} reload={load} onMsg={setMsg}/>)}</ul>
         : <p className="muted wk-none">{filter === 'all' ? t('{0} heeft nog niets gemaakt.', name) : t('Nog niets bij {0}.', kindText(filter as WorkKind, true))}</p>}
       {list.length > show.length && <button type="button" className="button secondary small" onClick={() => setMore(true)}>{t('Meer tonen')} ({list.length - show.length})</button>}
     </div><TopicAdvice studentId={studentId} lang={lang} level={level} sessions={d.sessions} name={name} onHomework={topic => { setMsg(''); setFresh({topic, auto: true, n: Date.now()}); }}/></div>
