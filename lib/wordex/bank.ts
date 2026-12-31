@@ -88,6 +88,8 @@ export function latest<T extends {vocab_id: string | null; topic: string | null;
   if (!NOW.has(row.variant)) { const b = ALL.find(x => 'vast-' + x.nr === row.variant); if (!b) return row; NOW.set(row.variant, toExercise(b)); }
   const e = NOW.get(row.variant)!; return e.topic === row.topic ? {...row, ...e} : row;
 }
+/** v243: the exercise of a fixed sentence by its number ("vast-239"), as it is in the bank today. */
+export const exerciseOf = (variant: string): Exercise | null => { const b = ALL.find(x => 'vast-' + x.nr === variant); return b ? toExercise(b) : null; };
 const plain = (s: string) => s.toLowerCase().trim().replace(/^(de|het|een|zich|o|a|os|as|les?|la|une?) |^l'/, '');
 /** Is this the word, or the preposition with its verb, that went wrong in the lesson? "twee huizen" → huizen, "wacht op de bus" → wacht op. */
 const SMALL = new Set('de het een ik je jij hij ze zij we wij is zijn heb heeft hebben niet geen mijn naar voor met van aan op in om que não com por para uma meu minha seu sua ele ela eles você nós está muito'.split(' '));
