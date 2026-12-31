@@ -817,3 +817,13 @@ Wens eigenaar: meldingen voor een les die eraan komt, om een les te plannen en v
 - Negen woorden waar bij de eerste letter ook een ander woord past (*drukke s…*: straat of stad) houden hun betekenis erbij.
 - Twaalf vragen met woordvolgorde keuren nog een goede volgorde goed; bij drie bijzinnen is de volgorde met de tijd achteraan geen fout meer.
 - Geen SQL, geen AI. Test: `tests/unit/v248.test.mjs`. De iPhone-app heeft een nieuwe build nodig.
+
+## v249 — Leerling boekt binnen het betaalde tegoed, anders een voorstel (keuze eigenaar 30 december 2026)
+
+- Een leerling kon altijd zelf boeken binnen de beschikbaarheid, ook zonder betaalde lessen. Nu staat boven de tijden hoeveel betaalde lessen er over zijn. Past de les (of de hele wekelijkse reeks) in het tegoed, dan staat hij meteen vast. Anders stuurt de leerling een voorstel.
+- De database beslist (`supabase/v249.sql`): `book_lesson` weigert alles wat niet gedekt is (`NO_CREDIT`). Pakketten in minuten (v144) en tegoed in lessen (v63) tellen allebei; geplande lessen die nog van het tegoed af gaan, zijn er al van afgetrokken. Wie per les achteraf of per maand betaalt, heeft geen tegoed en stuurt dus altijd een voorstel.
+- De docent ziet voorstellen boven de agenda, als taak op het dashboard en als melding. Goedkeuren plant de les(sen) meteen; is het moment intussen bezet, dan blijft het voorstel staan. Bij een antwoord krijgt de leerling een melding. De leerling kan een voorstel intrekken; hoogstens 10 tegelijk open.
+- Een voorstel houdt de tijd niet vast: een ander kan dat moment nog boeken. De docent plant zelf zoals altijd, ook zonder tegoed.
+- Hersteld: "Les boeken" vanaf het dashboard bleef soms laden, omdat het venster openging voordat de docent bekend was.
+- Code: `components/LessonRequests.tsx`, `lib/requests.ts`, `BookingForm` in `components/Agenda.tsx`. Test: `tests/db/v249.test.mjs`, `tests/unit/v249.test.mjs`, en nagespeeld in de browser met nagemaakte gegevens (telefoon en computer).
+- SQL nodig: `supabase/v249.sql`. Zonder dit bestand werkt boeken zoals eerst. Geen AI. De iPhone-app heeft een nieuwe build nodig; een oude app toont een korte tekst als er geen tegoed is.

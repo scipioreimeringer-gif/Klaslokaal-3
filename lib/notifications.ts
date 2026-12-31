@@ -1,14 +1,14 @@
-// v149: text and link of a notification (pure, unit-tested). Rows come from triggers in supabase/v149.sql, v170.sql, v175.sql and v181.sql.
+// v149: text and link of a notification (pure, unit-tested). Rows come from triggers in supabase/v149.sql, v170.sql, v175.sql, v181.sql and v249.sql.
 import {GAME_LABEL, workTitle, type WorkKind} from './work.ts';
 
-export type NoteKind = 'lesson_planned' | 'lesson_moved' | 'lesson_cancelled' | 'homework_new' | 'homework_feedback' | 'feedback_lesson' | 'message_new' | 'words_added' | 'daily_done' | 'homework_done' | 'practice_done';
+export type NoteKind = 'lesson_planned' | 'lesson_moved' | 'lesson_cancelled' | 'lesson_request' | 'lesson_request_declined' | 'homework_new' | 'homework_feedback' | 'feedback_lesson' | 'message_new' | 'words_added' | 'daily_done' | 'homework_done' | 'practice_done';
 /** v175: a kind this version does not know yet is skipped, never shown as something else. */
-export const NOTE_KINDS: readonly string[] = ['lesson_planned', 'lesson_moved', 'lesson_cancelled', 'homework_new', 'homework_feedback', 'feedback_lesson', 'message_new', 'words_added', 'daily_done', 'homework_done', 'practice_done'];
+export const NOTE_KINDS: readonly string[] = ['lesson_planned', 'lesson_moved', 'lesson_cancelled', 'lesson_request', 'lesson_request_declined', 'homework_new', 'homework_feedback', 'feedback_lesson', 'message_new', 'words_added', 'daily_done', 'homework_done', 'practice_done'];
 export type Notification = {id: string; student_id: string | null; kind: NoteKind; ref_id: string | null;
   data: {starts_at?: string; from?: string; count?: number; title?: string; /* v170 */ topics?: string[] | null; score?: number; total?: number; day?: string; session?: string; game?: string | null; /* v181: the lesson page in the agenda */ key?: string; /* v175: the homework was deleted */ gone?: boolean}; created_at: string; read_at: string | null};
 
-const ONE = {lesson_planned: 'Nieuwe les gepland', lesson_moved: 'Les verplaatst', lesson_cancelled: 'Les geannuleerd'};
-const MORE = {lesson_planned: '{0} nieuwe lessen gepland', lesson_moved: '{0} lessen verplaatst', lesson_cancelled: '{0} lessen geannuleerd'};
+const ONE = {lesson_planned: 'Nieuwe les gepland', lesson_moved: 'Les verplaatst', lesson_cancelled: 'Les geannuleerd', lesson_request: 'Voorstel voor een les', lesson_request_declined: 'Je voorstel ging niet door'};
+const MORE = {lesson_planned: '{0} nieuwe lessen gepland', lesson_moved: '{0} lessen verplaatst', lesson_cancelled: '{0} lessen geannuleerd', lesson_request: 'Voorstel voor {0} lessen', lesson_request_declined: 'Je voorstel voor {0} lessen ging niet door'};
 /** v170: a student made something: which of the three kinds; null for the other notifications. */
 export const workKindOf = (k: NoteKind): WorkKind | null => (k === 'daily_done' ? 'daily' : k === 'homework_done' ? 'homework' : k === 'practice_done' ? 'self' : null);
 /** Dutch text (translation key) with its values. `tr` translates the names the app itself gives (a game, "Huiswerk"). */
@@ -39,6 +39,7 @@ export function noteHref(n: Pick<Notification, 'kind' | 'ref_id' | 'student_id' 
     const ref = n.kind === 'daily_done' ? 'daily:' + (n.data.day || '') : n.kind === 'homework_done' ? 'homework:' + (n.ref_id || '') : n.data.game ? `game:${n.data.game}_${n.data.day || ''}` : 'self:' + (n.ref_id || '');
     return `/leerlingen?student=${enc(n.student_id || '')}&tab=huiswerk&werk=${enc(ref)}`;
   }
+  if (n.kind === 'lesson_request' || n.kind === 'lesson_request_declined') return '/agenda?voorstel=' + enc(n.ref_id || '');
   return '/agenda?les=' + enc(n.ref_id || '');
 }
 /** v175: the link of a notification in the list. The page that opens reads ?melding= and marks it once the content is there. */

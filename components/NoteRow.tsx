@@ -11,7 +11,7 @@ import {useAuth} from './Auth';
 import {openChat} from './Chat';
 import {KIND_ICON} from './WorkBits';
 
-const ICON = {lesson_planned: CalendarPlus, lesson_moved: CalendarClock, lesson_cancelled: CalendarX2, homework_new: KIND_ICON.homework, homework_feedback: MessageSquareText, feedback_lesson: MessageSquareText, message_new: MessageCircle, words_added: Languages,
+const ICON = {lesson_planned: CalendarPlus, lesson_moved: CalendarClock, lesson_cancelled: CalendarX2, lesson_request: CalendarClock, lesson_request_declined: CalendarX2, homework_new: KIND_ICON.homework, homework_feedback: MessageSquareText, feedback_lesson: MessageSquareText, message_new: MessageCircle, words_added: Languages,
   daily_done: KIND_ICON.daily, homework_done: BookOpenCheck, practice_done: KIND_ICON.self};
 const names = new Map<string, string>();
 /** Teacher: the student; learner: the teacher. Names are asked once. */
