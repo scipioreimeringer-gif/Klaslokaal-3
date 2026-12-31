@@ -761,3 +761,11 @@ Wens eigenaar: meldingen voor een les die eraan komt, om een les te plannen en v
 - Huiswerk met woorden van het canvas gebruikt nu ook de woorden die in de woordenlijst zijn getypt (dat ontbrak in v240).
 - Een klaslokaal dat nog openstond vraagt soms nog om woorden; `/api/vocab/detect` geeft dan niets terug en gebruikt geen AI. Die route vult alleen nog Nederlandse woordvormen aan.
 - Geen SQL. Minder AI: het herkennen van canvastekst is weg. Test: `tests/unit/v241.test.mjs`. De iPhone-app heeft een nieuwe build nodig.
+
+## v244 — Een taak op het dashboard meteen wegstrepen (melding eigenaar 31 december 2026)
+
+- Het vakje bij "Openstaande taken" sloeg wel op, maar daarna werden alle taken opnieuw opgehaald. Dat duurde seconden zonder dat er iets te zien was, dus het vakje leek niets te doen.
+- De taak verdwijnt nu meteen, ook bij de bel en op /taken (`markTask` in `components/Tasks.tsx`). Alleen het opslaan gaat naar de database. Lukt dat niet, dan komt de taak terug met een melding. Onder de lijst staat de weggestreepte taak met "Terugzetten".
+- Het vakje reageert ook op een klik vlak ernaast en toont een vinkje als je het aanwijst.
+- Een automatische taak wegstrepen verandert het huiswerk of de betaling zelf niet.
+- Geen SQL, geen AI. Test: `tests/unit/v244.test.mjs`. De iPhone-app heeft een nieuwe build nodig.

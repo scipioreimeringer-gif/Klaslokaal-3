@@ -1410,7 +1410,14 @@ div.drill-result.correct{background:#e9f7ef}div.drill-result.accent{background:#
 .mini-main b{font-weight:650;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mini-main small{display:flex;align-items:center;gap:4px;font-size:12px}
 .mini-check{flex:none;width:18px;height:18px;border-radius:6px;border:1.6px solid var(--line-strong,#b9c9c6);background:#fff;cursor:pointer;padding:0}
+.mini-check{position:relative;display:grid;place-items:center;color:var(--teal-600,#0f8f80)}
+.mini-check::after{content:'';position:absolute;inset:-11px -8px}
+.mini-check svg{opacity:0}
 .mini-check:hover{border-color:var(--teal-500,#12a594);background:#eaf8f5}
+.mini-check:hover svg,.mini-check:focus-visible svg,.mini-check:active svg{opacity:1}
+.mini-undo{display:flex;align-items:center;gap:7px;margin:6px 0 0;font-size:12.5px;color:var(--muted)}
+.mini-undo span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-decoration:line-through}
+.mini-undo svg,.mini-undo button{flex:none}
 .mini-done{margin-top:6px;font-size:12.5px;color:var(--muted)}
 .mini-done ul{list-style:none;padding:4px 0 0;margin:0;display:grid;gap:3px}
 .mini-done li{display:flex;align-items:center;gap:6px;text-decoration:line-through;opacity:.75}

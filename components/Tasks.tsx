@@ -14,11 +14,25 @@ import {browserTimeZone,dayKey} from '../lib/lessons';
 import {workTitle} from '../lib/work';
 import {forChild,perKid} from '../lib/family';
 import {LESSON_COLUMNS,type Lesson} from '../lib/lessons';
-import {teacherTasks,studentTasks,manualTasks,combine,sortTasks,filterTasks,isOverdue,type Task,type TaskFilter,type TaskRole,type Priority,type ManualRow,type TeacherInput,type StudentInput} from '../lib/tasks';
+import {teacherTasks,studentTasks,manualTasks,combine,withMarks,sortTasks,filterTasks,isOverdue,type Task,type TaskFilter,type TaskRole,type Priority,type ManualRow,type TeacherInput,type StudentInput,type Marks} from '../lib/tasks';
 
 type Loaded={tasks:Task[];ready:boolean;roles:TaskRole[];at:number};
 let cache:{uid:string;child:string;data:Loaded}|null=null;
 export const tasksChanged=()=>{cache=null;if(typeof window!=='undefined')window.dispatchEvent(new Event('teachy-tasks-changed'))};
+
+/** v244: a tick shows at once, in every list on the page (dashboard, bell, /taken). Reading all tasks again took seconds, in which
+ *  the box seemed dead. Only the save goes to the database; when it fails the task comes back. Returns the error text, or ''. */
+const marks:Marks=new Map();const MARKED='teachy-task-marked';
+const show=()=>{if(cache)cache.data={...cache.data,tasks:withMarks(cache.data.tasks,marks,0)};window.dispatchEvent(new Event(MARKED))};
+export async function markTask(uid:string,x:Task,done:boolean):Promise<string>{
+ const db=supabase()!;const mark={done,saved:0};marks.set(x.key,mark);show();
+ const now=new Date().toISOString();let error='';
+ try{const r=x.source==='manual'?await db.from('tasks').update({done_at:done?now:null,updated_at:now}).eq('id',x.id!)
+  :done?await db.from('task_dismissals').upsert({owner_id:uid,task_key:x.key},{onConflict:'owner_id,task_key'})
+  :await db.from('task_dismissals').delete().eq('owner_id',uid).eq('task_key',x.key);error=r.error?.message||''}catch(e){error=(e as Error).message||'error'}
+ if(marks.get(x.key)===mark){if(error){marks.set(x.key,{done:!done,saved:Date.now()});show()}else mark.saved=Date.now()}
+ return error;
+}
 
 async function loadTasks(uid:string,canTeach:boolean,teacherName:(sid:string)=>string,notMine:Set<string>):Promise<Loaded>{
  const db=supabase()!;const now=Date.now();const tz=browserTimeZone();const lists:Task[][]=[];const roles:TaskRole[]=[];
@@ -59,11 +73,11 @@ async function loadTasks(uid:string,canTeach:boolean,teacherName:(sid:string)=>s
 export function useTasks(){
  const {user,canTeach,studentLinks,child}=useAuth();const [st,setSt]=useState<Loaded|null>(()=>cache&&cache.uid===user?.id&&cache.child===child?cache.data:null);const [tick,setTick]=useState(0);
  const tn=useCallback((sid:string)=>studentLinks.find(x=>x.id===sid)?.teacher_name||'',[studentLinks]);
- useEffect(()=>{const h=()=>setTick(x=>x+1);window.addEventListener('teachy-tasks-changed',h);return()=>window.removeEventListener('teachy-tasks-changed',h)},[]);
+ useEffect(()=>{const h=()=>setTick(x=>x+1);const m=()=>setSt(s=>s&&{...s,tasks:withMarks(s.tasks,marks,0)});window.addEventListener('teachy-tasks-changed',h);window.addEventListener(MARKED,m);return()=>{window.removeEventListener('teachy-tasks-changed',h);window.removeEventListener(MARKED,m)}},[]);
  useEffect(()=>{if(!user)return;let off=false;
   if(cache&&cache.uid===user.id&&cache.child===child&&Date.now()-cache.data.at<120e3){setSt(cache.data);return}
   const mine=new Set(forChild(studentLinks,child).map(l=>l.id));
-  void loadTasks(user.id,canTeach,tn,new Set(studentLinks.filter(l=>!mine.has(l.id)).map(l=>l.id))).then(d=>{cache={uid:user.id,child,data:d};if(!off)setSt(d)},()=>{if(!off)setSt({tasks:[],ready:false,roles:[],at:Date.now()})});return()=>{off=true}},[user?.id,canTeach,tick,child]);// eslint-disable-line react-hooks/exhaustive-deps
+  void loadTasks(user.id,canTeach,tn,new Set(studentLinks.filter(l=>!mine.has(l.id)).map(l=>l.id))).then(l=>{const d={...l,tasks:withMarks(l.tasks,marks,l.at)};cache={uid:user.id,child,data:d};if(!off)setSt(d)},()=>{if(!off)setSt({tasks:[],ready:false,roles:[],at:Date.now()})});return()=>{off=true}},[user?.id,canTeach,tick,child]);// eslint-disable-line react-hooks/exhaustive-deps
  return {state:st,reload:()=>{cache=null;setTick(x=>x+1)}};
 }
 
@@ -76,11 +90,7 @@ export function TasksPage(){
  const roles=state?.roles||[];const both=roles.length>1;
  const list=useMemo(()=>state?filterTasks(state.tasks,filter,now,tz).filter(x=>role==='all'||x.role===role):[],[state,filter,role]);// eslint-disable-line react-hooks/exhaustive-deps
  const counts=useMemo(()=>state?{all:filterTasks(state.tasks,'all',now,tz).length,today:filterTasks(state.tasks,'today',now,tz).length,week:filterTasks(state.tasks,'week',now,tz).length,done:filterTasks(state.tasks,'done',now,tz).length}:null,[state]);// eslint-disable-line react-hooks/exhaustive-deps
- async function toggle(x:Task){const db=supabase()!;setMsg('');let error;
-  if(x.source==='manual')({error}=await db.from('tasks').update({done_at:x.done?null:new Date().toISOString(),updated_at:new Date().toISOString()}).eq('id',x.id!));
-  else if(x.done)({error}=await db.from('task_dismissals').delete().eq('owner_id',user!.id).eq('task_key',x.key));
-  else ({error}=await db.from('task_dismissals').upsert({owner_id:user!.id,task_key:x.key},{onConflict:'owner_id,task_key'}));
-  if(error){setMsg(/task/.test(error.message)?t('Voer eerst supabase/v57.sql uit.'):error.message);return}tasksChanged();reload()}
+ async function toggle(x:Task){setMsg('');const error=await markTask(user!.id,x,!x.done);if(error)setMsg(/task/.test(error)?t('Voer eerst supabase/v57.sql uit.'):error)}
  async function remove(x:Task){if(!confirm(t('Deze taak verwijderen?')))return;const {error}=await supabase()!.from('tasks').delete().eq('id',x.id!);if(error){setMsg(error.message);return}tasksChanged();reload()}
  const fmtDue=(d:string)=>{const k=dayKey(d,tz),today=dayKey(now,tz);return k===today?t('vandaag')+' '+new Date(d).toLocaleTimeString(locale(),{hour:'2-digit',minute:'2-digit',timeZone:tz}):new Date(d).toLocaleDateString(locale(),{weekday:'short',day:'numeric',month:'short',timeZone:tz})};
  return <>
